@@ -6,12 +6,14 @@ on:
       - develop
       - main
       - master
+      - ongoing
       - workos
   pull_request:
     branches:
       - develop
       - main
       - master
+      - ongoing
       - workos
 
 permissions:
@@ -56,6 +58,18 @@ jobs:
 
       - name: Build Assets
         run: npm run build
+
+      - name: Run TypeScript Check
+        run: npm run types:check
+
+      - name: Audit Translations
+        run: node resources/js/build/audit-translations.js
+
+      - name: Validate Composer
+        run: composer validate
+
+      - name: Audit Composer Dependencies
+        run: composer audit
 
       - name: Run Type Analysis
         run: composer types:check

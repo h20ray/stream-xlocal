@@ -6,12 +6,14 @@ on:
       - develop
       - main
       - master
+      - ongoing
       - workos
   pull_request:
     branches:
       - develop
       - main
       - master
+      - ongoing
       - workos
 
 permissions:
