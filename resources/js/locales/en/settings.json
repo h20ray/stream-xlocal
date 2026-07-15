@@ -1,51 +1,61 @@
 {
-    "title": "Settings",
-    "profile": {
-        "title": "Profile",
-        "description": "Update your name and email address"
-    },
-    "password": {
-        "title": "Password",
-        "description": "Update your password"
-    },
     "appearance": {
-        "title": "Appearance",
-        "light": "Light",
         "dark": "Dark",
-        "system": "System"
+        "description": "Update the appearance settings for your account",
+        "light": "Light",
+        "page_title": "Appearance settings",
+        "system": "System",
+        "title": "Appearance"
     },
     "general": {
-        "title": "General Settings",
+        "crop_apply": "Apply Crop",
+        "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
+        "crop_no_image": "No image selected",
+        "crop_title": "Crop Site Icon",
+        "current_icon": "Current icon",
+        "date_format": "Date Format",
         "description": "Manage site-wide general configuration",
+        "icon_invalid_type": "Only PNG, JPG, GIF, and WebP images are allowed.",
+        "icon_too_large": "The site icon must not be larger than 2MB.",
+        "new_icon_preview": "New icon (preview)",
+        "new_user_default_role": "New User Default Role",
+        "restore_default": "Restore default",
+        "select_day": "Select day",
+        "select_format": "Select format",
+        "select_language": "Select language",
+        "select_role": "Select role",
+        "select_timezone": "Select timezone",
+        "site_icon": "Site Icon (favicon)",
+        "site_language": "Default Site Language",
         "site_title": "Site Title",
         "site_title_placeholder": "My Application",
         "tagline": "Tagline",
         "tagline_placeholder": "A short description of your site",
-        "site_icon": "Site Icon (favicon)",
-        "new_icon_preview": "New icon (preview)",
-        "current_icon": "Current icon",
-        "new_user_default_role": "New User Default Role",
-        "select_role": "Select role",
-        "site_language": "Default Site Language",
-        "select_language": "Select language",
         "timezone": "Timezone",
-        "select_timezone": "Select timezone",
-        "date_format": "Date Format",
-        "select_format": "Select format",
-        "week_starts_on": "Week Starts On",
-        "select_day": "Select day",
-        "icon_invalid_type": "Only PNG, JPG, GIF, and WebP images are allowed.",
-        "icon_too_large": "The site icon must not be larger than 2MB.",
-        "crop_title": "Crop Site Icon",
-        "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
-        "crop_no_image": "No image selected",
-        "crop_apply": "Apply Crop",
-        "restore_default": "Restore default"
+        "title": "General Settings",
+        "week_starts_on": "Week Starts On"
+    },
+    "password": {
+        "description": "Update your password",
+        "title": "Password"
+    },
+    "profile": {
+        "description": "Update your name and email address",
+        "email_label": "Email address",
+        "email_placeholder": "Email address",
+        "name_label": "Name",
+        "name_placeholder": "Full name",
+        "page_title": "Profile settings",
+        "resend_verification": "Click here to re-send the verification email.",
+        "title": "Profile",
+        "unverified": "Your email address is unverified.",
+        "verification_sent": "A new verification link has been sent to your email address."
     },
     "role_label": "Role",
     "roles": {
-        "super_admin": "Super Admin",
         "admin": "Admin",
+        "super_admin": "Super Admin",
         "user": "User"
-    }
+    },
+    "title": "Settings"
 }

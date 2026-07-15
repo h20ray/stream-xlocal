@@ -6,7 +6,9 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
 const page = usePage();
 
 const siteTitle = computed(() => {
-    return (page.props.siteSettings as { site_title?: string })?.site_title || 'Stream xLocal';
+    return (page.props.siteSettings as { site_title?: string })?.site_title
+        || import.meta.env.VITE_APP_NAME
+        || 'Stream xLocal';
 });
 
 const siteIcon = computed(() => {

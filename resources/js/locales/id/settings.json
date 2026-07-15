@@ -1,51 +1,61 @@
 {
-    "title": "Pengaturan",
-    "profile": {
-        "title": "Profil",
-        "description": "Perbarui nama dan alamat email Anda"
-    },
-    "password": {
-        "title": "Kata Sandi",
-        "description": "Perbarui kata sandi Anda"
-    },
     "appearance": {
-        "title": "Tampilan",
-        "light": "Terang",
         "dark": "Gelap",
-        "system": "Sistem"
+        "description": "Perbarui pengaturan tampilan untuk akun Anda",
+        "light": "Terang",
+        "page_title": "Pengaturan tampilan",
+        "system": "Sistem",
+        "title": "Tampilan"
     },
     "general": {
-        "title": "Pengaturan Umum",
+        "crop_apply": "Terapkan Pangkas",
+        "crop_description": "Sesuaikan area pangkas untuk memilih bagian persegi dari gambar Anda untuk favicon.",
+        "crop_no_image": "Tidak ada gambar dipilih",
+        "crop_title": "Pangkas Ikon Situs",
+        "current_icon": "Ikon saat ini",
+        "date_format": "Format Tanggal",
         "description": "Kelola konfigurasi umum seluruh situs",
+        "icon_invalid_type": "Hanya gambar PNG, JPG, GIF, dan WebP yang diizinkan.",
+        "icon_too_large": "Ikon situs tidak boleh lebih besar dari 2MB.",
+        "new_icon_preview": "Ikon baru (pratinjau)",
+        "new_user_default_role": "Peran Bawaan Pengguna Baru",
+        "restore_default": "Kembalikan bawaan",
+        "select_day": "Pilih hari",
+        "select_format": "Pilih format",
+        "select_language": "Pilih bahasa",
+        "select_role": "Pilih peran",
+        "select_timezone": "Pilih zona waktu",
+        "site_icon": "Ikon Situs (favicon)",
+        "site_language": "Bahasa Bawaan Situs",
         "site_title": "Judul Situs",
         "site_title_placeholder": "Aplikasi Saya",
         "tagline": "Slogan",
         "tagline_placeholder": "Deskripsi singkat situs Anda",
-        "site_icon": "Ikon Situs (favicon)",
-        "new_icon_preview": "Ikon baru (pratinjau)",
-        "current_icon": "Ikon saat ini",
-        "new_user_default_role": "Peran Bawaan Pengguna Baru",
-        "select_role": "Pilih peran",
-        "site_language": "Bahasa Bawaan Situs",
-        "select_language": "Pilih bahasa",
         "timezone": "Zona Waktu",
-        "select_timezone": "Pilih zona waktu",
-        "date_format": "Format Tanggal",
-        "select_format": "Pilih format",
-        "week_starts_on": "Awal Minggu",
-        "select_day": "Pilih hari",
-        "icon_invalid_type": "Hanya gambar PNG, JPG, GIF, dan WebP yang diizinkan.",
-        "icon_too_large": "Ikon situs tidak boleh lebih besar dari 2MB.",
-        "crop_title": "Pangkas Ikon Situs",
-        "crop_description": "Sesuaikan area pangkas untuk memilih bagian persegi dari gambar Anda untuk favicon.",
-        "crop_no_image": "Tidak ada gambar dipilih",
-        "crop_apply": "Terapkan Pangkas",
-        "restore_default": "Kembalikan bawaan"
+        "title": "Pengaturan Umum",
+        "week_starts_on": "Awal Minggu"
+    },
+    "password": {
+        "description": "Perbarui kata sandi Anda",
+        "title": "Kata Sandi"
+    },
+    "profile": {
+        "description": "Perbarui nama dan alamat email Anda",
+        "email_label": "Alamat email",
+        "email_placeholder": "Alamat email",
+        "name_label": "Nama",
+        "name_placeholder": "Nama lengkap",
+        "page_title": "Pengaturan profil",
+        "resend_verification": "Klik di sini untuk mengirim ulang email verifikasi.",
+        "title": "Profil",
+        "unverified": "Alamat email Anda belum terverifikasi.",
+        "verification_sent": "Tautan verifikasi baru telah dikirim ke alamat email Anda."
     },
     "role_label": "Peran",
     "roles": {
-        "super_admin": "Super Admin",
         "admin": "Admin",
+        "super_admin": "Super Admin",
         "user": "Pengguna"
-    }
+    },
+    "title": "Pengaturan"
 }
