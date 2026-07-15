@@ -8,6 +8,7 @@
     },
     "states": {
         "loading": "Loading...",
-        "saved": "Saved."
+        "saved": "Saved.",
+        "saving": "Saving..."
     }
 }

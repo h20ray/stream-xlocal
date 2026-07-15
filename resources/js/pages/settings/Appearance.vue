@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
+import { Badge } from '@/components/ui/badge';
 import { edit } from '@/routes/appearance';
 
 defineOptions({
@@ -13,6 +16,20 @@ defineOptions({
             },
         ],
     },
+});
+
+const page = usePage();
+const { t } = useI18n();
+const role = computed(() => (page.props.auth.user as { role?: string })?.role);
+
+const roleLabel = computed(() => {
+    const labels: Record<string, string> = {
+        super_admin: t('settings.roles.super_admin'),
+        admin: t('settings.roles.admin'),
+        user: t('settings.roles.user'),
+    };
+
+    return labels[role.value ?? ''] ?? role.value;
 });
 </script>
 
@@ -27,6 +44,10 @@ defineOptions({
             title="Appearance settings"
             description="Update the appearance settings for your account"
         />
+        <div class="flex items-center gap-2">
+            <span class="text-sm text-muted-foreground">{{ $t('settings.role_label') }}:</span>
+            <Badge variant="secondary">{{ roleLabel }}</Badge>
+        </div>
         <AppearanceTabs />
     </div>
 </template>

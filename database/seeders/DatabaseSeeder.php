@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Andoru Ray',
             'email' => 'andoru.ray@gmail.com',
             'password' => 'admin',
-            'role' => UserRole::Admin,
+            'role' => UserRole::SuperAdmin,
         ]);
     }
 }

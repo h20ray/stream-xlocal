@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
-import { i18n } from '@/lib/i18n';
+import { i18n, restoreSavedLocale } from '@/lib/i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -27,8 +27,23 @@ createInertiaApp({
     progress: {
         color: '#4B5563',
     },
-    withApp: (app) => {
+    withApp: (app, { page }) => {
         app.use(i18n);
+
+        // Set the initial locale to the site's configured default.
+        // Both SSR and client receive the same page props, so there's
+        // no hydration mismatch.
+        const siteLocale = (
+            (page.props as Record<string, unknown>).siteSettings as { locale?: string }
+        )?.locale;
+
+        if (siteLocale) {
+            i18n.global.locale.value = siteLocale;
+        }
+
+        // Then check localStorage for a user-saved personal preference;
+        // if one exists, it overrides the site default.
+        restoreSavedLocale(siteLocale);
     },
 });
 

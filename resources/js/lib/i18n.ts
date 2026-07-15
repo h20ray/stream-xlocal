@@ -25,21 +25,21 @@ for (const [path, content] of Object.entries(files)) {
     messages[locale][namespace] = content;
 }
 
-function initialLocale(): Locale {
+function getSavedLocale(): Locale | null {
     if (typeof window === 'undefined') {
-        return 'en';
+        return null;
     }
 
     const stored = window.localStorage.getItem(STORAGE_KEY);
 
     return SUPPORTED_LOCALES.includes(stored as Locale)
         ? (stored as Locale)
-        : 'en';
+        : null;
 }
 
 export const i18n = createI18n({
     legacy: false,
-    locale: initialLocale(),
+    locale: 'en',
     fallbackLocale: 'en',
     messages: messages as never,
 });
@@ -50,5 +50,26 @@ export function setLocale(locale: Locale): void {
     if (typeof window !== 'undefined') {
         window.localStorage.setItem(STORAGE_KEY, locale);
         document.documentElement.lang = locale;
+    }
+}
+
+/**
+ * Restore the user's locale after SSR hydration.
+ *
+ * Priority: 1) saved personal preference (localStorage),
+ *           2) site default from admin settings (page props),
+ *           3) 'en' hardcoded fallback.
+ */
+export function restoreSavedLocale(siteDefault?: string | null): void {
+    const saved = getSavedLocale();
+
+    if (saved) {
+        i18n.global.locale.value = saved;
+    } else if (siteDefault && SUPPORTED_LOCALES.includes(siteDefault as Locale)) {
+        i18n.global.locale.value = siteDefault as Locale;
+    }
+
+    if (typeof window !== 'undefined') {
+        document.documentElement.lang = i18n.global.locale.value;
     }
 }

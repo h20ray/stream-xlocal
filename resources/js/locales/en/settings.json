@@ -13,5 +13,39 @@
         "light": "Light",
         "dark": "Dark",
         "system": "System"
+    },
+    "general": {
+        "title": "General Settings",
+        "description": "Manage site-wide general configuration",
+        "site_title": "Site Title",
+        "site_title_placeholder": "My Application",
+        "tagline": "Tagline",
+        "tagline_placeholder": "A short description of your site",
+        "site_icon": "Site Icon (favicon)",
+        "new_icon_preview": "New icon (preview)",
+        "current_icon": "Current icon",
+        "new_user_default_role": "New User Default Role",
+        "select_role": "Select role",
+        "site_language": "Default Site Language",
+        "select_language": "Select language",
+        "timezone": "Timezone",
+        "select_timezone": "Select timezone",
+        "date_format": "Date Format",
+        "select_format": "Select format",
+        "week_starts_on": "Week Starts On",
+        "select_day": "Select day",
+        "icon_invalid_type": "Only PNG, JPG, GIF, and WebP images are allowed.",
+        "icon_too_large": "The site icon must not be larger than 2MB.",
+        "crop_title": "Crop Site Icon",
+        "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
+        "crop_no_image": "No image selected",
+        "crop_apply": "Apply Crop",
+        "restore_default": "Restore default"
+    },
+    "role_label": "Role",
+    "roles": {
+        "super_admin": "Super Admin",
+        "admin": "Admin",
+        "user": "User"
     }
 }

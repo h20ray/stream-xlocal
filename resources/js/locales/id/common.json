@@ -8,6 +8,7 @@
     },
     "states": {
         "loading": "Memuat...",
-        "saved": "Tersimpan."
+        "saved": "Tersimpan.",
+        "saving": "Menyimpan..."
     }
 }

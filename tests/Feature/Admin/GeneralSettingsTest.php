@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class GeneralSettingsTest extends TestCase
@@ -113,5 +115,103 @@ class GeneralSettingsTest extends TestCase
             ->get('/admin/settings');
 
         $response->assertRedirect(route('admin.settings.general.edit'));
+    }
+
+    public function test_square_favicon_is_accepted(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'site_icon' => UploadedFile::fake()->image('icon.png', 64, 64),
+            ]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('settings', ['key' => 'site_icon']);
+    }
+
+    public function test_favicon_must_be_square(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'site_icon' => UploadedFile::fake()->image('icon.jpg', 100, 50),
+            ]);
+
+        $response->assertSessionHasErrors('site_icon');
+    }
+
+    public function test_favicon_must_have_minimum_dimensions(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'site_icon' => UploadedFile::fake()->image('icon.png', 16, 16),
+            ]);
+
+        $response->assertSessionHasErrors('site_icon');
+    }
+
+    public function test_favicon_rejects_non_image(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'site_icon' => UploadedFile::fake()->create('not-image.txt', 100),
+            ]);
+
+        $response->assertSessionHasErrors('site_icon');
+    }
+
+    public function test_favicon_rejects_oversized_file(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'site_icon' => UploadedFile::fake()->create('big.png', 3000),
+            ]);
+
+        $response->assertSessionHasErrors('site_icon');
     }
 }

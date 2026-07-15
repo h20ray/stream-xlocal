@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, ChevronDown, FolderGit2, LayoutGrid, Settings } from '@lucide/vue';
+import { ChevronDown, LayoutGrid, Settings } from '@lucide/vue';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import SidebarTools from '@/components/SidebarTools.vue';
 import {
     Collapsible,
     CollapsibleContent,
@@ -15,6 +16,8 @@ import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
+    SidebarGroup,
+    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
@@ -30,29 +33,21 @@ import type { NavItem } from '@/types';
 
 const page = usePage();
 const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
+const { t } = useI18n();
 
-const isAdmin = computed(() => (page.props.auth.user as { role?: string })?.role === 'admin');
+const isAdmin = computed(() => {
+    const role = (page.props.auth.user as { role?: string })?.role;
 
-const mainNavItems: NavItem[] = [
+    return role === 'admin' || role === 'super_admin';
+});
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
-        title: 'Dashboard',
+        title: t('menu.dashboard'),
         href: dashboard(),
         icon: LayoutGrid,
     },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
-];
+]);
 
 const generalSettingsUrl = edit.url();
 </script>
@@ -74,45 +69,48 @@ const generalSettingsUrl = edit.url();
         <SidebarContent>
             <NavMain :items="mainNavItems" />
 
-            <SidebarMenu v-if="isAdmin">
-                <Collapsible
-                    :default-open="isCurrentOrParentUrl(generalSettingsUrl)"
-                    class="group/collapsible"
-                >
-                    <SidebarMenuItem>
-                        <CollapsibleTrigger as-child>
-                            <SidebarMenuButton
-                                :is-active="isCurrentOrParentUrl(generalSettingsUrl)"
-                                tooltip="Settings"
-                            >
-                                <Settings />
-                                <span>Settings</span>
-                                <ChevronDown
-                                    class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
-                                />
-                            </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                            <SidebarMenuSub>
-                                <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton
-                                        as-child
-                                        :is-active="isCurrentUrl(generalSettingsUrl)"
-                                    >
-                                        <Link :href="generalSettingsUrl">
-                                            <span>General</span>
-                                        </Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                            </SidebarMenuSub>
-                        </CollapsibleContent>
-                    </SidebarMenuItem>
-                </Collapsible>
-            </SidebarMenu>
+            <SidebarGroup class="px-2 py-0">
+                <SidebarGroupLabel>{{ $t('menu.settings') }}</SidebarGroupLabel>
+                <SidebarMenu v-if="isAdmin">
+                    <Collapsible
+                        :default-open="isCurrentOrParentUrl(generalSettingsUrl)"
+                        class="group/collapsible"
+                    >
+                        <SidebarMenuItem>
+                            <CollapsibleTrigger as-child>
+                                <SidebarMenuButton
+                                    :is-active="isCurrentOrParentUrl(generalSettingsUrl)"
+                                    :tooltip="$t('menu.settings')"
+                                >
+                                    <Settings />
+                                    <span>{{ $t('menu.settings') }}</span>
+                                    <ChevronDown
+                                        class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
+                                    />
+                                </SidebarMenuButton>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                                <SidebarMenuSub>
+                                    <SidebarMenuSubItem>
+                                        <SidebarMenuSubButton
+                                            as-child
+                                            :is-active="isCurrentUrl(generalSettingsUrl)"
+                                        >
+                                            <Link :href="generalSettingsUrl">
+                                                <span>{{ $t('menu.general') }}</span>
+                                            </Link>
+                                        </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                </SidebarMenuSub>
+                            </CollapsibleContent>
+                        </SidebarMenuItem>
+                    </Collapsible>
+                </SidebarMenu>
+            </SidebarGroup>
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
+            <SidebarTools />
             <NavUser />
         </SidebarFooter>
     </Sidebar>

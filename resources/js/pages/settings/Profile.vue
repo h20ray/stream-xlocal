@@ -25,6 +25,7 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const isSuperAdmin = computed(() => (page.props.auth.user as { role?: string })?.role === 'super_admin');
 </script>
 
 <template>
@@ -101,5 +102,5 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </div>
 
-    <DeleteUser />
+    <DeleteUser v-if="!isSuperAdmin" />
 </template>

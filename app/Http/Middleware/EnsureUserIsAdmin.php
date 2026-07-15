@@ -16,7 +16,7 @@ class EnsureUserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->role !== UserRole::Admin) {
+        if (! in_array($request->user()?->role, [UserRole::Admin, UserRole::SuperAdmin], true)) {
             abort(403);
         }
 

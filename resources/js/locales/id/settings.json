@@ -13,5 +13,39 @@
         "light": "Terang",
         "dark": "Gelap",
         "system": "Sistem"
+    },
+    "general": {
+        "title": "Pengaturan Umum",
+        "description": "Kelola konfigurasi umum seluruh situs",
+        "site_title": "Judul Situs",
+        "site_title_placeholder": "Aplikasi Saya",
+        "tagline": "Slogan",
+        "tagline_placeholder": "Deskripsi singkat situs Anda",
+        "site_icon": "Ikon Situs (favicon)",
+        "new_icon_preview": "Ikon baru (pratinjau)",
+        "current_icon": "Ikon saat ini",
+        "new_user_default_role": "Peran Bawaan Pengguna Baru",
+        "select_role": "Pilih peran",
+        "site_language": "Bahasa Bawaan Situs",
+        "select_language": "Pilih bahasa",
+        "timezone": "Zona Waktu",
+        "select_timezone": "Pilih zona waktu",
+        "date_format": "Format Tanggal",
+        "select_format": "Pilih format",
+        "week_starts_on": "Awal Minggu",
+        "select_day": "Pilih hari",
+        "icon_invalid_type": "Hanya gambar PNG, JPG, GIF, dan WebP yang diizinkan.",
+        "icon_too_large": "Ikon situs tidak boleh lebih besar dari 2MB.",
+        "crop_title": "Pangkas Ikon Situs",
+        "crop_description": "Sesuaikan area pangkas untuk memilih bagian persegi dari gambar Anda untuk favicon.",
+        "crop_no_image": "Tidak ada gambar dipilih",
+        "crop_apply": "Terapkan Pangkas",
+        "restore_default": "Kembalikan bawaan"
+    },
+    "role_label": "Peran",
+    "roles": {
+        "super_admin": "Super Admin",
+        "admin": "Admin",
+        "user": "Pengguna"
     }
 }

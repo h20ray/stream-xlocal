@@ -27,7 +27,9 @@ class GeneralSettingsUpdateRequest extends FormRequest
         return [
             'site_title' => ['required', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
-            'site_icon' => ['nullable', 'image', 'max:1024'],
+            'site_icon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048',
+                'dimensions:ratio=1/1,min_width=32,min_height=32,max_width=1024,max_height=1024'],
+            'remove_site_icon' => ['nullable', 'boolean'],
             'new_user_default_role' => ['required', Rule::enum(UserRole::class)],
             'site_language' => ['required', 'string', Rule::in(['en', 'id'])],
             'timezone' => ['required', 'string', 'timezone:all'],

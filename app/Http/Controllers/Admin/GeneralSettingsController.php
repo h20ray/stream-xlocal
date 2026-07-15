@@ -31,7 +31,10 @@ class GeneralSettingsController extends Controller
             ],
             'supportedLocales' => ['en' => 'English', 'id' => 'Bahasa Indonesia'],
             'timezones' => $this->timezones(),
-            'roles' => UserRole::cases(),
+            'roles' => array_map(fn (UserRole $role) => [
+                'name' => $role->name,
+                'value' => $role->value,
+            ], UserRole::cases()),
         ]);
     }
 
@@ -51,11 +54,69 @@ class GeneralSettingsController extends Controller
         Setting::set('week_starts_on', $validated['week_starts_on']);
 
         if ($request->hasFile('site_icon')) {
-            $path = $request->file('site_icon')->storeAs(
-                'public',
-                'favicon.'.$request->file('site_icon')->getClientOriginalExtension(),
-            );
-            Setting::set('site_icon', Storage::url($path));
+            // Delete old favicon file
+            $oldIcon = Setting::get('site_icon');
+            if ($oldIcon) {
+                $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            $file = $request->file('site_icon');
+            $realPath = $file->getRealPath();
+
+            if (! $realPath) {
+                $path = $file->storeAs('public', 'favicon.png');
+                Setting::set('site_icon', Storage::url($path));
+            } else {
+                $fileContents = @file_get_contents($realPath);
+
+                if ($fileContents === false) {
+                    $path = $file->storeAs('public', 'favicon.png');
+                    Setting::set('site_icon', Storage::url($path));
+                } else {
+                    $source = @imagecreatefromstring($fileContents);
+
+                    if ($source === false) {
+                        $path = $file->storeAs('public', 'favicon.png');
+                        Setting::set('site_icon', Storage::url($path));
+                    } else {
+                        $resized = imagecreatetruecolor(256, 256);
+
+                        try {
+                            imagealphablending($resized, false);
+                            imagesavealpha($resized, true);
+                            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+                            imagefill($resized, 0, 0, $transparent);
+                            imagecopyresampled(
+                                $resized, $source,
+                                0, 0, 0, 0,
+                                256, 256,
+                                imagesx($source), imagesy($source),
+                            );
+
+                            $savePath = Storage::disk('public')->path('favicon.png');
+                            imagepng($resized, $savePath);
+
+                            Setting::set('site_icon', Storage::url('public/favicon.png'));
+                        } finally {
+                            imagedestroy($source);
+                            imagedestroy($resized);
+                        }
+                    }
+                }
+            }
+        } elseif ($request->boolean('remove_site_icon')) {
+            $oldIcon = Setting::get('site_icon');
+            if ($oldIcon) {
+                $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            Setting::set('site_icon', null);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('General settings updated.')]);
