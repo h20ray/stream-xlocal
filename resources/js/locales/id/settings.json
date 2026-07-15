@@ -1,0 +1,17 @@
+{
+    "title": "Pengaturan",
+    "profile": {
+        "title": "Profil",
+        "description": "Perbarui nama dan alamat email Anda"
+    },
+    "password": {
+        "title": "Kata Sandi",
+        "description": "Perbarui kata sandi Anda"
+    },
+    "appearance": {
+        "title": "Tampilan",
+        "light": "Terang",
+        "dark": "Gelap",
+        "system": "Sistem"
+    }
+}

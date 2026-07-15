@@ -1,0 +1,13 @@
+{
+    "actions": {
+        "save": "Simpan",
+        "cancel": "Batal",
+        "delete": "Hapus",
+        "confirm": "Konfirmasi",
+        "back": "Kembali"
+    },
+    "states": {
+        "loading": "Memuat...",
+        "saved": "Tersimpan."
+    }
+}

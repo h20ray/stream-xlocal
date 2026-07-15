@@ -1,0 +1,17 @@
+{
+    "title": "Settings",
+    "profile": {
+        "title": "Profile",
+        "description": "Update your name and email address"
+    },
+    "password": {
+        "title": "Password",
+        "description": "Update your password"
+    },
+    "appearance": {
+        "title": "Appearance",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+    }
+}

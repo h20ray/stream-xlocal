@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\UserRole;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class GeneralSettingsUpdateRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'site_title' => ['required', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'site_icon' => ['nullable', 'image', 'max:1024'],
+            'new_user_default_role' => ['required', Rule::enum(UserRole::class)],
+            'site_language' => ['required', 'string', Rule::in(['en', 'id'])],
+            'timezone' => ['required', 'string', 'timezone:all'],
+            'date_format' => ['required', 'string', 'max:50'],
+            'week_starts_on' => ['required', 'string', Rule::in(['Monday', 'Sunday', 'Saturday'])],
+        ];
+    }
+}

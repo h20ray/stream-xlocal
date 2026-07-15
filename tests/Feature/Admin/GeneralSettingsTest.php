@@ -1,0 +1,117 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\User;
+use App\UserRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class GeneralSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_view_general_settings_page(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('admin.settings.general.edit'));
+
+        $response->assertOk();
+    }
+
+    public function test_non_admin_cannot_view_general_settings_page(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::User]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('admin.settings.general.edit'));
+
+        $response->assertForbidden();
+    }
+
+    public function test_guest_cannot_view_general_settings_page(): void
+    {
+        $response = $this->get(route('admin.settings.general.edit'));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_admin_can_update_general_settings(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'My Custom Site',
+                'tagline' => 'Best site ever',
+                'new_user_default_role' => UserRole::Admin->value,
+                'site_language' => 'id',
+                'timezone' => 'Asia/Makassar',
+                'date_format' => 'd/m/Y',
+                'week_starts_on' => 'Sunday',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.settings.general.edit'));
+
+        $this->assertDatabaseHas('settings', ['key' => 'site_title', 'value' => 'My Custom Site']);
+        $this->assertDatabaseHas('settings', ['key' => 'tagline', 'value' => 'Best site ever']);
+        $this->assertDatabaseHas('settings', ['key' => 'new_user_default_role', 'value' => 'admin']);
+        $this->assertDatabaseHas('settings', ['key' => 'site_language', 'value' => 'id']);
+        $this->assertDatabaseHas('settings', ['key' => 'timezone', 'value' => 'Asia/Makassar']);
+        $this->assertDatabaseHas('settings', ['key' => 'date_format', 'value' => 'd/m/Y']);
+        $this->assertDatabaseHas('settings', ['key' => 'week_starts_on', 'value' => 'Sunday']);
+    }
+
+    public function test_settings_update_requires_site_title(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+            ]);
+
+        $response->assertSessionHasErrors('site_title');
+    }
+
+    public function test_non_admin_cannot_update_general_settings(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::User]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Hacked',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+            ]);
+
+        $response->assertForbidden();
+    }
+
+    public function test_settings_redirect_to_general(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/admin/settings');
+
+        $response->assertRedirect(route('admin.settings.general.edit'));
+    }
+}
