@@ -1,0 +1,50 @@
+<?php
+
+namespace Modules\Radio\Http\Requests\Admin;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class CreateStationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'provider' => ['required', 'string', 'in:azuracast'],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'website' => ['nullable', 'string', 'url', 'max:255'],
+            'country' => ['nullable', 'string', 'max:100'],
+            'language' => ['nullable', 'string', 'max:100'],
+            'genre' => ['nullable', 'string', 'max:255'],
+            'tags' => ['nullable', 'array'],
+            'category_id' => ['nullable', 'integer', 'exists:radio_categories,id'],
+            'status' => ['required', 'string', 'in:draft,published'],
+            'visibility' => ['required', 'string', 'in:public,private'],
+
+            'stream_url' => ['required', 'string', 'url', 'max:255'],
+            'api_base_url' => ['nullable', 'string', 'url', 'max:255'],
+            'station_identifier' => ['nullable', 'string', 'max:255'],
+            'mount_name' => ['nullable', 'string', 'max:255'],
+            'codec' => ['nullable', 'string', 'max:50'],
+            'bitrate' => ['nullable', 'integer'],
+
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048', 'dimensions:ratio=1/1'],
+            'banner' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:4096', 'dimensions:ratio=16/9'],
+
+            'supports_metadata' => ['boolean'],
+            'supports_history' => ['boolean'],
+            'supports_listeners' => ['boolean'],
+            'supports_artwork' => ['boolean'],
+            'supports_requests' => ['boolean'],
+
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string'],
+        ];
+    }
+}

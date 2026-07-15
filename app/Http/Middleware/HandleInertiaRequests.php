@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             'site_icon' => null,
             'locale' => 'en',
             'timezone' => 'Asia/Jakarta',
+            'date_format' => 'j F Y',
+            'time_format' => 'H:i',
         ];
 
         try {
@@ -48,6 +50,8 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['site_icon'] = Setting::get('site_icon');
             $siteSettings['locale'] = Setting::get('site_language', 'en');
             $siteSettings['timezone'] = Setting::get('timezone', 'Asia/Jakarta');
+            $siteSettings['date_format'] = Setting::get('date_format', 'j F Y');
+            $siteSettings['time_format'] = Setting::get('time_format', 'H:i');
         } catch (\Throwable) {
             // settings table not yet migrated
         }
@@ -57,8 +61,16 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'can' => $request->user() ? [
+                    'radio' => [
+                        'view' => $request->user()->can('radio.view'),
+                        'create' => $request->user()->can('radio.create'),
+                        'update' => $request->user()->can('radio.update'),
+                        'delete' => $request->user()->can('radio.delete'),
+                        'monitor' => $request->user()->can('radio.monitor'),
+                    ],
+                ] : null,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'siteSettings' => $siteSettings,
         ];
     }

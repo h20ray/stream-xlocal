@@ -1,0 +1,97 @@
+{
+    "admin": {
+        "title": "Radio CMS"
+    },
+    "categories": {
+        "create_title": "Create Category",
+        "description": "Description",
+        "edit_title": "Edit Category",
+        "name": "Category Name",
+        "no_categories": "No categories found.",
+        "title": "Radio Categories"
+    },
+    "monitoring": {
+        "api_status": "API Status",
+        "health_score": "Health Score",
+        "health_status": "Health Status",
+        "history": "Health Log History",
+        "message": "Message",
+        "no_logs": "No health check logs found.",
+        "offline": "Offline",
+        "status": "Status",
+        "stream_status": "Stream Status",
+        "time": "Checked At",
+        "title": "Health Monitoring"
+    },
+    "settings": {
+        "cache_ttl": "Metadata Cache TTL (seconds)",
+        "health_interval": "Health Probe Interval (seconds)",
+        "metadata_interval": "Metadata Sync Interval (seconds)",
+        "request_timeout": "Outbound Request Timeout (seconds)",
+        "retry_count": "Outbound Retry Limit",
+        "title": "Radio Settings"
+    },
+    "stations": {
+        "api_base_url": "API Base URL",
+        "artist": "Artist",
+        "artwork": "Artwork",
+        "banner": "Cover Banner",
+        "banner_hint": "Landscape image (aspect ratio 16:9)",
+        "bitrate": "Bitrate (kbps)",
+        "cancel": "Cancel",
+        "category": "Category",
+        "codec": "Codec",
+        "continue": "Continue",
+        "country": "Country",
+        "create": "Create Station",
+        "current_song": "Current Song",
+        "delete_confirm": "Are you sure you want to delete this station?",
+        "description": "Description",
+        "discover": "Discover",
+        "discovering": "Discovering...",
+        "discovery_failed": "Auto-discovery failed. You can retry or configure manually.",
+        "discovery_success": "Station details detected successfully!",
+        "duplicate": "Duplicate",
+        "edit": "Edit Station",
+        "finished": "Finished",
+        "genre": "Genre",
+        "health": "Health",
+        "language": "Language",
+        "listeners": "Listeners",
+        "logo": "Station Logo",
+        "logo_hint": "Square image (aspect ratio 1:1)",
+        "mount_point": "Mount Point",
+        "name": "Station Name",
+        "no_stations": "No stations found.",
+        "offline": "Offline",
+        "provider": "Radio Provider",
+        "quick_edit": "Quick Edit",
+        "refresh_metadata": "Refresh Metadata",
+        "requests": {
+            "no_requests": "No requestable songs available.",
+            "request_success": "Song requested successfully!",
+            "request_title": "Song Requests",
+            "submit": "Request Song"
+        },
+        "retry": "Retry",
+        "seo": {
+            "description": "SEO Description",
+            "title": "SEO Title"
+        },
+        "status": "Status",
+        "stream_url": "Stream Listen URL",
+        "tags": "Tags (comma separated)",
+        "title": "Stations",
+        "update_success": "Station updated.",
+        "url_hint": "Paste AzuraCast instance or public stream URL",
+        "visibility": "Visibility",
+        "validation_failed": "Validation failed: ",
+        "validation_success": "Station connectivity validated successfully!",
+        "wizard": {
+            "step_1": "Select Provider",
+            "step_2": "Station URL",
+            "step_3": "Discovery Results",
+            "step_4": "Basic Info"
+        }
+    }
+}

@@ -35,6 +35,17 @@ class GeneralSettingsTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_editor_cannot_view_general_settings_page(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Editor]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('admin.settings.general.edit'));
+
+        $response->assertForbidden();
+    }
+
     public function test_guest_cannot_view_general_settings_page(): void
     {
         $response = $this->get(route('admin.settings.general.edit'));
@@ -55,6 +66,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'id',
                 'timezone' => 'Asia/Makassar',
                 'date_format' => 'd/m/Y',
+                'time_format' => 'g:i A',
                 'week_starts_on' => 'Sunday',
             ]);
 
@@ -68,6 +80,7 @@ class GeneralSettingsTest extends TestCase
         $this->assertDatabaseHas('settings', ['key' => 'site_language', 'value' => 'id']);
         $this->assertDatabaseHas('settings', ['key' => 'timezone', 'value' => 'Asia/Makassar']);
         $this->assertDatabaseHas('settings', ['key' => 'date_format', 'value' => 'd/m/Y']);
+        $this->assertDatabaseHas('settings', ['key' => 'time_format', 'value' => 'g:i A']);
         $this->assertDatabaseHas('settings', ['key' => 'week_starts_on', 'value' => 'Sunday']);
     }
 
@@ -82,6 +95,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
             ]);
 
@@ -100,6 +114,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
             ]);
 
@@ -131,6 +146,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
                 'site_icon' => UploadedFile::fake()->image('icon.png', 64, 64),
             ]);
@@ -151,6 +167,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
                 'site_icon' => UploadedFile::fake()->image('icon.jpg', 100, 50),
             ]);
@@ -170,6 +187,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
                 'site_icon' => UploadedFile::fake()->image('icon.png', 16, 16),
             ]);
@@ -189,6 +207,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
                 'site_icon' => UploadedFile::fake()->create('not-image.txt', 100),
             ]);
@@ -208,6 +227,7 @@ class GeneralSettingsTest extends TestCase
                 'site_language' => 'en',
                 'timezone' => 'Asia/Jakarta',
                 'date_format' => 'H:i',
+                'time_format' => 'H:i',
                 'week_starts_on' => 'Monday',
                 'site_icon' => UploadedFile::fake()->create('big.png', 3000),
             ]);

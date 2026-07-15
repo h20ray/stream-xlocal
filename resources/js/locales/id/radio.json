@@ -1,0 +1,97 @@
+{
+    "admin": {
+        "title": "Radio CMS"
+    },
+    "categories": {
+        "create_title": "Buat Kategori",
+        "description": "Deskripsi",
+        "edit_title": "Edit Kategori",
+        "name": "Nama Kategori",
+        "no_categories": "Kategori tidak ditemukan.",
+        "title": "Kategori Radio"
+    },
+    "monitoring": {
+        "api_status": "Status API",
+        "health_score": "Skor Kesehatan",
+        "health_status": "Status Kesehatan",
+        "history": "Riwayat Log Kesehatan",
+        "message": "Pesan",
+        "no_logs": "Log pemeriksaan kesehatan tidak ditemukan.",
+        "offline": "Offline",
+        "status": "Status",
+        "stream_status": "Status Stream",
+        "time": "Diperiksa Pada",
+        "title": "Pemantauan Kesehatan"
+    },
+    "settings": {
+        "cache_ttl": "TTL Cache Metadata (detik)",
+        "health_interval": "Interval Probing Kesehatan (detik)",
+        "metadata_interval": "Interval Sinkronisasi Metadata (detik)",
+        "request_timeout": "Timeout Permintaan Outbound (detik)",
+        "retry_count": "Batas Percobaan Outbound",
+        "title": "Pengaturan Radio"
+    },
+    "stations": {
+        "api_base_url": "URL Base API",
+        "artist": "Artis",
+        "artwork": "Sampul",
+        "banner": "Banner Sampul",
+        "banner_hint": "Gambar lanskap (rasio aspek 16:9)",
+        "bitrate": "Bitrate (kbps)",
+        "cancel": "Batal",
+        "category": "Kategori",
+        "codec": "Codec",
+        "continue": "Lanjutkan",
+        "country": "Negara",
+        "create": "Buat Stasiun",
+        "current_song": "Lagu Sekarang",
+        "delete_confirm": "Apakah Anda yakin ingin menghapus stasiun ini?",
+        "description": "Deskripsi",
+        "discover": "Temukan",
+        "discovering": "Menemukan...",
+        "discovery_failed": "Deteksi otomatis gagal. Anda dapat mencoba lagi atau mengonfigurasi secara manual.",
+        "discovery_success": "Detail stasiun berhasil dideteksi!",
+        "duplicate": "Duplikat",
+        "edit": "Edit Stasiun",
+        "finished": "Selesai",
+        "genre": "Genre",
+        "health": "Kesehatan",
+        "language": "Bahasa",
+        "listeners": "Pendengar",
+        "logo": "Logo Stasiun",
+        "logo_hint": "Gambar persegi (rasio aspek 1:1)",
+        "mount_point": "Titik Mount",
+        "name": "Nama Stasiun",
+        "no_stations": "Stasiun tidak ditemukan.",
+        "offline": "Offline",
+        "provider": "Penyedia Radio",
+        "quick_edit": "Edit Cepat",
+        "refresh_metadata": "Segarkan Metadata",
+        "requests": {
+            "no_requests": "Tidak ada lagu yang dapat diminta saat ini.",
+            "request_success": "Lagu berhasil diminta!",
+            "request_title": "Permintaan Lagu",
+            "submit": "Minta Lagu"
+        },
+        "retry": "Coba Lagi",
+        "seo": {
+            "description": "Deskripsi SEO",
+            "title": "Judul SEO"
+        },
+        "status": "Status",
+        "stream_url": "URL Dengar Stream",
+        "tags": "Tag (pisahkan dengan koma)",
+        "title": "Stasiun",
+        "update_success": "Stasiun diperbarui.",
+        "url_hint": "Tempel URL instans AzuraCast atau URL stream publik",
+        "visibility": "Visibilitas",
+        "validation_failed": "Validasi gagal: ",
+        "validation_success": "Konektivitas stasiun berhasil divalidasi!",
+        "wizard": {
+            "step_1": "Pilih Penyedia",
+            "step_2": "URL Stasiun",
+            "step_3": "Hasil Deteksi",
+            "step_4": "Info Dasar"
+        }
+    }
+}

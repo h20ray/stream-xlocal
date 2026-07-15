@@ -31,6 +31,7 @@
         "site_title_placeholder": "Aplikasi Saya",
         "tagline": "Slogan",
         "tagline_placeholder": "Deskripsi singkat situs Anda",
+        "time_format": "Format Waktu",
         "timezone": "Zona Waktu",
         "title": "Pengaturan Umum",
         "week_starts_on": "Awal Minggu"
@@ -54,6 +55,7 @@
     "role_label": "Peran",
     "roles": {
         "admin": "Admin",
+        "editor": "Editor",
         "super_admin": "Super Admin",
         "user": "Pengguna"
     },

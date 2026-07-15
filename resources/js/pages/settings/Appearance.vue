@@ -26,6 +26,7 @@ const roleLabel = computed(() => {
     const labels: Record<string, string> = {
         super_admin: t('settings.roles.super_admin'),
         admin: t('settings.roles.admin'),
+        editor: t('settings.roles.editor'),
         user: t('settings.roles.user'),
     };
 

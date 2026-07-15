@@ -1,0 +1,28 @@
+<?php
+
+namespace Modules\Radio\DTO;
+
+class MetadataInfo
+{
+    public function __construct(
+        public ?string $title,
+        public ?string $artist,
+        public int $listeners = 0,
+        public ?string $artworkUrl = null,
+        public array $historyJson = []
+    ) {}
+
+    /**
+     * Convert the DTO to array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'title' => $this->title,
+            'artist' => $this->artist,
+            'listeners' => $this->listeners,
+            'artwork_url' => $this->artworkUrl,
+            'history_json' => $this->historyJson,
+        ];
+    }
+}

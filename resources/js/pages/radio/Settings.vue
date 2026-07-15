@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { update as radioSettingsUpdate } from '@/routes/admin/radio/settings';
+
+interface SettingsData {
+    radio_cache_ttl: number;
+    radio_health_interval: number;
+    radio_metadata_interval: number;
+    radio_request_timeout: number;
+    radio_retry_count: number;
+}
+
+const props = defineProps<{
+    settings: SettingsData;
+}>();
+
+const form = useForm({
+    radio_cache_ttl: props.settings.radio_cache_ttl,
+    radio_health_interval: props.settings.radio_health_interval,
+    radio_metadata_interval: props.settings.radio_metadata_interval,
+    radio_request_timeout: props.settings.radio_request_timeout,
+    radio_retry_count: props.settings.radio_retry_count,
+});
+
+function submit() {
+    form.post(radioSettingsUpdate.url());
+}
+</script>
+
+<template>
+    <Head :title="$t('radio.settings.title')" />
+
+    <div class="space-y-6 p-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ $t('radio.settings.title') }}</h1>
+                <p class="text-muted-foreground">Configure global timeouts, caching, and API thresholds.</p>
+            </div>
+            <Button
+                type="submit"
+                :disabled="form.processing"
+                @click="submit"
+            >
+                {{ form.processing ? $t('common.states.saving') : $t('common.actions.save') }}
+            </Button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Sync & Scheduling -->
+            <Card class="border-border bg-card">
+                <CardContent class="space-y-4 pt-6">
+                    <div class="space-y-2">
+                        <Label for="cache-ttl">{{ $t('radio.settings.cache_ttl') }}</Label>
+                        <Input
+                            id="cache-ttl"
+                            type="number"
+                            v-model.number="form.radio_cache_ttl"
+                            min="1"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">How long parsed track info stays in cache (seconds).</p>
+                        <InputError :message="form.errors.radio_cache_ttl" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label for="metadata-interval">{{ $t('radio.settings.metadata_interval') }}</Label>
+                        <Input
+                            id="metadata-interval"
+                            type="number"
+                            v-model.number="form.radio_metadata_interval"
+                            min="1"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">Frequency in seconds for track metadata sync.</p>
+                        <InputError :message="form.errors.radio_metadata_interval" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label for="health-interval">{{ $t('radio.settings.health_interval') }}</Label>
+                        <Input
+                            id="health-interval"
+                            type="number"
+                            v-model.number="form.radio_health_interval"
+                            min="5"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">Frequency in seconds for health probes.</p>
+                        <InputError :message="form.errors.radio_health_interval" />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <!-- Network & Retry -->
+            <Card class="border-border bg-card">
+                <CardContent class="space-y-4 pt-6">
+                    <div class="space-y-2">
+                        <Label for="request-timeout">{{ $t('radio.settings.request_timeout') }}</Label>
+                        <Input
+                            id="request-timeout"
+                            type="number"
+                            v-model.number="form.radio_request_timeout"
+                            min="1"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">Timeout in seconds for outbound HTTP calls.</p>
+                        <InputError :message="form.errors.radio_request_timeout" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label for="retry-count">{{ $t('radio.settings.retry_count') }}</Label>
+                        <Input
+                            id="retry-count"
+                            type="number"
+                            v-model.number="form.radio_retry_count"
+                            min="0"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">Retry attempts when provider requests fail.</p>
+                        <InputError :message="form.errors.radio_retry_count" />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
+</template>

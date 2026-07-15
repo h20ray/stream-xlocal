@@ -34,6 +34,7 @@ class GeneralSettingsUpdateRequest extends FormRequest
             'site_language' => ['required', 'string', Rule::in(['en', 'id'])],
             'timezone' => ['required', 'string', 'timezone:all'],
             'date_format' => ['required', 'string', 'max:50'],
+            'time_format' => ['required', 'string', 'max:20'],
             'week_starts_on' => ['required', 'string', Rule::in(['Monday', 'Sunday', 'Saturday'])],
         ];
     }

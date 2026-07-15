@@ -1,0 +1,568 @@
+<?php
+
+namespace Modules\Radio\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Radio\Actions\CreateStationAction;
+use Modules\Radio\Actions\DeleteStationAction;
+use Modules\Radio\Actions\DiscoverStationAction;
+use Modules\Radio\Actions\RefreshMetadataAction;
+use Modules\Radio\Actions\UpdateStationAction;
+use Modules\Radio\Actions\ValidateStationAction;
+use Modules\Radio\Contracts\ProviderContract;
+use Modules\Radio\Http\Requests\Admin\CreateStationRequest;
+use Modules\Radio\Http\Requests\Admin\DiscoverRequest;
+use Modules\Radio\Http\Requests\Admin\QuickEditStationRequest;
+use Modules\Radio\Http\Requests\Admin\UpdateStationRequest;
+use Modules\Radio\Http\Requests\Admin\ValidateRequest;
+use Modules\Radio\Http\Resources\CategoryResource;
+use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioCategory;
+use Modules\Radio\Models\RadioGenre;
+use Modules\Radio\Models\RadioMetadataCache;
+use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\HealthService;
+use Modules\Radio\Services\StationService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class RadioController extends Controller
+{
+    public function __construct(
+        protected StationService $stationService,
+        protected HealthService $healthService,
+        protected ProviderContract $provider
+    ) {}
+
+    /**
+     * Display a listing of radio stations.
+     */
+    public function index(Request $request): Response
+    {
+        $query = RadioStation::with(['category', 'metadataCache']);
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where('name', 'like', "%{$search}%")
+                ->orWhere('genre', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->input('category_id'));
+        }
+
+        $stations = $query->latest('id')->paginate(10)->withQueryString();
+        $categories = RadioCategory::orderBy('name')->get();
+
+        return Inertia::render('radio/Stations', [
+            'stations' => StationResource::collection($stations),
+            'categories' => CategoryResource::collection($categories),
+            'filters' => $request->only(['search', 'category_id']),
+        ]);
+    }
+
+    /**
+     * Show the create wizard page.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('radio/CreateWizard', [
+            'genres' => $this->genreList(),
+        ]);
+    }
+
+    /**
+     * Show the edit page for a specific radio station.
+     */
+    public function edit(int $id): Response
+    {
+        $station = RadioStation::with(['category', 'metadataCache'])->findOrFail($id);
+        $categories = RadioCategory::orderBy('name')->get();
+
+        return Inertia::render('radio/Edit', [
+            'station' => new StationResource($station),
+            'categories' => CategoryResource::collection($categories),
+            'genres' => $this->genreList(),
+        ]);
+    }
+
+    /**
+     * Store a newly created radio station.
+     */
+    public function store(CreateStationRequest $request, CreateStationAction $action): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        // Handle logo upload
+        if ($request->hasFile('logo')) {
+            $path = $request->file('logo')->store('radio/logos', 'public');
+            $validated['logo_url'] = Storage::url($path);
+        }
+
+        // Handle banner upload
+        if ($request->hasFile('banner')) {
+            $path = $request->file('banner')->store('radio/banners', 'public');
+            $validated['banner_url'] = Storage::url($path);
+        }
+
+        // Ensure defaults for booleans
+        $booleans = ['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests'];
+        foreach ($booleans as $field) {
+            $validated[$field] = $request->boolean($field);
+        }
+
+        $action->handle($validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Station created successfully.')]);
+
+        return to_route('admin.radio.stations.index');
+    }
+
+    /**
+     * Update the specified radio station.
+     */
+    public function update(UpdateStationRequest $request, int $id, UpdateStationAction $action): RedirectResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $validated = $request->validated();
+
+        // Handle logo upload / removal
+        if ($request->hasFile('logo')) {
+            $this->deleteFile($station->logo_url);
+            $path = $request->file('logo')->store('radio/logos', 'public');
+            $validated['logo_url'] = Storage::url($path);
+        } elseif ($request->boolean('remove_logo')) {
+            $this->deleteFile($station->logo_url);
+            $validated['logo_url'] = null;
+        }
+
+        // Handle banner upload / removal
+        if ($request->hasFile('banner')) {
+            $this->deleteFile($station->banner_url);
+            $path = $request->file('banner')->store('radio/banners', 'public');
+            $validated['banner_url'] = Storage::url($path);
+        } elseif ($request->boolean('remove_banner')) {
+            $this->deleteFile($station->banner_url);
+            $validated['banner_url'] = null;
+        }
+
+        // Ensure defaults for booleans
+        $booleans = ['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests'];
+        foreach ($booleans as $field) {
+            $validated[$field] = $request->boolean($field);
+        }
+
+        $action->handle($station, $validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Station updated successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Quick edit basic fields of the station.
+     */
+    public function quickUpdate(QuickEditStationRequest $request, int $id, UpdateStationAction $action): RedirectResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $action->handle($station, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Station updated successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Duplicate an existing station.
+     */
+    public function duplicate(int $id): RedirectResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $duplicate = $this->stationService->duplicate($station);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Station duplicated successfully as draft: :name', ['name' => $duplicate->name]),
+        ]);
+
+        return to_route('admin.radio.stations.index');
+    }
+
+    /**
+     * Remove the specified radio station from storage.
+     */
+    public function destroy(int $id, DeleteStationAction $action): RedirectResponse
+    {
+        Gate::authorize('radio.delete');
+
+        $station = RadioStation::findOrFail($id);
+        $this->deleteFile($station->logo_url);
+        $this->deleteFile($station->banner_url);
+
+        $action->handle($station);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Station deleted successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Display a listing of categories.
+     */
+    public function indexCategories(): Response
+    {
+        $categories = RadioCategory::orderBy('name')->paginate(10);
+
+        return Inertia::render('radio/Categories', [
+            'categories' => CategoryResource::collection($categories),
+        ]);
+    }
+
+    /**
+     * Store a new category.
+     */
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $validated['slug'] = Str::slug($validated['name']);
+
+        // Handle unique slug
+        $original = $validated['slug'];
+        $count = 1;
+        while (RadioCategory::where('slug', $validated['slug'])->exists()) {
+            $validated['slug'] = $original.'-'.$count++;
+        }
+
+        RadioCategory::create($validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category created successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Update category.
+     */
+    public function updateCategory(Request $request, int $id): RedirectResponse
+    {
+        $category = RadioCategory::findOrFail($id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $validated['slug'] = Str::slug($validated['name']);
+
+        // Handle unique slug
+        $original = $validated['slug'];
+        $count = 1;
+        while (RadioCategory::where('slug', $validated['slug'])->where('id', '!=', $id)->exists()) {
+            $validated['slug'] = $original.'-'.$count++;
+        }
+
+        $category->update($validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category updated successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Delete category.
+     */
+    public function destroyCategory(int $id): RedirectResponse
+    {
+        Gate::authorize('radio.delete');
+
+        $category = RadioCategory::findOrFail($id);
+        $category->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category deleted successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Trigger background automatic station discovery.
+     */
+    public function discover(DiscoverRequest $request, DiscoverStationAction $action): JsonResponse
+    {
+        $token = $action->handle($request->input('url'));
+
+        return response()->json(['token' => $token, 'status' => 'pending']);
+    }
+
+    /**
+     * Check discovery background status.
+     */
+    public function checkDiscoveryStatus(string $token): JsonResponse
+    {
+        $state = Cache::get("radio:discovery:{$token}");
+        if (! $state) {
+            return response()->json(['status' => 'failed', 'error' => 'Discovery session expired or not found.'], 404);
+        }
+
+        return response()->json($state);
+    }
+
+    /**
+     * Trigger background URL validation.
+     */
+    public function validateStation(ValidateRequest $request, ValidateStationAction $action): JsonResponse
+    {
+        $token = $action->handle($request->input('url'));
+
+        return response()->json(['token' => $token, 'status' => 'pending']);
+    }
+
+    /**
+     * Check validation background status.
+     */
+    public function checkValidationStatus(string $token): JsonResponse
+    {
+        $state = Cache::get("radio:validation:{$token}");
+        if (! $state) {
+            return response()->json(['status' => 'failed', 'error' => 'Validation session expired or not found.'], 404);
+        }
+
+        return response()->json($state);
+    }
+
+    /**
+     * Force immediate metadata sync.
+     */
+    public function refreshMetadata(int $id, RefreshMetadataAction $action): RedirectResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $action->handle($station);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Metadata refreshed successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Trigger manual health check.
+     */
+    public function triggerHealthCheck(int $id): RedirectResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $this->healthService->check($station);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Health check executed successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Display the health monitoring dashboard.
+     */
+    public function monitoring(Request $request): Response
+    {
+        $query = RadioStation::with('metadataCache');
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('health')) {
+            $query->where('health_status', $request->input('health'));
+        }
+
+        $stations = $query->latest('id')->paginate(25)->withQueryString();
+
+        return Inertia::render('radio/Monitoring', [
+            'stations' => StationResource::collection($stations),
+            'filters' => $request->only(['search', 'health']),
+        ]);
+    }
+
+    /**
+     * Get list of requestable songs from AzuraCast.
+     */
+    public function requestableSongs(int $id): JsonResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        if (! $station->supports_requests || ! $station->api_base_url || ! $station->station_identifier) {
+            return response()->json([]);
+        }
+
+        $songs = $this->provider->fetchRequestableSongs($station->api_base_url, $station->station_identifier);
+
+        return response()->json($songs);
+    }
+
+    /**
+     * Submit a song request.
+     */
+    public function submitRequest(Request $request, int $id): JsonResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $requestId = $request->input('request_id');
+
+        if (! $station->supports_requests || ! $station->api_base_url || ! $station->station_identifier || ! $requestId) {
+            return response()->json(['success' => false, 'error' => 'Requests are disabled or parameters are invalid.'], 400);
+        }
+
+        $success = $this->provider->submitSongRequest(
+            $station->api_base_url,
+            $station->station_identifier,
+            $requestId
+        );
+
+        return response()->json(['success' => $success]);
+    }
+
+    /**
+     * Get health logs for a station.
+     */
+    public function healthLogs(int $id): JsonResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $logs = $station->healthLogs()->latest('id')->limit(30)->get();
+
+        return response()->json($logs);
+    }
+
+    /**
+     * Display Radio Settings.
+     */
+    public function settings(): Response
+    {
+        return Inertia::render('radio/Settings', [
+            'settings' => [
+                'radio_cache_ttl' => (int) Setting::get('radio_cache_ttl', config('radio.cache_ttl')),
+                'radio_health_interval' => (int) Setting::get('radio_health_interval', config('radio.health_interval')),
+                'radio_metadata_interval' => (int) Setting::get('radio_metadata_interval', config('radio.metadata_interval')),
+                'radio_request_timeout' => (int) Setting::get('radio_request_timeout', config('radio.request_timeout')),
+                'radio_retry_count' => (int) Setting::get('radio_retry_count', config('radio.retry_count')),
+            ],
+        ]);
+    }
+
+    /**
+     * Update Settings.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'radio_cache_ttl' => ['required', 'integer', 'min:1'],
+            'radio_health_interval' => ['required', 'integer', 'min:5'],
+            'radio_metadata_interval' => ['required', 'integer', 'min:1'],
+            'radio_request_timeout' => ['required', 'integer', 'min:1'],
+            'radio_retry_count' => ['required', 'integer', 'min:0'],
+        ]);
+
+        foreach ($validated as $key => $value) {
+            Setting::set($key, $value);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio Settings updated successfully.')]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * SSE Event Stream endpoint.
+     */
+    public function stream(int $id): StreamedResponse
+    {
+        return new StreamedResponse(function () use ($id) {
+            set_time_limit(0);
+            ignore_user_abort(true);
+
+            // Set headers for Server-Sent Events
+            header('Content-Type: text/event-stream');
+            header('Cache-Control: no-cache');
+            header('Connection: keep-alive');
+            header('X-Accel-Buffering: no'); // For Nginx proxy output buffering issues
+
+            // Send initial comment to establish connection
+            echo ":ok\n\n";
+            ob_flush();
+            flush();
+
+            $lastUpdate = null;
+            $maxIterations = 300; // 5 minutes max at 1s intervals
+            $iterations = 0;
+
+            while (true) {
+                if (connection_aborted() || $iterations++ >= $maxIterations) {
+                    break;
+                }
+
+                // Check cache first for rapid read
+                $data = Cache::get("radio:{$id}:metadata");
+
+                if (! $data) {
+                    // Fall back to database cache if cache key expired but exists in DB
+                    $dbCache = RadioMetadataCache::find($id);
+                    $station = RadioStation::find($id);
+
+                    if ($dbCache && $station) {
+                        $data = [
+                            'song' => $dbCache->title ?? 'Unknown',
+                            'artist' => $dbCache->artist ?? 'Unknown',
+                            'listeners' => $dbCache->listeners,
+                            'artwork_url' => $dbCache->artwork_url,
+                            'health' => $station->health_status,
+                            'updated_at' => $dbCache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+                        ];
+                        // Restore fast cache
+                        Cache::put("radio:{$id}:metadata", $data, config('radio.cache_ttl', 5));
+                    }
+                }
+
+                if ($data && ($lastUpdate === null || $data['updated_at'] !== $lastUpdate)) {
+                    echo 'data: '.json_encode($data)."\n\n";
+                    ob_flush();
+                    flush();
+                    $lastUpdate = $data['updated_at'];
+                }
+
+                sleep(1);
+            }
+        });
+    }
+
+    /**
+     * Get the list of genre names for dropdown suggestions.
+     *
+     * @return array<int, string>
+     */
+    protected function genreList(): array
+    {
+        return RadioGenre::orderBy('name')->pluck('name')->toArray();
+    }
+
+    /**
+     * Delete storage file helper.
+     */
+    protected function deleteFile(?string $url): void
+    {
+        if (! $url) {
+            return;
+        }
+
+        // Convert storage URL back to storage path
+        $path = str_replace(Storage::url(''), '', $url);
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+}
