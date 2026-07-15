@@ -62,7 +62,10 @@ class GeneralSettingsController extends Controller
             if (! $stored) {
                 // Fall back to storing the original uploaded file when processing fails
                 $path = $request->file('site_icon')->storeAs('public', 'favicon.png');
-                Setting::set('site_icon', Storage::url($path));
+
+                if ($path !== false) {
+                    Setting::set('site_icon', Storage::url($path));
+                }
             }
         } elseif ($request->boolean('remove_site_icon')) {
             $this->deleteOldSiteIcon();
@@ -129,6 +132,11 @@ class GeneralSettingsController extends Controller
             imagealphablending($resized, false);
             imagesavealpha($resized, true);
             $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+
+            if ($transparent === false) {
+                return false;
+            }
+
             imagefill($resized, 0, 0, $transparent);
             imagecopyresampled(
                 $resized, $source,
