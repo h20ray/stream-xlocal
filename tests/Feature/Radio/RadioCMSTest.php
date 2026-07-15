@@ -10,17 +10,28 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\StationCreated;
 use Modules\Radio\Events\StationDeleted;
 use Modules\Radio\Events\StationUpdated;
+use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioMetadataCache;
+use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationHealthLog;
+use Modules\Radio\Notifications\StationOfflineNotification;
+use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Modules\Radio\Services\DiscoveryService;
 use Modules\Radio\Services\HealthService;
+use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
+use Modules\Radio\Services\Lyrics\LyricsProviderManager;
 use Modules\Radio\Services\MetadataService;
+use Modules\Radio\Services\ProviderManager;
+use Modules\Radio\Services\StationService;
 use Tests\TestCase;
 
 class RadioCMSTest extends TestCase
@@ -370,7 +381,7 @@ class RadioCMSTest extends TestCase
         $response = $this->actingAs($editor)->delete(route('admin.radio.categories.destroy', ['id' => $category->id]));
 
         $response->assertForbidden();
-        $this->assertDatabaseHas('radio_categories', ['id' => $category->id]);
+        $this->assertDatabaseHas('radio_taxonomies', ['id' => $category->id]);
     }
 
     public function test_user_role_cannot_view_stations(): void
@@ -380,5 +391,558 @@ class RadioCMSTest extends TestCase
         $response = $this->actingAs($user)->get(route('admin.radio.stations.index'));
 
         $response->assertForbidden();
+    }
+
+    public function test_metadata_service_writes_song_history_on_track_change(): void
+    {
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => [
+                        'title' => 'New Active Song',
+                        'artist' => 'Artist X',
+                    ],
+                ],
+                'listeners' => ['total' => 5],
+            ], 200),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'History Test',
+            'slug' => 'history-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $service = app(MetadataService::class);
+        $service->sync($station);
+
+        $this->assertDatabaseHas('radio_song_history', [
+            'station_id' => $station->id,
+            'title' => 'New Active Song',
+            'artist' => 'Artist X',
+        ]);
+    }
+
+    public function test_metadata_service_triggers_icy_stream_fallback_on_provider_error(): void
+    {
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response(null, 500),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Fallback Test',
+            'slug' => 'fallback-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $mockService = $this->getMockBuilder(MetadataService::class)
+            ->setConstructorArgs([
+                app(ProviderManager::class),
+                app(ArtworkResolverManager::class),
+                app(LyricsProviderManager::class),
+            ])
+            ->onlyMethods(['extractFromIcyStream'])
+            ->getMock();
+
+        $mockService->expects($this->once())
+            ->method('extractFromIcyStream')
+            ->willReturn(new MetadataInfo('Stream Fallback Title', 'Stream Fallback Artist', 0, null, []));
+
+        $cache = $mockService->sync($station);
+
+        $this->assertEquals('Stream Fallback Title', $cache->title);
+        $this->assertEquals('Stream Fallback Artist', $cache->artist);
+    }
+
+    public function test_song_history_endpoint_returns_json_history_list(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'History Endpoint Test',
+            'slug' => 'history-endpoint-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'title' => 'Yesterday',
+            'artist' => 'The Beatles',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.stations.history', ['id' => $station->id]));
+
+        $response->assertOk();
+        $response->assertJsonFragment([
+            'title' => 'Yesterday',
+            'artist' => 'The Beatles',
+        ]);
+    }
+
+    public function test_itunes_artwork_resolver_resolves_high_res_artwork(): void
+    {
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'results' => [
+                    [
+                        'artworkUrl100' => 'https://example.com/cover/100x100bb.jpg',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $resolver = new ItunesArtworkResolver;
+        $artwork = $resolver->resolve('Beat It', 'Michael Jackson');
+
+        $this->assertEquals('https://example.com/cover/600x600bb.jpg', $artwork);
+    }
+
+    public function test_chartlyrics_provider_resolves_lyrics_from_xml(): void
+    {
+        Http::fake([
+            'http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect*' => Http::response(
+                '<GetLyricResult><Lyric>They told him don\'t you ever come around here...</Lyric></GetLyricResult>',
+                200
+            ),
+        ]);
+
+        $provider = new ChartlyricsProvider;
+        $lyrics = $provider->fetch('Beat It', 'Michael Jackson');
+
+        $this->assertStringContainsString('They told him', $lyrics);
+    }
+
+    public function test_metadata_service_enriches_artwork_and_lyrics_on_sync(): void
+    {
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => [
+                        'title' => 'Beat It',
+                        'artist' => 'Michael Jackson',
+                    ],
+                ],
+                'listeners' => ['total' => 10],
+            ], 200),
+            'https://itunes.apple.com/search*' => Http::response([
+                'results' => [
+                    ['artworkUrl100' => 'https://example.com/100x100bb.jpg'],
+                ],
+            ], 200),
+            'http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect*' => Http::response(
+                '<GetLyricResult><Lyric>They told him don\'t you ever come around here...</Lyric></GetLyricResult>',
+                200
+            ),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Enrichment Test',
+            'slug' => 'enrichment-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+            'supports_artwork' => true,
+            'settings_json' => [
+                'artwork_source' => 'itunes',
+                'lyrics_enabled' => true,
+                'lyrics_provider' => 'chartlyrics',
+            ],
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertEquals('https://example.com/600x600bb.jpg', $cache->artwork_url);
+        $this->assertDatabaseHas('radio_lyrics_cache', [
+            'artist' => 'Michael Jackson',
+            'title' => 'Beat It',
+            'lyrics' => 'They told him don\'t you ever come around here...',
+        ]);
+
+        // Lyrics are cached in the DB and served via a dedicated endpoint when needed
+        $resource = new StationResource($station->load('metadataCache'));
+        $serialized = $resource->toArray(request());
+        $this->assertArrayNotHasKey('lyrics', $serialized['metadata']);
+    }
+
+    public function test_health_check_logs_latency_and_response_code(): void
+    {
+        Notification::fake();
+
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Monitoring Test',
+            'slug' => 'monitoring-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        Http::fake([
+            'https://demo.azuracast.com/radio/8010/radio.mp3' => Http::response('OK', 200),
+        ]);
+
+        $service = app(HealthService::class);
+        $log = $service->check($station);
+
+        $this->assertNotNull($log->latency_ms);
+        $this->assertEquals(200, $log->response_code);
+    }
+
+    public function test_health_check_dispatches_notification_on_status_change_warning_or_offline(): void
+    {
+        Notification::fake();
+
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Transition Alert Test',
+            'slug' => 'transition-alert-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'health_status' => 'healthy',
+        ]);
+
+        // Make stream return failure (offline)
+        Http::fake([
+            'https://demo.azuracast.com/radio/8010/radio.mp3' => Http::response('Gateway Timeout', 504),
+        ]);
+
+        // Create an admin user who should receive notifications
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $service = app(HealthService::class);
+        $service->check($station);
+
+        Notification::assertSentTo(
+            $admin,
+            StationOfflineNotification::class
+        );
+    }
+
+    public function test_monitoring_dashboard_returns_aggregate_stats(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Dashboard Stats Station',
+            'slug' => 'dashboard-stats-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'health_status' => 'healthy',
+        ]);
+
+        RadioMetadataCache::create([
+            'station_id' => $station->id,
+            'title' => 'Title',
+            'artist' => 'Artist',
+            'listeners' => 15,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.monitoring'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->has('stats')
+            ->where('stats.total_listeners', 15)
+            ->where('stats.healthy_count', 2) // 1 test + 1 demo seed
+        );
+    }
+
+    public function test_analytics_dashboard_renders_with_top_song_history(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Analytics Stats Station',
+            'slug' => 'analytics-stats-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        // Create some song play history
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'title' => 'Top Track',
+            'artist' => 'Popular Artist',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.analytics'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->has('topSongs')
+            ->has('topArtists')
+            ->has('listenersTrend')
+        );
+    }
+
+    public function test_station_crud_writes_audit_logs(): void
+    {
+        $this->actingAs($this->admin);
+
+        // 1. Create triggers station.created
+        $station = app(StationService::class)->create([
+            'name' => 'Audit Station',
+            'slug' => 'audit-station',
+            'provider' => 'manual',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $this->assertDatabaseHas('radio_audit_logs', [
+            'action' => 'station.created',
+            'auditable_id' => $station->id,
+            'user_id' => $this->admin->id,
+        ]);
+
+        // 2. Update triggers station.updated
+        app(StationService::class)->update($station, [
+            'name' => 'Audit Station Updated',
+        ]);
+
+        $this->assertDatabaseHas('radio_audit_logs', [
+            'action' => 'station.updated',
+            'auditable_id' => $station->id,
+        ]);
+
+        // 3. Delete triggers station.deleted
+        app(StationService::class)->delete($station);
+
+        $this->assertDatabaseHas('radio_audit_logs', [
+            'action' => 'station.deleted',
+            'user_id' => $this->admin->id,
+        ]);
+    }
+
+    public function test_station_updates_write_revisions(): void
+    {
+        $this->actingAs($this->admin);
+
+        $station = app(StationService::class)->create([
+            'name' => 'Revision Station',
+            'slug' => 'revision-station',
+            'provider' => 'manual',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        // Initial create is version 1
+        $this->assertDatabaseHas('radio_station_revisions', [
+            'station_id' => $station->id,
+            'version' => 1,
+            'name' => 'Revision Station',
+        ]);
+
+        // First update triggers version 2
+        app(StationService::class)->update($station, [
+            'name' => 'Revision Station New Name',
+        ]);
+
+        $this->assertDatabaseHas('radio_station_revisions', [
+            'station_id' => $station->id,
+            'version' => 2,
+            'name' => 'Revision Station New Name',
+        ]);
+    }
+
+    public function test_export_endpoint_returns_json_file(): void
+    {
+        RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Export Station',
+            'slug' => 'export-station',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.stations.export'));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/json');
+        $response->assertJsonFragment([
+            'name' => 'Export Station',
+            'slug' => 'export-station',
+        ]);
+    }
+
+    public function test_import_endpoint_resolves_conflict_policies(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Conflict Station',
+            'slug' => 'conflict-station',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        // Create export JSON payload
+        $importPayload = [
+            [
+                'name' => 'Conflict Station',
+                'slug' => 'conflict-station',
+                'provider' => 'manual',
+                'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+                'category_name' => 'Imported Category',
+            ],
+            [
+                'name' => 'Brand New Station',
+                'slug' => 'brand-new-station',
+                'provider' => 'manual',
+                'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            ],
+        ];
+
+        $json = json_encode($importPayload);
+        $tempFile = tempnam(sys_get_temp_dir(), 'import').'.json';
+        file_put_contents($tempFile, $json);
+
+        $uploadedFile = new UploadedFile(
+            $tempFile,
+            'import.json',
+            'application/json',
+            null,
+            true
+        );
+
+        // 1. Test "skip" policy
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.stations.import'), [
+            'file' => $uploadedFile,
+            'policy' => 'skip',
+        ]);
+
+        $response->assertRedirect();
+        // Skip Conflict Station, Import Brand New Station
+        $this->assertDatabaseHas('radio_stations', ['slug' => 'brand-new-station']);
+
+        // 2. Test "rename" policy
+        $response2 = $this->actingAs($this->admin)->post(route('admin.radio.stations.import'), [
+            'file' => $uploadedFile,
+            'policy' => 'rename',
+        ]);
+
+        $response2->assertRedirect();
+        // Conflict station should be duplicated with suffix
+        $this->assertDatabaseHas('radio_stations', ['slug' => 'conflict-station-1']);
+
+        @unlink($tempFile);
+    }
+
+    public function test_public_api_index_lists_published_stations_with_filters(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Public API Station',
+            'slug' => 'public-api-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $privateStation = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Private API Station',
+            'slug' => 'private-api-station',
+            'status' => 'published',
+            'visibility' => 'private',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $response = $this->getJson(route('api.radio.stations.index'));
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'data'); // 1 test + 1 demo seed
+        $response->assertJsonFragment([
+            'slug' => 'public-api-station',
+        ]);
+        $response->assertJsonMissing(['slug' => 'private-api-station']);
+
+        // Test search filter
+        $responseSearch = $this->getJson(route('api.radio.stations.index', ['search' => 'Public']));
+        $responseSearch->assertOk();
+        $responseSearch->assertJsonCount(1, 'data');
+
+        $responseSearchEmpty = $this->getJson(route('api.radio.stations.index', ['search' => 'NoneMatching']));
+        $responseSearchEmpty->assertOk();
+        $responseSearchEmpty->assertJsonCount(0, 'data');
+    }
+
+    public function test_public_api_show_returns_station_details(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'API Show Station',
+            'slug' => 'api-show-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $response = $this->getJson(route('api.radio.stations.show', ['slug' => 'api-show-station']));
+
+        $response->assertOk();
+        $response->assertJsonFragment([
+            'name' => 'API Show Station',
+            'slug' => 'api-show-station',
+        ]);
+    }
+
+    public function test_public_api_nowplaying_returns_live_metadata(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'API NowPlaying Station',
+            'slug' => 'api-nowplaying-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        RadioMetadataCache::create([
+            'station_id' => $station->id,
+            'title' => 'Rock You',
+            'artist' => 'Queen',
+            'listeners' => 12,
+        ]);
+
+        $response = $this->getJson(route('api.radio.stations.nowplaying', ['slug' => 'api-nowplaying-station']));
+
+        $response->assertOk();
+        $response->assertJsonFragment([
+            'title' => 'Rock You',
+            'artist' => 'Queen',
+            'listeners' => 12,
+        ]);
+    }
+
+    public function test_seo_dashboard_configuration_saves_meta_tags(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
+            'radio_cache_ttl' => 10,
+            'radio_health_interval' => 30,
+            'radio_metadata_interval' => 10,
+            'radio_request_timeout' => 5,
+            'radio_retry_count' => 3,
+            'radio_seo_default_title' => 'New SEO Title',
+            'radio_seo_default_description' => 'New SEO Description',
+            'radio_seo_default_og_image' => 'https://example.com/seo.jpg',
+            'radio_seo_meta_keywords' => 'jazz, rock, news',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals('New SEO Title', Setting::get('radio_seo_default_title'));
+        $this->assertEquals('New SEO Description', Setting::get('radio_seo_default_description'));
     }
 }

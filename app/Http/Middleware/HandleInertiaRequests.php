@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Modules\Core\Services\MenuRegistry;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -59,6 +60,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'menu' => app(MenuRegistry::class)->getGroups(),
             'auth' => [
                 'user' => $request->user(),
                 'can' => $request->user() ? [

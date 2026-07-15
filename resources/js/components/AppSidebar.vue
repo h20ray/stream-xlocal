@@ -28,10 +28,6 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
-import { monitoring as radioMonitoring } from '@/routes/admin/radio';
-import { index as radioCategoriesIndex } from '@/routes/admin/radio/categories';
-import { edit as radioSettingsEdit } from '@/routes/admin/radio/settings';
-import { index as radioStationsIndex } from '@/routes/admin/radio/stations';
 import { edit } from '@/routes/admin/settings/general';
 import type { NavItem } from '@/types';
 
@@ -59,12 +55,11 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
 ]);
 
-const radioStationsUrl = radioStationsIndex.url();
-const radioCategoriesUrl = radioCategoriesIndex.url();
-const radioMonitoringUrl = radioMonitoring.url();
-const radioSettingsUrl = radioSettingsEdit.url();
-
 const generalSettingsUrl = edit.url();
+
+const hasActiveChild = (items: any[]) => {
+    return items ? items.some((item) => isCurrentOrParentUrl(item.url)) : false;
+};
 </script>
 
 <template>
@@ -84,75 +79,64 @@ const generalSettingsUrl = edit.url();
         <SidebarContent>
             <NavMain :items="mainNavItems" />
 
-            <!-- Radio CMS Group -->
-            <SidebarGroup class="px-2 py-0" v-if="canAccessRadio">
-                <SidebarGroupLabel>{{ $t('radio.admin.title') }}</SidebarGroupLabel>
-                <SidebarMenu>
-                    <Collapsible
-                        :default-open="isCurrentOrParentUrl(radioStationsUrl) || isCurrentOrParentUrl(radioCategoriesUrl) || isCurrentOrParentUrl(radioMonitoringUrl) || isCurrentOrParentUrl(radioSettingsUrl)"
-                        class="group/collapsible"
-                    >
-                        <SidebarMenuItem>
-                            <CollapsibleTrigger as-child>
-                                <SidebarMenuButton
-                                    :is-active="isCurrentOrParentUrl(radioStationsUrl) || isCurrentOrParentUrl(radioCategoriesUrl) || isCurrentOrParentUrl(radioMonitoringUrl) || isCurrentOrParentUrl(radioSettingsUrl)"
-                                    :tooltip="$t('radio.admin.title')"
-                                >
-                                    <Radio class="size-4" />
-                                    <span>{{ $t('radio.admin.title') }}</span>
-                                    <ChevronDown
-                                        class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
-                                    />
-                                </SidebarMenuButton>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                                <SidebarMenuSub>
-                                    <SidebarMenuSubItem>
-                                        <SidebarMenuSubButton
-                                            as-child
-                                            :is-active="isCurrentUrl(radioStationsUrl)"
+            <!-- Dynamic Groups -->
+            <template
+                v-for="(items, groupKey) in page.props.menu as any"
+                :key="groupKey"
+            >
+                <SidebarGroup
+                    class="px-2 py-0"
+                    v-if="String(groupKey) === 'radio' ? canAccessRadio : true"
+                >
+                    <SidebarGroupLabel>{{
+                        $t(`${groupKey}.admin.title`)
+                    }}</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <Collapsible
+                            :default-open="hasActiveChild(items)"
+                            class="group/collapsible"
+                        >
+                            <SidebarMenuItem>
+                                <CollapsibleTrigger as-child>
+                                    <SidebarMenuButton
+                                        :is-active="hasActiveChild(items)"
+                                        :tooltip="$te(`${groupKey}.admin.sidebar_button`) ? $t(`${groupKey}.admin.sidebar_button`) : $t(`${groupKey}.admin.title`)"
+                                    >
+                                        <Radio class="size-4" />
+                                        <span>{{
+                                            $te(`${groupKey}.admin.sidebar_button`) ? $t(`${groupKey}.admin.sidebar_button`) : $t(`${groupKey}.admin.title`)
+                                        }}</span>
+                                        <ChevronDown
+                                            class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
+                                        />
+                                    </SidebarMenuButton>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <SidebarMenuSub>
+                                        <SidebarMenuSubItem
+                                            v-for="item in items"
+                                            :key="item.url"
                                         >
-                                            <Link :href="radioStationsUrl">
-                                                <span>{{ $t('radio.stations.title') }}</span>
-                                            </Link>
-                                        </SidebarMenuSubButton>
-                                    </SidebarMenuSubItem>
-                                    <SidebarMenuSubItem>
-                                        <SidebarMenuSubButton
-                                            as-child
-                                            :is-active="isCurrentUrl(radioCategoriesUrl)"
-                                        >
-                                            <Link :href="radioCategoriesUrl">
-                                                <span>{{ $t('radio.categories.title') }}</span>
-                                            </Link>
-                                        </SidebarMenuSubButton>
-                                    </SidebarMenuSubItem>
-                                    <SidebarMenuSubItem>
-                                        <SidebarMenuSubButton
-                                            as-child
-                                            :is-active="isCurrentUrl(radioMonitoringUrl)"
-                                        >
-                                            <Link :href="radioMonitoringUrl">
-                                                <span>{{ $t('radio.monitoring.title') }}</span>
-                                            </Link>
-                                        </SidebarMenuSubButton>
-                                    </SidebarMenuSubItem>
-                                    <SidebarMenuSubItem>
-                                        <SidebarMenuSubButton
-                                            as-child
-                                            :is-active="isCurrentUrl(radioSettingsUrl)"
-                                        >
-                                            <Link :href="radioSettingsUrl">
-                                                <span>{{ $t('radio.settings.title') }}</span>
-                                            </Link>
-                                        </SidebarMenuSubButton>
-                                    </SidebarMenuSubItem>
-                                </SidebarMenuSub>
-                            </CollapsibleContent>
-                        </SidebarMenuItem>
-                    </Collapsible>
-                </SidebarMenu>
-            </SidebarGroup>
+                                            <SidebarMenuSubButton
+                                                as-child
+                                                :is-active="
+                                                    isCurrentUrl(item.url)
+                                                "
+                                            >
+                                                <Link :href="item.url">
+                                                    <span>{{
+                                                        $t(item.title)
+                                                    }}</span>
+                                                </Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuSubItem>
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </SidebarMenuItem>
+                        </Collapsible>
+                    </SidebarMenu>
+                </SidebarGroup>
+            </template>
 
             <SidebarGroup class="px-2 py-0">
                 <SidebarGroupLabel>{{ $t('menu.settings') }}</SidebarGroupLabel>
@@ -164,7 +148,9 @@ const generalSettingsUrl = edit.url();
                         <SidebarMenuItem>
                             <CollapsibleTrigger as-child>
                                 <SidebarMenuButton
-                                    :is-active="isCurrentOrParentUrl(generalSettingsUrl)"
+                                    :is-active="
+                                        isCurrentOrParentUrl(generalSettingsUrl)
+                                    "
                                     :tooltip="$t('menu.settings')"
                                 >
                                     <Settings />
@@ -179,10 +165,14 @@ const generalSettingsUrl = edit.url();
                                     <SidebarMenuSubItem>
                                         <SidebarMenuSubButton
                                             as-child
-                                            :is-active="isCurrentUrl(generalSettingsUrl)"
+                                            :is-active="
+                                                isCurrentUrl(generalSettingsUrl)
+                                            "
                                         >
                                             <Link :href="generalSettingsUrl">
-                                                <span>{{ $t('menu.general') }}</span>
+                                                <span>{{
+                                                    $t('menu.general')
+                                                }}</span>
                                             </Link>
                                         </SidebarMenuSubButton>
                                     </SidebarMenuSubItem>

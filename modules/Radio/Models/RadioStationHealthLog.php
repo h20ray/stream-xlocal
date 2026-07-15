@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $message
  * @property Carbon $checked_at
  */
-#[Fillable(['station_id', 'status', 'is_stream_up', 'is_api_up', 'health_score', 'message', 'checked_at'])]
+#[Fillable(['station_id', 'status', 'is_stream_up', 'is_api_up', 'health_score', 'message', 'latency_ms', 'response_code', 'checked_at'])]
 class RadioStationHealthLog extends Model
 {
     /**

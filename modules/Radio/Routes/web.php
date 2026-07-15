@@ -10,6 +10,8 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         // Stations CRUD
         Route::get('stations', [RadioController::class, 'index'])->name('stations.index');
         Route::get('stations/create', [RadioController::class, 'create'])->name('stations.create');
+        Route::get('stations/export', [RadioController::class, 'export'])->name('stations.export');
+        Route::post('stations/import', [RadioController::class, 'import'])->name('stations.import');
         Route::get('stations/{id}/edit', [RadioController::class, 'edit'])->name('stations.edit');
         Route::post('stations', [RadioController::class, 'store'])->name('stations.store');
         Route::put('stations/{id}', [RadioController::class, 'update'])->name('stations.update');
@@ -35,6 +37,7 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         // Song Request lists inside Admin
         Route::get('stations/{id}/requests', [RadioController::class, 'requestableSongs'])->name('stations.requests');
         Route::post('stations/{id}/requests', [RadioController::class, 'submitRequest'])->name('stations.submit-request');
+        Route::get('stations/{id}/history', [RadioController::class, 'songHistory'])->name('stations.history');
 
         // Monitoring logs
         Route::get('monitoring', [RadioController::class, 'monitoring'])->name('monitoring');
@@ -43,6 +46,13 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         // Module Settings
         Route::get('settings', [RadioController::class, 'settings'])->name('settings.edit');
         Route::post('settings', [RadioController::class, 'updateSettings'])->name('settings.update');
+
+        // New Phase 2 Routes
+        Route::get('analytics', [RadioController::class, 'analytics'])->name('analytics');
+        Route::get('integrations', [RadioController::class, 'integrations'])->name('integrations');
+        // Let's use name 'plugins' for the plugins index
+        Route::get('plugins', [RadioController::class, 'plugins'])->name('plugins');
+        Route::get('imports', [RadioController::class, 'imports'])->name('imports');
     });
 
 // Public SSE stream (accessible for authenticated users, e.g. from the dashboard or public if needed, but we'll protect with auth for security/limits)

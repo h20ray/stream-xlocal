@@ -65,7 +65,10 @@ export function restoreSavedLocale(siteDefault?: string | null): void {
 
     if (saved) {
         i18n.global.locale.value = saved;
-    } else if (siteDefault && SUPPORTED_LOCALES.includes(siteDefault as Locale)) {
+    } else if (
+        siteDefault &&
+        SUPPORTED_LOCALES.includes(siteDefault as Locale)
+    ) {
         i18n.global.locale.value = siteDefault as Locale;
     }
 

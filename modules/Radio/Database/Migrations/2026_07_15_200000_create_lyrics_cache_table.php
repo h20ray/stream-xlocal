@@ -11,11 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('radio_genres', function (Blueprint $table) {
+        Schema::create('radio_lyrics_cache', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('slug')->unique();
+            $table->string('artist');
+            $table->string('title');
+            $table->text('lyrics')->nullable();
             $table->timestamps();
+
+            $table->unique(['artist', 'title']);
         });
     }
 
@@ -24,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('radio_genres');
+        Schema::dropIfExists('radio_lyrics_cache');
     }
 };

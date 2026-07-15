@@ -1,0 +1,9 @@
+{
+    "name": "Radio",
+    "version": "2.0.0",
+    "description": "Radio CMS domain and streaming core features.",
+    "providers": [
+        "Modules\\Radio\\Providers\\RadioServiceProvider"
+    ],
+    "dependencies": []
+}

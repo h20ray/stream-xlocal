@@ -5,11 +5,13 @@ namespace Modules\Radio\Services;
 use Illuminate\Support\Str;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioTaxonomy;
 
 class StationService
 {
     public function __construct(
-        protected ProviderContract $provider
+        protected ProviderContract $provider,
+        protected StationRevisionService $revisionService
     ) {}
 
     /**
@@ -21,16 +23,26 @@ class StationService
             $data['slug'] = Str::slug($data['name']);
         }
 
-        // Ensure unique slug
+        // Ensure unique slug (include trashed to avoid UNIQUE constraint violation)
         $originalSlug = $data['slug'];
         $count = 1;
-        while (RadioStation::where('slug', $data['slug'])->exists()) {
+        while (RadioStation::withTrashed()->where('slug', $data['slug'])->exists()) {
             $data['slug'] = $originalSlug.'-'.$count++;
         }
 
         unset($data['logo'], $data['banner']);
+        $collections = $data['collections'] ?? null;
+        unset($data['collections']);
 
-        return RadioStation::create($data);
+        $station = RadioStation::create($data);
+
+        $this->syncTaxonomiesAndCollections($station, array_merge($data, ['collections' => $collections]));
+
+        // Save initial revision and log audit action
+        $this->revisionService->saveRevision($station);
+        $this->revisionService->logAction('station.created', $station, null, $station->only(['name', 'stream_url', 'provider', 'status']));
+
+        return $station;
     }
 
     /**
@@ -45,14 +57,31 @@ class StationService
         if (isset($data['slug']) && $data['slug'] !== $station->slug) {
             $originalSlug = $data['slug'];
             $count = 1;
-            while (RadioStation::where('slug', $data['slug'])->where('id', '!=', $station->id)->exists()) {
+            while (RadioStation::withTrashed()->where('slug', $data['slug'])->where('id', '!=', $station->id)->exists()) {
                 $data['slug'] = $originalSlug.'-'.$count++;
             }
         }
 
         unset($data['logo'], $data['banner'], $data['remove_logo'], $data['remove_banner']);
+        $collections = $data['collections'] ?? null;
+        unset($data['collections']);
 
-        return $station->update($data);
+        $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
+
+        $updated = $station->update($data);
+
+        $this->syncTaxonomiesAndCollections($station, array_merge($data, ['collections' => $collections]));
+
+        // Save revision and log audit action
+        $this->revisionService->saveRevision($station);
+        $this->revisionService->logAction(
+            'station.updated',
+            $station,
+            $oldValues,
+            $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json'])
+        );
+
+        return $updated;
     }
 
     /**
@@ -68,11 +97,19 @@ class StationService
         // Ensure unique slug
         $originalSlug = $replica->slug;
         $count = 1;
-        while (RadioStation::where('slug', $replica->slug)->exists()) {
+        while (RadioStation::withTrashed()->where('slug', $replica->slug)->exists()) {
             $replica->slug = $originalSlug.'-'.$count++;
         }
 
         $replica->save();
+
+        // Duplicate taxonomy and collection relationships
+        $replica->taxonomies()->sync($station->taxonomies->pluck('id')->toArray());
+        $replica->collections()->sync($station->collections->pluck('id')->toArray());
+
+        // Save initial revision and log audit action
+        $this->revisionService->saveRevision($replica);
+        $this->revisionService->logAction('station.created', $replica, null, $replica->only(['name', 'stream_url', 'provider', 'status']));
 
         return $replica;
     }
@@ -82,6 +119,103 @@ class StationService
      */
     public function delete(RadioStation $station): bool
     {
-        return $station->delete();
+        $oldValues = $station->only(['name', 'stream_url', 'provider']);
+        $deleted = $station->delete();
+
+        if ($deleted) {
+            $this->revisionService->logAction('station.deleted', null, $oldValues, null);
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Sync taxonomy and collection relations for a station.
+     */
+    protected function syncTaxonomiesAndCollections(RadioStation $station, array $data): void
+    {
+        $hasTaxonomyChanges = false;
+        $taxonomyIds = [];
+
+        // 1. Sync Category if provided
+        if (array_key_exists('category_id', $data)) {
+            $hasTaxonomyChanges = true;
+            if (! empty($data['category_id'])) {
+                $taxonomyIds[] = (int) $data['category_id'];
+            }
+        }
+
+        // 2. Sync Genre if provided
+        if (array_key_exists('genre', $data)) {
+            $hasTaxonomyChanges = true;
+            if (! empty($data['genre'])) {
+                $genreTax = RadioTaxonomy::firstOrCreate([
+                    'type' => 'genre',
+                    'slug' => Str::slug($data['genre']),
+                ], [
+                    'name' => $data['genre'],
+                ]);
+                $taxonomyIds[] = $genreTax->id;
+            }
+        }
+
+        // 3. Sync Country if provided
+        if (array_key_exists('country', $data)) {
+            $hasTaxonomyChanges = true;
+            if (! empty($data['country'])) {
+                $countryTax = RadioTaxonomy::firstOrCreate([
+                    'type' => 'country',
+                    'slug' => Str::slug($data['country']),
+                ], [
+                    'name' => $data['country'],
+                ]);
+                $taxonomyIds[] = $countryTax->id;
+            }
+        }
+
+        // 4. Sync Language if provided
+        if (array_key_exists('language', $data)) {
+            $hasTaxonomyChanges = true;
+            if (! empty($data['language'])) {
+                $langTax = RadioTaxonomy::firstOrCreate([
+                    'type' => 'language',
+                    'slug' => Str::slug($data['language']),
+                ], [
+                    'name' => $data['language'],
+                ]);
+                $taxonomyIds[] = $langTax->id;
+            }
+        }
+
+        // 5. Sync Tags if provided
+        if (array_key_exists('tags', $data)) {
+            $hasTaxonomyChanges = true;
+            $tags = is_string($data['tags']) ? json_decode($data['tags'], true) : $data['tags'];
+            if (is_array($tags)) {
+                foreach ($tags as $tag) {
+                    $slug = Str::slug($tag);
+                    if (empty($slug)) {
+                        continue;
+                    }
+                    $tagTax = RadioTaxonomy::firstOrCreate([
+                        'type' => 'tag',
+                        'slug' => $slug,
+                    ], [
+                        'name' => $tag,
+                    ]);
+                    $taxonomyIds[] = $tagTax->id;
+                }
+            }
+        }
+
+        // Only sync if taxonomy data was explicitly provided in the request
+        if ($hasTaxonomyChanges) {
+            $station->taxonomies()->sync($taxonomyIds);
+        }
+
+        // 6. Sync Collections if provided
+        if (array_key_exists('collections', $data)) {
+            $station->collections()->sync($data['collections']);
+        }
     }
 }

@@ -25,7 +25,9 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const isSuperAdmin = computed(() => (page.props.auth.user as { role?: string })?.role === 'super_admin');
+const isSuperAdmin = computed(
+    () => (page.props.auth.user as { role?: string })?.role === 'super_admin',
+);
 </script>
 
 <template>
@@ -46,7 +48,9 @@ const isSuperAdmin = computed(() => (page.props.auth.user as { role?: string })?
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="name">{{ $t('settings.profile.name_label') }}</Label>
+                <Label for="name">{{
+                    $t('settings.profile.name_label')
+                }}</Label>
                 <Input
                     id="name"
                     class="mt-1 block w-full"
@@ -60,7 +64,9 @@ const isSuperAdmin = computed(() => (page.props.auth.user as { role?: string })?
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">{{ $t('settings.profile.email_label') }}</Label>
+                <Label for="email">{{
+                    $t('settings.profile.email_label')
+                }}</Label>
                 <Input
                     id="email"
                     type="email"
@@ -95,7 +101,9 @@ const isSuperAdmin = computed(() => (page.props.auth.user as { role?: string })?
             </div>
 
             <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-profile-button"
+                <Button
+                    :disabled="processing"
+                    data-test="update-profile-button"
                     >{{ $t('common.actions.save') }}</Button
                 >
             </div>

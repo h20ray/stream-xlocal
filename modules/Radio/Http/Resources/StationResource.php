@@ -27,6 +27,8 @@ class StationResource extends JsonResource
             'tags' => $this->tags ?? [],
             'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
+            'collections' => CollectionResource::collection($this->whenLoaded('collections')),
+            'collection_ids' => $this->whenLoaded('collections', fn () => $this->collections->pluck('id')->toArray(), []),
             'status' => $this->status,
             'visibility' => $this->visibility,
 
@@ -52,6 +54,7 @@ class StationResource extends JsonResource
 
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
+            'settings_json' => $this->settings_json ?? (object) [],
 
             'metadata' => [
                 'title' => $this->metadataCache?->title ?? 'Offline',

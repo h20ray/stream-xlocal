@@ -11,12 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('radio_categories', function (Blueprint $table) {
+        Schema::create('radio_taxonomies', function (Blueprint $table) {
             $table->id();
+            $table->string('type'); // category, genre, country, language, tag
             $table->string('name');
-            $table->string('slug')->unique();
+            $table->string('slug');
             $table->text('description')->nullable();
             $table->timestamps();
+
+            $table->unique(['type', 'slug']);
         });
 
         Schema::create('radio_stations', function (Blueprint $table) {
@@ -32,7 +35,7 @@ return new class extends Migration
             $table->json('tags')->nullable();
             $table->foreignId('category_id')
                 ->nullable()
-                ->constrained('radio_categories')
+                ->constrained('radio_taxonomies')
                 ->nullOnDelete();
 
             $table->string('status')->default('draft'); // draft, published
@@ -60,9 +63,21 @@ return new class extends Migration
 
             $table->string('seo_title')->nullable();
             $table->text('seo_description')->nullable();
+            $table->json('settings_json')->nullable();
 
             $table->softDeletes();
             $table->timestamps();
+        });
+
+        Schema::create('radio_station_taxonomy', function (Blueprint $table) {
+            $table->foreignId('station_id')
+                ->constrained('radio_stations')
+                ->cascadeOnDelete();
+            $table->foreignId('taxonomy_id')
+                ->constrained('radio_taxonomies')
+                ->cascadeOnDelete();
+
+            $table->primary(['station_id', 'taxonomy_id']);
         });
 
         Schema::create('radio_station_health_logs', function (Blueprint $table) {
@@ -88,7 +103,7 @@ return new class extends Migration
             $table->integer('listeners')->default(0);
             $table->string('artwork_url')->nullable();
             $table->json('history_json')->nullable();
-            $table->timestamp('updated_at')->useCurrentOnUpdate();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
         });
     }
 
@@ -99,7 +114,8 @@ return new class extends Migration
     {
         Schema::dropIfExists('radio_metadata_cache');
         Schema::dropIfExists('radio_station_health_logs');
+        Schema::dropIfExists('radio_station_taxonomy');
         Schema::dropIfExists('radio_stations');
-        Schema::dropIfExists('radio_categories');
+        Schema::dropIfExists('radio_taxonomies');
     }
 };

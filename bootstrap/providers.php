@@ -2,10 +2,10 @@
 
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
-use Modules\Radio\Providers\RadioServiceProvider;
+use Modules\Core\Providers\CoreServiceProvider;
 
 return [
     AppServiceProvider::class,
     FortifyServiceProvider::class,
-    RadioServiceProvider::class,
+    CoreServiceProvider::class,
 ];

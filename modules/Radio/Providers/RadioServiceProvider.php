@@ -5,9 +5,14 @@ namespace Modules\Radio\Providers;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Contracts\ProviderContract;
-use Modules\Radio\Providers\AzuraCast\AzuraCastProvider;
+use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Lyrics\LyricsProviderManager;
+use Modules\Radio\Services\ProviderManager;
+use Modules\Radio\Services\StationRevisionService;
 
 class RadioServiceProvider extends ServiceProvider
 {
@@ -21,8 +26,58 @@ class RadioServiceProvider extends ServiceProvider
             __DIR__.'/../Config/radio.php', 'radio'
         );
 
-        // Bind core provider interface to concrete AzuraCast provider for MVP
-        $this->app->bind(ProviderContract::class, AzuraCastProvider::class);
+        // Bind ProviderManager singleton
+        $this->app->singleton(ProviderManager::class);
+
+        // Bind ArtworkResolverManager singleton
+        $this->app->singleton(ArtworkResolverManager::class);
+
+        // Bind LyricsProviderManager singleton
+        $this->app->singleton(LyricsProviderManager::class);
+
+        // Bind StationRevisionService singleton
+        $this->app->singleton(StationRevisionService::class);
+
+        // Dynamically resolve ProviderContract to default driver
+        $this->app->bind(ProviderContract::class, function ($app) {
+            return $app->make(ProviderManager::class)->driver();
+        });
+
+        // Register enabled plugins
+        $this->registerPlugins();
+    }
+
+    /**
+     * Discover and register enabled plugins from modules/Radio/Plugins/*
+     */
+    protected function registerPlugins(): void
+    {
+        $pluginsPath = __DIR__.'/../Plugins';
+        if (! is_dir($pluginsPath)) {
+            return;
+        }
+
+        $pluginDirs = glob($pluginsPath.'/*', GLOB_ONLYDIR);
+        if (! is_array($pluginDirs)) {
+            return;
+        }
+
+        foreach ($pluginDirs as $dir) {
+            $pluginName = basename($dir);
+            $pluginKey = strtolower($pluginName);
+
+            // Check feature flag in config (plugins enabled by default if not set)
+            if (! config("radio.plugins.{$pluginKey}", true)) {
+                continue;
+            }
+
+            $providerName = "{$pluginName}ServiceProvider";
+            $providerClass = "Modules\\Radio\\Plugins\\{$pluginName}\\{$providerName}";
+
+            if (class_exists($providerClass)) {
+                $this->app->register($providerClass);
+            }
+        }
     }
 
     /**
@@ -36,6 +91,10 @@ class RadioServiceProvider extends ServiceProvider
         // Load module routes
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
 
+        Route::prefix('api/v1')
+            ->middleware(['api', 'throttle:60,1'])
+            ->group(__DIR__.'/../Routes/api.php');
+
         // Allow publishing the config file
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -45,6 +104,59 @@ class RadioServiceProvider extends ServiceProvider
 
         // Register authorization gates
         $this->registerGates();
+
+        // Register sidebar menu items in MenuRegistry
+        $this->registerSidebarMenu();
+    }
+
+    /**
+     * Register sidebar menu items in the dynamic MenuRegistry.
+     */
+    protected function registerSidebarMenu(): void
+    {
+        if ($this->app->bound(MenuRegistry::class)) {
+            $menu = $this->app->make(MenuRegistry::class);
+
+            $menu->register('radio', [
+                'title' => 'radio.stations.title',
+                'route' => 'admin.radio.stations.index',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.categories.title',
+                'route' => 'admin.radio.categories.index',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.monitoring.title',
+                'route' => 'admin.radio.monitoring',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.analytics.title',
+                'route' => 'admin.radio.analytics',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.integrations.title',
+                'route' => 'admin.radio.integrations',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.plugins.title',
+                'route' => 'admin.radio.plugins',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.imports.title',
+                'route' => 'admin.radio.imports',
+            ]);
+
+            $menu->register('radio', [
+                'title' => 'radio.settings.title',
+                'route' => 'admin.radio.settings.edit',
+            ]);
+        }
     }
 
     /**

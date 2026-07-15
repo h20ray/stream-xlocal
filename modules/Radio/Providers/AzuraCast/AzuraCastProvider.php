@@ -174,6 +174,7 @@ class AzuraCastProvider implements ProviderContract
             $listeners = (int) ($data['listeners']['total'] ?? 0);
             $title = $song['title'] ?? null;
             $artist = $song['artist'] ?? null;
+            $album = $song['album'] ?? null;
             $artworkUrl = $song['art'] ?? null;
 
             // Normalize history list
@@ -195,7 +196,8 @@ class AzuraCastProvider implements ProviderContract
                 artist: $artist,
                 listeners: $listeners,
                 artworkUrl: $artworkUrl,
-                historyJson: $history
+                historyJson: $history,
+                album: $album,
             );
         } catch (\Throwable $e) {
             return new MetadataInfo(

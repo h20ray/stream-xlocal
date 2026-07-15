@@ -14,7 +14,7 @@ class UpdateStationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:azuracast'],
+            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -23,7 +23,7 @@ class UpdateStationRequest extends FormRequest
             'language' => ['nullable', 'string', 'max:100'],
             'genre' => ['nullable', 'string', 'max:255'],
             'tags' => ['nullable', 'array'],
-            'category_id' => ['nullable', 'integer', 'exists:radio_categories,id'],
+            'category_id' => ['nullable', 'integer', 'exists:radio_taxonomies,id,type,category'],
             'status' => ['required', 'string', 'in:draft,published'],
             'visibility' => ['required', 'string', 'in:public,private'],
 

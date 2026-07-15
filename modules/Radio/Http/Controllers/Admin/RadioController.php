@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,11 +27,17 @@ use Modules\Radio\Http\Requests\Admin\QuickEditStationRequest;
 use Modules\Radio\Http\Requests\Admin\UpdateStationRequest;
 use Modules\Radio\Http\Requests\Admin\ValidateRequest;
 use Modules\Radio\Http\Resources\CategoryResource;
+use Modules\Radio\Http\Resources\CollectionResource;
+use Modules\Radio\Http\Resources\SongHistoryResource;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioCategory;
+use Modules\Radio\Models\RadioCollection;
 use Modules\Radio\Models\RadioGenre;
 use Modules\Radio\Models\RadioMetadataCache;
+use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Models\RadioStationHealthLog;
 use Modules\Radio\Services\HealthService;
 use Modules\Radio\Services\StationService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -48,7 +55,7 @@ class RadioController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = RadioStation::with(['category', 'metadataCache']);
+        $query = RadioStation::with(['category', 'metadataCache', 'collections']);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -75,8 +82,13 @@ class RadioController extends Controller
      */
     public function create(): Response
     {
+        $categories = RadioCategory::orderBy('name')->get();
+        $collections = RadioCollection::orderBy('name')->get();
+
         return Inertia::render('radio/CreateWizard', [
+            'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
+            'collections' => CollectionResource::collection($collections),
         ]);
     }
 
@@ -85,13 +97,15 @@ class RadioController extends Controller
      */
     public function edit(int $id): Response
     {
-        $station = RadioStation::with(['category', 'metadataCache'])->findOrFail($id);
+        $station = RadioStation::with(['category', 'metadataCache', 'collections'])->findOrFail($id);
         $categories = RadioCategory::orderBy('name')->get();
+        $collections = RadioCollection::orderBy('name')->get();
 
         return Inertia::render('radio/Edit', [
             'station' => new StationResource($station),
             'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
+            'collections' => CollectionResource::collection($collections),
         ]);
     }
 
@@ -367,9 +381,6 @@ class RadioController extends Controller
         return redirect()->back();
     }
 
-    /**
-     * Display the health monitoring dashboard.
-     */
     public function monitoring(Request $request): Response
     {
         $query = RadioStation::with('metadataCache');
@@ -385,9 +396,25 @@ class RadioController extends Controller
 
         $stations = $query->latest('id')->paginate(25)->withQueryString();
 
+        // Aggregate statistics for dashboard widgets
+        $latestLogs = RadioStationHealthLog::select('health_score')
+            ->orderBy('id', 'desc')
+            ->limit(100)
+            ->pluck('health_score');
+        $averageHealthScore = $latestLogs->isNotEmpty() ? (int) $latestLogs->average() : 100;
+
+        $stats = [
+            'total_listeners' => (int) RadioMetadataCache::sum('listeners'),
+            'healthy_count' => (int) RadioStation::where('health_status', 'healthy')->count(),
+            'warning_count' => (int) RadioStation::where('health_status', 'warning')->count(),
+            'offline_count' => (int) RadioStation::where('health_status', 'offline')->count(),
+            'average_health_score' => $averageHealthScore,
+        ];
+
         return Inertia::render('radio/Monitoring', [
             'stations' => StationResource::collection($stations),
             'filters' => $request->only(['search', 'health']),
+            'stats' => $stats,
         ]);
     }
 
@@ -428,6 +455,17 @@ class RadioController extends Controller
     }
 
     /**
+     * Get song play history logs for a station.
+     */
+    public function songHistory(int $id): JsonResponse
+    {
+        $station = RadioStation::findOrFail($id);
+        $history = $station->songHistory()->latest('played_at')->take(50)->get();
+
+        return response()->json(SongHistoryResource::collection($history));
+    }
+
+    /**
      * Get health logs for a station.
      */
     public function healthLogs(int $id): JsonResponse
@@ -450,6 +488,10 @@ class RadioController extends Controller
                 'radio_metadata_interval' => (int) Setting::get('radio_metadata_interval', config('radio.metadata_interval')),
                 'radio_request_timeout' => (int) Setting::get('radio_request_timeout', config('radio.request_timeout')),
                 'radio_retry_count' => (int) Setting::get('radio_retry_count', config('radio.retry_count')),
+                'radio_seo_default_title' => Setting::get('radio_seo_default_title', 'Radio Platform'),
+                'radio_seo_default_description' => Setting::get('radio_seo_default_description', 'Listen to live radio stations'),
+                'radio_seo_default_og_image' => Setting::get('radio_seo_default_og_image', ''),
+                'radio_seo_meta_keywords' => Setting::get('radio_seo_meta_keywords', 'radio, streaming, live'),
             ],
         ]);
     }
@@ -465,6 +507,10 @@ class RadioController extends Controller
             'radio_metadata_interval' => ['required', 'integer', 'min:1'],
             'radio_request_timeout' => ['required', 'integer', 'min:1'],
             'radio_retry_count' => ['required', 'integer', 'min:0'],
+            'radio_seo_default_title' => ['nullable', 'string', 'max:255'],
+            'radio_seo_default_description' => ['nullable', 'string', 'max:500'],
+            'radio_seo_default_og_image' => ['nullable', 'string', 'max:2048'],
+            'radio_seo_meta_keywords' => ['nullable', 'string', 'max:500'],
         ]);
 
         foreach ($validated as $key => $value) {
@@ -484,12 +530,6 @@ class RadioController extends Controller
         return new StreamedResponse(function () use ($id) {
             set_time_limit(0);
             ignore_user_abort(true);
-
-            // Set headers for Server-Sent Events
-            header('Content-Type: text/event-stream');
-            header('Cache-Control: no-cache');
-            header('Connection: keep-alive');
-            header('X-Accel-Buffering: no'); // For Nginx proxy output buffering issues
 
             // Send initial comment to establish connection
             echo ":ok\n\n";
@@ -536,7 +576,231 @@ class RadioController extends Controller
 
                 sleep(1);
             }
-        });
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'Connection' => 'keep-alive',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    public function analytics(): Response
+    {
+        $topSongs = RadioSongHistory::select('title', 'artist', DB::raw('count(*) as play_count'))
+            ->groupBy('title', 'artist')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get();
+
+        $topArtists = RadioSongHistory::select('artist', DB::raw('count(*) as play_count'))
+            ->groupBy('artist')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get();
+
+        // Fetch aggregated listener trends for the last 24 hours
+        $listenersTrend = RadioStationAnalytics::select('recorded_at', 'listeners_count')
+            ->where('recorded_at', '>=', now()->subHours(24))
+            ->orderBy('recorded_at', 'asc')
+            ->get()
+            ->map(fn ($item) => [
+                'time' => $item->recorded_at->toIso8601String(),
+                'listeners' => $item->listeners_count,
+            ]);
+
+        return Inertia::render('radio/Analytics', [
+            'topSongs' => $topSongs,
+            'topArtists' => $topArtists,
+            'listenersTrend' => $listenersTrend,
+        ]);
+    }
+
+    /**
+     * Display integrations page.
+     */
+    public function integrations(): Response
+    {
+        return Inertia::render('radio/Integrations');
+    }
+
+    /**
+     * Display plugins page.
+     */
+    public function plugins(): Response
+    {
+        return Inertia::render('radio/Plugins');
+    }
+
+    /**
+     * Display imports page.
+     */
+    public function imports(): Response
+    {
+        return Inertia::render('radio/Imports');
+    }
+
+    /**
+     * Export all stations configurations as JSON.
+     */
+    public function export(): \Symfony\Component\HttpFoundation\Response
+    {
+        Gate::authorize('radio.view');
+
+        $stations = RadioStation::with(['category', 'taxonomies', 'collections'])->get();
+        $exportData = [];
+
+        foreach ($stations as $station) {
+            $category = $station->category;
+            $genres = $station->genres()->pluck('name')->toArray();
+            $countries = $station->countries()->pluck('name')->toArray();
+            $languages = $station->languages()->pluck('name')->toArray();
+            $tags = $station->tagsTaxonomy()->pluck('name')->toArray();
+
+            $exportData[] = [
+                'name' => $station->name,
+                'slug' => $station->slug,
+                'description' => $station->description,
+                'website' => $station->website,
+                'country' => $station->country,
+                'language' => $station->language,
+                'genre' => $station->genre,
+                'status' => $station->status,
+                'visibility' => $station->visibility,
+                'stream_url' => $station->stream_url,
+                'api_base_url' => $station->api_base_url,
+                'station_identifier' => $station->station_identifier,
+                'mount_name' => $station->mount_name,
+                'codec' => $station->codec,
+                'bitrate' => $station->bitrate,
+                'supports_metadata' => $station->supports_metadata,
+                'supports_history' => $station->supports_history,
+                'supports_listeners' => $station->supports_listeners,
+                'supports_artwork' => $station->supports_artwork,
+                'supports_requests' => $station->supports_requests,
+                'seo_title' => $station->seo_title,
+                'seo_description' => $station->seo_description,
+                'settings_json' => $station->settings_json,
+                'category_name' => $category?->name,
+                'collections' => $station->collections->pluck('slug')->toArray(),
+                'tags_list' => $tags,
+            ];
+        }
+
+        $json = json_encode($exportData, JSON_PRETTY_PRINT);
+        $filename = 'radio_stations_export_'.now()->format('Y_m_d_His').'.json';
+
+        return response($json, 200, [
+            'Content-Type' => 'application/json',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /**
+     * Import stations configurations from JSON.
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        Gate::authorize('radio.create');
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:json'],
+            'policy' => ['required', 'string', 'in:overwrite,skip,rename'],
+        ]);
+
+        $file = $request->file('file');
+        $policy = $request->input('policy');
+
+        $importData = json_decode(file_get_contents($file->getRealPath()), true);
+
+        if (! is_array($importData)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('Invalid import file format.')]);
+
+            return redirect()->back();
+        }
+
+        $importedCount = 0;
+        $updatedCount = 0;
+        $skippedCount = 0;
+
+        foreach ($importData as $item) {
+            $slug = $item['slug'] ?? Str::slug($item['name']);
+            $existing = RadioStation::where('slug', $slug)->first();
+
+            if ($existing) {
+                if ($policy === 'skip') {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                if ($policy === 'overwrite') {
+                    $stationData = $item;
+                    unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
+
+                    if (! empty($item['category_name'])) {
+                        $cat = RadioCategory::firstOrCreate([
+                            'slug' => Str::slug($item['category_name']),
+                        ], [
+                            'name' => $item['category_name'],
+                        ]);
+                        $stationData['category_id'] = $cat->id;
+                    }
+
+                    $this->stationService->update($existing, $stationData);
+
+                    if (isset($item['collections'])) {
+                        $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                        $existing->collections()->sync($collectionIds);
+                    }
+
+                    $updatedCount++;
+
+                    continue;
+                }
+
+                if ($policy === 'rename') {
+                    $originalSlug = $slug;
+                    $count = 1;
+                    while (RadioStation::where('slug', $slug)->exists()) {
+                        $slug = $originalSlug.'-'.$count++;
+                    }
+                    $item['slug'] = $slug;
+                    $item['name'] = $item['name'].' (Imported)';
+                }
+            }
+
+            $stationData = $item;
+            unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
+
+            if (! empty($item['category_name'])) {
+                $cat = RadioCategory::firstOrCreate([
+                    'slug' => Str::slug($item['category_name']),
+                ], [
+                    'name' => $item['category_name'],
+                ]);
+                $stationData['category_id'] = $cat->id;
+            }
+
+            $newStation = $this->stationService->create($stationData);
+
+            if (isset($item['collections'])) {
+                $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                $newStation->collections()->sync($collectionIds);
+            }
+
+            $importedCount++;
+        }
+
+        $message = sprintf(
+            __('Import completed: %d imported, %d updated, %d skipped.'),
+            $importedCount,
+            $updatedCount,
+            $skippedCount
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return redirect()->back();
     }
 
     /**

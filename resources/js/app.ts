@@ -46,9 +46,15 @@ createInertiaApp({
         app.config.warnHandler = (msg) => {
             const text = typeof msg === 'string' ? msg : String(msg);
 
-            if (text.includes('Hydration') && (text.includes('lucide') || text.includes('sidebar') || text.includes('Sheet') || text.includes('panel-left'))) {
-return;
-}
+            if (
+                text.includes('Hydration') &&
+                (text.includes('lucide') ||
+                    text.includes('sidebar') ||
+                    text.includes('Sheet') ||
+                    text.includes('panel-left'))
+            ) {
+                return;
+            }
 
             console.warn(msg);
         };
@@ -57,7 +63,9 @@ return;
         // Both SSR and client receive the same page props, so there's
         // no hydration mismatch.
         const siteLocale = (
-            (page.props as Record<string, unknown>).siteSettings as { locale?: string }
+            (page.props as Record<string, unknown>).siteSettings as {
+                locale?: string;
+            }
         )?.locale;
 
         if (siteLocale) {

@@ -42,4 +42,21 @@ return [
     */
     'request_timeout' => env('RADIO_REQUEST_TIMEOUT', 5), // in seconds
     'retry_count' => env('RADIO_RETRY_COUNT', 3),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Radio Plugins Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Enable or disable optional plugins within the Radio CMS module.
+    |
+    */
+    'plugins' => [
+        'artwork' => env('RADIO_PLUGIN_ARTWORK', true),
+        'lyrics' => env('RADIO_PLUGIN_LYRICS', true),
+        'analytics' => env('RADIO_PLUGIN_ANALYTICS', true),
+        'schedule' => env('RADIO_PLUGIN_SCHEDULE', true),
+        'notifications' => env('RADIO_PLUGIN_NOTIFICATIONS', true),
+        'requests' => env('RADIO_PLUGIN_REQUESTS', true),
+    ],
 ];

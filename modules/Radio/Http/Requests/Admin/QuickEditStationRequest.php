@@ -15,7 +15,7 @@ class QuickEditStationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer', 'exists:radio_categories,id'],
+            'category_id' => ['nullable', 'integer', 'exists:radio_taxonomies,id,type,category'],
             'status' => ['required', 'string', 'in:draft,published'],
             'visibility' => ['required', 'string', 'in:public,private'],
         ];

@@ -149,50 +149,72 @@ function removeSiteIcon() {
             <form @submit.prevent="submit" class="space-y-6">
                 <!-- Site Title -->
                 <div class="grid gap-2">
-                    <Label for="site_title">{{ $t('settings.general.site_title') }}</Label>
+                    <Label for="site_title">{{
+                        $t('settings.general.site_title')
+                    }}</Label>
                     <Input
                         id="site_title"
                         v-model="form.site_title"
-                        :placeholder="$t('settings.general.site_title_placeholder')"
+                        :placeholder="
+                            $t('settings.general.site_title_placeholder')
+                        "
                     />
                     <InputError :message="form.errors.site_title" />
                 </div>
 
                 <!-- Tagline -->
                 <div class="grid gap-2">
-                    <Label for="tagline">{{ $t('settings.general.tagline') }}</Label>
+                    <Label for="tagline">{{
+                        $t('settings.general.tagline')
+                    }}</Label>
                     <Input
                         id="tagline"
                         v-model="form.tagline"
-                        :placeholder="$t('settings.general.tagline_placeholder')"
+                        :placeholder="
+                            $t('settings.general.tagline_placeholder')
+                        "
                     />
                     <InputError :message="form.errors.tagline" />
                 </div>
 
                 <!-- Site Icon -->
                 <div class="grid gap-2">
-                    <Label for="site_icon">{{ $t('settings.general.site_icon') }}</Label>
+                    <Label for="site_icon">{{
+                        $t('settings.general.site_icon')
+                    }}</Label>
 
                     <!-- Preview of newly cropped icon -->
-                    <div v-if="croppedPreviewUrl" class="flex items-center gap-3">
+                    <div
+                        v-if="croppedPreviewUrl"
+                        class="flex items-center gap-3"
+                    >
                         <img
                             :src="croppedPreviewUrl"
                             :alt="$t('settings.general.new_icon_preview')"
                             class="h-10 w-10 rounded border object-cover"
                         />
-                        <span class="text-sm text-muted-foreground">{{ $t('settings.general.new_icon_preview') }}</span>
+                        <span class="text-sm text-muted-foreground">{{
+                            $t('settings.general.new_icon_preview')
+                        }}</span>
                     </div>
 
                     <!-- Current saved icon -->
-                    <div v-else-if="props.settings.site_icon" class="flex items-center gap-3">
+                    <div
+                        v-else-if="props.settings.site_icon"
+                        class="flex items-center gap-3"
+                    >
                         <img
                             :src="props.settings.site_icon"
                             :alt="$t('settings.general.current_icon')"
                             class="h-10 w-10 rounded border object-cover"
                         />
                         <div class="text-sm">
-                            <span class="text-muted-foreground">{{ $t('settings.general.current_icon') }}</span>
-                            <span class="ml-1 text-xs text-muted-foreground/70">(favicon.png)</span>
+                            <span class="text-muted-foreground">{{
+                                $t('settings.general.current_icon')
+                            }}</span>
+                            <span class="ml-1 text-xs text-muted-foreground/70"
+                                >(favicon.png)</span
+                            >
                         </div>
                         <Button
                             type="button"
@@ -216,13 +238,21 @@ function removeSiteIcon() {
 
                 <!-- New User Default Role -->
                 <div class="grid gap-2">
-                    <Label>{{ $t('settings.general.new_user_default_role') }}</Label>
+                    <Label>{{
+                        $t('settings.general.new_user_default_role')
+                    }}</Label>
                     <Select
                         :default-value="form.new_user_default_role"
-                        @update:model-value="form.new_user_default_role = $event as string"
+                        @update:model-value="
+                            form.new_user_default_role = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_role')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_role')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -242,10 +272,16 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.site_language') }}</Label>
                     <Select
                         :default-value="form.site_language"
-                        @update:model-value="form.site_language = $event as string"
+                        @update:model-value="
+                            form.site_language = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_language')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_language')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -268,7 +304,11 @@ function removeSiteIcon() {
                         @update:model-value="form.timezone = $event as string"
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_timezone')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_timezone')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -288,10 +328,16 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.date_format') }}</Label>
                     <Select
                         :default-value="form.date_format"
-                        @update:model-value="form.date_format = $event as string"
+                        @update:model-value="
+                            form.date_format = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_format')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_format')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -311,10 +357,16 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.time_format') }}</Label>
                     <Select
                         :default-value="form.time_format"
-                        @update:model-value="form.time_format = $event as string"
+                        @update:model-value="
+                            form.time_format = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_format')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_format')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -334,10 +386,14 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.week_starts_on') }}</Label>
                     <Select
                         :default-value="form.week_starts_on"
-                        @update:model-value="form.week_starts_on = $event as string"
+                        @update:model-value="
+                            form.week_starts_on = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_day')" />
+                            <SelectValue
+                                :placeholder="$t('settings.general.select_day')"
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -354,7 +410,11 @@ function removeSiteIcon() {
 
                 <div class="flex items-center gap-4">
                     <Button :disabled="form.processing">
-                        {{ form.processing ? $t('common.states.saving') : $t('common.actions.save') }}
+                        {{
+                            form.processing
+                                ? $t('common.states.saving')
+                                : $t('common.actions.save')
+                        }}
                     </Button>
                 </div>
             </form>

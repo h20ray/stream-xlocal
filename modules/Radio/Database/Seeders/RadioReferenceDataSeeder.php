@@ -121,7 +121,8 @@ class RadioReferenceDataSeeder extends Seeder
     protected function seedCategories(): void
     {
         foreach ($this->categories as $name => $description) {
-            DB::table('radio_categories')->insertOrIgnore([
+            DB::table('radio_taxonomies')->insertOrIgnore([
+                'type' => 'category',
                 'name' => $name,
                 'slug' => Str::slug($name),
                 'description' => $description,
@@ -137,7 +138,8 @@ class RadioReferenceDataSeeder extends Seeder
     protected function seedGenres(): void
     {
         foreach ($this->genres as $name) {
-            DB::table('radio_genres')->insertOrIgnore([
+            DB::table('radio_taxonomies')->insertOrIgnore([
+                'type' => 'genre',
                 'name' => $name,
                 'slug' => Str::slug($name),
                 'created_at' => now(),

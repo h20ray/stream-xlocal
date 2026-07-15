@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -52,6 +53,7 @@ use Illuminate\Support\Carbon;
     'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'supports_metadata',
     'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests',
     'health_status', 'last_health_check', 'last_metadata_sync', 'seo_title', 'seo_description',
+    'settings_json',
 ])]
 class RadioStation extends Model
 {
@@ -73,6 +75,7 @@ class RadioStation extends Model
             'supports_requests' => 'boolean',
             'last_health_check' => 'datetime',
             'last_metadata_sync' => 'datetime',
+            'settings_json' => 'array',
         ];
     }
 
@@ -82,6 +85,54 @@ class RadioStation extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(RadioCategory::class, 'category_id');
+    }
+
+    /**
+     * Get all taxonomies associated with this station.
+     */
+    public function taxonomies(): BelongsToMany
+    {
+        return $this->belongsToMany(RadioTaxonomy::class, 'radio_station_taxonomy', 'station_id', 'taxonomy_id');
+    }
+
+    /**
+     * Get the genres associated with this station.
+     */
+    public function genres(): BelongsToMany
+    {
+        return $this->taxonomies()->where('type', 'genre');
+    }
+
+    /**
+     * Get the countries associated with this station.
+     */
+    public function countries(): BelongsToMany
+    {
+        return $this->taxonomies()->where('type', 'country');
+    }
+
+    /**
+     * Get the languages associated with this station.
+     */
+    public function languages(): BelongsToMany
+    {
+        return $this->taxonomies()->where('type', 'language');
+    }
+
+    /**
+     * Get the tags associated with this station.
+     */
+    public function tagsTaxonomy(): BelongsToMany
+    {
+        return $this->taxonomies()->where('type', 'tag');
+    }
+
+    /**
+     * Get the collections associated with this station.
+     */
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(RadioCollection::class, 'radio_collection_station', 'station_id', 'collection_id');
     }
 
     /**
@@ -98,5 +149,29 @@ class RadioStation extends Model
     public function metadataCache(): HasOne
     {
         return $this->hasOne(RadioMetadataCache::class, 'station_id');
+    }
+
+    /**
+     * Get the song history for the station.
+     */
+    public function songHistory(): HasMany
+    {
+        return $this->hasMany(RadioSongHistory::class, 'station_id');
+    }
+
+    /**
+     * Get the analytics records for the station.
+     */
+    public function analytics(): HasMany
+    {
+        return $this->hasMany(RadioStationAnalytics::class, 'station_id');
+    }
+
+    /**
+     * Get the revision history of this station.
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(RadioStationRevision::class, 'station_id');
     }
 }

@@ -1,0 +1,9 @@
+{
+    "name": "Core",
+    "version": "2.0.0",
+    "description": "Core foundation module managing discovery, registries, and common helpers.",
+    "providers": [
+        "Modules\\Core\\Providers\\CoreServiceProvider"
+    ],
+    "dependencies": []
+}

@@ -8,9 +8,11 @@ import {
     Image as ImageIcon,
     Info,
     Loader2,
-    Radio as RadioIcon
+    Radio as RadioIcon,
+    Server,
+    Wifi
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ImageCropper from '@/components/ImageCropper.vue';
 import InputError from '@/components/InputError.vue';
@@ -101,12 +103,32 @@ const activeCropField = ref<'logo' | 'banner'>('logo');
 const logoPreview = ref<string | null>(null);
 const bannerPreview = ref<string | null>(null);
 
+// Watch for provider change to toggle default feature supports
+watch(() => form.provider, (newProvider) => {
+    if (newProvider === 'manual') {
+        form.supports_metadata = false;
+        form.supports_history = false;
+        form.supports_listeners = false;
+        form.supports_requests = false;
+    } else if (newProvider === 'icecast' || newProvider === 'shoutcast') {
+        form.supports_metadata = true;
+        form.supports_history = false;
+        form.supports_listeners = false;
+        form.supports_requests = false;
+    } else {
+        form.supports_metadata = true;
+        form.supports_history = true;
+        form.supports_listeners = true;
+        form.supports_requests = true;
+    }
+});
+
 function handleFileSelect(event: Event, field: 'logo' | 'banner') {
     const input = event.target as HTMLInputElement;
 
     if (!input.files || input.files.length === 0) {
-return;
-}
+        return;
+    }
 
     const file = input.files[0];
     activeCropField.value = field;
@@ -131,8 +153,8 @@ function handleCropComplete(data: { file: File; dataUrl: string }) {
 // Background discovery poller
 async function startDiscovery() {
     if (!form.stream_url) {
-return;
-}
+        return;
+    }
 
     isDiscovering.value = true;
     discoveryError.value = null;
@@ -144,7 +166,7 @@ return;
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
             },
-            body: JSON.stringify({ url: form.stream_url }),
+            body: JSON.stringify({ url: form.stream_url, provider: form.provider }),
         });
 
         if (!response.ok) {
@@ -171,11 +193,11 @@ function pollDiscoveryStatus(token: string) {
                 isDiscovering.value = false;
 
                 const result = data.result;
-                form.api_base_url = result.api_base_url || '';
-                form.station_identifier = result.station_identifier || '';
-                form.mount_name = result.mount_name || '';
-                form.codec = result.codec || 'mp3';
-                form.bitrate = result.bitrate || 128;
+                form.api_base_url = result.api_base_url || form.api_base_url;
+                form.station_identifier = result.station_identifier || form.station_identifier;
+                form.mount_name = result.mount_name || form.mount_name;
+                form.codec = result.codec || form.codec;
+                form.bitrate = result.bitrate || form.bitrate;
                 form.name = result.name || form.name;
                 form.genre = result.genre || form.genre;
 
@@ -210,7 +232,7 @@ onBeforeUnmount(() => {
 });
 
 function nextStep() {
-    if (currentStep.value === 2) {
+    if (currentStep.value === 2 && form.provider !== 'manual') {
         startDiscovery();
     } else {
         currentStep.value++;
@@ -233,7 +255,7 @@ function submit() {
 <template>
     <Head :title="$t('radio.stations.create')" />
 
-    <div class="max-w-3xl mx-auto p-6 space-y-8">
+    <div class="max-w-4xl mx-auto p-6 space-y-8">
         <div class="flex items-center gap-4">
             <Link :href="stationsIndexUrl">
                 <Button variant="ghost" size="icon">
@@ -242,12 +264,12 @@ function submit() {
             </Link>
             <div>
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ $t('radio.stations.create') }}</h1>
-                <p class="text-muted-foreground">Add a new station using step-by-step assistant.</p>
+                <p class="text-muted-foreground">{{ $t('radio.stations.wizard.subtitle') }}</p>
             </div>
         </div>
 
         <!-- Wizard Progress Bar -->
-        <div class="relative flex items-center justify-between w-full">
+        <div class="relative flex items-center justify-between w-full max-w-2xl mx-auto px-4">
             <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-muted -translate-y-1/2 -z-10"></div>
             <div 
                 class="absolute top-1/2 left-0 h-0.5 bg-primary -translate-y-1/2 -z-10 transition-all duration-300"
@@ -257,7 +279,7 @@ function submit() {
             <div 
                 v-for="step in 4" 
                 :key="step"
-                class="size-10 rounded-full border flex items-center justify-center font-semibold text-sm transition-all duration-300"
+                class="size-10 rounded-full border flex items-center justify-center font-semibold text-sm transition-all duration-300 cursor-default"
                 :class="{
                     'bg-primary border-primary text-primary-foreground shadow-md scale-110': currentStep === step,
                     'bg-background border-primary text-primary': currentStep > step,
@@ -270,83 +292,149 @@ function submit() {
         </div>
 
         <!-- Step content -->
-        <Card class="border-border bg-card shadow-sm">
+        <Card class="border-border bg-card shadow-md">
             <CardContent class="p-6">
                 <!-- Step 1: Select Provider -->
                 <div v-if="currentStep === 1" class="space-y-6">
                     <div class="text-center space-y-2">
                         <h2 class="text-xl font-semibold">{{ $t('radio.stations.wizard.step_1') }}</h2>
-                        <p class="text-muted-foreground text-sm">Select the backend streaming provider for this radio station.</p>
+                        <p class="text-muted-foreground text-sm">{{ $t('radio.stations.wizard.step_1_desc') }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                        <!-- AzuraCast -->
                         <div 
                             class="border-2 rounded-xl p-5 flex flex-col items-center gap-4 cursor-pointer transition-all hover:border-primary/50"
-                            :class="form.provider === 'azuracast' ? 'border-primary bg-primary/5' : 'border-border bg-card'"
+                            :class="form.provider === 'azuracast' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card'"
                             @click="form.provider = 'azuracast'"
                         >
                             <div class="size-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                                 <RadioIcon class="size-6" />
                             </div>
                             <div class="text-center">
-                                <h3 class="font-bold text-lg text-foreground">AzuraCast</h3>
-                                <p class="text-xs text-muted-foreground mt-1">Full API integration, metadata syncing, listeners monitoring, and request features.</p>
+                                <h3 class="font-bold text-lg text-foreground">{{ $t('radio.stations.wizard.azura_cast_name') }}</h3>
+                                <p class="text-xs text-muted-foreground mt-1">{{ $t('radio.stations.wizard.azura_cast_desc') }}</p>
                             </div>
                         </div>
 
+                        <!-- Icecast -->
                         <div 
-                            class="border border-border opacity-50 rounded-xl p-5 flex flex-col items-center gap-4 cursor-not-allowed bg-muted/20"
+                            class="border-2 rounded-xl p-5 flex flex-col items-center gap-4 cursor-pointer transition-all hover:border-primary/50"
+                            :class="form.provider === 'icecast' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card'"
+                            @click="form.provider = 'icecast'"
                         >
-                            <div class="size-12 rounded-lg bg-muted text-muted-foreground flex items-center justify-center">
+                            <div class="size-12 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                                <Server class="size-6" />
+                            </div>
+                            <div class="text-center">
+                                <h3 class="font-bold text-lg text-foreground">{{ $t('radio.stations.wizard.icecast_name') }}</h3>
+                                <p class="text-xs text-muted-foreground mt-1">{{ $t('radio.stations.wizard.icecast_desc') }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Shoutcast -->
+                        <div 
+                            class="border-2 rounded-xl p-5 flex flex-col items-center gap-4 cursor-pointer transition-all hover:border-primary/50"
+                            :class="form.provider === 'shoutcast' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card'"
+                            @click="form.provider = 'shoutcast'"
+                        >
+                            <div class="size-12 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                                <Wifi class="size-6" />
+                            </div>
+                            <div class="text-center">
+                                <h3 class="font-bold text-lg text-foreground">{{ $t('radio.stations.wizard.shoutcast_name') }}</h3>
+                                <p class="text-xs text-muted-foreground mt-1">{{ $t('radio.stations.wizard.shoutcast_desc') }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Manual -->
+                        <div 
+                            class="border-2 rounded-xl p-5 flex flex-col items-center gap-4 cursor-pointer transition-all hover:border-primary/50"
+                            :class="form.provider === 'manual' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card'"
+                            @click="form.provider = 'manual'"
+                        >
+                            <div class="size-12 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
                                 <Globe class="size-6" />
                             </div>
                             <div class="text-center">
-                                <h3 class="font-bold text-lg text-muted-foreground">Icecast / Shoutcast</h3>
-                                <p class="text-xs text-muted-foreground mt-1">Direct stream metadata parsing. (Coming soon in Phase 2)</p>
+                                <h3 class="font-bold text-lg text-foreground">{{ $t('radio.stations.wizard.manual_name') }}</h3>
+                                <p class="text-xs text-muted-foreground mt-1">{{ $t('radio.stations.wizard.manual_desc') }}</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Step 2: Station URL -->
+                <!-- Step 2: Connection URL -->
                 <div v-if="currentStep === 2" class="space-y-6">
                     <div class="text-center space-y-2">
                         <h2 class="text-xl font-semibold">{{ $t('radio.stations.wizard.step_2') }}</h2>
-                        <p class="text-muted-foreground text-sm">Enter the listen stream URL of the station. We will attempt to discover configuration endpoints.</p>
+                        <p class="text-muted-foreground text-sm">{{ $t('radio.stations.wizard.step_2_desc') }}</p>
                     </div>
 
-                    <div class="space-y-4 pt-4">
-                        <div class="space-y-2">
-                            <Label for="stream-url">{{ $t('radio.stations.stream_url') }}</Label>
-                            <Input 
-                                id="stream-url" 
-                                v-model="form.stream_url" 
-                                placeholder="https://example.com/radio/8000/stream.mp3" 
-                                required
-                            />
-                            <p class="text-xs text-muted-foreground">{{ $t('radio.stations.url_hint') }}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                        <!-- Left column: inputs -->
+                        <div class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="stream-url">{{ $t('radio.stations.stream_url') }}</Label>
+                                <Input 
+                                    id="stream-url" 
+                                    v-model="form.stream_url" 
+                                    :placeholder="$t('radio.stations.wizard.stream_url_placeholder')" 
+                                    required
+                                />
+                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.url_hint') }}</p>
+                            </div>
+
+                            <!-- AzuraCast-specific API settings -->
+                            <div v-if="form.provider === 'azuracast'" class="space-y-4 p-4 border border-border bg-muted/20 rounded-lg">
+                                <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{{ $t('radio.stations.wizard.optional_api_settings') }}</h4>
+                                <div class="space-y-2">
+                                    <Label for="api-base-url">{{ $t('radio.stations.api_base_url') }}</Label>
+                                    <Input id="api-base-url" v-model="form.api_base_url" :placeholder="$t('radio.stations.wizard.api_base_url_placeholder')" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="station-id">{{ $t('radio.stations.wizard.station_shortcode') }}</Label>
+                                    <Input id="station-id" v-model="form.station_identifier" :placeholder="$t('radio.stations.wizard.station_shortcode_placeholder')" />
+                                </div>
+                            </div>
                         </div>
 
-                        <div v-if="isDiscovering" class="flex flex-col items-center justify-center py-6 gap-3 bg-muted/30 rounded-lg">
-                            <Loader2 class="size-8 text-primary animate-spin" />
-                            <span class="text-sm font-semibold">{{ $t('radio.stations.discovering') }}</span>
-                            <span class="text-xs text-muted-foreground">Probing stream server and discovering API endpoints...</span>
-                        </div>
+                        <!-- Right column: status / helpers -->
+                        <div class="flex flex-col justify-center">
+                            <div v-if="isDiscovering" class="flex flex-col items-center justify-center py-8 gap-3 bg-muted/30 rounded-lg border border-dashed border-border h-full min-h-[200px]">
+                                <Loader2 class="size-8 text-primary animate-spin" />
+                                <span class="text-sm font-semibold">{{ $t('radio.stations.discovering') }}</span>
+                                <span class="text-xs text-muted-foreground px-4 text-center">{{ $t('radio.stations.wizard.probing_message') }}</span>
+                            </div>
 
-                        <div v-if="discoveryError" class="p-4 bg-red-500/10 border border-red-500/20 text-red-500 rounded-lg text-sm flex gap-2">
-                            <Info class="size-5 shrink-0" />
-                            <div class="flex-1">
-                                <h4 class="font-bold">Auto-discovery failed</h4>
-                                <p class="mt-1 text-xs opacity-90">{{ discoveryError }}</p>
-                                <Button 
-                                    type="button" 
-                                    variant="outline" 
-                                    size="sm" 
-                                    class="mt-3 text-foreground hover:bg-muted"
-                                    @click="currentStep = 3"
-                                >
-                                    Configure Manually
-                                </Button>
+                            <div v-else-if="discoveryError" class="p-5 bg-red-500/10 border border-red-500/20 text-red-500 rounded-lg text-sm flex gap-3 h-full min-h-[200px] items-start">
+                                <Info class="size-5 shrink-0 mt-0.5" />
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-base">{{ $t('radio.stations.wizard.auto_discovery_failed') }}</h4>
+                                    <p class="mt-2 text-xs opacity-90 leading-relaxed">{{ discoveryError }}</p>
+                                    <Button 
+                                        type="button" 
+                                        variant="outline" 
+                                        size="sm" 
+                                        class="mt-4 text-foreground hover:bg-muted font-medium bg-background"
+                                        @click="currentStep = 3"
+                                    >
+                                        {{ $t('radio.stations.wizard.configure_manually') }}
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div v-else class="p-5 bg-muted/20 border border-border rounded-lg text-sm flex flex-col justify-center gap-2 h-full min-h-[200px]">
+                                <h4 class="font-semibold text-foreground flex items-center gap-2">
+                                    <RadioIcon class="size-4 text-primary" />
+                                    {{ $t('radio.stations.wizard.connectivity_validation') }}
+                                </h4>
+                                <p class="text-xs text-muted-foreground leading-relaxed mt-1">
+                                    {{ $t('radio.stations.wizard.connectivity_desc') }}
+                                </p>
+                                <p v-if="form.provider === 'azuracast'" class="text-xs text-muted-foreground leading-relaxed">
+                                    {{ $t('radio.stations.wizard.connectivity_azuracast_desc') }}
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -356,84 +444,84 @@ function submit() {
                 <div v-if="currentStep === 3" class="space-y-6">
                     <div class="text-center space-y-2">
                         <h2 class="text-xl font-semibold">{{ $t('radio.stations.wizard.step_3') }}</h2>
-                        <p class="text-muted-foreground text-sm">Review detected endpoints and toggle optional features.</p>
+                        <p class="text-muted-foreground text-sm">{{ $t('radio.stations.wizard.step_3_desc') }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
                         <!-- Discovered details -->
                         <div class="space-y-4">
-                            <h3 class="font-semibold border-b pb-2 text-foreground">Technical Config</h3>
+                            <h3 class="font-semibold border-b pb-2 text-foreground">{{ $t('radio.stations.wizard.technical_config') }}</h3>
 
                             <div class="space-y-2">
-                                <Label for="api-base-url">{{ $t('radio.stations.api_base_url') }}</Label>
-                                <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://demo.azuracast.com" :disabled="wasDiscovered" />
+                                <Label for="api-base-url-3">{{ $t('radio.stations.api_base_url') }}</Label>
+                                <Input id="api-base-url-3" v-model="form.api_base_url" :placeholder="$t('radio.stations.wizard.api_base_url_placeholder')" />
                             </div>
 
                             <div class="grid grid-cols-2 gap-4">
                                 <div class="space-y-2">
-                                    <Label for="station-id">Identifier (Shortcode)</Label>
-                                    <Input id="station-id" v-model="form.station_identifier" placeholder="radio_station" :disabled="wasDiscovered" />
+                                    <Label for="station-id-3">{{ $t('radio.stations.wizard.station_shortcode') }}</Label>
+                                    <Input id="station-id-3" v-model="form.station_identifier" :placeholder="$t('radio.stations.wizard.station_shortcode_placeholder')" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="mount-name">{{ $t('radio.stations.mount_point') }}</Label>
-                                    <Input id="mount-name" v-model="form.mount_name" placeholder="/radio.mp3" :disabled="wasDiscovered" />
+                                    <Input id="mount-name" v-model="form.mount_name" :placeholder="$t('radio.stations.wizard.mount_point_placeholder')" />
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-4">
                                 <div class="space-y-2">
                                     <Label for="codec">{{ $t('radio.stations.codec') }}</Label>
-                                    <Input id="codec" v-model="form.codec" placeholder="mp3" :disabled="wasDiscovered" />
+                                    <Input id="codec" v-model="form.codec" :placeholder="$t('radio.stations.wizard.codec_placeholder')" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="bitrate">{{ $t('radio.stations.bitrate') }}</Label>
-                                    <Input id="bitrate" type="number" v-model.number="form.bitrate" :disabled="wasDiscovered" />
+                                    <Input id="bitrate" type="number" v-model.number="form.bitrate" />
                                 </div>
                             </div>
                         </div>
 
                         <!-- Feature switches -->
                         <div class="space-y-4 bg-muted/20 p-4 rounded-lg border border-border">
-                            <h3 class="font-semibold border-b pb-2 text-foreground">Integrations & Features</h3>
+                            <h3 class="font-semibold border-b pb-2 text-foreground">{{ $t('radio.stations.wizard.integrations_features') }}</h3>
 
                             <div class="flex items-center justify-between py-2 border-b border-border/40">
                                 <div>
-                                    <label class="font-medium text-sm">Real-time Metadata Sync</label>
-                                    <p class="text-xs text-muted-foreground">Periodically sync nowplaying track details.</p>
+                                    <label class="font-medium text-sm">{{ $t('radio.stations.realtime_metadata') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.realtime_metadata_desc') }}</p>
                                 </div>
-                                <Checkbox v-model="form.supports_metadata" :disabled="wasDiscovered" />
+                                <Checkbox v-model="form.supports_metadata" />
+                            </div>
+
+                            <div v-if="form.provider === 'azuracast'" class="flex items-center justify-between py-2 border-b border-border/40">
+                                <div>
+                                    <label class="font-medium text-sm">{{ $t('radio.stations.history_tracking') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.history_tracking_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_history" />
                             </div>
 
                             <div class="flex items-center justify-between py-2 border-b border-border/40">
                                 <div>
-                                    <label class="font-medium text-sm">Song History</label>
-                                    <p class="text-xs text-muted-foreground">Keep and display recently played songs.</p>
+                                    <label class="font-medium text-sm">{{ $t('radio.stations.wizard.artwork_display') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.wizard.artwork_display_desc') }}</p>
                                 </div>
-                                <Checkbox v-model="form.supports_history" :disabled="wasDiscovered" />
+                                <Checkbox v-model="form.supports_artwork" />
                             </div>
 
-                            <div class="flex items-center justify-between py-2 border-b border-border/40">
+                            <div v-if="form.provider === 'azuracast'" class="flex items-center justify-between py-2 border-b border-border/40">
                                 <div>
-                                    <label class="font-medium text-sm">Artwork Display</label>
-                                    <p class="text-xs text-muted-foreground">Fetch and display current track album cover.</p>
+                                    <label class="font-medium text-sm">{{ $t('radio.stations.listeners_count_sync') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.listeners_count_sync_desc') }}</p>
                                 </div>
-                                <Checkbox v-model="form.supports_artwork" :disabled="wasDiscovered" />
+                                <Checkbox v-model="form.supports_listeners" />
                             </div>
 
-                            <div class="flex items-center justify-between py-2 border-b border-border/40">
+                            <div v-if="form.provider === 'azuracast'" class="flex items-center justify-between py-2 border-b border-border/40">
                                 <div>
-                                    <label class="font-medium text-sm">Listeners Count Graph</label>
-                                    <p class="text-xs text-muted-foreground">Gather and store stats about active listeners.</p>
+                                    <label class="font-medium text-sm">{{ $t('radio.stations.song_requests') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.wizard.song_requests_desc') }}</p>
                                 </div>
-                                <Checkbox v-model="form.supports_listeners" :disabled="wasDiscovered" />
-                            </div>
-
-                            <div class="flex items-center justify-between py-2 border-b border-border/40">
-                                <div>
-                                    <label class="font-medium text-sm">Song Requests</label>
-                                    <p class="text-xs text-muted-foreground">Enable request features directly from website.</p>
-                                </div>
-                                <Checkbox v-model="form.supports_requests" :disabled="wasDiscovered" />
+                                <Checkbox v-model="form.supports_requests" />
                             </div>
                         </div>
                     </div>
@@ -443,7 +531,7 @@ function submit() {
                 <div v-if="currentStep === 4" class="space-y-6">
                     <div class="text-center space-y-2">
                         <h2 class="text-xl font-semibold">{{ $t('radio.stations.wizard.step_4') }}</h2>
-                        <p class="text-muted-foreground text-sm">Add station details, branding logos, and cover banner assets.</p>
+                        <p class="text-muted-foreground text-sm">{{ $t('radio.stations.wizard.step_4_desc') }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
@@ -459,7 +547,7 @@ function submit() {
                                     <Label for="genre">{{ $t('radio.stations.genre') }}</Label>
                                     <Select v-model="form.genre">
                                         <SelectTrigger class="w-full">
-                                            <SelectValue placeholder="Select Genre" />
+                                            <SelectValue :placeholder="$t('radio.stations.genre')" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem
@@ -477,7 +565,7 @@ function submit() {
                                     <Label for="category">{{ $t('radio.stations.category') }}</Label>
                                     <Select v-model="form.category_id">
                                         <SelectTrigger class="w-full">
-                                            <SelectValue placeholder="Select Category" />
+                                            <SelectValue :placeholder="$t('radio.stations.category')" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem
@@ -496,22 +584,22 @@ function submit() {
                             <div class="grid grid-cols-2 gap-4">
                                 <div class="space-y-2">
                                     <Label for="country">{{ $t('radio.stations.country') }}</Label>
-                                    <Input id="country" v-model="form.country" placeholder="e.g. Indonesia" />
+                                    <Input id="country" v-model="form.country" :placeholder="$t('radio.stations.country_placeholder')" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="language">{{ $t('radio.stations.language') }}</Label>
-                                    <Input id="language" v-model="form.language" placeholder="e.g. Indonesian" />
+                                    <Input id="language" v-model="form.language" :placeholder="$t('radio.stations.language_placeholder')" />
                                 </div>
                             </div>
 
                             <div class="space-y-2">
-                                <Label for="website">Website URL</Label>
-                                <Input id="website" v-model="form.website" placeholder="https://example.com" />
+                                <Label for="website">{{ $t('radio.stations.website') }}</Label>
+                                <Input id="website" v-model="form.website" :placeholder="$t('radio.stations.website_placeholder')" />
                             </div>
 
                             <div class="space-y-2">
                                 <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
-                                <Input id="tags" v-model="rawTagsString" placeholder="pop, top40, hits" />
+                                <Input id="tags" v-model="rawTagsString" :placeholder="$t('radio.stations.tags_placeholder')" />
                             </div>
 
                             <div class="space-y-2">
@@ -537,7 +625,7 @@ function submit() {
                                 </div>
                                 <div class="flex items-center gap-4">
                                     <div class="size-20 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-                                        <img v-if="logoPreview" :src="logoPreview" class="size-full object-cover" alt="Logo preview" />
+                                        <img v-if="logoPreview" :src="logoPreview" class="size-full object-cover" :alt="$t('radio.stations.logo')" />
                                         <ImageIcon v-else class="size-6 text-muted-foreground" />
                                     </div>
                                     <div class="flex-1 space-y-1.5">
@@ -567,7 +655,7 @@ function submit() {
                                 </div>
                                 <div class="flex flex-col gap-3">
                                     <div class="w-full aspect-video rounded-lg bg-muted border border-dashed border-border flex items-center justify-center overflow-hidden shadow-inner">
-                                        <img v-if="bannerPreview" :src="bannerPreview" class="w-full h-full object-cover" alt="Banner preview" />
+                                        <img v-if="bannerPreview" :src="bannerPreview" class="w-full h-full object-cover" :alt="$t('radio.stations.banner')" />
                                         <ImageIcon v-else class="size-8 text-muted-foreground" />
                                     </div>
                                     <div class="space-y-1.5">
@@ -591,8 +679,8 @@ function submit() {
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="draft">Draft</SelectItem>
-                                            <SelectItem value="published">Published</SelectItem>
+                                            <SelectItem value="draft">{{ $t('radio.stations.draft') }}</SelectItem>
+                                            <SelectItem value="published">{{ $t('radio.stations.published') }}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -603,8 +691,8 @@ function submit() {
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="public">Public</SelectItem>
-                                            <SelectItem value="private">Private</SelectItem>
+                                            <SelectItem value="public">{{ $t('radio.stations.public') }}</SelectItem>
+                                            <SelectItem value="private">{{ $t('radio.stations.private') }}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -625,7 +713,7 @@ function submit() {
                 @click="prevStep"
             >
                 <ArrowLeft class="size-4" />
-                <span>Back</span>
+                <span>{{ $t('radio.stations.back') }}</span>
             </Button>
             <div v-else></div>
 
@@ -636,7 +724,7 @@ function submit() {
                 :disabled="currentStep === 2 && !form.stream_url"
                 @click="nextStep"
             >
-                <span>{{ currentStep === 2 ? $t('radio.stations.discover') : $t('radio.stations.continue') }}</span>
+                <span>{{ currentStep === 2 && form.provider !== 'manual' ? $t('radio.stations.discover') : $t('radio.stations.continue') }}</span>
                 <ArrowRight class="size-4" />
             </Button>
 

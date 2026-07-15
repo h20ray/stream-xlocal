@@ -38,24 +38,30 @@ function submit() {
     <div class="space-y-6 p-6">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ $t('radio.settings.title') }}</h1>
-                <p class="text-muted-foreground">Configure global timeouts, caching, and API thresholds.</p>
+                <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    {{ $t('radio.settings.title') }}
+                </h1>
+                <p class="text-muted-foreground">
+                    {{ $t('radio.settings.page_description') }}
+                </p>
             </div>
-            <Button
-                type="submit"
-                :disabled="form.processing"
-                @click="submit"
-            >
-                {{ form.processing ? $t('common.states.saving') : $t('common.actions.save') }}
+            <Button type="submit" :disabled="form.processing" @click="submit">
+                {{
+                    form.processing
+                        ? $t('common.states.saving')
+                        : $t('common.actions.save')
+                }}
             </Button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <!-- Sync & Scheduling -->
             <Card class="border-border bg-card">
                 <CardContent class="space-y-4 pt-6">
                     <div class="space-y-2">
-                        <Label for="cache-ttl">{{ $t('radio.settings.cache_ttl') }}</Label>
+                        <Label for="cache-ttl">{{
+                            $t('radio.settings.cache_ttl')
+                        }}</Label>
                         <Input
                             id="cache-ttl"
                             type="number"
@@ -63,12 +69,16 @@ function submit() {
                             min="1"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">How long parsed track info stays in cache (seconds).</p>
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.cache_ttl_desc') }}
+                        </p>
                         <InputError :message="form.errors.radio_cache_ttl" />
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="metadata-interval">{{ $t('radio.settings.metadata_interval') }}</Label>
+                        <Label for="metadata-interval">{{
+                            $t('radio.settings.metadata_interval')
+                        }}</Label>
                         <Input
                             id="metadata-interval"
                             type="number"
@@ -76,12 +86,18 @@ function submit() {
                             min="1"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">Frequency in seconds for track metadata sync.</p>
-                        <InputError :message="form.errors.radio_metadata_interval" />
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.metadata_interval_desc') }}
+                        </p>
+                        <InputError
+                            :message="form.errors.radio_metadata_interval"
+                        />
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="health-interval">{{ $t('radio.settings.health_interval') }}</Label>
+                        <Label for="health-interval">{{
+                            $t('radio.settings.health_interval')
+                        }}</Label>
                         <Input
                             id="health-interval"
                             type="number"
@@ -89,8 +105,12 @@ function submit() {
                             min="5"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">Frequency in seconds for health probes.</p>
-                        <InputError :message="form.errors.radio_health_interval" />
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.health_interval_desc') }}
+                        </p>
+                        <InputError
+                            :message="form.errors.radio_health_interval"
+                        />
                     </div>
                 </CardContent>
             </Card>
@@ -99,7 +119,9 @@ function submit() {
             <Card class="border-border bg-card">
                 <CardContent class="space-y-4 pt-6">
                     <div class="space-y-2">
-                        <Label for="request-timeout">{{ $t('radio.settings.request_timeout') }}</Label>
+                        <Label for="request-timeout">{{
+                            $t('radio.settings.request_timeout')
+                        }}</Label>
                         <Input
                             id="request-timeout"
                             type="number"
@@ -107,12 +129,18 @@ function submit() {
                             min="1"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">Timeout in seconds for outbound HTTP calls.</p>
-                        <InputError :message="form.errors.radio_request_timeout" />
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.request_timeout_desc') }}
+                        </p>
+                        <InputError
+                            :message="form.errors.radio_request_timeout"
+                        />
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="retry-count">{{ $t('radio.settings.retry_count') }}</Label>
+                        <Label for="retry-count">{{
+                            $t('radio.settings.retry_count')
+                        }}</Label>
                         <Input
                             id="retry-count"
                             type="number"
@@ -120,7 +148,9 @@ function submit() {
                             min="0"
                             required
                         />
-                        <p class="text-xs text-muted-foreground">Retry attempts when provider requests fail.</p>
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.retry_count_desc') }}
+                        </p>
                         <InputError :message="form.errors.radio_retry_count" />
                     </div>
                 </CardContent>

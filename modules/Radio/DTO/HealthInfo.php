@@ -9,7 +9,9 @@ class HealthInfo
         public ?string $message = null,
         public int $score = 100,
         public bool $isStreamUp = true,
-        public bool $isApiUp = true
+        public bool $isApiUp = true,
+        public ?int $latencyMs = null,
+        public ?int $responseCode = null
     ) {}
 
     /**

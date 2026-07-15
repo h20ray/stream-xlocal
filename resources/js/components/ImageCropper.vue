@@ -11,16 +11,19 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 
-const props = withDefaults(defineProps<{
-    src: string | null;
-    aspectRatio?: number;
-    outputSize?: number;
-    title?: string;
-    description?: string;
-}>(), {
-    aspectRatio: 1,
-    outputSize: 512,
-});
+const props = withDefaults(
+    defineProps<{
+        src: string | null;
+        aspectRatio?: number;
+        outputSize?: number;
+        title?: string;
+        description?: string;
+    }>(),
+    {
+        aspectRatio: 1,
+        outputSize: 512,
+    },
+);
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -77,8 +80,8 @@ function applyCrop() {
     }
 
     // Calculate height based on aspect ratio to avoid squashing
-    const calculatedHeight = props.aspectRatio 
-        ? Math.round(props.outputSize / props.aspectRatio) 
+    const calculatedHeight = props.aspectRatio
+        ? Math.round(props.outputSize / props.aspectRatio)
         : props.outputSize;
 
     const canvas = cropper.getCroppedCanvas({
@@ -125,7 +128,9 @@ onUnmounted(() => {
     <Dialog v-model:open="open">
         <DialogContent class="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>{{ title || $t('settings.general.crop_title') }}</DialogTitle>
+                <DialogTitle>{{
+                    title || $t('settings.general.crop_title')
+                }}</DialogTitle>
                 <DialogDescription>
                     {{ description || $t('settings.general.crop_description') }}
                 </DialogDescription>

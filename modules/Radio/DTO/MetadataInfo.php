@@ -9,7 +9,8 @@ class MetadataInfo
         public ?string $artist,
         public int $listeners = 0,
         public ?string $artworkUrl = null,
-        public array $historyJson = []
+        public array $historyJson = [],
+        public ?string $album = null,
     ) {}
 
     /**
@@ -20,6 +21,7 @@ class MetadataInfo
         return [
             'title' => $this->title,
             'artist' => $this->artist,
+            'album' => $this->album,
             'listeners' => $this->listeners,
             'artwork_url' => $this->artworkUrl,
             'history_json' => $this->historyJson,
