@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\GeneralSettingsUpdateRequest;
 use App\Models\Setting;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,74 +55,101 @@ class GeneralSettingsController extends Controller
         Setting::set('week_starts_on', $validated['week_starts_on']);
 
         if ($request->hasFile('site_icon')) {
-            // Delete old favicon file
-            $oldIcon = Setting::get('site_icon');
-            if ($oldIcon) {
-                $oldPath = str_replace(Storage::url(''), '', $oldIcon);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
-            }
+            $this->deleteOldSiteIcon();
 
-            $file = $request->file('site_icon');
-            $realPath = $file->getRealPath();
+            $stored = $this->processAndResizeFavicon($request->file('site_icon'));
 
-            if (! $realPath) {
-                $path = $file->storeAs('public', 'favicon.png');
+            if (! $stored) {
+                // Fall back to storing the original uploaded file when processing fails
+                $path = $request->file('site_icon')->storeAs('public', 'favicon.png');
                 Setting::set('site_icon', Storage::url($path));
-            } else {
-                $fileContents = @file_get_contents($realPath);
-
-                if ($fileContents === false) {
-                    $path = $file->storeAs('public', 'favicon.png');
-                    Setting::set('site_icon', Storage::url($path));
-                } else {
-                    $source = @imagecreatefromstring($fileContents);
-
-                    if ($source === false) {
-                        $path = $file->storeAs('public', 'favicon.png');
-                        Setting::set('site_icon', Storage::url($path));
-                    } else {
-                        $resized = imagecreatetruecolor(256, 256);
-
-                        try {
-                            imagealphablending($resized, false);
-                            imagesavealpha($resized, true);
-                            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
-                            imagefill($resized, 0, 0, $transparent);
-                            imagecopyresampled(
-                                $resized, $source,
-                                0, 0, 0, 0,
-                                256, 256,
-                                imagesx($source), imagesy($source),
-                            );
-
-                            $savePath = Storage::disk('public')->path('favicon.png');
-                            imagepng($resized, $savePath);
-
-                            Setting::set('site_icon', Storage::url('public/favicon.png'));
-                        } finally {
-                            imagedestroy($source);
-                            imagedestroy($resized);
-                        }
-                    }
-                }
             }
         } elseif ($request->boolean('remove_site_icon')) {
-            $oldIcon = Setting::get('site_icon');
-            if ($oldIcon) {
-                $oldPath = str_replace(Storage::url(''), '', $oldIcon);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
-            }
-
+            $this->deleteOldSiteIcon();
             Setting::set('site_icon', null);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('General settings updated.')]);
 
         return to_route('admin.settings.general.edit');
+    }
+
+    /**
+     * Delete the old site icon file from storage.
+     */
+    private function deleteOldSiteIcon(): void
+    {
+        $oldIcon = Setting::get('site_icon');
+
+        if (! $oldIcon) {
+            return;
+        }
+
+        $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+
+        if (Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+    }
+
+    /**
+     * Process and resize the uploaded favicon to 256×256 PNG.
+     *
+     * Returns true if the image was successfully processed and saved.
+     */
+    private function processAndResizeFavicon(UploadedFile $file): bool
+    {
+        $realPath = $file->getRealPath();
+
+        if (! $realPath) {
+            return false;
+        }
+
+        $fileContents = file_get_contents($realPath);
+
+        if ($fileContents === false) {
+            return false;
+        }
+
+        $source = @imagecreatefromstring($fileContents);
+
+        if ($source === false) {
+            return false;
+        }
+
+        $resized = imagecreatetruecolor(256, 256);
+
+        if ($resized === false) {
+            imagedestroy($source);
+
+            return false;
+        }
+
+        try {
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+            imagefill($resized, 0, 0, $transparent);
+            imagecopyresampled(
+                $resized, $source,
+                0, 0, 0, 0,
+                256, 256,
+                imagesx($source), imagesy($source),
+            );
+
+            $savePath = Storage::disk('public')->path('favicon.png');
+
+            if (! imagepng($resized, $savePath)) {
+                return false;
+            }
+
+            Setting::set('site_icon', Storage::url('favicon.png'));
+
+            return true;
+        } finally {
+            imagedestroy($source);
+            imagedestroy($resized);
+        }
     }
 
     /**
