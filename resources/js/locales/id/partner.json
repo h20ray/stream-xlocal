@@ -1,0 +1,88 @@
+{
+    "analytics": {
+        "chart_desc": "Performa aliran historis dan tren pendengar.",
+        "chart_placeholder": "Data akan dirender secara dinamis saat pengguna terhubung.",
+        "chart_title": "Aktivitas Historis",
+        "current_listeners": "Pendengar Langsung",
+        "peak_listeners": "Puncak Pendengar",
+        "subtitle": "Pantau tren dan statistik pendengar Anda.",
+        "weekly_total": "Total Pendengar Unik Mingguan"
+    },
+    "branding": {
+        "accent_color": "Warna Aksen",
+        "banner": "Banner Stasiun",
+        "banner_url": "URL Banner",
+        "colors": "Warna Merek",
+        "colors_desc": "Tentukan warna utama, sekunder, dan aksen untuk merek.",
+        "cover": "Gambar Sampul",
+        "cover_image": "Gambar Sampul",
+        "cover_image_hint": "Ukuran yang disarankan: 1920x480px",
+        "cover_url": "URL Sampul",
+        "description": "Sesuaikan identitas visual stasiun Anda",
+        "logo": "Logo Stasiun",
+        "logo_hint": "Ukuran yang disarankan: 512x512px",
+        "logo_url": "URL Logo",
+        "media": "Aset Media",
+        "media_desc": "Unggah logo stasiun, banner, dan gambar sampul profil Anda.",
+        "primary_color": "Warna Utama",
+        "save": "Simpan Branding",
+        "saving": "Menyimpan...",
+        "secondary_color": "Warna Sekunder",
+        "subtitle": "Sesuaikan tampilan profil publik Anda.",
+        "title": "Branding",
+        "upload": "Unggah Gambar"
+    },
+    "media": {
+        "gallery_desc": "Gambar-gambar ini akan ditampilkan di halaman profil stasiun publik Anda.",
+        "gallery_title": "Gambar Galeri",
+        "no_images": "Belum ada gambar yang diunggah.",
+        "subtitle": "Kelola galeri stasiun dan gambar Anda.",
+        "upload": "Unggah Gambar"
+    },
+    "nav": {
+        "analytics": "Analisis",
+        "branding": "Branding",
+        "media": "Media",
+        "overview": "Ikhtisar",
+        "seo": "SEO",
+        "team": "Tim"
+    },
+    "overview": {
+        "active_listeners": "Pendengar Aktif",
+        "custom_url": "Slug Kustom",
+        "description": "Stasiun Anda sekilas",
+        "health": "Status Kesehatan",
+        "health_desc": "Status siaran langsung",
+        "listeners": "Pendengar",
+        "listeners_desc": "Aliran aktif saat ini",
+        "now_playing": "Sedang Diputar",
+        "now_playing_desc": "Metadata diterima dari aliran aktif",
+        "peak_listeners": "Puncak Pendengar",
+        "station_info": "Detail Stasiun",
+        "status": "Status",
+        "stream": "URL Aliran",
+        "stream_desc": "URL sumber siaran",
+        "subtitle": "Lihat metrik stasiun dan kinerja waktu nyata.",
+        "title": "Ikhtisar",
+        "total_plays": "Total Putar",
+        "uptime": "Waktu Aktif",
+        "visibility": "Visibilitas"
+    },
+    "seo": {
+        "custom_slug": "Slug Kustom",
+        "custom_slug_hint": "Biarkan kosong untuk membuat otomatis dari nama stasiun",
+        "description": "Optimalkan visibilitas mesin pencari stasiun Anda",
+        "meta_description": "Deskripsi Meta",
+        "meta_description_hint": "Disarankan maksimal 160 karakter",
+        "meta_title": "Judul Meta",
+        "meta_title_hint": "Disarankan maksimal 60 karakter",
+        "save": "Simpan Pengaturan SEO",
+        "title": "Pengaturan SEO"
+    },
+    "team": {
+        "desc": "Pengguna yang ditugaskan untuk mengelola stasiun ini.",
+        "invite": "Undang Manajer",
+        "subtitle": "Kelola izin akses dan anggota tim.",
+        "title": "Manajer Stasiun"
+    }
+}

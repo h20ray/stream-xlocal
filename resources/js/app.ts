@@ -2,9 +2,12 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import FrontLayout from '@/layouts/FrontLayout.vue';
+import PartnerLayout from '@/layouts/PartnerLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { i18n, restoreSavedLocale } from '@/lib/i18n';
+
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -30,6 +33,10 @@ createInertiaApp({
                 return [AppLayout, SettingsLayout];
             case name.startsWith('admin/'):
                 return AppLayout;
+            case name.startsWith('front/'):
+                return FrontLayout;
+            case name.startsWith('partner/'):
+                return PartnerLayout;
             default:
                 return AppLayout;
         }

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Contracts\ProviderContract;
+use Modules\Radio\Http\Controllers\Admin\RadioController;
+use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Lyrics\LyricsProviderManager;
 use Modules\Radio\Services\ProviderManager;
@@ -90,10 +92,17 @@ class RadioServiceProvider extends ServiceProvider
 
         // Load module routes
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/front.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/partner.php');
 
         Route::prefix('api/v1')
             ->middleware(['api', 'throttle:60,1'])
             ->group(__DIR__.'/../Routes/api.php');
+
+        // Public SSE stream (no auth required for front-office listeners)
+        Route::middleware('web')
+            ->get('radio/{id}/stream', [RadioController::class, 'stream'])
+            ->name('radio.stream');
 
         // Allow publishing the config file
         if ($this->app->runningInConsole()) {
@@ -182,6 +191,18 @@ class RadioServiceProvider extends ServiceProvider
 
         Gate::define('radio.monitor', function (User $user) {
             return in_array($user->role, [UserRole::Editor, UserRole::Admin, UserRole::SuperAdmin], true);
+        });
+
+        Gate::define('radio.manage-station', function (User $user, RadioStation $station) {
+            if (in_array($user->role, [UserRole::Admin, UserRole::SuperAdmin], true)) {
+                return true;
+            }
+
+            if ($station->user_id === $user->id) {
+                return true;
+            }
+
+            return $station->managers()->where('users.id', $user->id)->exists();
         });
     }
 }

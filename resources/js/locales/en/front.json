@@ -1,0 +1,57 @@
+{
+    "browse": {
+        "countries": "Browse by Country",
+        "genres": "Browse by Genre",
+        "show_all": "Show All",
+        "title": "Browse"
+    },
+    "discovery": {
+        "clear_filters": "Clear Filters",
+        "featured": "Featured",
+        "filter_country": "Country",
+        "filter_genre": "Genre",
+        "filters": "Filters",
+        "no_results": "No stations found matching your criteria.",
+        "premium": "Premium",
+        "search_placeholder": "Search stations...",
+        "title": "Discover Stations"
+    },
+    "footer": {
+        "about": "About",
+        "contact": "Contact",
+        "copyright": "© {year} All rights reserved.",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service"
+    },
+    "hero": {
+        "subtitle": "Discover and listen to radio stations from around the world",
+        "title": "Live Radio, Everywhere"
+    },
+    "nav": {
+        "discover": "Discover",
+        "home": "Home",
+        "login": "Log In",
+        "register": "Sign Up"
+    },
+    "partners": {
+        "title": "Premium Partners"
+    },
+    "recently_added": {
+        "title": "Recently Added"
+    },
+    "station": {
+        "about": "About",
+        "broadcast_since": "Broadcasting since {year}",
+        "follow": "Follow",
+        "following": "Following",
+        "gallery": "Gallery",
+        "listeners": "{count} listener | {count} listeners",
+        "now_playing": "Now Playing",
+        "related": "Related Stations",
+        "social_links": "Connect",
+        "verified": "Verified Station"
+    },
+    "trending": {
+        "title": "Trending Now"
+    }
+}

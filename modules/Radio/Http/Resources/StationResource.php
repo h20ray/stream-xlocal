@@ -41,6 +41,15 @@ class StationResource extends JsonResource
 
             'logo_url' => $this->logo_url,
             'banner_url' => $this->banner_url,
+            'cover_url' => $this->cover_url,
+
+            'primary_color' => $this->primary_color,
+            'secondary_color' => $this->secondary_color,
+            'accent_color' => $this->accent_color,
+            'custom_slug' => $this->custom_slug,
+            'user_id' => $this->user_id,
+            'broadcast_since' => $this->broadcast_since?->toDateString(),
+            'social_links' => $this->social_links ?? (object) [],
 
             'supports_metadata' => $this->supports_metadata,
             'supports_history' => $this->supports_history,
@@ -64,6 +73,11 @@ class StationResource extends JsonResource
                 'history' => $this->metadataCache?->history_json ?? [],
                 'updated_at' => $this->metadataCache?->updated_at?->toIso8601String(),
             ],
+
+            'promotions' => PromotionResource::collection($this->whenLoaded('activePromotions')),
+            'gallery_images' => ImageResource::collection($this->whenLoaded('galleryImages')),
+            'followers_count' => $this->whenCounted('followers'),
+            'route_alias' => $this->whenLoaded('routeAlias', fn () => $this->routeAlias?->alias),
 
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

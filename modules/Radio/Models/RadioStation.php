@@ -2,13 +2,17 @@
 
 namespace Modules\Radio\Models;
 
+use App\Models\RouteAlias;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -34,6 +38,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $bitrate
  * @property string|null $logo_url
  * @property string|null $banner_url
+ * @property string|null $cover_url
+ * @property string|null $primary_color
+ * @property string|null $secondary_color
+ * @property string|null $accent_color
+ * @property string|null $custom_slug
+ * @property int|null $user_id
+ * @property Carbon|null $broadcast_since
+ * @property array|null $social_links
  * @property bool $supports_metadata
  * @property bool $supports_history
  * @property bool $supports_listeners
@@ -50,7 +62,9 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'provider', 'name', 'slug', 'description', 'website', 'country', 'language', 'genre', 'tags',
     'category_id', 'status', 'visibility', 'stream_url', 'api_base_url', 'station_identifier',
-    'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'supports_metadata',
+    'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'cover_url',
+    'primary_color', 'secondary_color', 'accent_color', 'custom_slug', 'user_id',
+    'broadcast_since', 'social_links', 'supports_metadata',
     'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests',
     'health_status', 'last_health_check', 'last_metadata_sync', 'seo_title', 'seo_description',
     'settings_json',
@@ -68,6 +82,7 @@ class RadioStation extends Model
     {
         return [
             'tags' => 'array',
+            'social_links' => 'array',
             'supports_metadata' => 'boolean',
             'supports_history' => 'boolean',
             'supports_listeners' => 'boolean',
@@ -75,6 +90,7 @@ class RadioStation extends Model
             'supports_requests' => 'boolean',
             'last_health_check' => 'datetime',
             'last_metadata_sync' => 'datetime',
+            'broadcast_since' => 'date',
             'settings_json' => 'array',
         ];
     }
@@ -173,5 +189,117 @@ class RadioStation extends Model
     public function revisions(): HasMany
     {
         return $this->hasMany(RadioStationRevision::class, 'station_id');
+    }
+
+    /**
+     * Get all promotions for the station.
+     */
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(RadioStationPromotion::class, 'station_id');
+    }
+
+    /**
+     * Get currently active promotions for the station.
+     */
+    public function activePromotions(): HasMany
+    {
+        return $this->promotions()
+            ->where(function (Builder $query) {
+                $query->whereNull('starts_at')->orWhere('starts_at', '<=', now());
+            })
+            ->where(function (Builder $query) {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            });
+    }
+
+    /**
+     * Get the managers (users with 'manager' role) for this station.
+     */
+    public function managers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'radio_station_user', 'station_id', 'user_id')
+            ->wherePivot('role', 'manager')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get the owner of the station.
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Get the followers for this station.
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'radio_station_follows', 'station_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get the gallery images for this station.
+     */
+    public function galleryImages(): HasMany
+    {
+        return $this->hasMany(RadioStationImage::class, 'station_id')
+            ->orderBy('sort_order');
+    }
+
+    /**
+     * Get the route alias for the station.
+     */
+    public function routeAlias(): MorphOne
+    {
+        return $this->morphOne(RouteAlias::class, 'aliasable', 'model_type', 'model_id');
+    }
+
+    /**
+     * Scope to filter stations by promotion type.
+     */
+    public function scopePromoted(Builder $query, ?string $type = null): Builder
+    {
+        return $query->whereHas('activePromotions', function (Builder $q) use ($type) {
+            if ($type) {
+                $q->where('type', $type);
+            }
+        });
+    }
+
+    /**
+     * Scope to filter public and published stations.
+     */
+    public function scopePublic(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->where('visibility', 'public');
+    }
+
+    /**
+     * Determine if the station has an active premium promotion.
+     */
+    public function isPremium(): bool
+    {
+        return $this->activePromotions()->where('type', 'premium')->exists();
+    }
+
+    /**
+     * Determine if the station has an active featured promotion.
+     */
+    public function isFeatured(): bool
+    {
+        return $this->activePromotions()->where('type', 'featured')->exists();
+    }
+
+    /**
+     * Determine if the station has an active verified promotion.
+     */
+    public function isVerified(): bool
+    {
+        return $this->activePromotions()->where('type', 'verified')->exists();
     }
 }

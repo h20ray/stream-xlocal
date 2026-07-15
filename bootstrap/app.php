@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsRadioManager;
 use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'staff' => EnsureUserIsStaff::class]);
+        $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'staff' => EnsureUserIsStaff::class, 'radio-manager' => EnsureUserIsRadioManager::class]);
 
         $middleware->web(append: [
             HandleAppearance::class,

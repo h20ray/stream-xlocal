@@ -1,0 +1,57 @@
+{
+    "browse": {
+        "countries": "Jelajahi berdasarkan Negara",
+        "genres": "Jelajahi berdasarkan Genre",
+        "show_all": "Lihat Semua",
+        "title": "Jelajahi"
+    },
+    "discovery": {
+        "clear_filters": "Hapus Filter",
+        "featured": "Unggulan",
+        "filter_country": "Negara",
+        "filter_genre": "Genre",
+        "filters": "Filter",
+        "no_results": "Tidak ada stasiun yang sesuai dengan kriteria Anda.",
+        "premium": "Premium",
+        "search_placeholder": "Cari stasiun...",
+        "title": "Temukan Stasiun"
+    },
+    "footer": {
+        "about": "Tentang",
+        "contact": "Kontak",
+        "copyright": "© {year} Hak cipta dilindungi.",
+        "privacy": "Kebijakan Privasi",
+        "terms": "Syarat & Ketentuan"
+    },
+    "hero": {
+        "subtitle": "Temukan dan dengarkan stasiun radio dari seluruh dunia",
+        "title": "Radio Langsung, Di Mana Saja"
+    },
+    "nav": {
+        "discover": "Temukan",
+        "home": "Beranda",
+        "login": "Masuk",
+        "register": "Daftar"
+    },
+    "partners": {
+        "title": "Mitra Premium"
+    },
+    "recently_added": {
+        "title": "Baru Ditambahkan"
+    },
+    "station": {
+        "about": "Tentang",
+        "broadcast_since": "Mengudara sejak {year}",
+        "follow": "Ikuti",
+        "following": "Mengikuti",
+        "gallery": "Galeri",
+        "listeners": "{count} pendengar",
+        "now_playing": "Sedang Diputar",
+        "related": "Stasiun Terkait",
+        "social_links": "Terhubung",
+        "verified": "Stasiun Terverifikasi"
+    },
+    "trending": {
+        "title": "Sedang Tren"
+    }
+}

@@ -54,8 +54,3 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::get('plugins', [RadioController::class, 'plugins'])->name('plugins');
         Route::get('imports', [RadioController::class, 'imports'])->name('imports');
     });
-
-// Public SSE stream (accessible for authenticated users, e.g. from the dashboard or public if needed, but we'll protect with auth for security/limits)
-Route::middleware(['web', 'auth'])
-    ->get('radio/{id}/stream', [RadioController::class, 'stream'])
-    ->name('radio.stream');
