@@ -3,13 +3,18 @@
         "countries": "Browse by Country",
         "genres": "Browse by Genre",
         "show_all": "Show All",
+        "stations": "Stations",
         "title": "Browse"
+    },
+    "curated": {
+        "title": "Curated Channels"
     },
     "discovery": {
         "clear_filters": "Clear Filters",
         "featured": "Featured",
         "filter_country": "Country",
         "filter_genre": "Genre",
+        "filter_language": "Language",
         "filters": "Filters",
         "no_results": "No stations found matching your criteria.",
         "premium": "Premium",
@@ -24,6 +29,8 @@
         "terms": "Terms of Service"
     },
     "hero": {
+        "listen_now": "Listen Now",
+        "live_broadcast": "Live Broadcast",
         "subtitle": "Discover and listen to radio stations from around the world",
         "title": "Live Radio, Everywhere"
     },
@@ -51,7 +58,16 @@
         "social_links": "Connect",
         "verified": "Verified Station"
     },
+    "theme": {
+        "switch_to_dark": "Switch to Dark mode",
+        "switch_to_light": "Switch to Light mode",
+        "switch_to_system": "Switch to System mode"
+    },
     "trending": {
-        "title": "Trending Now"
+        "new": "NEW",
+        "studio_sessions": "Studio Sessions",
+        "studio_sessions_desc": "Live from Studio A",
+        "title": "Trending Now",
+        "top_global": "Top Global"
     }
 }

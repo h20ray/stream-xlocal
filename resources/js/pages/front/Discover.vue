@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import { Pause, Play, Radio } from '@lucide/vue';
+import { usePlayerStore } from '@/composables/usePlayerStore';
+import type { PlayerStation } from '@/composables/usePlayerStore';
+
+interface Station {
+    id: number;
+    name: string;
+    slug: string;
+    country: string | null;
+    genre: string | null;
+    language: string | null;
+    stream_url: string;
+    logo_url: string | null;
+    cover_url: string | null;
+    primary_color: string | null;
+    secondary_color: string | null;
+    api_base_url: string | null;
+    station_identifier: string | null;
+    followers_count: number;
+    metadata: {
+        title: string;
+        artist: string;
+        listeners: number;
+        artwork_url: string | null;
+    };
+}
+
+defineProps<{
+    stations: { data: Station[] };
+    filters: Record<string, string>;
+}>();
+
+const { play, isStationPlaying } = usePlayerStore();
+
+function playStation(station: Station): void {
+    const ps: PlayerStation = {
+        id: station.id,
+        name: station.name,
+        slug: station.slug,
+        country: station.country,
+        streamUrl: station.stream_url,
+        logoUrl: station.logo_url,
+        coverUrl: station.cover_url,
+        primaryColor: station.primary_color ?? null,
+        secondaryColor: station.secondary_color ?? null,
+        apiBaseUrl: station.api_base_url ?? null,
+        stationIdentifier: station.station_identifier ?? null,
+    };
+    play(ps);
+}
+</script>
+
+<template>
+    <Head :title="$t('front.discovery.title')" />
+
+    <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
+
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div
+                v-for="station in stations.data"
+                :key="station.id"
+                class="group flex flex-col items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/30"
+            >
+                <!-- Artwork with play button -->
+                <div class="relative size-20 overflow-hidden rounded-lg bg-muted">
+                    <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover transition-transform group-hover:scale-110" />
+                    <div v-else class="flex size-full items-center justify-center">
+                        <Radio class="size-8 text-muted-foreground/30" />
+                    </div>
+                    <!-- Play button: bottom-right -->
+                    <div
+                        class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
+                        :class="{ 'opacity-100': isStationPlaying(station.id) }"
+                    >
+                        <button
+                            class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                            @click.prevent.stop="playStation(station)"
+                        >
+                            <Pause v-if="isStationPlaying(station.id)" class="size-4" />
+                            <Play v-else class="size-4 translate-x-px" />
+                        </button>
+                    </div>
+                </div>
+                <div class="w-full min-w-0 text-center">
+                    <Link :href="`/radio/${station.country?.toLowerCase() ?? 'intl'}/${station.slug}`" class="block truncate text-sm font-medium hover:text-primary transition-colors">
+                        {{ station.name }}
+                    </Link>
+                    <p class="truncate text-xs text-muted-foreground">{{ station.genre || station.country }}</p>
+                </div>
+            </div>
+        </div>
+
+        <p v-if="!stations.data.length" class="text-sm text-muted-foreground">{{ $t('front.discovery.no_results') }}</p>
+</template>

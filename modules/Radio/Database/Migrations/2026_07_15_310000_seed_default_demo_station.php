@@ -51,6 +51,8 @@ return new class extends Migration
             'bitrate' => 192,
             'logo_url' => $logoPath,
             'banner_url' => $bannerPath,
+            'primary_color' => '#7c3aed',
+            'secondary_color' => '#3b82f6',
             'supports_metadata' => true,
             'supports_history' => true,
             'supports_listeners' => true,

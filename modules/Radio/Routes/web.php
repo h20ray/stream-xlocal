@@ -39,8 +39,10 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::post('stations/{id}/requests', [RadioController::class, 'submitRequest'])->name('stations.submit-request');
         Route::get('stations/{id}/history', [RadioController::class, 'songHistory'])->name('stations.history');
 
-        // Monitoring logs
+        // Monitoring
         Route::get('monitoring', [RadioController::class, 'monitoring'])->name('monitoring');
+        Route::post('monitoring/sync', [RadioController::class, 'syncMonitoring'])->name('monitoring.sync');
+        Route::get('monitoring/metadata', [RadioController::class, 'batchMetadata'])->name('monitoring.metadata');
         Route::get('stations/{id}/health-logs', [RadioController::class, 'healthLogs'])->name('stations.health-logs');
 
         // Module Settings

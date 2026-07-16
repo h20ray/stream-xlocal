@@ -177,6 +177,15 @@ class AzuraCastProvider implements ProviderContract
             $album = $song['album'] ?? null;
             $artworkUrl = $song['art'] ?? null;
 
+            // Extract timing: AzuraCast provides played_at (Unix timestamp) and duration (seconds)
+            $playedAt = isset($nowPlaying['played_at']) ? (int) $nowPlaying['played_at'] : null;
+            $duration = isset($nowPlaying['duration']) ? (int) $nowPlaying['duration'] : null;
+
+            // Fallback: if played_at is missing but elapsed is available, compute it
+            if ($playedAt === null && isset($nowPlaying['elapsed'])) {
+                $playedAt = time() - (int) $nowPlaying['elapsed'];
+            }
+
             // Normalize history list
             $history = [];
             $songHistory = $data['song_history'] ?? [];
@@ -198,6 +207,8 @@ class AzuraCastProvider implements ProviderContract
                 artworkUrl: $artworkUrl,
                 historyJson: $history,
                 album: $album,
+                playedAt: $playedAt,
+                duration: $duration,
             );
         } catch (\Throwable $e) {
             return new MetadataInfo(
@@ -257,11 +268,8 @@ class AzuraCastProvider implements ProviderContract
             }
         }
 
-        // 3. SSL validation check for URLs
-        if (Str::startsWith($apiBaseUrl, 'https://') && ! Str::contains($apiBaseUrl, 'localhost') && ! Str::contains($apiBaseUrl, '127.0.0.1')) {
-            // Check if connection succeeded without throwing SSL exception
-            // Handled implicitly by connection tries above, but we can verify.
-        }
+        // 3. SSL validation: the connection attempts above already exercise TLS — a
+        // failure would have thrown in steps 1 or 2, so no extra check is needed here.
 
         $score = max(0, $score);
         $status = 'healthy';
@@ -303,8 +311,13 @@ class AzuraCastProvider implements ProviderContract
         $port = isset($parsed['port']) ? ':'.$parsed['port'] : '';
 
         if (empty($host)) {
-            // Fallback for simple domain strings
-            $parts = explode('/', $url);
+            // If the URL is completely unparseable, return it with a protocol
+            $trimmed = trim($url);
+            if ($trimmed === '') {
+                return $url;
+            }
+
+            $parts = explode('/', $trimmed);
             $host = $parts[0];
 
             return 'http://'.$host;

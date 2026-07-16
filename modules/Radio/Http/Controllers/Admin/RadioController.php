@@ -30,6 +30,7 @@ use Modules\Radio\Http\Resources\CategoryResource;
 use Modules\Radio\Http\Resources\CollectionResource;
 use Modules\Radio\Http\Resources\SongHistoryResource;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Jobs\FetchStationMetadataJob;
 use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioCollection;
 use Modules\Radio\Models\RadioGenre;
@@ -39,6 +40,7 @@ use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioStationHealthLog;
 use Modules\Radio\Services\HealthService;
+use Modules\Radio\Services\MetadataService;
 use Modules\Radio\Services\StationService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -47,7 +49,8 @@ class RadioController extends Controller
     public function __construct(
         protected StationService $stationService,
         protected HealthService $healthService,
-        protected ProviderContract $provider
+        protected ProviderContract $provider,
+        protected MetadataService $metadataService,
     ) {}
 
     /**
@@ -58,9 +61,12 @@ class RadioController extends Controller
         $query = RadioStation::with(['category', 'metadataCache', 'collections']);
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where('name', 'like', "%{$search}%")
-                ->orWhere('genre', 'like', "%{$search}%");
+            // Escape LIKE wildcards so user input is matched literally
+            $search = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('genre', 'like', "%{$search}%");
+            });
         }
 
         if ($request->filled('category_id')) {
@@ -381,8 +387,62 @@ class RadioController extends Controller
         return redirect()->back();
     }
 
+    /**
+     * Sync metadata for published stations and redirect back to monitoring.
+     */
+    public function syncMonitoring(): RedirectResponse
+    {
+        $count = 0;
+        RadioStation::where('status', 'published')->chunk(25, function ($stations) use (&$count) {
+            foreach ($stations as $station) {
+                $this->metadataService->sync($station);
+                $count++;
+            }
+        });
+
+        return redirect()->route('admin.radio.monitoring')
+            ->with('success', 'Metadata synced for '.$count.' stations.');
+    }
+
+    /**
+     * Batch metadata for monitoring dashboard — returns fresh data for given station IDs.
+     */
+    public function batchMetadata(Request $request): JsonResponse
+    {
+        $ids = array_filter(explode(',', $request->input('ids', '')));
+        $stations = RadioStation::whereIn('id', $ids)->with('metadataCache')->get();
+
+        $data = $stations->mapWithKeys(function ($station) {
+            $cache = Cache::get("radio:{$station->id}:metadata");
+            $dbCache = $station->metadataCache;
+
+            return [$station->id => [
+                'title' => $dbCache?->title,
+                'artist' => $dbCache?->artist,
+                'listeners' => $dbCache?->listeners ?? 0,
+                'artwork_url' => $dbCache?->artwork_url,
+                // Timing lives only in the fast cache (no DB columns for it)
+                'played_at' => $cache['played_at'] ?? null,
+                'duration' => $cache['duration'] ?? null,
+                'health' => $station->health_status,
+            ]];
+        });
+
+        return response()->json($data);
+    }
+
     public function monitoring(Request $request): Response
     {
+        // Sync metadata on first load (skip during tests — they seed their own data)
+        if (! app()->environment('testing') && ! $request->has('page')) {
+            if (Cache::add('radio:monitoring:sync_dispatched', true, 60)) {
+                $stations = RadioStation::where('status', 'published')->get();
+                foreach ($stations as $station) {
+                    FetchStationMetadataJob::dispatch($station);
+                }
+            }
+        }
+
         $query = RadioStation::with('metadataCache');
 
         if ($request->filled('search')) {
@@ -533,7 +593,9 @@ class RadioController extends Controller
 
             // Send initial comment to establish connection
             echo ":ok\n\n";
-            ob_flush();
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
             flush();
 
             $lastUpdate = null;
@@ -561,15 +623,31 @@ class RadioController extends Controller
                             'artwork_url' => $dbCache->artwork_url,
                             'health' => $station->health_status,
                             'updated_at' => $dbCache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+                            'played_at' => null,
+                            'duration' => null,
                         ];
                         // Restore fast cache
                         Cache::put("radio:{$id}:metadata", $data, config('radio.cache_ttl', 5));
                     }
                 }
 
-                if ($data && ($lastUpdate === null || $data['updated_at'] !== $lastUpdate)) {
+                if (! $data) {
+                    // Station not found in cache or DB — emit an offline heartbeat
+                    echo ": station {$id} offline\n\n";
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+                    flush();
+                    sleep(5); // Slow down when offline
+
+                    continue;
+                }
+
+                if ($lastUpdate === null || $data['updated_at'] !== $lastUpdate) {
                     echo 'data: '.json_encode($data)."\n\n";
-                    ob_flush();
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
                     flush();
                     $lastUpdate = $data['updated_at'];
                 }
@@ -722,74 +800,76 @@ class RadioController extends Controller
         $updatedCount = 0;
         $skippedCount = 0;
 
-        foreach ($importData as $item) {
-            $slug = $item['slug'] ?? Str::slug($item['name']);
-            $existing = RadioStation::where('slug', $slug)->first();
+        DB::transaction(function () use ($importData, $policy, &$importedCount, &$updatedCount, &$skippedCount) {
+            foreach ($importData as $item) {
+                $slug = $item['slug'] ?? Str::slug($item['name']);
+                $existing = RadioStation::where('slug', $slug)->first();
 
-            if ($existing) {
-                if ($policy === 'skip') {
-                    $skippedCount++;
+                if ($existing) {
+                    if ($policy === 'skip') {
+                        $skippedCount++;
 
-                    continue;
-                }
-
-                if ($policy === 'overwrite') {
-                    $stationData = $item;
-                    unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
-
-                    if (! empty($item['category_name'])) {
-                        $cat = RadioCategory::firstOrCreate([
-                            'slug' => Str::slug($item['category_name']),
-                        ], [
-                            'name' => $item['category_name'],
-                        ]);
-                        $stationData['category_id'] = $cat->id;
+                        continue;
                     }
 
-                    $this->stationService->update($existing, $stationData);
+                    if ($policy === 'overwrite') {
+                        $stationData = $item;
+                        unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
 
-                    if (isset($item['collections'])) {
-                        $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
-                        $existing->collections()->sync($collectionIds);
+                        if (! empty($item['category_name'])) {
+                            $cat = RadioCategory::firstOrCreate([
+                                'slug' => Str::slug($item['category_name']),
+                            ], [
+                                'name' => $item['category_name'],
+                            ]);
+                            $stationData['category_id'] = $cat->id;
+                        }
+
+                        $this->stationService->update($existing, $stationData);
+
+                        if (isset($item['collections'])) {
+                            $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                            $existing->collections()->sync($collectionIds);
+                        }
+
+                        $updatedCount++;
+
+                        continue;
                     }
 
-                    $updatedCount++;
-
-                    continue;
-                }
-
-                if ($policy === 'rename') {
-                    $originalSlug = $slug;
-                    $count = 1;
-                    while (RadioStation::where('slug', $slug)->exists()) {
-                        $slug = $originalSlug.'-'.$count++;
+                    if ($policy === 'rename') {
+                        $originalSlug = $slug;
+                        $count = 1;
+                        while (RadioStation::where('slug', $slug)->exists()) {
+                            $slug = $originalSlug.'-'.$count++;
+                        }
+                        $item['slug'] = $slug;
+                        $item['name'] = $item['name'].' (Imported)';
                     }
-                    $item['slug'] = $slug;
-                    $item['name'] = $item['name'].' (Imported)';
                 }
+
+                $stationData = $item;
+                unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
+
+                if (! empty($item['category_name'])) {
+                    $cat = RadioCategory::firstOrCreate([
+                        'slug' => Str::slug($item['category_name']),
+                    ], [
+                        'name' => $item['category_name'],
+                    ]);
+                    $stationData['category_id'] = $cat->id;
+                }
+
+                $newStation = $this->stationService->create($stationData);
+
+                if (isset($item['collections'])) {
+                    $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                    $newStation->collections()->sync($collectionIds);
+                }
+
+                $importedCount++;
             }
-
-            $stationData = $item;
-            unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
-
-            if (! empty($item['category_name'])) {
-                $cat = RadioCategory::firstOrCreate([
-                    'slug' => Str::slug($item['category_name']),
-                ], [
-                    'name' => $item['category_name'],
-                ]);
-                $stationData['category_id'] = $cat->id;
-            }
-
-            $newStation = $this->stationService->create($stationData);
-
-            if (isset($item['collections'])) {
-                $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
-                $newStation->collections()->sync($collectionIds);
-            }
-
-            $importedCount++;
-        }
+        });
 
         $message = sprintf(
             __('Import completed: %d imported, %d updated, %d skipped.'),
@@ -822,10 +902,20 @@ class RadioController extends Controller
             return;
         }
 
-        // Convert storage URL back to storage path
-        $path = str_replace(Storage::url(''), '', $url);
+        // Extract relative path from the storage URL robustly
+        $storageBase = Storage::url('');
+        $path = null;
 
-        if (Storage::disk('public')->exists($path)) {
+        if ($storageBase && str_starts_with($url, $storageBase)) {
+            $path = substr($url, strlen($storageBase));
+        } else {
+            // Fallback: extract path segment after /storage/
+            if (preg_match('#/storage/(.+)$#', $url, $matches)) {
+                $path = $matches[1];
+            }
+        }
+
+        if ($path && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
     }

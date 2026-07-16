@@ -20,7 +20,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useRadioPlayer } from '@/composables/useRadioPlayer';
+import { usePlayerStore } from '@/composables/usePlayerStore';
+import type { PlayerStation } from '@/composables/usePlayerStore';
 import { i18n } from '@/lib/i18n';
 import {
     health as radioHealth,
@@ -65,23 +66,52 @@ const props = defineProps<{
 const page = usePage();
 
 const isMounted = ref(false);
-const { play, stop, isPlaying, getPlayingId } = useRadioPlayer();
-const playingStationId = ref<number | null>(getPlayingId());
+const { play, stop, state: playerState } = usePlayerStore();
+const playingStationId = ref<number | null>(playerState.station?.id ?? null);
+
+function refreshPage(): void {
+    router.visit(window.location.pathname);
+}
 
 function togglePlay(station: Station) {
-    if (isPlaying(station.id)) {
+    if (playerState.station?.id === station.id && playerState.isPlaying) {
         stop();
         playingStationId.value = null;
     } else {
-        play(station.stream_url, station.id);
+        const playerStation: PlayerStation = {
+            id: station.id,
+            name: station.name,
+            slug: station.slug,
+            country: null,
+            streamUrl: station.stream_url,
+            logoUrl: station.logo_url,
+            coverUrl: null,
+            primaryColor: null,
+            secondaryColor: null,
+            apiBaseUrl: null,
+            stationIdentifier: null,
+        };
+        play(playerStation);
         playingStationId.value = station.id;
     }
 }
 
 onMounted(() => {
     isMounted.value = true;
-    playingStationId.value = getPlayingId();
+    playingStationId.value = playerState.station?.id ?? null;
 });
+
+// Keep playingStationId in sync when player is controlled externally
+watch(
+    () => playerState.station?.id,
+    (newId) => {
+        if (newId === undefined || newId === null) {
+            playingStationId.value = null;
+        } else {
+            playingStationId.value = newId;
+        }
+    },
+);
 
 const siteSettings = computed(
     () =>
@@ -176,6 +206,11 @@ watch(healthFilter, () => {
 
 // Poll every 30 seconds for fresh data
 function startPolling() {
+    // Guard against double-mount in StrictMode
+    if (pollInterval) {
+        return;
+    }
+
     pollInterval = setInterval(() => {
         router.reload({
             only: ['stations'],
@@ -244,7 +279,7 @@ function healthDot(status: string) {
                 variant="outline"
                 size="sm"
                 class="flex items-center gap-1.5 self-start"
-                @click="() => router.reload()"
+                @click="refreshPage"
             >
                 <RefreshCw class="size-4" />
                 <span>{{ $t('radio.monitoring.refresh_now') }}</span>
@@ -310,9 +345,6 @@ function healthDot(status: string) {
                         </th>
                         <th class="px-6 py-3">
                             {{ $t('radio.monitoring.health_status') }}
-                        </th>
-                        <th class="hidden px-6 py-3 md:table-cell">
-                            {{ $t('radio.stations.current_song') }}
                         </th>
                         <th class="w-20 px-6 py-3 text-right">
                             {{ $t('radio.stations.listeners') }}
@@ -393,6 +425,15 @@ function healthDot(status: string) {
                             >
                                 {{ station.slug }}
                             </div>
+                            <div
+                                v-if="station.metadata?.title"
+                                class="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"
+                            >
+                                <Music class="size-3 shrink-0" />
+                                <span class="truncate">
+                                    {{ station.metadata.artist ? `${station.metadata.artist} — ` : '' }}{{ station.metadata.title }}
+                                </span>
+                            </div>
                         </td>
 
                         <!-- Health badge -->
@@ -403,33 +444,6 @@ function healthDot(status: string) {
                             >
                                 {{ $t(`radio.monitoring.${station.health_status}`) }}
                             </Badge>
-                        </td>
-
-                        <!-- Now Playing -->
-                        <td class="hidden max-w-xs px-6 py-3 md:table-cell">
-                            <div
-                                v-if="station.metadata?.title"
-                                class="flex min-w-0 items-center gap-2"
-                            >
-                                <Music
-                                    class="size-3.5 shrink-0 text-muted-foreground"
-                                />
-                                <div class="min-w-0">
-                                    <div class="truncate font-medium">
-                                        {{ station.metadata.title }}
-                                    </div>
-                                    <div
-                                        class="truncate text-xs text-muted-foreground"
-                                    >
-                                        {{ station.metadata.artist || '-' }}
-                                    </div>
-                                </div>
-                            </div>
-                            <span
-                                v-else
-                                class="text-xs text-muted-foreground italic"
-                                >{{ $t('radio.stations.offline') }}</span
-                            >
                         </td>
 
                         <!-- Listeners -->

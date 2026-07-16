@@ -8,6 +8,7 @@ Route::middleware('web')
     ->name('radio.')
     ->group(function () {
         Route::get('discover', [FrontOfficeController::class, 'discover'])->name('discover');
+        Route::get('{id}/metadata', [FrontOfficeController::class, 'metadata'])->name('metadata');
         Route::get('{country}/{slug}', [FrontOfficeController::class, 'show'])->name('show');
     });
 

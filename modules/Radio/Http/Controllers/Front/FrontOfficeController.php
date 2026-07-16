@@ -3,10 +3,13 @@
 namespace Modules\Radio\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Actions\BuildStationProfileAction;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
 
@@ -32,9 +35,9 @@ class FrontOfficeController extends Controller
             ->take(12)
             ->get();
 
-        return Inertia::render('front/RadioHome', [
-            'featured' => StationResource::collection($featured),
-            'latest' => StationResource::collection($latest),
+        return Inertia::render('front/Home', [
+            'featured' => StationResource::collection($featured)->resolve(),
+            'latest' => StationResource::collection($latest)->resolve(),
         ]);
     }
 
@@ -69,26 +72,59 @@ class FrontOfficeController extends Controller
 
         $stations = $query->orderByDesc('id')->paginate(24);
 
-        return Inertia::render('front/RadioDiscover', [
+        return Inertia::render('front/Discover', [
             'stations' => StationResource::collection($stations),
-            'filters' => $request->only(['genre', 'country', 'language', 'q']),
+            'filters' => (object) $request->only(['genre', 'country', 'language', 'q']),
         ]);
     }
 
     /**
      * Display a single station profile page.
      */
-    public function show(string $country, string $slug): Response
+    public function show(Request $request, string $country, string $slug): Response
     {
         $station = RadioStation::public()
-            ->where('country', $country)
+            ->whereRaw('LOWER(country) = ?', [strtolower($country)])
             ->where('slug', $slug)
-            ->with(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category'])
+            ->with(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'followers'])
             ->withCount('followers')
             ->firstOrFail();
 
-        return Inertia::render('front/StationProfile', [
-            'station' => new StationResource($station),
+        $props = (new BuildStationProfileAction)->handle($station, $request);
+
+        return Inertia::render('front/Stations/Show', $props);
+    }
+
+    /**
+     * JSON metadata endpoint for polling.
+     */
+    public function metadata(int $id): JsonResponse
+    {
+        $station = RadioStation::public()
+            ->with('metadataCache')
+            ->find($id);
+
+        if (! $station) {
+            return response()->json(['error' => 'Station not found'], 404);
+        }
+
+        $cache = $station->metadataCache;
+        $cachePayload = Cache::get("radio:{$id}:metadata");
+
+        // Determine data freshness
+        $hasDbCache = $cache && $cache->title && $cache->title !== 'Offline';
+        $lastSync = $cache?->updated_at;
+        $isStale = $lastSync && $lastSync->diffInMinutes(now()) > 5;
+
+        return response()->json([
+            'song' => $cache?->title,
+            'artist' => $cache?->artist,
+            'artwork_url' => $cache?->artwork_url,
+            'listeners' => $cache?->listeners ?? 0,
+            'played_at' => $cachePayload['played_at'] ?? null,
+            'duration' => $cachePayload['duration'] ?? null,
+            'health' => $station->health_status,
+            'is_stale' => $isStale,
         ]);
     }
 

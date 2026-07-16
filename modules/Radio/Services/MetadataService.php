@@ -107,9 +107,7 @@ class MetadataService
             $cache->title = $title;
             $cache->artist = $artist;
             $cache->listeners = $listeners;
-            if ($artworkUrl) {
-                $cache->artwork_url = $artworkUrl;
-            }
+            $cache->artwork_url = $artworkUrl; // null clears stale artwork when provider stops sending it
             if (! empty($metadata->historyJson)) {
                 $cache->history_json = $metadata->historyJson;
             }
@@ -125,6 +123,8 @@ class MetadataService
                     'artwork_url' => $artworkUrl ?? $cache->artwork_url,
                     'health' => $station->health_status,
                     'updated_at' => $cache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+                    'played_at' => $metadata->playedAt,
+                    'duration' => $metadata->duration,
                 ],
                 config('radio.cache_ttl', 5)
             );
@@ -220,14 +220,14 @@ class MetadataService
             }
         }
 
-        if (! $metaint) {
+        if (! $metaint || $metaint > 65536) {
             fclose($stream);
 
             return null;
         }
 
-        // Read stream data up to the metaint block
-        @fread($stream, $metaint);
+        // Read stream data up to the metaint block (capped for safety)
+        @fread($stream, min($metaint, 65536));
 
         // Read the metadata block length (1 byte)
         $metaLengthByte = @fread($stream, 1);

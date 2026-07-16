@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property array|null $history_json
  * @property Carbon|null $updated_at
  */
-#[Fillable(['station_id', 'title', 'artist', 'listeners', 'artwork_url', 'history_json', 'updated_at'])]
+#[Fillable(['station_id', 'title', 'artist', 'listeners', 'artwork_url', 'history_json'])]
 class RadioMetadataCache extends Model
 {
     /**
@@ -45,7 +45,14 @@ class RadioMetadataCache extends Model
      *
      * @var bool
      */
-    public $timestamps = false;
+    public $timestamps = true;
+
+    /**
+     * No created_at column on this table.
+     *
+     * @var string|null
+     */
+    public const CREATED_AT = null;
 
     /**
      * Get the attributes that should be cast.

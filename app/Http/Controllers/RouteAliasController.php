@@ -6,7 +6,7 @@ use App\Models\RouteAlias;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Actions\BuildStationProfileAction;
 use Modules\Radio\Models\RadioStation;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -39,9 +39,9 @@ class RouteAliasController extends Controller
             $model->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category']);
             $model->loadCount('followers');
 
-            return Inertia::render('front/StationProfile', [
-                'station' => new StationResource($model),
-            ]);
+            $props = (new BuildStationProfileAction)->handle($model, $request);
+
+            return Inertia::render('front/Stations/Show', $props);
         }
 
         abort(404);

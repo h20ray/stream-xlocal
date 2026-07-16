@@ -3,13 +3,18 @@
         "countries": "Jelajahi berdasarkan Negara",
         "genres": "Jelajahi berdasarkan Genre",
         "show_all": "Lihat Semua",
+        "stations": "Stasiun",
         "title": "Jelajahi"
+    },
+    "curated": {
+        "title": "Saluran Pilihan"
     },
     "discovery": {
         "clear_filters": "Hapus Filter",
         "featured": "Unggulan",
         "filter_country": "Negara",
         "filter_genre": "Genre",
+        "filter_language": "Bahasa",
         "filters": "Filter",
         "no_results": "Tidak ada stasiun yang sesuai dengan kriteria Anda.",
         "premium": "Premium",
@@ -24,6 +29,8 @@
         "terms": "Syarat & Ketentuan"
     },
     "hero": {
+        "listen_now": "Dengarkan Sekarang",
+        "live_broadcast": "Siaran Langsung",
         "subtitle": "Temukan dan dengarkan stasiun radio dari seluruh dunia",
         "title": "Radio Langsung, Di Mana Saja"
     },
@@ -51,7 +58,16 @@
         "social_links": "Terhubung",
         "verified": "Stasiun Terverifikasi"
     },
+    "theme": {
+        "switch_to_dark": "Ganti ke Mode Gelap",
+        "switch_to_light": "Ganti ke Mode Terang",
+        "switch_to_system": "Ganti ke Mode Sistem"
+    },
     "trending": {
-        "title": "Sedang Tren"
+        "new": "BARU",
+        "studio_sessions": "Sesi Studio",
+        "studio_sessions_desc": "Langsung dari Studio A",
+        "title": "Sedang Tren",
+        "top_global": "Teratas Global"
     }
 }

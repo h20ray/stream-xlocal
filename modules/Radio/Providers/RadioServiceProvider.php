@@ -90,6 +90,12 @@ class RadioServiceProvider extends ServiceProvider
         // Load migrations dynamically from module structure
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
+        // Public SSE stream — must be registered before front routes
+        // to prevent radio/{country}/{slug} from matching radio/{id}/stream
+        Route::middleware('web')
+            ->get('radio/{id}/stream', [RadioController::class, 'stream'])
+            ->name('radio.stream');
+
         // Load module routes
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         $this->loadRoutesFrom(__DIR__.'/../Routes/front.php');
@@ -98,11 +104,6 @@ class RadioServiceProvider extends ServiceProvider
         Route::prefix('api/v1')
             ->middleware(['api', 'throttle:60,1'])
             ->group(__DIR__.'/../Routes/api.php');
-
-        // Public SSE stream (no auth required for front-office listeners)
-        Route::middleware('web')
-            ->get('radio/{id}/stream', [RadioController::class, 'stream'])
-            ->name('radio.stream');
 
         // Allow publishing the config file
         if ($this->app->runningInConsole()) {

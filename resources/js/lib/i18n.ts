@@ -44,6 +44,30 @@ export const i18n = createI18n({
     messages: messages as never,
 });
 
+/**
+ * Resolve a translation key's message for the active locale directly from the
+ * loaded messages. Used outside component setup (e.g. module-level composables)
+ * where calling `i18n.global.t()` trips vue-tsc's "excessively deep type
+ * instantiation" error on vue-i18n's recursive generics.
+ */
+export function translate(key: string): string {
+    const [namespace, ...rest] = key.split('.');
+    const locale = i18n.global.locale.value as string;
+    const fallback = i18n.global.fallbackLocale.value as string;
+    const localeMessages = (messages[locale] ?? messages[fallback] ?? {}) as Record<string, unknown>;
+    let node: unknown = localeMessages[namespace];
+
+    for (const segment of rest) {
+        if (node && typeof node === 'object' && segment in (node as Record<string, unknown>)) {
+            node = (node as Record<string, unknown>)[segment];
+        } else {
+            return key; // missing — return the key as a safe fallback
+        }
+    }
+
+    return typeof node === 'string' ? node : key;
+}
+
 export function setLocale(locale: Locale): void {
     i18n.global.locale.value = locale;
 

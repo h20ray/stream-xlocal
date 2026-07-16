@@ -11,6 +11,8 @@ class MetadataInfo
         public ?string $artworkUrl = null,
         public array $historyJson = [],
         public ?string $album = null,
+        public ?int $playedAt = null,
+        public ?int $duration = null,
     ) {}
 
     /**
@@ -25,6 +27,8 @@ class MetadataInfo
             'listeners' => $this->listeners,
             'artwork_url' => $this->artworkUrl,
             'history_json' => $this->historyJson,
+            'played_at' => $this->playedAt,
+            'duration' => $this->duration,
         ];
     }
 }

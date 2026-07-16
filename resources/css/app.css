@@ -170,3 +170,16 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Solid fill for play/pause icons inside buttons */
+button .lucide-play,
+button .lucide-pause {
+    fill: currentColor;
+    stroke: none;
+}
+
+/* RadioPlayer slide transition */
+.player-slide-enter-active { transition: all 0.3s ease-out; }
+.player-slide-leave-active { transition: all 0.2s ease-in; }
+.player-slide-enter-from,
+.player-slide-leave-to { opacity: 0; transform: translateY(100%); }
