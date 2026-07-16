@@ -29,6 +29,7 @@ import {
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
 import { edit } from '@/routes/admin/settings/general';
+import { edit as editTheme } from '@/routes/admin/settings/theme';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -56,6 +57,7 @@ const mainNavItems = computed<NavItem[]>(() => [
 ]);
 
 const generalSettingsUrl = edit.url();
+const themeSettingsUrl = editTheme.url();
 
 const hasActiveChild = (items: any[]) => {
     return items ? items.some((item) => isCurrentOrParentUrl(item.url)) : false;
@@ -142,7 +144,10 @@ const hasActiveChild = (items: any[]) => {
                 <SidebarGroupLabel>{{ $t('menu.settings') }}</SidebarGroupLabel>
                 <SidebarMenu v-if="isAdmin">
                     <Collapsible
-                        :default-open="isCurrentOrParentUrl(generalSettingsUrl)"
+                        :default-open="
+                            isCurrentOrParentUrl(generalSettingsUrl) ||
+                            isCurrentOrParentUrl(themeSettingsUrl)
+                        "
                         class="group/collapsible"
                     >
                         <SidebarMenuItem>
@@ -172,6 +177,20 @@ const hasActiveChild = (items: any[]) => {
                                             <Link :href="generalSettingsUrl">
                                                 <span>{{
                                                     $t('menu.general')
+                                                }}</span>
+                                            </Link>
+                                        </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                    <SidebarMenuSubItem>
+                                        <SidebarMenuSubButton
+                                            as-child
+                                            :is-active="
+                                                isCurrentUrl(themeSettingsUrl)
+                                            "
+                                        >
+                                            <Link :href="themeSettingsUrl">
+                                                <span>{{
+                                                    $t('menu.theme')
                                                 }}</span>
                                             </Link>
                                         </SidebarMenuSubButton>

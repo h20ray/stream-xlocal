@@ -59,5 +59,31 @@
         "super_admin": "Super Admin",
         "user": "Pengguna"
     },
+    "theme": {
+        "title": "Pengaturan Tema",
+        "description": "Sesuaikan warna tema ruang kerja, gaya dasar, dan radius sudut.",
+        "base_color": "Warna Dasar",
+        "accent_color": "Warna Aksen",
+        "radius": "Radius Sudut",
+        "preview": "Pratinjau Tema",
+        "preview_button": "Tombol Pratinjau",
+        "preview_card": "Pratinjau Kartu Interaktif",
+        "save_success": "Pengaturan tema berhasil diperbarui.",
+        "presets": {
+            "xlocal": "xLocal (Bawaan Brand)",
+            "zinc": "Zinc",
+            "slate": "Slate",
+            "stone": "Stone",
+            "gray": "Gray",
+            "neutral": "Neutral",
+            "red": "Merah",
+            "rose": "Mawar",
+            "orange": "Jingga",
+            "green": "Hijau",
+            "blue": "Biru",
+            "yellow": "Kuning",
+            "violet": "Violet"
+        }
+    },
     "title": "Pengaturan"
 }

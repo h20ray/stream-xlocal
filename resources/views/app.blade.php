@@ -30,6 +30,11 @@
             }
         </style>
 
+        {{-- Dynamically shared theme variables to prevent hydration flash --}}
+        <style id="dynamic-theme-vars">
+            {!! App\Services\ThemeService::getThemeCss($theme ?? 'xlocal', $baseColor ?? 'xlocal', $radius ?? '0.5') !!}
+        </style>
+
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.ico' }}" sizes="any">
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.svg' }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">

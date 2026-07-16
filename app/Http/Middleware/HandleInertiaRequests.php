@@ -53,6 +53,9 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['timezone'] = Setting::get('timezone', 'Asia/Jakarta');
             $siteSettings['date_format'] = Setting::get('date_format', 'j F Y');
             $siteSettings['time_format'] = Setting::get('time_format', 'H:i');
+            $siteSettings['theme'] = Setting::get('theme', 'xlocal');
+            $siteSettings['base_color'] = Setting::get('base_color', 'xlocal');
+            $siteSettings['radius'] = Setting::get('radius', '0.5');
         } catch (\Throwable) {
             // settings table not yet migrated
         }
