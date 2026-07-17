@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\ThemeService;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,5 +100,15 @@ class ThemeSettingsTest extends TestCase
 
         $response->assertSessionHasErrors(['theme', 'base_color', 'radius']);
         $response->assertRedirect(route('admin.settings.theme.edit'));
+    }
+
+    /**
+     * Test getThemeCss with null inputs.
+     */
+    public function test_get_theme_css_with_null_inputs()
+    {
+        $css = ThemeService::getThemeCss(null, null, null);
+        $this->assertStringContainsString(':root', $css);
+        $this->assertStringContainsString('--radius: 0.5rem', $css);
     }
 }

@@ -20,6 +20,8 @@ class RouteAlias extends Model
 {
     /**
      * Get the parent aliasable model.
+     *
+     * @return MorphTo<Model, $this>
      */
     public function aliasable(): MorphTo
     {

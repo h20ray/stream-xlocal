@@ -4,6 +4,9 @@ namespace App\Services;
 
 class ThemeService
 {
+    /**
+     * @var array<string, array{light: array<string, string>, dark: array<string, string>}>
+     */
     protected static array $baseColors = [
         'xlocal' => [
             'light' => [
@@ -307,6 +310,9 @@ class ThemeService
         ],
     ];
 
+    /**
+     * @var array<string, array{light: array<string, string>, dark: array<string, string>}>
+     */
     protected static array $accentColors = [
         'xlocal' => [
             'light' => ['--primary' => '0 0% 9%', '--primary-foreground' => '0 0% 98%', '--ring' => '0 0% 3.9%'],
@@ -362,10 +368,13 @@ class ThemeService
         ],
     ];
 
+    /**
+     * Get the compiled CSS string for base/accent colors and border radius.
+     */
     public static function getThemeCss(?string $accentColor, ?string $baseColor, ?string $radius): string
     {
-        $accentColor = array_key_exists($accentColor, self::$accentColors) ? $accentColor : 'xlocal';
-        $baseColor = array_key_exists($baseColor, self::$baseColors) ? $baseColor : 'xlocal';
+        $accentColor = is_string($accentColor) && array_key_exists($accentColor, self::$accentColors) ? $accentColor : 'xlocal';
+        $baseColor = is_string($baseColor) && array_key_exists($baseColor, self::$baseColors) ? $baseColor : 'xlocal';
         $radius = is_numeric($radius) ? $radius : '0.5';
 
         $lightBase = self::$baseColors[$baseColor]['light'];
