@@ -42,6 +42,7 @@ interface Station {
         title: string;
         artist: string;
         listeners: number;
+        artwork_url?: string | null;
     };
 }
 
@@ -86,6 +87,7 @@ function togglePlay(station: Station) {
             streamUrl: station.stream_url,
             logoUrl: station.logo_url,
             coverUrl: null,
+            cachedArtworkUrl: station.metadata?.artwork_url ?? null,
             primaryColor: null,
             secondaryColor: null,
             apiBaseUrl: null,

@@ -19,6 +19,10 @@ interface Station {
     api_base_url: string | null;
     station_identifier: string | null;
     followers_count: number;
+    supports_requests?: boolean;
+    settings_json?: {
+        lyrics_enabled?: boolean;
+    };
     metadata: {
         title: string;
         artist: string;
@@ -43,10 +47,13 @@ function playStation(station: Station): void {
         streamUrl: station.stream_url,
         logoUrl: station.logo_url,
         coverUrl: station.cover_url,
+        cachedArtworkUrl: station.metadata?.artwork_url ?? null,
         primaryColor: station.primary_color ?? null,
         secondaryColor: station.secondary_color ?? null,
         apiBaseUrl: station.api_base_url ?? null,
         stationIdentifier: station.station_identifier ?? null,
+        supportsRequests: station.supports_requests ?? false,
+        lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
     };
     play(ps);
 }

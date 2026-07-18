@@ -17,7 +17,11 @@ interface StationProfile {
     listeners: number; is_verified: boolean; broadcast_year: number | null;
     social_links: SocialLink[]; primary_color: string | null; secondary_color: string | null;
     api_base_url: string | null; station_identifier: string | null;
-    metadata: { title: string; artist: string } | null;
+    metadata: { title: string; artist: string; artwork_url?: string | null } | null;
+    supports_requests?: boolean;
+    settings_json?: {
+        lyrics_enabled?: boolean;
+    };
 }
 
 const props = defineProps<{ station: StationProfile; gallery: GalleryImage[]; related: RelatedStation[]; isFollowing: boolean }>();
@@ -25,8 +29,6 @@ const props = defineProps<{ station: StationProfile; gallery: GalleryImage[]; re
 const { play, pause, isStationPlaying } = usePlayerStore();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
-const primary = computed(() => props.station.primary_color ?? 'var(--primary)');
-const secondary = computed(() => props.station.secondary_color ?? 'var(--secondary)');
 
 function togglePlay(): void {
     if (isCurrentPlaying.value) {
@@ -36,8 +38,11 @@ function togglePlay(): void {
             id: props.station.id, name: props.station.name, slug: props.station.slug,
             country: props.station.country, streamUrl: props.station.stream_url,
             logoUrl: props.station.logo_url, coverUrl: props.station.cover_url,
+            cachedArtworkUrl: props.station.metadata?.artwork_url ?? null,
             primaryColor: props.station.primary_color ?? null, secondaryColor: props.station.secondary_color ?? null,
             apiBaseUrl: props.station.api_base_url ?? null, stationIdentifier: props.station.station_identifier ?? null,
+            supportsRequests: props.station.supports_requests ?? false,
+            lyricsEnabled: props.station.settings_json?.lyrics_enabled ?? false,
         });
     }
 }
@@ -57,41 +62,49 @@ function toggleFollow(): void {
     <Head :title="station.name" />
 
     <!-- Hero -->
-        <section class="relative overflow-hidden">
-            <div class="absolute inset-0">
+        <section class="-mx-6 -mt-6 mb-6">
+            <div class="relative w-full" style="aspect-ratio: 16/9; max-height: 480px;">
+                <!-- Banner image -->
                 <img v-if="station.banner_url || station.cover_url" :src="station.banner_url ?? station.cover_url ?? ''" :alt="station.name" class="size-full object-cover" />
                 <div v-else class="size-full bg-gradient-to-br from-muted to-muted/50" />
-                <div class="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
-            </div>
-            <div class="relative mx-auto max-w-5xl px-4 pt-16 pb-10 sm:px-6 sm:pt-24 sm:pb-16">
-                <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-end">
-                    <div class="size-32 shrink-0 overflow-hidden rounded-2xl border-2 border-border/20 bg-card/20 shadow-2xl backdrop-blur-sm sm:size-48">
-                        <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover" />
-                        <div v-else class="flex size-full items-center justify-center">
-                            <Headphones class="size-16 text-muted-foreground/30" />
+
+                <!-- Gradient overlay -->
+                <div class="absolute inset-x-0 top-0 -bottom-8 bg-gradient-to-t from-background from-20% via-background/60 to-transparent" />
+
+                <!-- Content anchored to bottom of banner -->
+                <div class="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-4 pb-5 sm:px-6">
+                    <!-- Logo + name row -->
+                    <div class="flex items-end gap-4 mb-4">
+                        <div class="size-20 sm:size-28 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg">
+                            <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover" />
+                            <div v-else class="flex size-full items-center justify-center">
+                                <Headphones class="size-10 text-muted-foreground/30" />
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex-1 pb-1">
+                            <div v-if="station.is_verified" class="flex items-center gap-1.5 mb-0.5">
+                                <BadgeCheck class="size-4 text-blue-400" />
+                                <span class="text-xs font-medium text-blue-400">{{ $t('front.station.verified') }}</span>
+                            </div>
+                            <h1 class="truncate text-xl font-bold text-foreground sm:text-3xl">{{ station.name }}</h1>
+                            <p v-if="station.genre" class="truncate text-sm text-muted-foreground">{{ station.genre }}<span v-if="station.country" class="ml-1.5">· {{ station.country }}</span></p>
+                            <div v-if="station.listeners > 0" class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                <Headphones class="size-3.5" /> {{ $t('front.station.listeners', { count: station.listeners }) }}
+                            </div>
                         </div>
                     </div>
-                    <div class="flex-1">
-                        <div v-if="station.is_verified" class="flex items-center gap-2">
-                            <BadgeCheck class="size-5 text-blue-400" />
-                            <span class="text-xs font-medium text-blue-400">{{ $t('front.station.verified') }}</span>
-                        </div>
-                        <h1 class="mt-1 text-3xl font-bold sm:text-5xl">{{ station.name }}</h1>
-                        <p v-if="station.genre" class="mt-2 text-sm text-muted-foreground">{{ station.genre }}<span v-if="station.country" class="ml-2">· {{ station.country }}</span></p>
-                        <div v-if="station.listeners > 0" class="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
-                            <Headphones class="size-4" /> {{ $t('front.station.listeners', { count: station.listeners }) }}
-                        </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-3">
+                        <Button variant="default" size="lg" class="gap-2" @click="togglePlay">
+                            <Pause v-if="isCurrentPlaying" class="size-5" fill="currentColor" /><Play v-else class="size-5 translate-x-px" fill="currentColor" />
+                            {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
+                        </Button>
+                        <Button :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2" @click="toggleFollow">
+                            <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
+                            {{ isFollowed ? $t('front.station.following') : $t('front.station.follow') }}
+                        </Button>
                     </div>
-                </div>
-                <div class="mt-6 flex items-center gap-3">
-                    <Button size="lg" class="gap-2 border-0" :style="{ background: `linear-gradient(135deg, ${primary}, ${secondary})`, boxShadow: `0 4px 20px ${primary}40` }" @click="togglePlay">
-                        <Pause v-if="isCurrentPlaying" class="size-5" fill="currentColor" /><Play v-else class="size-5 translate-x-px" fill="currentColor" />
-                        {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
-                    </Button>
-                    <Button :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2" @click="toggleFollow">
-                        <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
-                        {{ isFollowed ? $t('front.station.following') : $t('front.station.follow') }}
-                    </Button>
                 </div>
             </div>
         </section>

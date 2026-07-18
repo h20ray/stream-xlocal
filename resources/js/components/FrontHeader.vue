@@ -18,8 +18,12 @@ const themeIcon = computed(() => {
 });
 
 const nextTheme = computed((): Appearance => {
-    const cycle: Appearance[] = ['light', 'dark', 'system'];
+    const cycle: Appearance[] = ['light', 'dark'];
     const idx = cycle.indexOf(appearance.value);
+
+    if (idx === -1) {
+return 'light';
+}
 
     return cycle[(idx + 1) % cycle.length];
 });
@@ -41,7 +45,7 @@ function toggleTheme(): void {
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 bg-background/50 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
+        class="flex h-16 shrink-0 items-center gap-2 rounded-t-xl border-b border-sidebar-border/70 bg-background/95 backdrop-blur-md px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
     >
         <div class="flex flex-1 items-center gap-2">
             <SidebarTrigger class="-ml-1" />

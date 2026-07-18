@@ -1,7 +1,34 @@
 import { reactive, watch } from 'vue';
+import { proxyArtwork } from '@/lib/artworkProxy';
 import { translate } from '@/lib/i18n';
 import { connectRadioSSE } from './useRadioSSE';
 import type { SSEMetadata } from './useRadioSSE';
+
+export function toRelativeUrl(url: string | null): string | null {
+    if (!url) {
+return null;
+}
+
+    try {
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+            const parsed = new URL(url);
+
+            if (parsed.pathname.includes('/storage/')) {
+                return parsed.pathname;
+            }
+        }
+    } catch {
+        // Fallback
+    }
+
+    const storageIndex = url.indexOf('/storage/');
+
+    if (storageIndex !== -1) {
+        return url.substring(storageIndex);
+    }
+
+    return url;
+}
 
 export interface PlayerStation {
     id: number;
@@ -11,10 +38,16 @@ export interface PlayerStation {
     streamUrl: string;
     logoUrl: string | null;
     coverUrl: string | null;
+    /** Cached artwork URL from the last metadata sync — used as the initial
+     *  artworkUrl so there's no logo→art flash on stations where the backend
+     *  already resolved artwork before the user pressed play. */
+    cachedArtworkUrl: string | null;
     primaryColor: string | null;
     secondaryColor: string | null;
     apiBaseUrl: string | null;
     stationIdentifier: string | null;
+    supportsRequests?: boolean;
+    lyricsEnabled?: boolean;
 }
 
 export interface PlayerMetadata {
@@ -24,6 +57,7 @@ export interface PlayerMetadata {
     listeners: number;
     playedAt: number | null;
     duration: number | null;
+    lyrics?: string | null;
 }
 
 interface PlayerState {
@@ -42,6 +76,211 @@ let audio: HTMLAudioElement | null = null;
 // Polling timer
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 const POLL_INTERVAL = 3000; // 3 seconds
+
+// Reconnection / Retry state for network resiliency (IP changes, drops)
+let retryCount = 0;
+const MAX_RETRIES = 5;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let isReconnecting = false;
+
+// BroadcastChannel for cross-tab playback synchronization (only 1 tab plays at a time)
+let playerChannel: BroadcastChannel | null = null;
+
+if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+    playerChannel = new BroadcastChannel('radio_player_channel');
+}
+
+// Liveness check for silent stalling (e.g. IP rotations, silent network drops)
+let livenessTimer: ReturnType<typeof setInterval> | null = null;
+let lastPlayTime = 0;
+let stalledCount = 0;
+
+function startLivenessCheck(station: PlayerStation): void {
+    stopLivenessCheck();
+    lastPlayTime = audio ? audio.currentTime : 0;
+    stalledCount = 0;
+
+    livenessTimer = setInterval(() => {
+        if (!audio || !state.isPlaying || audio.paused) {
+            return;
+        }
+
+        const current = audio.currentTime;
+
+        // If the playback time hasn't changed (or changed insignificantly)
+        if (Math.abs(current - lastPlayTime) < 0.05) {
+            stalledCount++;
+
+            if (stalledCount >= 2) {
+                stopLivenessCheck();
+                handleStreamFailure(station);
+            }
+        } else {
+            stalledCount = 0;
+            lastPlayTime = current;
+        }
+    }, 3000);
+}
+
+function stopLivenessCheck(): void {
+    if (livenessTimer) {
+        clearInterval(livenessTimer);
+        livenessTimer = null;
+    }
+
+    stalledCount = 0;
+    lastPlayTime = 0;
+}
+
+function clearRetry(): void {
+    if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+    }
+
+    retryCount = 0;
+    isReconnecting = false;
+    stopLivenessCheck();
+}
+
+function initAudio(station: PlayerStation): void {
+    if (audio) {
+        try {
+            (audio as any).__beforeUnloadCleanup?.();
+            (audio as any).__playerCleanup?.();
+            audio.pause();
+            audio.src = '';
+            audio.load();
+        } catch {
+            // Ignore
+        }
+    }
+
+    let streamUrl = station.streamUrl;
+
+    try {
+        const url = new URL(streamUrl, window.location.origin);
+        url.searchParams.set('_t', Date.now().toString());
+        streamUrl = url.toString();
+    } catch {
+        // Fallback
+    }
+
+    audio = new Audio(streamUrl);
+    audio.volume = state.isMuted ? 0 : state.volume;
+
+    let loadTimeout: ReturnType<typeof setTimeout> | null = null;
+    const startLoadTimeout = (): void => {
+        clearLoadTimeout();
+        loadTimeout = setTimeout(() => {
+            if (state.isLoading || !state.isPlaying) {
+                handleStreamFailure(station);
+            }
+        }, 10000);
+    };
+    const clearLoadTimeout = (): void => {
+        if (loadTimeout) {
+            clearTimeout(loadTimeout);
+            loadTimeout = null;
+        }
+    };
+
+    const onPlaying = (): void => {
+        clearLoadTimeout();
+        state.isPlaying = true;
+        state.isLoading = false;
+        state.error = null;
+        retryCount = 0;
+        isReconnecting = false;
+        startLivenessCheck(station);
+        startMetadata(station);
+    };
+    const onWaiting = (): void => {
+        state.isLoading = true;
+    };
+    const onError = (): void => {
+        clearLoadTimeout();
+        handleStreamFailure(station);
+    };
+    const onStalled = (): void => {
+        if (state.isPlaying && !state.isLoading) {
+            clearLoadTimeout();
+            handleStreamFailure(station);
+        }
+    };
+
+    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('error', onError);
+    audio.addEventListener('stalled', onStalled);
+
+    (audio as any).__playerCleanup = (): void => {
+        audio?.removeEventListener('playing', onPlaying);
+        audio?.removeEventListener('waiting', onWaiting);
+        audio?.removeEventListener('error', onError);
+        audio?.removeEventListener('stalled', onStalled);
+        clearLoadTimeout();
+    };
+
+    const onBeforeUnload = (): void => {
+        (audio as any).__playerCleanup?.();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    (audio as any).__beforeUnloadCleanup = (): void => {
+        window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+
+    startLoadTimeout();
+    audio.play().catch(() => {
+        clearLoadTimeout();
+        handleStreamFailure(station);
+    });
+}
+
+function handleStreamFailure(station: PlayerStation): void {
+    if (!state.station || isReconnecting) {
+        return;
+    }
+
+    if (retryCount >= MAX_RETRIES) {
+        state.error = translate('player.error');
+        state.isPlaying = false;
+        state.isLoading = false;
+
+        if (audio) {
+            try {
+                (audio as any).__beforeUnloadCleanup?.();
+                (audio as any).__playerCleanup?.();
+                audio.pause();
+                audio.src = '';
+                audio.load();
+            } catch {}
+
+            audio = null;
+        }
+
+        clearRetry();
+
+        return;
+    }
+
+    isReconnecting = true;
+    state.isLoading = true;
+    retryCount++;
+
+    const delay = Math.pow(2, retryCount - 1) * 1000;
+
+    if (retryTimer) {
+clearTimeout(retryTimer);
+}
+
+    retryTimer = setTimeout(() => {
+        if (state.station && isReconnecting) {
+            isReconnecting = false;
+            initAudio(station);
+        }
+    }, delay);
+}
 
 // SSR-safe localStorage access
 function getStorageItem(key: string): string | null {
@@ -92,6 +331,32 @@ watch(
     (m) => setStorageItem('radio_muted', m.toString())
 );
 
+// Watch song changes and dynamically load lyrics if enabled
+watch(
+    () => [state.metadata.title, state.metadata.artist],
+    async ([title, artist]) => {
+        if (!title || !artist || !state.station || !state.station.lyricsEnabled) {
+            state.metadata.lyrics = null;
+
+            return;
+        }
+
+        try {
+            const res = await fetch(`/radio/${state.station.id}/metadata`);
+
+            if (res.ok) {
+                const data = await res.json();
+
+                if (state.metadata.title === title && state.metadata.artist === artist) {
+                    state.metadata.lyrics = data.lyrics ?? null;
+                }
+            }
+        } catch {
+            // fail-silent
+        }
+    }
+);
+
 // ── Metadata (SSE → Polling fallback) ──────────────────────────
 
 // SSE connection handle
@@ -100,12 +365,17 @@ let closeSSE: (() => void) | null = null;
 function applyMetadata(data: SSEMetadata): void {
     state.metadata.title = data.title;
     state.metadata.artist = data.artist;
-    state.metadata.artworkUrl = data.artworkUrl;
     state.metadata.listeners = data.listeners;
     state.metadata.playedAt = data.playedAt;
     state.metadata.duration = data.duration;
     state.isLoading = false;
-    updateMediaSession();
+
+    proxyArtwork(data.artworkUrl).then((localUrl) => {
+        if (state.metadata.artist === data.artist && state.metadata.title === data.title) {
+            state.metadata.artworkUrl = toRelativeUrl(localUrl);
+            updateMediaSession();
+        }
+    });
 }
 
 function stopMetadata(): void {
@@ -157,12 +427,15 @@ function updateMediaSession(): void {
 return;
 }
 
+    // Prefer resolved track artwork; fall back to the station logo.
+    const artworkSrc = meta.artworkUrl || station.logoUrl;
+
     navigator.mediaSession.metadata = new MediaMetadata({
         title: meta.title || station.name,
         artist: meta.artist || 'Live',
         album: '',
-        artwork: station.logoUrl
-            ? [{ src: station.logoUrl, sizes: '512x512', type: 'image/png' }]
+        artwork: artworkSrc
+            ? [{ src: artworkSrc, sizes: '512x512', type: 'image/jpeg' }]
             : [],
     });
 
@@ -223,13 +496,18 @@ async function fetchMetadata(stationId: number): Promise<void> {
 
         state.metadata.title = data.song || '';
         state.metadata.artist = data.artist || '';
-        state.metadata.artworkUrl = data.artwork_url || null;
         state.metadata.listeners = data.listeners || 0;
         state.metadata.playedAt = data.played_at ?? null;
         state.metadata.duration = data.duration ?? null;
         state.isLoading = false;
 
-        updateMediaSession();
+        // Same proxy treatment for polling responses.
+        proxyArtwork(data.artwork_url || null).then((localUrl) => {
+            if (stationId === state.station?.id) {
+                state.metadata.artworkUrl = toRelativeUrl(localUrl);
+                updateMediaSession();
+            }
+        });
     } catch {
         // Silently ignore poll failures — next interval will retry
     }
@@ -244,84 +522,91 @@ function startPolling(stationId: number): void {
 // ── Public API ──────────────────────────────────────────────────
 
 export function usePlayerStore() {
+    if (playerChannel) {
+        playerChannel.onmessage = (event) => {
+            if (event.data?.action === 'stop_playback') {
+                if (state.isPlaying) {
+                    pause();
+                }
+            }
+        };
+    }
+
     function play(station: PlayerStation): void {
+        if (playerChannel) {
+            playerChannel.postMessage({ action: 'stop_playback' });
+        }
+
+        const isSameStation = state.station?.id === station.id;
+        const oldMetadata = { ...state.metadata };
+
         stop();
 
-        state.station = station;
+        const normalizedStation = {
+            ...station,
+            logoUrl: toRelativeUrl(station.logoUrl),
+            coverUrl: toRelativeUrl(station.coverUrl),
+            cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
+            supportsRequests: station.supportsRequests ?? false,
+            lyricsEnabled: station.lyricsEnabled ?? false,
+        };
+
+        state.station = normalizedStation;
         state.isLoading = true;
         state.error = null;
-        state.metadata = {
+        state.metadata = isSameStation && oldMetadata.title ? oldMetadata : {
             title: '',
             artist: '',
-            artworkUrl: station.logoUrl, // default artwork to logo first
+            artworkUrl: normalizedStation.cachedArtworkUrl ?? normalizedStation.logoUrl,
             listeners: 0,
             playedAt: null,
             duration: null,
+            lyrics: null,
         };
 
-        audio = new Audio(station.streamUrl);
-        audio.volume = state.isMuted ? 0 : state.volume;
-
-        const onPlaying = (): void => {
-            state.isPlaying = true;
-            state.isLoading = false;
-        };
-        const onWaiting = (): void => {
-            state.isLoading = true;
-        };
-        const onError = (): void => {
-            state.error = translate('player.error');
-            state.isPlaying = false;
-            state.isLoading = false;
-            stop();
-        };
-
-        audio.addEventListener('playing', onPlaying);
-        audio.addEventListener('waiting', onWaiting);
-        audio.addEventListener('error', onError);
-
-        // Store cleanup references on the audio element
-        (audio as any).__playerCleanup = (): void => {
-            audio?.removeEventListener('playing', onPlaying);
-            audio?.removeEventListener('waiting', onWaiting);
-            audio?.removeEventListener('error', onError);
-        };
-
-        // Clean up on page unload to prevent listener leaks
-        const onBeforeUnload = (): void => {
-            (audio as any).__playerCleanup?.();
-        };
-        window.addEventListener('beforeunload', onBeforeUnload);
-        (audio as any).__beforeUnloadCleanup = (): void => {
-            window.removeEventListener('beforeunload', onBeforeUnload);
-        };
-
-        audio.play().catch((err) => {
-            state.error = translate('player.error');
-            state.isPlaying = false;
-            state.isLoading = false;
-            console.error(err);
-        });
-
-        startMetadata(station);
+        initAudio(normalizedStation);
+        startMetadata(normalizedStation);
     }
 
     function pause(): void {
+        clearRetry();
+
         if (audio) {
+            (audio as any).__beforeUnloadCleanup?.();
+            (audio as any).__playerCleanup?.();
             audio.pause();
-            state.isPlaying = false;
+            audio.src = '';
+            audio.load();
+            audio = null;
         }
+
+        stopMetadata();
+        state.isPlaying = false;
     }
 
     function resume(): void {
+        clearRetry();
+
+        if (playerChannel) {
+            playerChannel.postMessage({ action: 'stop_playback' });
+        }
+
         if (audio) {
             state.isLoading = true;
             audio.play().then(() => {
                 state.isPlaying = true;
                 state.isLoading = false;
+
+                if (state.station) {
+                    startMetadata(state.station);
+                }
             }).catch(() => {
                 state.isPlaying = false;
                 state.isLoading = false;
+
+                if (state.station) {
+                    handleStreamFailure(state.station);
+                }
             });
         } else if (state.station) {
             play(state.station);
@@ -329,6 +614,8 @@ export function usePlayerStore() {
     }
 
     function stop(): void {
+        clearRetry();
+
         if (audio) {
             (audio as any).__beforeUnloadCleanup?.();
             (audio as any).__playerCleanup?.();
@@ -341,7 +628,6 @@ export function usePlayerStore() {
         stopMetadata();
         state.isPlaying = false;
         state.isLoading = false;
-        state.station = null;
         state.metadata = {
             title: '',
             artist: '',
@@ -349,7 +635,9 @@ export function usePlayerStore() {
             listeners: 0,
             playedAt: null,
             duration: null,
+            lyrics: null,
         };
+        state.station = null;
     }
 
     function setVolume(v: number): void {

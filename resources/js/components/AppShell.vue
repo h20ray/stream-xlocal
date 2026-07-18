@@ -15,7 +15,7 @@ withDefaults(defineProps<Props>(), {
     <div v-if="variant === 'header'" class="flex min-h-screen w-full flex-col">
         <slot />
     </div>
-    <SidebarProvider v-else :default-open="true">
+    <SidebarProvider v-else :default-open="true" class="!h-svh !min-h-0">
         <slot />
     </SidebarProvider>
 </template>

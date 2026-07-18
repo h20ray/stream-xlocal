@@ -68,11 +68,13 @@ const themeOptions = computed(() => [
         Icon: Moon,
         label: t('settings.appearance.dark'),
     },
+    /*
     {
         value: 'system' as const,
         Icon: Monitor,
         label: t('settings.appearance.system'),
     },
+    */
 ]);
 </script>
 

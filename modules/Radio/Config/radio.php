@@ -59,4 +59,54 @@ return [
         'notifications' => env('RADIO_PLUGIN_NOTIFICATIONS', true),
         'requests' => env('RADIO_PLUGIN_REQUESTS', true),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Artwork Resolution
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for the iTunes artwork resolver pipeline.
+    |
+    | itunes_cache_ttl
+    |   How long (seconds) to cache each search-term result. Default: 30 days.
+    |   Set to 0 to disable per-query caching (not recommended for production).
+    |
+    | artist_spelling_variants
+    |   Map of wrong → correct artist name substrings (case-insensitive).
+    |   Used to correct known metadata encoding issues or regional spellings
+    |   before querying iTunes.
+    |
+    | track_spelling_variants
+    |   Same as above for track titles.
+    |
+    */
+    'artwork' => [
+        'itunes_cache_ttl' => env('RADIO_ARTWORK_CACHE_TTL', 2592000),
+
+        'artist_spelling_variants' => [
+            // Indonesian artists with known iTunes spelling differences
+            'sheila on7' => 'sheila on 7',   // space missing
+            'dmassiv' => "d'massiv",        // D'Massiv apostrophe
+            'd massiv' => "d'massiv",
+            'krisdayanti' => 'kris dayanti',   // space missing
+            'marionjola' => 'marion jola',
+            'nadinamizah' => 'nadin amizah',
+            'fourtwnty' => '4wnty',           // Fourtwnty / 4wnty
+            'hehanusa' => 'hehanussa',        // Andre Hehanusa
+            'iskandar' => 'iskander',
+        ],
+
+        'track_spelling_variants' => [
+            // Common OCR / encoding errors in Indonesian radio metadata
+            'kuta baly' => 'kuta bali',
+            'baly' => 'bali',
+            'terlaly' => 'terlalu',
+            'seandainy' => 'seandainya',
+            'rinduku' => 'rindu ku',
+            'kaupilih' => 'kamu pilih',
+            'kucinta' => 'ku cinta',
+            'disayang' => 'di sayang',
+            'kuteringin' => 'ku teringin',
+        ],
+    ],
 ];

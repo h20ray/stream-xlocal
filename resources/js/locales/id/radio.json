@@ -214,6 +214,7 @@
         "refresh_metadata": "Segarkan Metadata",
         "requests": {
             "failed_request": "Gagal mengirimkan permintaan.",
+            "no_lyrics": "Tidak ada lirik yang tersedia untuk lagu ini.",
             "no_requests": "Tidak ada lagu yang dapat diminta saat ini.",
             "request_success": "Lagu berhasil diminta!",
             "request_title": "Permintaan Lagu",

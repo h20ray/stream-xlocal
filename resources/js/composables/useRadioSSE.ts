@@ -74,7 +74,6 @@ currentTime = Math.floor(c.time / 1000);
     };
 
     sse.onerror = () => {
-        console.warn(`[Radio SSE] Connection failed for ${apiBaseUrl} station:${stationIdentifier}`);
         sse.close();
         onError?.();
     };

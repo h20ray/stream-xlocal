@@ -16,11 +16,18 @@ class ArtworkResolverManager extends Manager
     }
 
     /**
-     * Create iTunes driver.
+     * Create the iTunes driver with its full dependency chain.
      */
     public function createItunesDriver(): ArtworkResolverContract
     {
-        return new ItunesArtworkResolver;
+        $normalizer = new TextNormalizer;
+
+        return new ItunesArtworkResolver(
+            new ArtworkSearchStrategyBuilder($normalizer),
+            new ArtistMatcher($normalizer),
+            new TrackMatcher($normalizer),
+            new ArtworkStorageService,
+        );
     }
 
     /**

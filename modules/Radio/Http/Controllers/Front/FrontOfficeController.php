@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Actions\BuildStationProfileAction;
+use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioStation;
 
 class FrontOfficeController extends Controller
@@ -116,6 +118,14 @@ class FrontOfficeController extends Controller
         $lastSync = $cache?->updated_at;
         $isStale = $lastSync && $lastSync->diffInMinutes(now()) > 5;
 
+        $lyrics = null;
+        if (($station->settings_json['lyrics_enabled'] ?? false) && $cache?->title && $cache->title !== 'Offline') {
+            $lyricsCache = RadioLyricsCache::where('artist', $cache->artist)
+                ->where('title', $cache->title)
+                ->first();
+            $lyrics = $lyricsCache?->lyrics;
+        }
+
         return response()->json([
             'song' => $cache?->title,
             'artist' => $cache?->artist,
@@ -125,6 +135,7 @@ class FrontOfficeController extends Controller
             'duration' => $cachePayload['duration'] ?? null,
             'health' => $station->health_status,
             'is_stale' => $isStale,
+            'lyrics' => $lyrics,
         ]);
     }
 
@@ -139,5 +150,43 @@ class FrontOfficeController extends Controller
         $station->followers()->toggle($user->id);
 
         return back();
+    }
+
+    /**
+     * Get list of requestable songs from AzuraCast for public users.
+     */
+    public function requestableSongs(int $id): JsonResponse
+    {
+        $station = RadioStation::public()->findOrFail($id);
+        if (! $station->supports_requests || ! $station->api_base_url || ! $station->station_identifier) {
+            return response()->json([]);
+        }
+
+        $provider = app(ProviderContract::class);
+        $songs = $provider->fetchRequestableSongs($station->api_base_url, $station->station_identifier);
+
+        return response()->json($songs);
+    }
+
+    /**
+     * Submit a song request for public users.
+     */
+    public function submitRequest(Request $request, int $id): JsonResponse
+    {
+        $station = RadioStation::public()->findOrFail($id);
+        $requestId = $request->input('request_id');
+
+        if (! $station->supports_requests || ! $station->api_base_url || ! $station->station_identifier || ! $requestId) {
+            return response()->json(['success' => false, 'error' => 'Requests are disabled or parameters are invalid.'], 400);
+        }
+
+        $provider = app(ProviderContract::class);
+        $success = $provider->submitSongRequest(
+            $station->api_base_url,
+            $station->station_identifier,
+            $requestId
+        );
+
+        return response()->json(['success' => $success]);
     }
 }

@@ -15,19 +15,33 @@ export function updateTheme(value: Appearance): void {
         return;
     }
 
-    if (value === 'system') {
-        const mediaQueryList = window.matchMedia(
-            '(prefers-color-scheme: dark)',
-        );
-        const systemTheme = mediaQueryList.matches ? 'dark' : 'light';
+    const applyTheme = () => {
+        if (value === 'system') {
+            const mediaQueryList = window.matchMedia(
+                '(prefers-color-scheme: dark)',
+            );
+            const systemTheme = mediaQueryList.matches ? 'dark' : 'light';
 
-        document.documentElement.classList.toggle(
-            'dark',
-            systemTheme === 'dark',
-        );
-    } else {
-        document.documentElement.classList.toggle('dark', value === 'dark');
+            document.documentElement.classList.toggle(
+                'dark',
+                systemTheme === 'dark',
+            );
+        } else {
+            document.documentElement.classList.toggle('dark', value === 'dark');
+        }
+    };
+
+    const doc = document as any;
+
+    if (!doc.startViewTransition) {
+        applyTheme();
+
+        return;
     }
+
+    doc.startViewTransition(() => {
+        applyTheme();
+    });
 }
 
 const setCookie = (name: string, value: string, days = 365) => {

@@ -214,6 +214,7 @@
         "refresh_metadata": "Refresh Metadata",
         "requests": {
             "failed_request": "Failed to submit request.",
+            "no_lyrics": "No lyrics available for this track.",
             "no_requests": "No requestable songs available.",
             "request_success": "Song requested successfully!",
             "request_title": "Song Requests",

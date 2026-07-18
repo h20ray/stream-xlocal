@@ -493,20 +493,25 @@ class RadioCMSTest extends TestCase
 
     public function test_itunes_artwork_resolver_resolves_high_res_artwork(): void
     {
+        Storage::fake('public');
         Http::fake([
             'https://itunes.apple.com/search*' => Http::response([
                 'results' => [
                     [
+                        'artistName' => 'Michael Jackson',
+                        'trackName' => 'Beat It',
                         'artworkUrl100' => 'https://example.com/cover/100x100bb.jpg',
                     ],
                 ],
             ], 200),
+            'https://example.com/cover/600x600bb.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
         ]);
 
-        $resolver = new ItunesArtworkResolver;
+        $resolver = app(ItunesArtworkResolver::class);
         $artwork = $resolver->resolve('Beat It', 'Michael Jackson');
 
-        $this->assertEquals('https://example.com/cover/600x600bb.jpg', $artwork);
+        $this->assertStringStartsWith('/storage/artwork/', $artwork);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $artwork));
     }
 
     public function test_chartlyrics_provider_resolves_lyrics_from_xml(): void
@@ -526,6 +531,7 @@ class RadioCMSTest extends TestCase
 
     public function test_metadata_service_enriches_artwork_and_lyrics_on_sync(): void
     {
+        Storage::fake('public');
         Http::fake([
             'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
                 'now_playing' => [
@@ -538,9 +544,14 @@ class RadioCMSTest extends TestCase
             ], 200),
             'https://itunes.apple.com/search*' => Http::response([
                 'results' => [
-                    ['artworkUrl100' => 'https://example.com/100x100bb.jpg'],
+                    [
+                        'artistName' => 'Michael Jackson',
+                        'trackName' => 'Beat It',
+                        'artworkUrl100' => 'https://example.com/100x100bb.jpg',
+                    ],
                 ],
             ], 200),
+            'https://example.com/600x600bb.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
             'http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect*' => Http::response(
                 '<GetLyricResult><Lyric>They told him don\'t you ever come around here...</Lyric></GetLyricResult>',
                 200
@@ -567,7 +578,8 @@ class RadioCMSTest extends TestCase
         $service = app(MetadataService::class);
         $cache = $service->sync($station);
 
-        $this->assertEquals('https://example.com/600x600bb.jpg', $cache->artwork_url);
+        $this->assertStringStartsWith('/storage/artwork/', $cache->artwork_url);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $cache->artwork_url));
         $this->assertDatabaseHas('radio_lyrics_cache', [
             'artist' => 'Michael Jackson',
             'title' => 'Beat It',
