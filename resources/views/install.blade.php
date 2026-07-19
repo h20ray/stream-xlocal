@@ -5,50 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Setup Wizard - stream-xlocal</title>
     
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
+    <!-- App CSS loaded without Vite's HMR WebSocket client.
+         The @@vite() directive injects an HMR client that auto-reloads the page when the dev
+         server appears unresponsive (e.g. during migrate:fresh), aborting the install request.
+         We load CSS directly instead. -->
+    @php
+        $hotFile = public_path('hot');
+        $manifestPath = public_path('build/manifest.json');
+        $appCssUrl = null;
+
+        if (file_exists($hotFile)) {
+            // Dev mode: Vite dev server is running. Read its base URL from the hot file.
+            $devServerUrl = rtrim(file_get_contents($hotFile), '/');
+            $appCssUrl = $devServerUrl . '/resources/css/app.css';
+        } elseif (file_exists($manifestPath)) {
+            // Production build: look up the hashed filename in the manifest.
+            $manifest = json_decode(file_get_contents($manifestPath), true);
+            $entry = $manifest['resources/css/app.css'] ?? null;
+            if ($entry && isset($entry['file'])) {
+                $appCssUrl = asset('build/' . $entry['file']);
+            }
+        }
+    @endphp
+    @if($appCssUrl)
+        <link rel="stylesheet" href="{{ $appCssUrl }}" onerror="loadTailwindFallback()">
+        <script>
+            function loadTailwindFallback() {
+                console.warn("Local stylesheet failed to load. Falling back to Tailwind CDN.");
+                const script = document.createElement('script');
+                script.src = "https://cdn.tailwindcss.com";
+                document.head.appendChild(script);
+            }
+        </script>
+    @else
+        <script src="https://cdn.tailwindcss.com"></script>
+    @endif
+
     <!-- Google Fonts: Instrument Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <script>
-        // Tailwind config to match shadcn neutral theme and system dark mode
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Instrument Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        border: 'hsl(var(--border))',
-                        input: 'hsl(var(--input))',
-                        ring: 'hsl(var(--ring))',
-                        background: 'hsl(var(--background))',
-                        foreground: 'hsl(var(--foreground))',
-                        primary: {
-                            DEFAULT: 'hsl(var(--primary))',
-                            foreground: 'hsl(var(--primary-foreground))',
-                        },
-                        secondary: {
-                            DEFAULT: 'hsl(var(--secondary))',
-                            foreground: 'hsl(var(--secondary-foreground))',
-                        },
-                        muted: {
-                            DEFAULT: 'hsl(var(--muted))',
-                            foreground: 'hsl(var(--muted-foreground))',
-                        },
-                        card: {
-                            DEFAULT: 'hsl(var(--card))',
-                            foreground: 'hsl(var(--card-foreground))',
-                        },
-                    },
-                }
-            }
-        };
 
+    <script>
         // Initialize theme
         if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.classList.add('dark');
@@ -59,117 +57,128 @@
 
     <style>
         :root {
-            --background: 0 0% 100%;
-            --foreground: 0 0% 3.9%;
-            --card: 0 0% 100%;
-            --card-foreground: 0 0% 3.9%;
-            --primary: 0 0% 9%;
-            --primary-foreground: 0 0% 98%;
-            --secondary: 0 0% 96.1%;
-            --secondary-foreground: 0 0% 9%;
-            --muted: 0 0% 96.1%;
-            --muted-foreground: 0 0% 45.1%;
-            --border: 0 0% 89.8%;
-            --input: 0 0% 89.8%;
-            --ring: 0 0% 3.9%;
+            --background: hsl(0 0% 100%);
+            --foreground: hsl(0 0% 3.9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(0 0% 3.9%);
+            --primary: hsl(0 0% 9%);
+            --primary-foreground: hsl(0 0% 98%);
+            --secondary: hsl(0 0% 96.1%);
+            --secondary-foreground: hsl(0 0% 9%);
+            --muted: hsl(0 0% 96.1%);
+            --muted-foreground: hsl(0 0% 45.1%);
+            --border: hsl(0 0% 89.8%);
+            --input: hsl(0 0% 89.8%);
+            --ring: hsl(0 0% 3.9%);
+            --accent: hsl(0 0% 96.1%);
+            --accent-foreground: hsl(0 0% 9%);
         }
 
         .dark {
-            --background: 0 0% 3.9%;
-            --foreground: 0 0% 98%;
-            --card: 0 0% 3.9%;
-            --card-foreground: 0 0% 98%;
-            --primary: 0 0% 98%;
-            --primary-foreground: 0 0% 9%;
-            --secondary: 0 0% 14.9%;
-            --secondary-foreground: 0 0% 98%;
-            --muted: 0 0% 14.9%;
-            --muted-foreground: 0 0% 63.9%;
-            --border: 0 0% 14.9%;
-            --input: 0 0% 14.9%;
-            --ring: 0 0% 83.1%;
+            --background: hsl(0 0% 3.9%);
+            --foreground: hsl(0 0% 98%);
+            --card: hsl(0 0% 3.9%);
+            --card-foreground: hsl(0 0% 98%);
+            --primary: hsl(0 0% 98%);
+            --primary-foreground: hsl(0 0% 9%);
+            --secondary: hsl(0 0% 14.9%);
+            --secondary-foreground: hsl(0 0% 98%);
+            --muted: hsl(0 0% 14.9%);
+            --muted-foreground: hsl(0 0% 63.9%);
+            --border: hsl(0 0% 14.9%);
+            --input: hsl(0 0% 14.9%);
+            --ring: hsl(0 0% 83.1%);
+            --accent: hsl(0 0% 14.9%);
+            --accent-foreground: hsl(0 0% 98%);
         }
 
         body {
-            background-color: hsl(var(--background));
-            color: hsl(var(--foreground));
+            background-color: var(--background);
+            color: var(--foreground);
         }
+
+        /* Fallback Shadcn utility mappings for CDN fallback */
+        .bg-background { background-color: var(--background) !important; }
+        .text-foreground { color: var(--foreground) !important; }
+        .bg-card { background-color: var(--card) !important; }
+        .text-card-foreground { color: var(--card-foreground) !important; }
+        .bg-primary { background-color: var(--primary) !important; }
+        .text-primary-foreground { color: var(--primary-foreground) !important; }
+        .bg-secondary { background-color: var(--secondary) !important; }
+        .text-secondary-foreground { color: var(--secondary-foreground) !important; }
+        .bg-muted { background-color: var(--muted) !important; }
+        .text-muted-foreground { color: var(--muted-foreground) !important; }
+        .border-border { border-color: var(--border) !important; }
+        .border-input { border-color: var(--input) !important; }
+        .bg-accent { background-color: var(--accent) !important; }
+        .text-accent-foreground { color: var(--accent-foreground) !important; }
     </style>
 </head>
-<body class="h-full flex flex-col justify-between font-sans antialiased selection:bg-neutral-200 dark:selection:bg-neutral-800">
+<body class="h-full font-sans antialiased bg-background text-foreground selection:bg-neutral-200 dark:selection:bg-neutral-800">
 
-    <!-- Header -->
-    <header class="border-b border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="h-8 w-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-950 font-bold text-lg shadow-sm">
+    <!-- Auth Simple Layout Wrapper -->
+    <div class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+
+        <!-- Inner Layout Container -->
+        <div class="w-full max-w-2xl flex flex-col gap-6">
+            
+            <!-- Page Header Logo & Title block -->
+            <div class="flex flex-col items-center gap-4 text-center">
+                <div class="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-lg shadow-sm">
                     x
                 </div>
-                <span class="font-semibold text-lg tracking-tight">stream-xlocal</span>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-medium">Setup Wizard</span>
+                <div class="grid gap-1">
+                    <h1 class="text-xl font-medium tracking-tight">stream-xlocal</h1>
+                    <p class="text-sm text-muted-foreground">Setup Wizard</p>
+                </div>
             </div>
-            
-            <button onclick="toggleDarkMode()" class="h-9 w-9 rounded-md border border-zinc-200 dark:border-zinc-800 flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors" aria-label="Toggle Theme">
-                <!-- Sun Icon -->
-                <svg id="theme-sun" class="h-[1.2rem] w-[1.2rem] text-zinc-800 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                </svg>
-                <!-- Moon Icon -->
-                <svg id="theme-moon" class="h-[1.2rem] w-[1.2rem] text-zinc-100 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                </svg>
-            </button>
-        </div>
-    </header>
 
-    <!-- Main Container -->
-    <main class="flex-grow flex items-center justify-center py-10 px-4">
-        <div class="w-full max-w-2xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl overflow-hidden transition-all duration-300">
+            <!-- Card Container -->
+            <div class="w-full bg-card text-card-foreground border border-border rounded-xl shadow-xs overflow-hidden transition-all duration-300">
             
             <!-- Progress Stepper -->
-            <div class="px-8 py-5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 flex justify-between items-center select-none">
-                <div class="flex items-center space-x-2">
-                    <span id="step-badge-1" class="h-6 w-6 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center transition-all duration-300">1</span>
-                    <span id="step-text-1" class="text-sm font-medium text-zinc-900 dark:text-zinc-100">Requirements</span>
+            <div class="px-6 py-4 border-b border-border bg-muted/50 flex items-center justify-between gap-4 select-none">
+                <div class="flex items-center gap-2">
+                    <span id="step-badge-1" class="h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300 shadow-md">1</span>
+                    <span id="step-text-1" class="text-sm font-semibold text-foreground">Requirements</span>
                 </div>
-                <div class="h-px bg-zinc-200 dark:bg-zinc-800 flex-grow mx-4"></div>
-                <div class="flex items-center space-x-2">
-                    <span id="step-badge-2" class="h-6 w-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs font-semibold flex items-center justify-center transition-all duration-300">2</span>
-                    <span id="step-text-2" class="text-sm font-medium text-zinc-400 dark:text-zinc-500">Database</span>
+                <div class="h-px border-t border-border flex-grow"></div>
+                <div class="flex items-center gap-2">
+                    <span id="step-badge-2" class="h-6 w-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300">2</span>
+                    <span id="step-text-2" class="text-sm font-medium text-muted-foreground">Database</span>
                 </div>
-                <div class="h-px bg-zinc-200 dark:bg-zinc-800 flex-grow mx-4"></div>
-                <div class="flex items-center space-x-2">
-                    <span id="step-badge-3" class="h-6 w-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs font-semibold flex items-center justify-center transition-all duration-300">3</span>
-                    <span id="step-text-3" class="text-sm font-medium text-zinc-400 dark:text-zinc-500">Account</span>
+                <div class="h-px border-t border-border flex-grow"></div>
+                <div class="flex items-center gap-2">
+                    <span id="step-badge-3" class="h-6 w-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300">3</span>
+                    <span id="step-text-3" class="text-sm font-medium text-muted-foreground">Account</span>
                 </div>
-                <div class="h-px bg-zinc-200 dark:bg-zinc-800 flex-grow mx-4 text-center"></div>
-                <div class="flex items-center space-x-2">
-                    <span id="step-badge-4" class="h-6 w-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs font-semibold flex items-center justify-center transition-all duration-300">4</span>
-                    <span id="step-text-4" class="text-sm font-medium text-zinc-400 dark:text-zinc-500">Finish</span>
+                <div class="h-px border-t border-border flex-grow"></div>
+                <div class="flex items-center gap-2">
+                    <span id="step-badge-4" class="h-6 w-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300">4</span>
+                    <span id="step-text-4" class="text-sm font-medium text-muted-foreground">Finish</span>
                 </div>
             </div>
 
             <!-- Wizard Steps Forms -->
-            <form id="install-form" onsubmit="event.preventDefault();" class="p-8">
+            <form id="install-form" onsubmit="event.preventDefault();" class="p-6 flex flex-col gap-6">
                 @csrf
 
                 <!-- STEP 1: Requirements Check -->
-                <div id="step-content-1" class="space-y-6">
-                    <div>
-                        <h2 class="text-xl font-semibold tracking-tight">System Compatibility</h2>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">Verifying PHP configuration and directory permissions before starting the installation.</p>
+                <div id="step-content-1" class="flex flex-col gap-6">
+                    <div class="grid gap-1.5">
+                        <h2 class="text-xl font-semibold tracking-tight text-foreground">System Compatibility</h2>
+                        <p class="text-sm text-muted-foreground">Verifying PHP configuration and directory permissions before starting the installation.</p>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
-                            <div class="bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+                    <div class="grid gap-6">
+                        <div class="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+                            <div class="bg-muted/50 px-6 py-2 text-[10px] font-semibold tracking-wider text-muted-foreground border-b border-border">
                                 PHP CONFIGURATION
                             </div>
-                            <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                            <div class="divide-y divide-border">
                                 @foreach($requirements as $name => $passed)
-                                    <div class="px-4 py-3 flex items-center justify-between text-sm">
-                                        <span class="text-zinc-700 dark:text-zinc-300">{{ $name }}</span>
+                                    <div class="px-6 py-3 flex items-center justify-between text-sm">
+                                        <span class="text-foreground font-medium">{{ $name }}</span>
                                         @if($passed)
                                             <span class="inline-flex items-center text-emerald-600 dark:text-emerald-500 font-medium">
                                                 <svg class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
@@ -186,14 +195,14 @@
                             </div>
                         </div>
 
-                        <div class="border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
-                            <div class="bg-zinc-50 dark:bg-zinc-900/50 px-4 py-2 text-xs font-semibold tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+                        <div class="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+                            <div class="bg-muted/50 px-6 py-2 text-[10px] font-semibold tracking-wider text-muted-foreground border-b border-border">
                                 DIRECTORY PERMISSIONS
                             </div>
-                            <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
+                            <div class="divide-y divide-border">
                                 @foreach($permissions as $name => $passed)
-                                    <div class="px-4 py-3 flex items-center justify-between text-sm">
-                                        <span class="text-zinc-700 dark:text-zinc-300">{{ $name }}</span>
+                                    <div class="px-6 py-3 flex items-center justify-between text-sm">
+                                        <span class="text-foreground font-medium">{{ $name }}</span>
                                         @if($passed)
                                             <span class="inline-flex items-center text-emerald-600 dark:text-emerald-500 font-medium">
                                                 <svg class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
@@ -211,13 +220,13 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end pt-4">
+                    <div class="flex items-center justify-end gap-3 pt-6 border-t border-border">
                         @if($allPassed)
-                            <button type="button" onclick="goToStep(2)" class="px-5 py-2.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-sm hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-zinc-100">
+                            <button type="button" onclick="goToStep(2)" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                                 Continue Setup
                             </button>
                         @else
-                            <button type="button" onclick="window.location.reload()" class="px-5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            <button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive">
                                 Recheck Requirements
                             </button>
                         @endif
@@ -225,65 +234,65 @@
                 </div>
 
                 <!-- STEP 2: Database Settings -->
-                <div id="step-content-2" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-xl font-semibold tracking-tight">Database Settings</h2>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">Configure connection settings to map database resources.</p>
+                <div id="step-content-2" class="hidden flex flex-col gap-6">
+                    <div class="grid gap-1.5">
+                        <h2 class="text-xl font-semibold tracking-tight text-foreground">Database Settings</h2>
+                        <p class="text-sm text-muted-foreground">Configure connection settings to map database resources.</p>
                     </div>
 
-                    <div class="space-y-4">
+                    <div class="grid gap-4">
                         <!-- Connection Type -->
-                        <div class="space-y-2">
-                            <label class="text-sm font-medium tracking-tight" for="db_connection">Database Driver</label>
-                            <select id="db_connection" name="db_connection" onchange="toggleDatabaseFields()" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
-                                <option class="bg-white dark:bg-zinc-900" value="mysql">MySQL / MariaDB</option>
-                                <option class="bg-white dark:bg-zinc-900" value="sqlite">SQLite</option>
+                        <div class="grid gap-2">
+                            <label class="text-sm font-medium tracking-tight text-foreground" for="db_connection">Database Driver</label>
+                            <select id="db_connection" name="db_connection" onchange="toggleDatabaseFields()" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                                <option class="bg-background text-foreground" value="mysql">MySQL / MariaDB</option>
+                                <option class="bg-background text-foreground" value="sqlite">SQLite</option>
                             </select>
                         </div>
 
                         <!-- MySQL Fields -->
                         <div id="mysql-fields-container" class="grid grid-cols-2 gap-4">
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="db_host">Host</label>
-                                <input type="text" id="db_host" name="db_host" value="127.0.0.1" placeholder="127.0.0.1" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="db_host">Host</label>
+                                <input type="text" id="db_host" name="db_host" value="127.0.0.1" placeholder="127.0.0.1" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="db_port">Port</label>
-                                <input type="text" id="db_port" name="db_port" value="3306" placeholder="3306" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="db_port">Port</label>
+                                <input type="text" id="db_port" name="db_port" value="3306" placeholder="3306" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="db_username">Username</label>
-                                <input type="text" id="db_username" name="db_username" placeholder="Database User" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="db_username">Username</label>
+                                <input type="text" id="db_username" name="db_username" placeholder="Database User" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="db_password">Password</label>
-                                <input type="password" id="db_password" name="db_password" placeholder="Database Password" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="db_password">Password</label>
+                                <input type="password" id="db_password" name="db_password" placeholder="Database Password" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
                         </div>
 
                         <!-- Database Name / File Path -->
-                        <div class="space-y-2">
-                            <label class="text-sm font-medium tracking-tight" id="db_database_label" for="db_database">Database Name</label>
-                            <input type="text" id="db_database" name="db_database" placeholder="e.g. stream_xlocal" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                        <div class="grid gap-2">
+                            <label class="text-sm font-medium tracking-tight text-foreground" id="db_database_label" for="db_database">Database Name</label>
+                            <input type="text" id="db_database" name="db_database" placeholder="e.g. stream_xlocal" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                         </div>
 
                         <!-- Test Connection Result Alert -->
-                        <div id="db-alert" class="hidden p-3 rounded-lg border text-sm flex items-start space-x-2.5 transition-all">
-                            <span id="db-alert-icon" class="mt-0.5"></span>
+                        <div id="db-alert" class="hidden p-4 rounded-lg border border-border bg-muted/50 text-sm flex items-start gap-3 transition-all">
+                            <span id="db-alert-icon" class="mt-0.5 flex-shrink-0"></span>
                             <span id="db-alert-text"></span>
                         </div>
                     </div>
 
-                    <div class="flex justify-between items-center pt-4">
-                        <button type="button" onclick="goToStep(1)" class="px-4 py-2 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors">
+                    <div class="flex items-center justify-between gap-4 pt-6 border-t border-border">
+                        <button type="button" onclick="goToStep(1)" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2">
                             Back
                         </button>
-                        <div class="flex space-x-3">
-                            <button type="button" id="btn-test-db" onclick="testDatabase()" class="px-4 py-2 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-all flex items-center space-x-1.5">
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="btn-test-db" onclick="testDatabase()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2">
                                 <span id="spinner-test-db" class="hidden border-2 border-zinc-300 border-t-zinc-900 h-4 w-4 rounded-full animate-spin"></span>
                                 <span>Test Connection</span>
                             </button>
-                            <button type="button" onclick="validateStep2()" class="px-5 py-2.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-medium text-sm hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-sm transition-all">
+                            <button type="button" onclick="validateStep2()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
                                 Continue
                             </button>
                         </div>
@@ -291,116 +300,130 @@
                 </div>
 
                 <!-- STEP 3: Admin Account & Setup -->
-                <div id="step-content-3" class="hidden space-y-6">
-                    <div>
-                        <h2 class="text-xl font-semibold tracking-tight">System & Admin Settings</h2>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400">Configure application metadata and administrator credentials.</p>
+                <div id="step-content-3" class="hidden flex flex-col gap-6">
+                    <div class="grid gap-1.5">
+                        <h2 class="text-xl font-semibold tracking-tight text-foreground">System & Admin Settings</h2>
+                        <p class="text-sm text-muted-foreground">Configure application metadata and administrator credentials.</p>
                     </div>
 
-                    <div class="space-y-4">
+                    <div class="grid gap-4">
                         <div class="grid grid-cols-2 gap-4">
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="app_name">App Name</label>
-                                <input type="text" id="app_name" name="app_name" value="xLocal" placeholder="App Name" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="app_name">App Name</label>
+                                <input type="text" id="app_name" name="app_name" value="xLocal" placeholder="App Name" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="app_url">App URL</label>
-                                <input type="text" id="app_url" name="app_url" value="{{ url('/') }}" placeholder="https://example.com" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="app_url">App URL</label>
+                                <input type="text" id="app_url" name="app_url" value="{{ url('/') }}" placeholder="https://example.com" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
                         </div>
 
-                        <div class="h-px bg-zinc-200 dark:bg-zinc-800 my-2"></div>
+                        <div class="h-px border-t border-border my-2"></div>
 
-                        <div class="space-y-2">
-                            <label class="text-sm font-medium tracking-tight" for="admin_name">SuperAdmin Name</label>
-                            <input type="text" id="admin_name" name="admin_name" placeholder="Administrator Full Name" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                        <div class="grid gap-2">
+                            <label class="text-sm font-medium tracking-tight text-foreground" for="admin_name">SuperAdmin Name</label>
+                            <input type="text" id="admin_name" name="admin_name" placeholder="Administrator Full Name" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                         </div>
 
-                        <div class="space-y-2">
-                            <label class="text-sm font-medium tracking-tight" for="admin_email">SuperAdmin Email</label>
-                            <input type="email" id="admin_email" name="admin_email" placeholder="admin@example.com" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                        <div class="grid gap-2">
+                            <label class="text-sm font-medium tracking-tight text-foreground" for="admin_email">SuperAdmin Email</label>
+                            <input type="email" id="admin_email" name="admin_email" placeholder="admin@example.com" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="admin_password">Password</label>
-                                <input type="password" id="admin_password" name="admin_password" placeholder="Min. 8 characters" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="admin_password">Password</label>
+                                <input type="password" id="admin_password" name="admin_password" placeholder="Min. 8 characters" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
-                            <div class="space-y-2">
-                                <label class="text-sm font-medium tracking-tight" for="admin_password_confirmation">Confirm Password</label>
-                                <input type="password" id="admin_password_confirmation" name="admin_password_confirmation" placeholder="Confirm password" class="w-full h-10 px-3 py-2 bg-transparent border border-zinc-200 dark:border-zinc-800 rounded-md text-sm placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:border-transparent transition-all">
+                            <div class="grid gap-2">
+                                <label class="text-sm font-medium tracking-tight text-foreground" for="admin_password_confirmation">Confirm Password</label>
+                                <input type="password" id="admin_password_confirmation" name="admin_password_confirmation" placeholder="Confirm password" class="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                             </div>
                         </div>
 
                         <!-- Form Error Alert -->
-                        <div id="admin-alert" class="hidden p-3 bg-rose-50 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/50 text-rose-800 dark:text-rose-300 rounded-lg text-sm flex items-start space-x-2.5 transition-all">
+                        <div id="admin-alert" class="hidden p-4 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-sm flex items-start gap-3 transition-all">
                             <svg class="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                             <span id="admin-alert-text"></span>
                         </div>
                     </div>
 
-                    <div class="flex justify-between items-center pt-4">
-                        <button type="button" onclick="goToStep(2)" class="px-4 py-2 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors">
+                    <div class="flex items-center justify-between gap-4 pt-6 border-t border-border">
+                        <button type="button" onclick="goToStep(2)" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2">
                             Back
                         </button>
-                        <button type="button" onclick="runInstallation()" class="px-6 py-2.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold text-sm hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-zinc-950">
+                        <button type="button" onclick="runInstallation()" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">
                             Run Installation
                         </button>
                     </div>
                 </div>
 
                 <!-- STEP 4: Installation Progress -->
-                <div id="step-content-4" class="hidden space-y-8 py-4">
-                    <div class="text-center space-y-2">
-                        <h2 class="text-xl font-semibold tracking-tight" id="status-title">Installing stream-xlocal</h2>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400" id="status-desc">Setting up environment, creating tables, and seeding databases. Please do not close this window.</p>
+                <div id="step-content-4" class="hidden flex flex-col gap-6">
+                    <div class="text-center grid gap-1.5">
+                        <h2 class="text-xl font-semibold tracking-tight text-foreground" id="status-title">Installing stream-xlocal</h2>
+                        <p class="text-sm text-muted-foreground" id="status-desc">Setting up environment, creating tables, and seeding databases. Please do not close this window.</p>
                     </div>
 
                     <!-- Progress Loader -->
-                    <div class="space-y-3">
-                        <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                            <div id="progress-bar" class="bg-zinc-900 dark:bg-zinc-100 h-full w-1/12 rounded-full transition-all duration-500 ease-out animate-pulse"></div>
+                    <div class="grid gap-2">
+                        <div class="w-full bg-muted h-2 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="bg-primary h-full w-1/12 rounded-full transition-all duration-500 ease-out animate-pulse"></div>
                         </div>
-                        <div class="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 px-1">
+                        <div class="flex items-center justify-between text-xs text-muted-foreground">
                             <span id="progress-status">Writing environment settings...</span>
                             <span id="progress-percent">10%</span>
                         </div>
                     </div>
 
                     <!-- Console logs simulated area -->
-                    <div class="bg-zinc-900 dark:bg-zinc-950 rounded-lg p-4 border border-zinc-800 font-mono text-[11px] text-zinc-400 space-y-1.5 h-36 overflow-y-auto" id="console-logs">
+                    <div class="bg-zinc-900 dark:bg-zinc-950 rounded-lg p-4 border border-zinc-800 font-mono text-[11px] text-zinc-400 flex flex-col gap-1 h-36 overflow-y-auto" id="console-logs">
                         <div class="text-zinc-500">> Initiating deployment script...</div>
                         <div class="text-emerald-500">> Requirements verification: Completed.</div>
+                    </div>
+
+                    <!-- Error actions (Hidden by default, shown only when installation fails) -->
+                    <div id="error-actions" class="hidden flex items-center justify-end gap-3 pt-6 border-t border-border w-full">
+                        <button type="button" onclick="goToStep(2)" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2">
+                            Back to Database Settings
+                        </button>
+                        <button type="button" onclick="goToStep(3)" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2">
+                            Back to Account Settings
+                        </button>
                     </div>
                 </div>
 
                 <!-- STEP 5: Success Panel -->
-                <div id="step-content-5" class="hidden space-y-6 py-6 text-center">
-                    <div class="flex justify-center">
-                        <div class="h-16 w-16 bg-emerald-100 dark:bg-emerald-950/50 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 animate-bounce">
-                            <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <div id="step-content-5" class="hidden flex flex-col gap-6 text-center items-center">
+                    <div class="flex justify-center pt-2">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 size-12 shadow-xs">
+                            <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
                             </svg>
                         </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <h2 class="text-2xl font-bold tracking-tight">System Installed Successfully!</h2>
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">Your stream-xlocal dashboard has been set up correctly and is ready for use.</p>
+                    <div class="grid gap-1.5">
+                        <h2 class="text-2xl font-bold tracking-tight text-foreground">System Installed Successfully!</h2>
+                        <p class="text-sm text-muted-foreground max-w-md mx-auto">Your stream-xlocal dashboard has been set up correctly and is ready for use.</p>
                     </div>
 
-                    <div class="bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 p-4 rounded-lg text-sm text-left max-w-md mx-auto space-y-2">
-                        <div class="font-medium text-zinc-800 dark:text-zinc-200 border-b border-zinc-200 dark:border-zinc-800 pb-1.5">Setup details:</div>
-                        <div class="grid grid-cols-3 gap-y-1 text-zinc-600 dark:text-zinc-400">
-                            <div>App URL:</div>
-                            <div class="col-span-2 font-mono text-xs" id="summary-url"></div>
-                            <div>Admin User:</div>
-                            <div class="col-span-2 font-mono text-xs" id="summary-email"></div>
+                    <div class="w-full max-w-md bg-muted/50 border border-border p-4 rounded-lg text-sm text-left flex flex-col gap-3 shadow-xs">
+                        <div class="font-medium text-foreground border-b border-border pb-1.5">Setup details:</div>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-center justify-between text-muted-foreground">
+                                <span>App URL:</span>
+                                <span class="font-mono text-xs text-foreground" id="summary-url"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-muted-foreground">
+                                <span>Admin User:</span>
+                                <span class="font-mono text-xs text-foreground" id="summary-email"></span>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="pt-4">
-                        <a href="{{ url('/') }}" class="inline-flex justify-center px-6 py-3 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 font-semibold text-sm hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-zinc-950">
+                    <div class="pt-2 w-full border-t border-border">
+                        <a href="{{ url('/') }}" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2 w-full">
                             Go to App Dashboard
                         </a>
                     </div>
@@ -408,28 +431,17 @@
 
             </form>
         </div>
-    </main>
 
-    <!-- Footer -->
-    <footer class="py-6 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/20 text-center">
-        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+        <!-- Page Footer link -->
+        <div class="text-center text-xs text-muted-foreground">
             Powered by Laravel 13 & Tailwind CSS v4. &copy; {{ date('Y') }} xLocal.
-        </p>
-    </footer>
+        </div>
+    </div>
+</div>
 
     <!-- Wizard Javascript Logic -->
     <script>
         let currentStep = 1;
-
-        function toggleDarkMode() {
-            if (document.documentElement.classList.contains('dark')) {
-                document.documentElement.classList.remove('dark');
-                localStorage.theme = 'light';
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.theme = 'dark';
-            }
-        }
 
         function toggleDatabaseFields() {
             const connection = document.getElementById('db_connection').value;
@@ -479,13 +491,13 @@
                     } else if (i === step) {
                         // Active step
                         badge.innerHTML = i;
-                        badge.className = "h-6 w-6 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold flex items-center justify-center transition-all duration-300 shadow-md ring-2 ring-offset-2 ring-zinc-900 dark:ring-zinc-100 dark:ring-offset-zinc-950";
-                        text.className = "text-sm font-semibold text-zinc-900 dark:text-zinc-100";
+                        badge.className = "h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300 shadow-md ring-2 ring-offset-2 ring-ring ring-offset-background";
+                        text.className = "text-sm font-semibold text-foreground";
                     } else {
                         // Pending steps
                         badge.innerHTML = i;
-                        badge.className = "h-6 w-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs font-semibold flex items-center justify-center transition-all duration-300";
-                        text.className = "text-sm font-medium text-zinc-400 dark:text-zinc-500";
+                        badge.className = "h-6 w-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold flex items-center justify-center transition-all duration-300";
+                        text.className = "text-sm font-medium text-muted-foreground";
                     }
                 }
             }
@@ -522,11 +534,11 @@
             alertText.innerText = message;
 
             if (success) {
-                alert.className = "p-3 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 rounded-lg text-sm flex items-start space-x-2.5 transition-all";
-                alertIcon.innerHTML = `<svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                alert.className = "p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-lg text-sm flex items-start gap-3 transition-all";
+                alertIcon.innerHTML = `<svg class="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
             } else {
-                alert.className = "p-3 bg-rose-50 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/50 text-rose-800 dark:text-rose-300 rounded-lg text-sm flex items-start space-x-2.5 transition-all";
-                alertIcon.innerHTML = `<svg class="h-4 w-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                alert.className = "p-4 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-sm flex items-start gap-3 transition-all";
+                alertIcon.innerHTML = `<svg class="h-4 w-4 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
             }
         }
 
@@ -561,7 +573,7 @@
         function appendLog(message, isError = false) {
             const container = document.getElementById('console-logs');
             const log = document.createElement('div');
-            log.className = isError ? 'text-rose-500' : 'text-zinc-300';
+            log.className = isError ? 'text-destructive font-semibold' : 'text-zinc-300';
             log.innerText = `> ${message}`;
             container.appendChild(log);
             container.scrollTop = container.scrollHeight;
@@ -571,6 +583,24 @@
             document.getElementById('progress-bar').style.width = `${percent}%`;
             document.getElementById('progress-percent').innerText = `${percent}%`;
             document.getElementById('progress-status').innerText = status;
+        }
+
+        async function fetchWithRetry(url, options, retries = 10, delay = 1500) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`Server returned status ${response.status}`);
+                    }
+                    return response;
+                } catch (err) {
+                    if (i === retries - 1) {
+                        throw err;
+                    }
+                    appendLog(`Connection lost or server restarting, retrying in ${delay}ms... (Attempt ${i + 1}/${retries})`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
         }
 
         async function runInstallation() {
@@ -603,59 +633,89 @@
             }
 
             alert.classList.add('hidden');
+            document.getElementById('error-actions').classList.add('hidden');
+            document.getElementById('progress-bar').className = "bg-primary h-full w-1/12 rounded-full transition-all duration-500 ease-out animate-pulse";
+            document.getElementById('status-title').innerText = "Installing stream-xlocal";
+            document.getElementById('status-desc').innerText = "Setting up environment, creating tables, and seeding databases. Please do not close this window.";
+            
             goToStep(4);
 
-            // Start step-by-step progress visual feedback
-            setTimeout(() => updateProgress(20, "Writing environment values to .env..."), 500);
-            setTimeout(() => appendLog("Updating configuration values in environment (.env)."), 600);
-
-            setTimeout(() => updateProgress(40, "Clearing config cache & connecting database..."), 1500);
-            setTimeout(() => appendLog("Flushing configuration cache, setting connection routes..."), 1600);
-
-            setTimeout(() => updateProgress(65, "Running database migrations..."), 3000);
-            setTimeout(() => appendLog("Executing Artisan migrations (migrate:fresh --force). Creating system schemas."), 3100);
-
-            setTimeout(() => updateProgress(85, "Seeding reference records & creating admin account..."), 5000);
-            setTimeout(() => appendLog("Running default seeds: creating system reference data & roles. Setting up SuperAdmin account..."), 5100);
-
             const form = document.getElementById('install-form');
-            const formData = new FormData(form);
 
             try {
-                const response = await fetch('/install/proceed', {
+                // STEP 1: Preparation (Write environment values to .env)
+                updateProgress(10, "Preparing deployment environment...");
+                appendLog("Writing configuration values in environment (.env).");
+                
+                const formData1 = new FormData(form);
+                formData1.append('step', 'prepare');
+                
+                let response = await fetchWithRetry('/install/proceed', {
                     method: 'POST',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    body: formData
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData1
                 });
+                let data = await response.json();
                 
-                const data = await response.json();
-                
-                if (data.success) {
-                    setTimeout(() => {
-                        updateProgress(100, "Installation complete!");
-                        appendLog("System installation succeeded. Writing lock files.", false);
-                        
-                        document.getElementById('summary-url').innerText = appUrl;
-                        document.getElementById('summary-email').innerText = adminEmail;
-                        
-                        setTimeout(() => {
-                            goToStep(5);
-                        }, 1200);
-                    }, 6500);
-                } else {
-                    updateProgress(0, "Installation failed!");
-                    document.getElementById('progress-bar').classList.remove('animate-pulse');
-                    document.getElementById('progress-bar').className = "bg-rose-600 h-full w-full rounded-full";
-                    document.getElementById('status-title').innerText = "Installation Failed";
-                    document.getElementById('status-desc').innerText = "Please resolve the error below and restart setup.";
-                    appendLog(data.message, true);
+                if (!data.success) {
+                    throw new Error(data.message || "Preparation failed.");
                 }
+
+                // STEP 2: Database Migration
+                updateProgress(35, "Creating database schemas...");
+                appendLog("Executing Artisan migrations (migrate:fresh --force).");
+                
+                const formData2 = new FormData(form);
+                formData2.append('step', 'migrate');
+                
+                response = await fetchWithRetry('/install/proceed', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData2
+                });
+                data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || "Database migrations failed.");
+                }
+
+                // STEP 3: Seeding & SuperAdmin Creation
+                updateProgress(70, "Seeding reference records & creating admin account...");
+                appendLog("Running default seeds: creating system reference data & roles. Setting up SuperAdmin account...");
+                
+                const formData3 = new FormData(form);
+                formData3.append('step', 'seed');
+                
+                response = await fetchWithRetry('/install/proceed', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData3
+                });
+                data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || "Database seeding and admin setup failed.");
+                }
+
+                // STEP 4: Completed
+                updateProgress(100, "Installation complete!");
+                appendLog("System installation succeeded. Writing lock files.", false);
+                
+                document.getElementById('summary-url').innerText = appUrl;
+                document.getElementById('summary-email').innerText = adminEmail;
+                
+                setTimeout(() => {
+                    goToStep(5);
+                }, 1200);
+
             } catch (err) {
                 updateProgress(0, "Installation failed!");
-                document.getElementById('status-title').innerText = "Server Error";
-                appendLog("Could not connect to the installation runner. Server returned an error.", true);
+                document.getElementById('progress-bar').classList.remove('animate-pulse');
+                document.getElementById('progress-bar').className = "bg-destructive h-full w-full rounded-full";
+                document.getElementById('status-title').innerText = "Installation Failed";
+                document.getElementById('status-desc').innerText = "Please resolve the error below and restart setup.";
+                document.getElementById('error-actions').classList.remove('hidden');
+                appendLog(err.message || err, true);
             }
         }
     </script>

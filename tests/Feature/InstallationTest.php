@@ -81,4 +81,41 @@ class InstallationTest extends TestCase
             File::delete($tempDb);
         }
     }
+
+    public function test_installer_runs_sequentially_step_by_step()
+    {
+        $tempDb = tempnam(sys_get_temp_dir(), 'test_db_').'.sqlite';
+        touch($tempDb);
+
+        $payload = [
+            'app_name' => 'Test App',
+            'app_url' => 'http://localhost',
+            'db_connection' => 'sqlite',
+            'db_database' => $tempDb,
+            'admin_name' => 'Admin User',
+            'admin_email' => 'admin@test.com',
+            'admin_password' => 'secret_password_123',
+        ];
+
+        // Step 1: Prepare
+        $response1 = $this->postJson(route('install.proceed'), array_merge($payload, ['step' => 'prepare']));
+        $response1->assertStatus(200);
+        $response1->assertJson(['success' => true]);
+
+        // Step 2: Migrate
+        $response2 = $this->postJson(route('install.proceed'), array_merge($payload, ['step' => 'migrate']));
+        $response2->assertStatus(200);
+        $response2->assertJson(['success' => true]);
+
+        // Step 3: Seed
+        $response3 = $this->postJson(route('install.proceed'), array_merge($payload, ['step' => 'seed']));
+        $response3->assertStatus(200);
+        $response3->assertJson(['success' => true]);
+
+        $this->assertFileExists($this->installedFile);
+
+        if (File::exists($tempDb)) {
+            File::delete($tempDb);
+        }
+    }
 }

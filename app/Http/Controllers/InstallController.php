@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class InstallController extends Controller
 {
@@ -75,98 +77,215 @@ class InstallController extends Controller
      */
     public function install(Request $request)
     {
-        $request->validate([
-            'app_name' => 'required|string|max:255',
-            'app_url' => 'required|url',
-            'db_connection' => 'required|string|in:mysql,sqlite',
-            'db_host' => 'required_if:db_connection,mysql|string|nullable',
-            'db_port' => 'required_if:db_connection,mysql|numeric|nullable',
-            'db_database' => 'required|string',
-            'db_username' => 'required_if:db_connection,mysql|string|nullable',
-            'db_password' => 'string|nullable',
-            'admin_name' => 'required|string|max:255',
-            'admin_email' => 'required|email|max:255',
-            'admin_password' => 'required|string|min:8|max:255',
-        ]);
+        $step = $request->input('step', 'all');
 
-        try {
-            // 1. Write configurations to .env
-            $envData = [
-                'APP_NAME' => $request->app_name,
-                'APP_ENV' => 'production',
-                'APP_DEBUG' => 'false',
-                'APP_URL' => $request->app_url,
-                'DB_CONNECTION' => $request->db_connection,
-                'DB_DATABASE' => $request->db_database,
-            ];
+        Log::info("Install step '{$step}' started. Session driver: ".config('session.driver').', DB Connection: '.config('database.default'));
 
-            if ($request->db_connection === 'mysql') {
-                $envData['DB_HOST'] = $request->db_host;
-                $envData['DB_PORT'] = $request->db_port;
-                $envData['DB_USERNAME'] = $request->db_username;
-                $envData['DB_PASSWORD'] = $request->db_password ?? '';
-            }
+        if ($step === 'prepare' || $step === 'all') {
+            $request->validate([
+                'app_name' => 'required|string|max:255',
+                'app_url' => 'required|url',
+                'db_connection' => 'required|string|in:mysql,sqlite',
+                'db_host' => 'required_if:db_connection,mysql|string|nullable',
+                'db_port' => 'required_if:db_connection,mysql|numeric|nullable',
+                'db_database' => 'required|string',
+                'db_username' => 'required_if:db_connection,mysql|string|nullable',
+                'db_password' => 'string|nullable',
+                'admin_name' => 'required|string|max:255',
+                'admin_email' => 'required|email|max:255',
+                'admin_password' => 'required|string|min:8|max:255',
+            ]);
 
-            $this->updateEnv($envData);
+            try {
+                // Switch session store to 'file' before starting.
+                config(['session.driver' => 'file']);
+                $sessionManager = app('session');
+                if (method_exists($sessionManager, 'forgetDrivers')) {
+                    $sessionManager->forgetDrivers();
+                }
 
-            // Clear configuration cache so the new settings are loaded
-            Artisan::call('config:clear');
+                $isSqlite = $request->db_connection === 'sqlite';
 
-            // 2. Set database connection parameters dynamically for the run
-            if ($request->db_connection === 'sqlite') {
-                $dbConfig = [
-                    'driver' => 'sqlite',
-                    'database' => $request->db_database,
-                    'foreign_key_constraints' => true,
+                // Resolve the SQLite path to an absolute path and create the file if missing.
+                $dbDatabase = $request->db_database;
+                if ($isSqlite) {
+                    $isAbsolute = str_starts_with($dbDatabase, '/')
+                        || (strlen($dbDatabase) > 2 && ctype_alpha($dbDatabase[0]) && $dbDatabase[1] === ':');
+
+                    if (! $isAbsolute) {
+                        $dbDatabase = (! str_contains($dbDatabase, '/') && ! str_contains($dbDatabase, '\\'))
+                            ? database_path($dbDatabase.'.sqlite')
+                            : base_path($dbDatabase);
+                    }
+
+                    if (! file_exists($dbDatabase) && ! touch($dbDatabase)) {
+                        return response()->json(['success' => false, 'message' => "Cannot create SQLite database file at: {$dbDatabase}."]);
+                    }
+                }
+
+                // Generate APP_KEY if missing.
+                $appKey = config('app.key');
+                if (empty($appKey)) {
+                    $appKey = 'base64:'.base64_encode(random_bytes(32));
+                }
+
+                // Write environment config to .env.
+                $envData = [
+                    'APP_NAME' => $request->app_name,
+                    'APP_ENV' => 'production',
+                    'APP_KEY' => $appKey,
+                    'APP_DEBUG' => 'false',
+                    'APP_URL' => $request->app_url,
+                    'DB_CONNECTION' => $request->db_connection,
+                    'DB_DATABASE' => $dbDatabase,
+                    'SESSION_DRIVER' => 'file',
                 ];
-            } else {
-                $dbConfig = [
-                    'driver' => 'mysql',
-                    'host' => $request->db_host,
-                    'port' => $request->db_port,
-                    'database' => $request->db_database,
-                    'username' => $request->db_username,
-                    'password' => $request->db_password,
-                    'charset' => 'utf8mb4',
-                    'collation' => 'utf8mb4_unicode_ci',
-                    'prefix' => '',
-                ];
+
+                if (! $isSqlite) {
+                    $envData['DB_HOST'] = $request->db_host;
+                    $envData['DB_PORT'] = $request->db_port;
+                    $envData['DB_USERNAME'] = $request->db_username;
+                    $envData['DB_PASSWORD'] = $request->db_password ?? '';
+                }
+
+                $this->updateEnv($envData);
+
+                // Clear cached configuration.
+                Artisan::call('config:clear');
+
+                if ($step === 'prepare') {
+                    return response()->json(['success' => true, 'message' => 'Environment configuration written successfully.']);
+                }
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => 'Preparation failed: '.$e->getMessage()]);
             }
+        }
 
-            config(['database.connections.mysql' => $dbConfig]);
-            config(['database.default' => $request->db_connection]);
-            DB::purge();
-            DB::reconnect();
+        if ($step === 'migrate' || $step === 'all') {
+            try {
+                set_time_limit(0);
+                ini_set('memory_limit', '512M');
 
-            // 3. Generate App Key if empty
-            if (empty(config('app.key'))) {
-                Artisan::call('key:generate', ['--force' => true]);
+                // To prevent DB::prohibitDestructiveCommands from blocking migrate:fresh,
+                // temporarily set APP_ENV to local during this inline Artisan call.
+                $originalEnv = app()->environment();
+                if ($originalEnv === 'production') {
+                    config(['app.env' => 'local']);
+                }
+
+                Artisan::call('migrate:fresh', ['--force' => true]);
+
+                if ($originalEnv === 'production') {
+                    config(['app.env' => 'production']);
+                }
+
+                if ($step === 'migrate') {
+                    return response()->json(['success' => true, 'message' => 'Database migrations completed successfully.']);
+                }
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => 'Migration failed: '.$e->getMessage()]);
             }
+        }
 
-            // 4. Run database migrations
-            Artisan::call('migrate:fresh', ['--force' => true]);
+        if ($step === 'seed' || $step === 'all') {
+            try {
+                set_time_limit(0);
+                ini_set('memory_limit', '512M');
 
-            // 5. Run database seeders
-            Artisan::call('db:seed', ['--force' => true]);
+                // Seed database directly inline using query builder to prevent booting
+                // the console application within the HTTP request lifecycle.
+                $this->seedDatabase();
 
-            // 6. Create the custom administrator account
-            // Since DatabaseSeeder seeds one user, we will update or create the SuperAdmin user
-            User::updateOrCreate(
-                ['role' => UserRole::SuperAdmin],
-                [
-                    'name' => $request->admin_name,
-                    'email' => $request->admin_email,
-                    'password' => Hash::make($request->admin_password),
-                    'password_changed_at' => now(),
-                ]
-            );
+                // Create the SuperAdmin account.
+                $adminName = $request->input('admin_name');
+                $adminEmail = $request->input('admin_email');
+                $adminPassword = $request->input('admin_password');
 
-            // 7. Write the installed lock file
-            file_put_contents(storage_path('installed'), date('Y-m-d H:i:s'));
+                if (empty($adminName) || empty($adminEmail) || empty($adminPassword)) {
+                    return response()->json(['success' => false, 'message' => 'SuperAdmin details are missing.']);
+                }
 
-            return response()->json(['success' => true, 'message' => 'Installation completed successfully!']);
-        } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'message' => 'Installation failed: '.$e->getMessage()]);
+                User::updateOrCreate(
+                    ['role' => UserRole::SuperAdmin],
+                    [
+                        'name' => $adminName,
+                        'email' => $adminEmail,
+                        'password' => Hash::make($adminPassword),
+                        'password_changed_at' => now(),
+                    ]
+                );
+
+                // Attempt to create storage symbolic link.
+                try {
+                    Artisan::call('storage:link');
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to create storage symlink during installation: '.$e->getMessage());
+                }
+
+                // Write the installed lock file.
+                file_put_contents(storage_path('installed'), date('Y-m-d H:i:s'));
+
+                return response()->json(['success' => true, 'message' => 'Installation completed successfully!']);
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => 'Seeding failed: '.$e->getMessage()]);
+            }
+        }
+
+        return response()->json(['success' => false, 'message' => 'Invalid installation step.']);
+    }
+
+    /**
+     * Seed default radio categories and genres directly using query builder.
+     */
+    protected function seedDatabase(): void
+    {
+        $categories = [
+            'Music' => 'General music programming across various genres',
+            'News/Talk' => 'News updates, talk shows, opinion, and current affairs',
+            'Sports' => 'Live sports coverage, sports talk, and analysis',
+            'Religious' => 'Religious and spiritual programming',
+            'Community' => 'Local community radio, public access programming',
+            'Educational' => 'Campus, school, and educational programming',
+            'Public Radio' => 'Public broadcasting, non-commercial programming',
+            'Variety' => 'Mixed-format programming spanning multiple genres',
+            'Ethnic/Multicultural' => 'Programming for specific cultural or language communities',
+            'Business/Finance' => 'Business news, financial markets, and economic analysis',
+        ];
+
+        $genres = [
+            'Pop', 'Top 40 / CHR', 'Adult Contemporary', 'K-Pop', 'J-Pop', 'Mandopop',
+            'Rock', 'Classic Rock', 'Alternative / Indie', 'Metal', 'Punk', 'Hard Rock',
+            'Hip Hop / Rap', 'R&B / Soul', 'Reggae', 'Dancehall',
+            'Electronic / Dance', 'House', 'Techno', 'Trance', 'Drum and Bass',
+            'Jazz', 'Smooth Jazz', 'Blues',
+            'Classical', 'Opera',
+            'Country', 'Folk', 'Americana', 'Bluegrass',
+            'World / International', 'Latin', 'Salsa / Merengue', 'Regional Mexican', 'Bollywood / Indian', 'Afrobeat',
+            'Dangdut', 'Koplo', 'Campursari', 'Sundanese', 'Javanese', 'Balinese',
+            'Gospel', 'Christian Contemporary', 'Islamic / Nasyid', 'Inspirational',
+            'Easy Listening', 'Oldies', 'Golden Oldies',
+            'Talk / Interview', 'News / Information', 'Comedy', 'Storytelling / Drama',
+        ];
+
+        foreach ($categories as $name => $description) {
+            DB::table('radio_taxonomies')->insertOrIgnore([
+                'type' => 'category',
+                'name' => $name,
+                'slug' => Str::slug($name),
+                'description' => $description,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        foreach ($genres as $name) {
+            DB::table('radio_taxonomies')->insertOrIgnore([
+                'type' => 'genre',
+                'name' => $name,
+                'slug' => Str::slug($name),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
     }
 
@@ -212,22 +331,29 @@ class InstallController extends Controller
             copy(base_path('.env.example'), $envPath);
         }
 
-        $content = file_get_contents($envPath);
+        $lines = explode("\n", file_get_contents($envPath));
 
         foreach ($data as $key => $value) {
-            // Escape value if it contains spaces or special characters
+            // Escape value if it contains spaces or special characters.
+            // Using single quotes prevents Laravel's dotenv parser from performing variable expansion on '$' characters.
             if (preg_match('/\s/', $value) || str_contains($value, '$')) {
-                $value = '"'.str_replace('"', '\\"', $value).'"';
+                $value = "'".str_replace("'", "\\'", $value)."'";
             }
 
-            $pattern = "/^{$key}=.*/m";
-            if (preg_match($pattern, $content)) {
-                $content = preg_replace($pattern, "{$key}={$value}", $content);
-            } else {
-                $content .= "\n{$key}={$value}";
+            $keyFound = false;
+            foreach ($lines as $i => $line) {
+                if (str_starts_with(trim($line), $key.'=')) {
+                    $lines[$i] = "{$key}={$value}";
+                    $keyFound = true;
+                    break;
+                }
+            }
+
+            if (! $keyFound) {
+                $lines[] = "{$key}={$value}";
             }
         }
 
-        file_put_contents($envPath, $content);
+        file_put_contents($envPath, implode("\n", $lines));
     }
 }
