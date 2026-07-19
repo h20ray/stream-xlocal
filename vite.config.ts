@@ -58,6 +58,7 @@ export default defineConfig({
         }),
         wayfinder({
             formVariants: true,
+            command: `${process.env.PHP_BINARY || 'php'} artisan wayfinder:generate`,
         }),
     ],
 });
