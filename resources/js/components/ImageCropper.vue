@@ -11,14 +11,19 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 
-const props = withDefaults(defineProps<{
-    src: string | null;
-    aspectRatio?: number;
-    outputSize?: number;
-}>(), {
-    aspectRatio: 1,
-    outputSize: 512,
-});
+const props = withDefaults(
+    defineProps<{
+        src: string | null;
+        aspectRatio?: number;
+        outputSize?: number;
+        title?: string;
+        description?: string;
+    }>(),
+    {
+        aspectRatio: 1,
+        outputSize: 512,
+    },
+);
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -57,7 +62,7 @@ async function initCropper() {
         guides: true,
     });
 
-    // Explicitly enforce square ratio (belt-and-suspenders with the option above)
+    // Explicitly enforce aspect ratio
     cropper.setAspectRatio(props.aspectRatio);
     cropper.crop();
 }
@@ -74,9 +79,14 @@ function applyCrop() {
         return;
     }
 
+    // Calculate height based on aspect ratio to avoid squashing
+    const calculatedHeight = props.aspectRatio
+        ? Math.round(props.outputSize / props.aspectRatio)
+        : props.outputSize;
+
     const canvas = cropper.getCroppedCanvas({
         width: props.outputSize,
-        height: props.outputSize,
+        height: calculatedHeight,
         imageSmoothingQuality: 'high',
     });
 
@@ -85,7 +95,7 @@ function applyCrop() {
             return;
         }
 
-        const file = new File([blob], 'favicon.png', { type: 'image/png' });
+        const file = new File([blob], 'cropped.png', { type: 'image/png' });
         const dataUrl = canvas.toDataURL('image/png');
 
         emit('crop', { file, dataUrl });
@@ -118,9 +128,11 @@ onUnmounted(() => {
     <Dialog v-model:open="open">
         <DialogContent class="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>{{ $t('settings.general.crop_title') }}</DialogTitle>
+                <DialogTitle>{{
+                    title || $t('settings.general.crop_title')
+                }}</DialogTitle>
                 <DialogDescription>
-                    {{ $t('settings.general.crop_description') }}
+                    {{ description || $t('settings.general.crop_description') }}
                 </DialogDescription>
             </DialogHeader>
 
@@ -130,7 +142,7 @@ onUnmounted(() => {
                     ref="imageRef"
                     :src="src"
                     class="max-w-full"
-                    :alt="$t('settings.general.crop_title')"
+                    :alt="title || $t('settings.general.crop_title')"
                     @load="initCropper"
                 />
                 <div

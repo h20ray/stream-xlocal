@@ -1,0 +1,128 @@
+export interface SSEMetadata {
+    title: string;
+    artist: string;
+    artworkUrl: string | null;
+    listeners: number;
+    playedAt: number | null;
+    duration: number | null;
+}
+
+/**
+ * Build the AzuraCast Centrifugo SSE URL with cf_connect subscription.
+ */
+function buildSSEUrl(apiBaseUrl: string, stationIdentifier: string): string {
+    const base = apiBaseUrl.replace(/\/+$/, '');
+    const payload = JSON.stringify({
+        subs: { [`station:${stationIdentifier}`]: { recover: true } },
+    });
+
+    return `${base}/api/live/nowplaying/sse?cf_connect=${encodeURIComponent(payload)}`;
+}
+
+/**
+ * Connect directly to an AzuraCast SSE stream.
+ * Parses the Centrifugo protocol (connect/pub messages) and calls onMetadata
+ * with extracted song data + timing on each update.
+ *
+ * Returns a cleanup function — call it to close the connection.
+ */
+export function connectRadioSSE(
+    apiBaseUrl: string,
+    stationIdentifier: string,
+    onMetadata: (data: SSEMetadata) => void,
+    onError?: () => void,
+): () => void {
+    const url = buildSSEUrl(apiBaseUrl, stationIdentifier);
+    const sse = new EventSource(url);
+
+    let currentTime: number | null = null;
+
+    sse.onmessage = (event: MessageEvent) => {
+        try {
+            const msg = JSON.parse(event.data);
+
+            // Centrifugo connect — initial data + server time
+            if ('connect' in msg) {
+                const c = msg.connect;
+
+                if (c.time) {
+currentTime = Math.floor(c.time / 1000);
+}
+
+                // Process initial publications
+                const pubs = c.data ?? c.subs?.[`station:${stationIdentifier}`]?.publications ?? [];
+
+                for (const pub of pubs) {
+                    emitFromPayload(pub.data ?? pub, onMetadata, currentTime);
+                }
+
+                return;
+            }
+
+            // Centrifugo pub — live update
+            if ('pub' in msg) {
+                emitFromPayload(msg.pub.data ?? msg.pub, onMetadata, currentTime);
+
+                return;
+            }
+
+            // Direct flat metadata (fallback)
+            emitFromPayload(msg, onMetadata, currentTime);
+        } catch {
+            // Malformed message, skip
+        }
+    };
+
+    sse.onerror = () => {
+        sse.close();
+        onError?.();
+    };
+
+    return () => {
+        sse.close();
+    };
+}
+
+function emitFromPayload(
+    payload: any,
+    onMetadata: (data: SSEMetadata) => void,
+    serverTime: number | null,
+): void {
+    const np = payload?.np ?? payload;
+    const song = np?.now_playing?.song ?? np?.song ?? {};
+
+    const title = song.title ?? np?.title ?? null;
+    const artist = song.artist ?? np?.artist ?? null;
+    const artworkUrl = song.art ?? np?.artwork_url ?? null;
+    const listeners = np?.listeners?.total ?? np?.listeners ?? 0;
+
+    // Timing
+    const duration = np?.now_playing?.duration ?? np?.duration ?? null;
+    const playedAt = np?.now_playing?.played_at ?? np?.played_at ?? null;
+    const elapsed = np?.now_playing?.elapsed ?? np?.elapsed ?? null;
+
+    let computedPlayedAt: number | null = playedAt ? Number(playedAt) : null;
+
+    if (computedPlayedAt === null && elapsed !== null) {
+        const now = serverTime ?? Math.floor(Date.now() / 1000);
+
+        computedPlayedAt = now - Number(elapsed);
+    }
+
+    if (!title && !artist) {
+return;
+}
+
+    try {
+        onMetadata({
+            title: title ?? '',
+            artist: artist ?? '',
+            artworkUrl: artworkUrl ?? null,
+            listeners: Number(listeners) || 0,
+            playedAt: computedPlayedAt,
+            duration: duration ? Number(duration) : null,
+        });
+    } catch {
+        // Skip if metadata handler throws (e.g. MediaSession unavailable)
+    }
+}

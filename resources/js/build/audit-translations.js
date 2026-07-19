@@ -40,7 +40,11 @@ function walkDir(dir, extensions) {
 
         if (entry.isDirectory()) {
             // Skip node_modules, build dir, and dot-directories
-            if (entry.name === 'node_modules' || entry.name === 'build' || entry.name.startsWith('.')) {
+            if (
+                entry.name === 'node_modules' ||
+                entry.name === 'build' ||
+                entry.name.startsWith('.')
+            ) {
                 continue;
             }
             results.push(...walkDir(full, extensions));
@@ -69,16 +73,22 @@ function loadLocaleData() {
             continue;
         }
 
-        const files = fs.readdirSync(localeDir).filter((f) => f.endsWith('.json'));
+        const files = fs
+            .readdirSync(localeDir)
+            .filter((f) => f.endsWith('.json'));
 
         for (const file of files) {
             const namespace = path.basename(file, '.json');
             const filePath = path.join(localeDir, file);
 
             try {
-                data[locale][namespace] = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+                data[locale][namespace] = JSON.parse(
+                    fs.readFileSync(filePath, 'utf-8'),
+                );
             } catch (err) {
-                console.error(`  ✖ Failed to parse ${filePath}: ${err.message}`);
+                console.error(
+                    `  ✖ Failed to parse ${filePath}: ${err.message}`,
+                );
                 process.exit(1);
             }
         }
@@ -96,7 +106,11 @@ function hasKey(obj, keyPath) {
     let current = obj;
 
     for (const part of parts) {
-        if (current === null || typeof current !== 'object' || !(part in current)) {
+        if (
+            current === null ||
+            typeof current !== 'object' ||
+            !(part in current)
+        ) {
             return false;
         }
         current = current[part];
@@ -124,7 +138,8 @@ function extractKeysFromFile(filePath) {
     // Match $t('…'), $t("…"), t('…'), t("…") — single/double-quoted only.
     // The negative lookbehind (?<![.\w]) on bare `t` avoids matching method
     // calls like `import.meta.t` or `props.t`.
-    const staticRe = /(?:\$t|(?<![.\w])t)\s*\(\s*(['"])((?:(?!\1).)+?)\1\s*\)/gs;
+    const staticRe =
+        /(?:\$t|(?<![.\w])t)\s*\(\s*(['"])((?:(?!\1).)+?)\1\s*\)/gs;
 
     let match;
     while ((match = staticRe.exec(content)) !== null) {
@@ -136,9 +151,13 @@ function extractKeysFromFile(filePath) {
     while (dynamicRe.exec(content) !== null) {
         // Grab context: up to 60 chars around the match for reporting
         const pos = dynamicRe.lastIndex - 1;
-        const snippet = content.slice(Math.max(0, pos - 30), pos + 30).replace(/\n/g, '\\n');
+        const snippet = content
+            .slice(Math.max(0, pos - 30), pos + 30)
+            .replace(/\n/g, '\\n');
 
-        dynamicRefs.push(`  - ${filePath}:${lineAt(content, pos)}  \`${snippet}\``);
+        dynamicRefs.push(
+            `  - ${filePath}:${lineAt(content, pos)}  \`${snippet}\``,
+        );
     }
 
     return { staticKeys, dynamicRefs };
@@ -180,7 +199,7 @@ const sourceFiles = walkDir(SOURCE_DIR, ['.vue', '.ts', '.js']);
 console.log(`  Source files scanned: ${sourceFiles.length}`);
 
 // 2. Extract keys from source
-/** @type {Map<string, string[]>} */  // key → files that reference it
+/** @type {Map<string, string[]>} */ // key → files that reference it
 const usedKeys = new Map();
 /** @type {string[]} */
 const allDynamicRefs = [];
@@ -214,7 +233,11 @@ for (const [key, files] of usedKeys) {
     const dotIdx = key.indexOf('.');
 
     if (dotIdx === -1) {
-        namespaceErrors.push({ key, files, reason: 'Key has no namespace (missing "." separator)' });
+        namespaceErrors.push({
+            key,
+            files,
+            reason: 'Key has no namespace (missing "." separator)',
+        });
         continue;
     }
 
@@ -243,7 +266,9 @@ for (const [key, files] of usedKeys) {
 const deadKeys = [];
 
 for (const locale of LOCALES) {
-    for (const [namespace, nsData] of Object.entries(localeData[locale] || {})) {
+    for (const [namespace, nsData] of Object.entries(
+        localeData[locale] || {},
+    )) {
         const allLeafKeys = collectLeafKeys(nsData);
 
         for (const leaf of allLeafKeys) {
@@ -267,7 +292,8 @@ if (namespaceErrors.length > 0) {
     console.log('❌ Keys missing namespace (no "." separator):');
     for (const { key, files } of namespaceErrors) {
         console.log(`  - "${key}" in:`);
-        for (const f of files) console.log(`      ${path.relative(SOURCE_DIR, f)}`);
+        for (const f of files)
+            console.log(`      ${path.relative(SOURCE_DIR, f)}`);
     }
     console.log('');
 }
@@ -278,7 +304,8 @@ if (missingKeys.length > 0) {
     console.log('❌ Missing translation keys:');
     for (const { key, missingIn, files } of missingKeys) {
         console.log(`  - "${key}" missing in ${missingIn.join(', ')}`);
-        for (const f of files) console.log(`      ${path.relative(SOURCE_DIR, f)}`);
+        for (const f of files)
+            console.log(`      ${path.relative(SOURCE_DIR, f)}`);
     }
     console.log('');
 }

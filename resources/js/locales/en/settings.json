@@ -31,6 +31,7 @@
         "site_title_placeholder": "My Application",
         "tagline": "Tagline",
         "tagline_placeholder": "A short description of your site",
+        "time_format": "Time Format",
         "timezone": "Timezone",
         "title": "General Settings",
         "week_starts_on": "Week Starts On"
@@ -54,8 +55,35 @@
     "role_label": "Role",
     "roles": {
         "admin": "Admin",
+        "editor": "Editor",
         "super_admin": "Super Admin",
         "user": "User"
+    },
+    "theme": {
+        "title": "Theme Settings",
+        "description": "Customize your workspace theme color, base style, and border radius.",
+        "base_color": "Base Color",
+        "accent_color": "Accent Color",
+        "radius": "Border Radius",
+        "preview": "Theme Preview",
+        "preview_button": "Preview Button",
+        "preview_card": "Interactive Card Preview",
+        "save_success": "Theme settings updated successfully.",
+        "presets": {
+            "xlocal": "xLocal (Brand Default)",
+            "zinc": "Zinc",
+            "slate": "Slate",
+            "stone": "Stone",
+            "gray": "Gray",
+            "neutral": "Neutral",
+            "red": "Red",
+            "rose": "Rose",
+            "orange": "Orange",
+            "green": "Green",
+            "blue": "Blue",
+            "yellow": "Yellow",
+            "violet": "Violet"
+        }
     },
     "title": "Settings"
 }

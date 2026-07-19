@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\ForcePasswordChangeController;
+use App\Http\Controllers\RouteAliasController;
 use Illuminate\Support\Facades\Route;
+use Modules\Radio\Http\Controllers\Front\RadioController;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', [RadioController::class, 'home'])->name('home');
 
 Route::middleware('auth')->group(function () {
     Route::get('force-password-change', [ForcePasswordChangeController::class, 'edit'])
@@ -18,3 +20,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
+
+Route::fallback(RouteAliasController::class);

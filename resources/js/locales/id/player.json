@@ -1,0 +1,17 @@
+{
+    "collapse": "Kecilkan pemutar",
+    "expand": "Perbesar pemutar",
+    "error": "Kesalahan pemutaran. Silakan coba lagi.",
+    "loading": "Memuat...",
+    "mute": "Bisukan",
+    "next": "Selanjutnya",
+    "now_playing": "Sedang Diputar",
+    "pause": "Jeda",
+    "play": "Putar",
+    "previous": "Sebelumnya",
+    "stop": "Berhenti",
+    "unmute": "Bunyikan",
+    "volume": "Volume",
+    "enter_fullscreen": "Layar Penuh",
+    "exit_fullscreen": "Keluar Layar Penuh"
+}

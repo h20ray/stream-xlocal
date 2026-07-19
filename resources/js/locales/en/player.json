@@ -1,0 +1,17 @@
+{
+    "collapse": "Collapse player",
+    "expand": "Expand player",
+    "error": "Playback error. Please try again.",
+    "loading": "Loading...",
+    "mute": "Mute",
+    "next": "Next",
+    "now_playing": "Now Playing",
+    "pause": "Pause",
+    "play": "Play",
+    "previous": "Previous",
+    "stop": "Stop",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "enter_fullscreen": "Enter Fullscreen",
+    "exit_fullscreen": "Exit Fullscreen"
+}

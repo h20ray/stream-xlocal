@@ -2,8 +2,8 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import FaviconCropper from '@/components/FaviconCropper.vue';
 import Heading from '@/components/Heading.vue';
+import ImageCropper from '@/components/ImageCropper.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,7 @@ interface Setting {
     site_language: string;
     timezone: string;
     date_format: string;
+    time_format: string;
     week_starts_on: string;
 }
 
@@ -47,18 +48,24 @@ const form = useForm({
     site_language: props.settings.site_language,
     timezone: props.settings.timezone,
     date_format: props.settings.date_format,
+    time_format: props.settings.time_format,
     week_starts_on: props.settings.week_starts_on,
 });
 
 const dateFormats = [
-    { value: 'H:i', label: 'H:i (24-hour)' },
-    { value: 'h:i A', label: 'h:i A (12-hour)' },
-    { value: 'H:i:s', label: 'H:i:s (24-hour with seconds)' },
-    { value: 'd/m/Y', label: 'd/m/Y' },
-    { value: 'm/d/Y', label: 'm/d/Y' },
-    { value: 'Y-m-d', label: 'Y-m-d (ISO)' },
-    { value: 'd F Y', label: 'd F Y (1 January 2026)' },
-    { value: 'F j, Y', label: 'F j, Y (January 1, 2026)' },
+    { value: 'j F Y', label: '15 July 2026 — j F Y' },
+    { value: 'F j, Y', label: 'July 15, 2026 — F j, Y' },
+    { value: 'Y-m-d', label: '2026-07-15 — Y-m-d (ISO)' },
+    { value: 'm/d/Y', label: '07/15/2026 — m/d/Y' },
+    { value: 'd/m/Y', label: '15/07/2026 — d/m/Y' },
+    { value: 'd.m.Y', label: '15.07.2026 — d.m.Y' },
+];
+
+const timeFormats = [
+    { value: 'H:i', label: '16:23 — H:i (24-hour)' },
+    { value: 'g:i A', label: '4:23 PM — g:i A' },
+    { value: 'g:i a', label: '4:23 pm — g:i a' },
+    { value: 'h:i A', label: '04:23 PM — h:i A' },
 ];
 
 const weekStartsOptions = [
@@ -142,50 +149,72 @@ function removeSiteIcon() {
             <form @submit.prevent="submit" class="space-y-6">
                 <!-- Site Title -->
                 <div class="grid gap-2">
-                    <Label for="site_title">{{ $t('settings.general.site_title') }}</Label>
+                    <Label for="site_title">{{
+                        $t('settings.general.site_title')
+                    }}</Label>
                     <Input
                         id="site_title"
                         v-model="form.site_title"
-                        :placeholder="$t('settings.general.site_title_placeholder')"
+                        :placeholder="
+                            $t('settings.general.site_title_placeholder')
+                        "
                     />
                     <InputError :message="form.errors.site_title" />
                 </div>
 
                 <!-- Tagline -->
                 <div class="grid gap-2">
-                    <Label for="tagline">{{ $t('settings.general.tagline') }}</Label>
+                    <Label for="tagline">{{
+                        $t('settings.general.tagline')
+                    }}</Label>
                     <Input
                         id="tagline"
                         v-model="form.tagline"
-                        :placeholder="$t('settings.general.tagline_placeholder')"
+                        :placeholder="
+                            $t('settings.general.tagline_placeholder')
+                        "
                     />
                     <InputError :message="form.errors.tagline" />
                 </div>
 
                 <!-- Site Icon -->
                 <div class="grid gap-2">
-                    <Label for="site_icon">{{ $t('settings.general.site_icon') }}</Label>
+                    <Label for="site_icon">{{
+                        $t('settings.general.site_icon')
+                    }}</Label>
 
                     <!-- Preview of newly cropped icon -->
-                    <div v-if="croppedPreviewUrl" class="flex items-center gap-3">
+                    <div
+                        v-if="croppedPreviewUrl"
+                        class="flex items-center gap-3"
+                    >
                         <img
                             :src="croppedPreviewUrl"
                             :alt="$t('settings.general.new_icon_preview')"
                             class="h-10 w-10 rounded border object-cover"
                         />
-                        <span class="text-sm text-muted-foreground">{{ $t('settings.general.new_icon_preview') }}</span>
+                        <span class="text-sm text-muted-foreground">{{
+                            $t('settings.general.new_icon_preview')
+                        }}</span>
                     </div>
 
                     <!-- Current saved icon -->
-                    <div v-else-if="props.settings.site_icon" class="flex items-center gap-3">
+                    <div
+                        v-else-if="props.settings.site_icon"
+                        class="flex items-center gap-3"
+                    >
                         <img
                             :src="props.settings.site_icon"
                             :alt="$t('settings.general.current_icon')"
                             class="h-10 w-10 rounded border object-cover"
                         />
                         <div class="text-sm">
-                            <span class="text-muted-foreground">{{ $t('settings.general.current_icon') }}</span>
-                            <span class="ml-1 text-xs text-muted-foreground/70">(favicon.png)</span>
+                            <span class="text-muted-foreground">{{
+                                $t('settings.general.current_icon')
+                            }}</span>
+                            <span class="ml-1 text-xs text-muted-foreground/70"
+                                >(favicon.png)</span
+                            >
                         </div>
                         <Button
                             type="button"
@@ -209,13 +238,21 @@ function removeSiteIcon() {
 
                 <!-- New User Default Role -->
                 <div class="grid gap-2">
-                    <Label>{{ $t('settings.general.new_user_default_role') }}</Label>
+                    <Label>{{
+                        $t('settings.general.new_user_default_role')
+                    }}</Label>
                     <Select
                         :default-value="form.new_user_default_role"
-                        @update:model-value="form.new_user_default_role = $event as string"
+                        @update:model-value="
+                            form.new_user_default_role = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_role')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_role')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -235,10 +272,16 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.site_language') }}</Label>
                     <Select
                         :default-value="form.site_language"
-                        @update:model-value="form.site_language = $event as string"
+                        @update:model-value="
+                            form.site_language = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_language')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_language')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -261,7 +304,11 @@ function removeSiteIcon() {
                         @update:model-value="form.timezone = $event as string"
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_timezone')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_timezone')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -281,10 +328,16 @@ function removeSiteIcon() {
                     <Label>{{ $t('settings.general.date_format') }}</Label>
                     <Select
                         :default-value="form.date_format"
-                        @update:model-value="form.date_format = $event as string"
+                        @update:model-value="
+                            form.date_format = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_format')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_format')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -299,15 +352,48 @@ function removeSiteIcon() {
                     <InputError :message="form.errors.date_format" />
                 </div>
 
+                <!-- Time Format -->
+                <div class="grid gap-2">
+                    <Label>{{ $t('settings.general.time_format') }}</Label>
+                    <Select
+                        :default-value="form.time_format"
+                        @update:model-value="
+                            form.time_format = $event as string
+                        "
+                    >
+                        <SelectTrigger class="w-full">
+                            <SelectValue
+                                :placeholder="
+                                    $t('settings.general.select_format')
+                                "
+                            />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem
+                                v-for="tf in timeFormats"
+                                :key="tf.value"
+                                :value="tf.value"
+                            >
+                                {{ tf.label }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <InputError :message="form.errors.time_format" />
+                </div>
+
                 <!-- Week Starts On -->
                 <div class="grid gap-2">
                     <Label>{{ $t('settings.general.week_starts_on') }}</Label>
                     <Select
                         :default-value="form.week_starts_on"
-                        @update:model-value="form.week_starts_on = $event as string"
+                        @update:model-value="
+                            form.week_starts_on = $event as string
+                        "
                     >
                         <SelectTrigger class="w-full">
-                            <SelectValue :placeholder="$t('settings.general.select_day')" />
+                            <SelectValue
+                                :placeholder="$t('settings.general.select_day')"
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -324,13 +410,17 @@ function removeSiteIcon() {
 
                 <div class="flex items-center gap-4">
                     <Button :disabled="form.processing">
-                        {{ form.processing ? $t('common.states.saving') : $t('common.actions.save') }}
+                        {{
+                            form.processing
+                                ? $t('common.states.saving')
+                                : $t('common.actions.save')
+                        }}
                     </Button>
                 </div>
             </form>
 
             <!-- Favicon cropper dialog -->
-            <FaviconCropper
+            <ImageCropper
                 v-model:open="showCropper"
                 :src="selectedImageSrc"
                 @crop="handleCropComplete"

@@ -5,11 +5,39 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
+import { readdirSync, statSync } from 'fs';
+import { relative, join, resolve } from 'path';
+
+// Helper to recursively find vue page components for Vite entry points
+function getPageFiles(dir: string, baseDir: string): string[] {
+    let results: string[] = [];
+    const list = readdirSync(dir);
+    list.forEach((file) => {
+        const filePath = join(dir, file);
+        const stat = statSync(filePath);
+        if (stat && stat.isDirectory()) {
+            results = results.concat(getPageFiles(filePath, baseDir));
+        } else if (file.endsWith('.vue')) {
+            // Convert to relative path with forward slashes
+            const relativePath = relative(baseDir, filePath).replace(/\\/g, '/');
+            results.push(relativePath);
+        }
+    });
+    return results;
+}
+
+const rootPath = resolve(__dirname);
+const pagesPath = resolve(rootPath, 'resources/js/pages');
+const pages = getPageFiles(pagesPath, rootPath);
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.ts'],
+            input: [
+                'resources/css/app.css', 
+                'resources/js/app.ts',
+                ...pages
+            ],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

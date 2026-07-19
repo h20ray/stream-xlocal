@@ -10,8 +10,19 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type RadioPermissions = {
+    view: boolean;
+    create: boolean;
+    update: boolean;
+    delete: boolean;
+    monitor: boolean;
+};
+
 export type Auth = {
     user: User;
+    can: {
+        radio: RadioPermissions;
+    } | null;
 };
 
 /* @chisel-passkeys */

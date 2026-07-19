@@ -1,0 +1,88 @@
+{
+    "analytics": {
+        "chart_desc": "Historical stream performance and listener trends.",
+        "chart_placeholder": "Data will render dynamically as users connect.",
+        "chart_title": "Historical Activity",
+        "current_listeners": "Live Listeners",
+        "peak_listeners": "Peak Listeners",
+        "subtitle": "Monitor your listener trends and statistics.",
+        "weekly_total": "Weekly Unique Listeners"
+    },
+    "branding": {
+        "accent_color": "Accent Color",
+        "banner": "Station Banner",
+        "banner_url": "Banner URL",
+        "colors": "Brand Colors",
+        "colors_desc": "Define primary, secondary, and accent colors for branding.",
+        "cover": "Cover Image",
+        "cover_image": "Cover Image",
+        "cover_image_hint": "Recommended size: 1920x480px",
+        "cover_url": "Cover URL",
+        "description": "Customize your station's visual identity",
+        "logo": "Station Logo",
+        "logo_hint": "Recommended size: 512x512px",
+        "logo_url": "Logo URL",
+        "media": "Media Assets",
+        "media_desc": "Upload your station logo, banner, and profile cover image.",
+        "primary_color": "Primary Color",
+        "save": "Save Branding",
+        "saving": "Saving...",
+        "secondary_color": "Secondary Color",
+        "subtitle": "Customize your public profile appearance.",
+        "title": "Branding",
+        "upload": "Upload Image"
+    },
+    "media": {
+        "gallery_desc": "These images will be displayed on your public station profile page.",
+        "gallery_title": "Gallery Images",
+        "no_images": "No images uploaded yet.",
+        "subtitle": "Manage your station gallery and images.",
+        "upload": "Upload Image"
+    },
+    "nav": {
+        "analytics": "Analytics",
+        "branding": "Branding",
+        "media": "Media",
+        "overview": "Overview",
+        "seo": "SEO",
+        "team": "Team"
+    },
+    "overview": {
+        "active_listeners": "Active Listeners",
+        "custom_url": "Custom Slug",
+        "description": "Your station at a glance",
+        "health": "Health Status",
+        "health_desc": "Live stream status",
+        "listeners": "Listeners",
+        "listeners_desc": "Current active streams",
+        "now_playing": "Now Playing",
+        "now_playing_desc": "Metadata received from active stream",
+        "peak_listeners": "Peak Listeners",
+        "station_info": "Station Details",
+        "status": "Status",
+        "stream": "Stream URL",
+        "stream_desc": "Broadcast source URL",
+        "subtitle": "View real-time station metrics and performance.",
+        "title": "Overview",
+        "total_plays": "Total Plays",
+        "uptime": "Uptime",
+        "visibility": "Visibility"
+    },
+    "seo": {
+        "custom_slug": "Custom Slug",
+        "custom_slug_hint": "Leave empty to auto-generate from station name",
+        "description": "Optimize your station's search engine visibility",
+        "meta_description": "Meta Description",
+        "meta_description_hint": "Max 160 characters recommended",
+        "meta_title": "Meta Title",
+        "meta_title_hint": "Max 60 characters recommended",
+        "save": "Save SEO Settings",
+        "title": "SEO Settings"
+    },
+    "team": {
+        "desc": "Users assigned to manage this station.",
+        "invite": "Invite Manager",
+        "subtitle": "Manage access permissions and team members.",
+        "title": "Station Managers"
+    }
+}

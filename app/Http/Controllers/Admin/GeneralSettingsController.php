@@ -27,7 +27,8 @@ class GeneralSettingsController extends Controller
                 'new_user_default_role' => Setting::get('new_user_default_role', UserRole::User->value),
                 'site_language' => Setting::get('site_language', 'en'),
                 'timezone' => Setting::get('timezone', 'Asia/Jakarta'),
-                'date_format' => Setting::get('date_format', 'H:i'),
+                'date_format' => Setting::get('date_format', 'j F Y'),
+                'time_format' => Setting::get('time_format', 'H:i'),
                 'week_starts_on' => Setting::get('week_starts_on', 'Monday'),
             ],
             'supportedLocales' => ['en' => 'English', 'id' => 'Bahasa Indonesia'],
@@ -52,6 +53,7 @@ class GeneralSettingsController extends Controller
         Setting::set('site_language', $validated['site_language']);
         Setting::set('timezone', $validated['timezone']);
         Setting::set('date_format', $validated['date_format']);
+        Setting::set('time_format', $validated['time_format']);
         Setting::set('week_starts_on', $validated['week_starts_on']);
 
         if ($request->hasFile('site_icon')) {

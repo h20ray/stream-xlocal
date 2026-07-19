@@ -6,3 +6,13 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+use Illuminate\Support\Facades\Schedule;
+use Modules\Radio\Jobs\FetchMetadataJob;
+use Modules\Radio\Jobs\HealthCheckJob;
+
+// Synchronize radio metadata every 5 seconds
+Schedule::job(new FetchMetadataJob)->everyFiveSeconds();
+
+// Run radio health check probes every minute
+Schedule::job(new HealthCheckJob)->everyMinute();

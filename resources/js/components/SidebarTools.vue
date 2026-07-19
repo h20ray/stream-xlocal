@@ -58,9 +58,23 @@ const themeLabel = computed(() => {
 });
 
 const themeOptions = computed(() => [
-    { value: 'light' as const, Icon: Sun, label: t('settings.appearance.light') },
-    { value: 'dark' as const, Icon: Moon, label: t('settings.appearance.dark') },
-    { value: 'system' as const, Icon: Monitor, label: t('settings.appearance.system') },
+    {
+        value: 'light' as const,
+        Icon: Sun,
+        label: t('settings.appearance.light'),
+    },
+    {
+        value: 'dark' as const,
+        Icon: Moon,
+        label: t('settings.appearance.dark'),
+    },
+    /*
+    {
+        value: 'system' as const,
+        Icon: Monitor,
+        label: t('settings.appearance.system'),
+    },
+    */
 ]);
 </script>
 
@@ -85,7 +99,11 @@ const themeOptions = computed(() => [
                             <DropdownMenuItem
                                 v-for="option in themeOptions"
                                 :key="option.value"
-                                :class="appearance === option.value ? 'font-medium' : ''"
+                                :class="
+                                    appearance === option.value
+                                        ? 'font-medium'
+                                        : ''
+                                "
                                 @click="updateAppearance(option.value)"
                             >
                                 <component :is="option.Icon" class="size-4" />
@@ -116,7 +134,11 @@ const themeOptions = computed(() => [
                             <DropdownMenuItem
                                 v-for="locale in SUPPORTED_LOCALES"
                                 :key="locale"
-                                :class="currentLocale === locale ? 'font-medium' : ''"
+                                :class="
+                                    currentLocale === locale
+                                        ? 'font-medium'
+                                        : ''
+                                "
                                 @click="switchTo(locale)"
                             >
                                 <span>{{ localeLabels[locale] }}</span>

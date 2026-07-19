@@ -1,0 +1,1234 @@
+<script setup lang="ts">
+import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
+import {
+    ArrowLeft,
+    Image as ImageIcon,
+    Info,
+    Music,
+    RefreshCw,
+    Search,
+    ShieldAlert,
+    Trash2,
+    Loader2,
+    Upload,
+} from '@lucide/vue';
+import { computed, ref, onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import ImageCropper from '@/components/ImageCropper.vue';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { i18n } from '@/lib/i18n';
+import {
+    health as radioHealth,
+    refresh as radioRefresh,
+} from '@/routes/admin/radio';
+import {
+    healthLogs as radioHealthLogs,
+    index as radioStationsIndex,
+    requests as radioRequests,
+    submitRequest as radioSubmitRequest,
+    update as radioStationsUpdate,
+} from '@/routes/admin/radio/stations';
+
+interface Category {
+    id: number;
+    name: string;
+}
+
+interface Collection {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+}
+
+interface Station {
+    id: number;
+    name: string;
+    slug: string;
+    provider: string;
+    description: string | null;
+    website: string | null;
+    country: string | null;
+    language: string | null;
+    genre: string | null;
+    tags: string[];
+    category_id: number | null;
+    collection_ids: number[];
+    status: 'draft' | 'published';
+    visibility: 'public' | 'private';
+    logo_url: string | null;
+    banner_url: string | null;
+
+    stream_url: string;
+    api_base_url: string | null;
+    station_identifier: string | null;
+    mount_name: string | null;
+    codec: string | null;
+    bitrate: number | null;
+
+    supports_metadata: boolean;
+    supports_history: boolean;
+    supports_listeners: boolean;
+    supports_artwork: boolean;
+    supports_requests: boolean;
+
+    health_status: 'healthy' | 'warning' | 'offline';
+    last_health_check: string | null;
+    last_metadata_sync: string | null;
+
+    seo_title: string | null;
+    seo_description: string | null;
+    settings_json?: Record<string, any>;
+
+    metadata: {
+        title: string;
+        artist: string;
+        listeners: number;
+        artwork_url: string | null;
+        history: Record<string, any>[];
+        updated_at: string | null;
+    };
+}
+
+const props = defineProps<{
+    station: { data: Station };
+    categories: { data: Category[] };
+    genres?: string[];
+    collections?: { data: Collection[] };
+}>();
+
+const page = usePage();
+const { t } = useI18n();
+
+const isMounted = ref(false);
+onMounted(() => {
+    isMounted.value = true;
+});
+
+const siteSettings = computed(
+    () =>
+        (page.props.siteSettings as {
+            timezone?: string;
+            date_format?: string;
+            time_format?: string;
+            lyrics_plugin_enabled?: boolean;
+        }) ?? {},
+);
+const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
+const timeFormat = computed(() => siteSettings.value.time_format || 'H:i');
+const timezone = computed(() => siteSettings.value.timezone || 'Asia/Jakarta');
+
+const dateLocale = computed(() => {
+    const loc = i18n.global.locale.value;
+
+    if (loc === 'id') {
+        return 'id-ID';
+    }
+
+    return 'en-US';
+});
+
+function formatDate(iso: string): string {
+    try {
+        const date = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const monthLong = date.toLocaleString(dateLocale.value, {
+            month: 'long',
+            timeZone: timezone.value,
+        });
+        const monthShort = date.toLocaleString(dateLocale.value, {
+            month: 'short',
+            timeZone: timezone.value,
+        });
+
+        return dateFormat.value
+            .replace('F', monthLong)
+            .replace('M', monthShort)
+            .replace('j', String(date.getDate()))
+            .replace('d', pad(date.getDate()))
+            .replace('m', pad(date.getMonth() + 1))
+            .replace('Y', String(date.getFullYear()));
+    } catch {
+        return iso;
+    }
+}
+
+function formatTime(iso: string): string {
+    try {
+        const date = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const h24 = date.getHours();
+        const h12 = h24 % 12 || 12;
+
+        return timeFormat.value
+            .replace('H', pad(h24))
+            .replace('i', pad(date.getMinutes()))
+            .replace('s', pad(date.getSeconds()))
+            .replace('g', String(h12))
+            .replace('h', pad(h12))
+            .replace('A', h24 >= 12 ? 'PM' : 'AM')
+            .replace('a', h24 >= 12 ? 'pm' : 'am');
+    } catch {
+        return iso;
+    }
+}
+
+function formatDateTime(iso: string): string {
+    return `${formatTime(iso)}  ·  ${formatDate(iso)}`;
+}
+
+const stationsIndexUrl = radioStationsIndex.url();
+
+const tabs = [
+    { id: 'general', name: t('radio.stations.tab_general') },
+    { id: 'streaming', name: t('radio.stations.tab_streaming') },
+    { id: 'metadata', name: t('radio.stations.tab_metadata') },
+    { id: 'artwork', name: t('radio.stations.artwork') },
+    { id: 'lyrics', name: t('radio.stations.tab_lyrics') },
+    { id: 'seo', name: t('radio.stations.tab_seo') },
+    { id: 'automation', name: t('radio.stations.automation_settings') },
+    { id: 'monitoring', name: t('radio.stations.monitoring_panel') },
+    { id: 'advanced', name: t('radio.stations.tab_advanced') }
+];
+
+const activeTab = ref('general');
+const rawTagsString = ref(props.station.data.tags.join(', '));
+
+// Form
+const form = useForm({
+    _method: 'PUT', // Spoofing for file uploads
+    provider: props.station.data.provider,
+    name: props.station.data.name,
+    slug: props.station.data.slug,
+    description: props.station.data.description || '',
+    website: props.station.data.website || '',
+    country: props.station.data.country || '',
+    language: props.station.data.language || '',
+    genre: props.station.data.genre || '',
+    tags: props.station.data.tags,
+    category_id: props.station.data.category_id ?? null,
+    collections: props.station.data.collection_ids || [],
+    status: props.station.data.status,
+    visibility: props.station.data.visibility,
+
+    stream_url: props.station.data.stream_url,
+    api_base_url: props.station.data.api_base_url || '',
+    station_identifier: props.station.data.station_identifier || '',
+    mount_name: props.station.data.mount_name || '',
+    codec: props.station.data.codec || 'mp3',
+    bitrate: props.station.data.bitrate || 128,
+
+    logo: null as File | null,
+    banner: null as File | null,
+    remove_logo: false,
+    remove_banner: false,
+
+    supports_metadata: props.station.data.supports_metadata,
+    supports_history: props.station.data.supports_history,
+    supports_listeners: props.station.data.supports_listeners,
+    supports_artwork: props.station.data.supports_artwork,
+    supports_requests: props.station.data.supports_requests,
+
+    seo_title: props.station.data.seo_title || '',
+    seo_description: props.station.data.seo_description || '',
+
+    settings_json: {
+        artwork_source: props.station.data.settings_json?.artwork_source || 'itunes',
+        default_artwork_url: props.station.data.settings_json?.default_artwork_url || '',
+        lyrics_enabled: props.station.data.settings_json?.lyrics_enabled ?? false,
+        lyrics_provider: props.station.data.settings_json?.lyrics_provider || 'auto',
+        lyrics_api_key: props.station.data.settings_json?.lyrics_api_key || '',
+        health_check_enabled: props.station.data.settings_json?.health_check_enabled ?? true,
+        health_check_interval: props.station.data.settings_json?.health_check_interval ?? 5,
+        metadata_sync_enabled: props.station.data.settings_json?.metadata_sync_enabled ?? true,
+        metadata_sync_interval: props.station.data.settings_json?.metadata_sync_interval ?? 15,
+        ...(props.station.data.settings_json ?? {})
+    }
+});
+
+// Image Cropper State
+const showCropper = ref(false);
+const cropSrc = ref<string | null>(null);
+const cropAspect = ref(1);
+const activeCropField = ref<'logo' | 'banner'>('logo');
+
+const logoPreview = ref<string | null>(props.station.data.logo_url);
+const bannerPreview = ref<string | null>(props.station.data.banner_url);
+
+function handleFileSelect(event: Event, field: 'logo' | 'banner') {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.files || input.files.length === 0) {
+        return;
+    }
+
+    const file = input.files[0];
+    activeCropField.value = field;
+    cropAspect.value = field === 'logo' ? 1 : 16 / 9;
+    cropSrc.value = URL.createObjectURL(file);
+    showCropper.value = true;
+
+    input.value = '';
+}
+
+function handleCropComplete(data: { file: File; dataUrl: string }) {
+    if (activeCropField.value === 'logo') {
+        form.logo = data.file;
+        logoPreview.value = data.dataUrl;
+        form.remove_logo = false;
+    } else {
+        form.banner = data.file;
+        bannerPreview.value = data.dataUrl;
+        form.remove_banner = false;
+    }
+}
+
+function removeImage(field: 'logo' | 'banner') {
+    if (field === 'logo') {
+        form.logo = null;
+        logoPreview.value = null;
+        form.remove_logo = true;
+    } else {
+        form.banner = null;
+        bannerPreview.value = null;
+        form.remove_banner = true;
+    }
+}
+
+// Song Requests
+const songs = ref<any[]>([]);
+const songsSearch = ref('');
+const isLoadingSongs = ref(false);
+const filteredSongs = ref<any[]>([]);
+
+async function loadRequestableSongs() {
+    isLoadingSongs.value = true;
+
+    try {
+        const res = await fetch(
+            radioRequests.url({ id: props.station.data.id }),
+        );
+        const data = await res.json();
+        songs.value = data;
+        filterSongs();
+    } catch (e) {
+        console.error(e);
+    } finally {
+        isLoadingSongs.value = false;
+    }
+}
+
+function filterSongs() {
+    if (!songsSearch.value) {
+        filteredSongs.value = songs.value;
+
+        return;
+    }
+
+    const search = songsSearch.value.toLowerCase();
+    filteredSongs.value = songs.value.filter(
+        (s) =>
+            s.title?.toLowerCase().includes(search) ||
+            s.artist?.toLowerCase().includes(search),
+    );
+}
+
+const requestingSongId = ref<string | null>(null);
+const requestError = ref<string | null>(null);
+const requestSuccess = ref<string | null>(null);
+
+async function submitSongRequest(songId: string) {
+    requestingSongId.value = songId;
+    requestError.value = null;
+    requestSuccess.value = null;
+
+    try {
+        const res = await fetch(
+            radioSubmitRequest.url({
+                id: props.station.data.id,
+            }),
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN':
+                        (
+                            document.querySelector(
+                                'meta[name="csrf-token"]',
+                            ) as HTMLMetaElement
+                        )?.content || '',
+                },
+                body: JSON.stringify({ request_id: songId }),
+            },
+        );
+
+        if (!res.ok) {
+            const data = await res.json();
+
+            throw new Error(data.message || t('radio.stations.requests.failed_request'));
+        }
+
+        requestSuccess.value = t('radio.stations.requests.request_success');
+    } catch (e: any) {
+        requestError.value = e.message;
+    } finally {
+        requestingSongId.value = null;
+    }
+}
+
+// Monitoring & Logs
+const logs = ref<any[]>([]);
+const isLoadingLogs = ref(false);
+
+async function loadHealthLogs() {
+    isLoadingLogs.value = true;
+
+    try {
+        const res = await fetch(
+            radioHealthLogs.url({ id: props.station.data.id }),
+        );
+        logs.value = await res.json();
+    } catch (e) {
+        console.error(e);
+    } finally {
+        isLoadingLogs.value = false;
+    }
+}
+
+watch(activeTab, (tab) => {
+    if (tab === 'monitoring') {
+        loadHealthLogs();
+    }
+
+    if (tab === 'advanced' && form.supports_requests) {
+        loadRequestableSongs();
+    }
+});
+
+// Force actions
+const isProbing = ref(false);
+const isSyncing = ref(false);
+
+async function triggerHealthProbe() {
+    isProbing.value = true;
+
+    try {
+        await router.post(radioHealth.url({ id: props.station.data.id }));
+
+        if (activeTab.value === 'monitoring') {
+            loadHealthLogs();
+        }
+    } catch (e) {
+        console.error(e);
+    } finally {
+        isProbing.value = false;
+    }
+}
+
+async function triggerMetadataSync() {
+    isSyncing.value = true;
+
+    try {
+        await router.post(radioRefresh.url({ id: props.station.data.id }));
+    } catch (e) {
+        console.error(e);
+    } finally {
+        isSyncing.value = false;
+    }
+}
+
+function submit() {
+    if (rawTagsString.value) {
+        form.tags = rawTagsString.value
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean);
+    } else {
+        form.tags = [];
+    }
+
+    form.put(radioStationsUpdate.url({ id: props.station.data.id }));
+}
+</script>
+
+<template>
+    <Head :title="$t('radio.stations.edit')" />
+
+    <div class="mx-auto max-w-7xl space-y-8 p-6">
+        <!-- Header -->
+        <div class="flex items-center gap-4">
+            <Link :href="stationsIndexUrl">
+                <Button variant="ghost" size="icon">
+                    <ArrowLeft class="size-4" />
+                </Button>
+            </Link>
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    {{ station.data.name }}
+                </h1>
+                <p class="text-muted-foreground">
+                    {{ $t('radio.stations.edit') }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 overflow-x-auto border-b border-border">
+            <button
+                v-for="tab in tabs"
+                :key="tab.id"
+                class="border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap capitalize transition-all focus:outline-none"
+                :class="
+                    activeTab === tab.id
+                        ? 'border-primary font-bold text-primary'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                "
+                @click="activeTab = tab.id"
+            >
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <form
+            @submit.prevent="submit"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-3"
+        >
+            <!-- Left content -->
+            <div class="space-y-6 lg:col-span-2">
+                <!-- General Tab -->
+                <div v-show="activeTab === 'general'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.general_info') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.general_info_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="name">{{ $t('radio.stations.name') }}</Label>
+                                <Input id="name" v-model="form.name" required />
+                                <InputError :message="form.errors.name" />
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label for="genre">{{ $t('radio.stations.genre') }}</Label>
+                                    <Select v-model="form.genre">
+                                        <SelectTrigger class="w-full">
+                                            <SelectValue :placeholder="$t('radio.stations.select_genre')" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem
+                                                v-for="g in genres ?? []"
+                                                :key="g"
+                                                :value="g"
+                                            >
+                                                {{ g }}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError :message="form.errors.genre" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="category">{{ $t('radio.stations.category') }}</Label>
+                                    <Select v-model="form.category_id">
+                                        <SelectTrigger class="w-full">
+                                            <SelectValue :placeholder="$t('radio.stations.select_category')" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem
+                                                v-for="cat in categories.data"
+                                                :key="cat.id"
+                                                :value="cat.id.toString()"
+                                            >
+                                                {{ cat.name }}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError :message="form.errors.category_id" />
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label for="country">{{ $t('radio.stations.country') }}</Label>
+                                    <Input id="country" v-model="form.country" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="language">{{ $t('radio.stations.language') }}</Label>
+                                    <Input id="language" v-model="form.language" />
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="website">{{ $t('radio.stations.website') }}</Label>
+                                <Input id="website" v-model="form.website" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
+                                <Input id="tags" v-model="rawTagsString" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="desc">{{ $t('radio.stations.description') }}</Label>
+                                <textarea
+                                    id="desc"
+                                    v-model="form.description"
+                                    rows="4"
+                                    class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                ></textarea>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Streaming Tab -->
+                <div v-show="activeTab === 'streaming'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.streaming_params') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.streaming_params_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="stream-url">{{ $t('radio.stations.stream_url') }}</Label>
+                                <Input id="stream-url" v-model="form.stream_url" required />
+                                <InputError :message="form.errors.stream_url" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="api-base-url">{{ $t('radio.stations.api_base_url') }}</Label>
+                                <Input id="api-base-url" v-model="form.api_base_url" />
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label for="station-id">{{ $t('radio.stations.identifier_shortcode') }}</Label>
+                                    <Input id="station-id" v-model="form.station_identifier" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="mount-name">{{ $t('radio.stations.mount_point') }}</Label>
+                                    <Input id="mount-name" v-model="form.mount_name" />
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label for="codec">{{ $t('radio.stations.codec') }}</Label>
+                                    <Input id="codec" v-model="form.codec" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="bitrate">{{ $t('radio.stations.bitrate') }}</Label>
+                                    <Input id="bitrate" type="number" v-model.number="form.bitrate" />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Metadata Tab -->
+                <div v-show="activeTab === 'metadata'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.metadata_sync') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.metadata_sync_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="divide-y divide-border">
+                            <div class="flex items-center justify-between py-4">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.realtime_metadata') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.realtime_metadata_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_metadata" />
+                            </div>
+
+                            <div class="flex items-center justify-between py-4">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.history_tracking') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.history_tracking_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_history" />
+                            </div>
+
+                            <div class="flex items-center justify-between py-4">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.listeners_count_sync') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.listeners_count_sync_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_listeners" />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <!-- Live Metadata View -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.live_now_playing') }}</CardTitle>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="rounded-lg border p-4 bg-muted/10">
+                                    <span class="block text-xs font-semibold text-muted-foreground uppercase">{{ $t('radio.stations.title_field') }}</span>
+                                    <span class="mt-1 block text-lg font-bold">{{ station.data.metadata?.title || $t('radio.stations.offline') }}</span>
+                                </div>
+                                <div class="rounded-lg border p-4 bg-muted/10">
+                                    <span class="block text-xs font-semibold text-muted-foreground uppercase">{{ $t('radio.stations.artist_field') }}</span>
+                                    <span class="mt-1 block text-lg font-bold">{{ station.data.metadata?.artist || $t('radio.stations.offline') }}</span>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Artwork Tab -->
+                <div v-show="activeTab === 'artwork'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.artwork_settings') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.artwork_settings_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.artwork_enabled') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.supports_artwork_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_artwork" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="artwork-source">{{ $t('radio.stations.artwork_source') }}</Label>
+                                <Select v-model="form.settings_json.artwork_source">
+                                    <SelectTrigger>
+                                        <SelectValue :placeholder="$t('radio.stations.select_source')" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="itunes">{{ $t('radio.stations.artwork_itunes') }}</SelectItem>
+                                        <SelectItem value="spotify">{{ $t('radio.stations.artwork_spotify') }}</SelectItem>
+                                        <SelectItem value="lastfm">{{ $t('radio.stations.artwork_lastfm') }}</SelectItem>
+                                        <SelectItem value="custom">{{ $t('radio.stations.artwork_custom') }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="default-artwork">{{ $t('radio.stations.fallback_artwork_url') }}</Label>
+                                <Input id="default-artwork" v-model="form.settings_json.default_artwork_url" :placeholder="$t('radio.stations.default_artwork_placeholder')" />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Lyrics Tab -->
+                <div v-show="activeTab === 'lyrics'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.lyrics_settings') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.lyrics_settings_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.lyrics_enabled') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.enable_lyrics_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.settings_json.lyrics_enabled" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="lyrics-provider">{{ $t('radio.stations.lyrics_provider') }}</Label>
+                                <Select v-model="form.settings_json.lyrics_provider">
+                                    <SelectTrigger>
+                                        <SelectValue :placeholder="$t('radio.stations.select_provider')" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="auto">{{ $t('radio.stations.lyrics_auto') }}</SelectItem>
+                                        <SelectItem v-if="(siteSettings as any).lyrics_plugin_enabled" value="xlocal">{{ $t('radio.stations.lyrics_xlocal') }}</SelectItem>
+                                        <SelectItem value="musixmatch">{{ $t('radio.stations.lyrics_musixmatch') }}</SelectItem>
+                                        <SelectItem value="chartlyrics">{{ $t('radio.stations.lyrics_chartlyrics') }}</SelectItem>
+                                        <SelectItem value="genius">{{ $t('radio.stations.lyrics_genius') }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div v-if="form.settings_json.lyrics_provider === 'genius'" class="space-y-2">
+                                <Label for="lyrics-api-key">{{ $t('radio.stations.lyrics_api_key') }}</Label>
+                                <Input
+                                    id="lyrics-api-key"
+                                    type="password"
+                                    v-model="form.settings_json.lyrics_api_key"
+                                    :placeholder="$t('radio.stations.api_credentials_placeholder')"
+                                />
+                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.lyrics_api_key_desc') }}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- SEO Tab -->
+                <div v-show="activeTab === 'seo'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.seo_settings') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.seo_settings_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="seo-title">{{ $t('radio.stations.seo.title') }}</Label>
+                                <Input id="seo-title" v-model="form.seo_title" />
+                            </div>
+                            <div class="space-y-2">
+                                <Label for="seo-desc">{{ $t('radio.stations.seo.description') }}</Label>
+                                <textarea
+                                    id="seo-desc"
+                                    v-model="form.seo_description"
+                                    rows="4"
+                                    class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                ></textarea>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Automation Tab -->
+                <div v-show="activeTab === 'automation'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.automation_settings') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.automation_settings_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.health_monitoring_schedule') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.health_monitoring_schedule_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.settings_json.health_check_enabled" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="health-interval">{{ $t('radio.stations.health_probe_interval') }}</Label>
+                                <Input id="health-interval" type="number" v-model.number="form.settings_json.health_check_interval" />
+                            </div>
+
+                            <div class="flex items-center justify-between py-4 border-b border-t">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.automatic_metadata_pull') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.automatic_metadata_pull_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.settings_json.metadata_sync_enabled" />
+                            </div>
+
+                            <div class="space-y-2">
+                                <Label for="metadata-interval">{{ $t('radio.stations.metadata_polling_interval') }}</Label>
+                                <Input id="metadata-interval" type="number" v-model.number="form.settings_json.metadata_sync_interval" />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Monitoring Tab -->
+                <div v-show="activeTab === 'monitoring'" class="space-y-4">
+                    <Card class="border-border bg-card">
+                        <CardHeader class="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle>{{ $t('radio.stations.logs_live_probe_state') }}</CardTitle>
+                                <CardDescription>{{ $t('radio.stations.logs_live_probe_state_desc') }}</CardDescription>
+                            </div>
+                            <div class="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="flex items-center gap-2"
+                                    :disabled="isProbing"
+                                    @click="triggerHealthProbe"
+                                >
+                                    <Loader2 v-if="isProbing" class="size-4 animate-spin" />
+                                    <ShieldAlert v-else class="size-4" />
+                                    <span>{{ $t('radio.stations.run_probe') }}</span>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="flex items-center gap-2"
+                                    :disabled="isSyncing"
+                                    @click="triggerMetadataSync"
+                                >
+                                    <Loader2 v-if="isSyncing" class="size-4 animate-spin" />
+                                    <RefreshCw v-else class="size-4" />
+                                    <span>{{ $t('radio.stations.force_sync') }}</span>
+                                </Button>
+                            </div>
+                        </CardHeader>
+                        <CardContent class="space-y-6">
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="rounded-lg border bg-muted/20 p-3 text-center">
+                                    <span class="block text-xs font-semibold text-muted-foreground uppercase">{{ $t('radio.monitoring.status') }}</span>
+                                    <span
+                                        class="mt-1 inline-block text-base font-bold capitalize"
+                                        :class="{
+                                            'text-green-500': station.data.health_status === 'healthy',
+                                            'text-yellow-500': station.data.health_status === 'warning',
+                                            'text-red-500': station.data.health_status === 'offline',
+                                        }"
+                                    >
+                                        {{ station.data.health_status }}
+                                    </span>
+                                </div>
+                                <div class="rounded-lg border bg-muted/20 p-3 text-center">
+                                    <span class="block text-xs font-semibold text-muted-foreground uppercase">{{ $t('radio.stations.last_probe') }}</span>
+                                    <span class="mt-2 inline-block font-mono text-xs font-medium">
+                                        <span v-if="isMounted && station.data.last_health_check">
+                                            {{ formatDateTime(station.data.last_health_check) }}
+                                        </span>
+                                        <span v-else>{{ station.data.last_health_check ? '...' : $t('radio.stations.never') }}</span>
+                                    </span>
+                                </div>
+                                <div class="rounded-lg border bg-muted/20 p-3 text-center">
+                                    <span class="block text-xs font-semibold text-muted-foreground uppercase">{{ $t('radio.stations.last_sync') }}</span>
+                                    <span class="mt-2 inline-block font-mono text-xs font-medium">
+                                        <span v-if="isMounted && station.data.last_metadata_sync">
+                                            {{ formatDateTime(station.data.last_metadata_sync) }}
+                                        </span>
+                                        <span v-else>{{ station.data.last_metadata_sync ? '...' : $t('radio.stations.never') }}</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <h4 class="text-sm font-semibold text-foreground">
+                                    {{ $t('radio.monitoring.history') }}
+                                </h4>
+                                <div v-if="isLoadingLogs" class="flex justify-center py-6">
+                                    <Loader2 class="size-6 animate-spin text-primary" />
+                                </div>
+                                <div v-else-if="logs.length === 0" class="py-6 text-center text-sm text-muted-foreground">
+                                    {{ $t('radio.monitoring.no_logs') }}
+                                </div>
+                                <div v-else class="overflow-x-auto rounded-lg border">
+                                    <table class="w-full border-collapse text-left text-xs">
+                                        <thead class="border-b bg-muted font-semibold text-muted-foreground uppercase">
+                                            <tr>
+                                                <th class="px-4 py-2">{{ $t('radio.monitoring.time') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.monitoring.health_score') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.monitoring.stream_status') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.monitoring.api_status') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.monitoring.message') }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y text-foreground">
+                                            <tr v-for="log in logs" :key="log.id">
+                                                <td class="px-4 py-2 font-mono whitespace-nowrap">
+                                                    <span v-if="isMounted">{{ formatDateTime(log.checked_at) }}</span>
+                                                    <span v-else>...</span>
+                                                </td>
+                                                <td class="px-4 py-2 font-semibold">
+                                                    <span
+                                                        class="rounded px-1.5 py-0.5"
+                                                        :class="{
+                                                            'bg-green-500/10 text-green-500': log.health_score >= 80,
+                                                            'bg-yellow-500/10 text-yellow-500': log.health_score < 80 && log.health_score >= 40,
+                                                            'bg-red-500/10 text-red-500': log.health_score < 40,
+                                                        }"
+                                                    >
+                                                        {{ log.health_score }}/100
+                                                    </span>
+                                                </td>
+                                                <td class="px-4 py-2 font-medium">
+                                                    <span :class="log.is_stream_up ? 'text-green-500' : 'text-red-500'">
+                                                        {{ log.is_stream_up ? $t('radio.stations.up') : $t('radio.stations.down') }}
+                                                    </span>
+                                                </td>
+                                                <td class="px-4 py-2 font-medium">
+                                                    <span :class="log.is_api_up ? 'text-green-500' : 'text-red-500'">
+                                                        {{ log.is_api_up ? $t('radio.stations.up') : $t('radio.stations.down') }}
+                                                    </span>
+                                                </td>
+                                                <td class="max-w-xs truncate px-4 py-2 text-muted-foreground" :title="log.message">
+                                                    {{ log.message || '-' }}
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Advanced Tab -->
+                <div v-show="activeTab === 'advanced'" class="space-y-4">
+                    <!-- Collections Management -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.collections_mapping') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.collections_mapping_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="grid grid-cols-2 gap-4">
+                            <div
+                                v-for="col in collections?.data ?? []"
+                                :key="col.id"
+                                class="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/10"
+                            >
+                                <Checkbox
+                                    :id="'col-' + col.id"
+                                    :checked="form.collections.includes(col.id)"
+                                    @update:checked="(checked: boolean) => {
+                                        if (checked) {
+                                            form.collections.push(col.id);
+                                        } else {
+                                            form.collections = form.collections.filter(id => id !== col.id);
+                                        }
+                                    }"
+                                />
+                                <div>
+                                    <Label :for="'col-' + col.id" class="text-sm font-semibold cursor-pointer">{{ col.name }}</Label>
+                                    <p class="text-xs text-muted-foreground">{{ col.description || $t('radio.stations.no_description') }}</p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <!-- Song Requests Card -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.song_requests') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.song_requests_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.enable_song_requests') }}</label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.enable_song_requests_desc') }}</p>
+                                </div>
+                                <Checkbox v-model="form.supports_requests" />
+                            </div>
+
+                            <div v-if="form.supports_requests" class="space-y-4 pt-4">
+                                <div class="flex items-center gap-2">
+                                    <div class="relative flex-1">
+                                        <Search class="absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                                        <Input
+                                            v-model="songsSearch"
+                                            :placeholder="$t('radio.stations.search_requestable_placeholder')"
+                                            class="pl-9"
+                                            @input="filterSongs"
+                                        />
+                                    </div>
+                                    <Button type="button" variant="outline" @click="loadRequestableSongs">
+                                        <RefreshCw class="size-4" />
+                                    </Button>
+                                </div>
+
+                                <div v-if="requestError" class="rounded-lg bg-red-500/10 p-3 text-sm text-red-500">
+                                    {{ requestError }}
+                                </div>
+                                <div v-if="requestSuccess" class="rounded-lg bg-green-500/10 p-3 text-sm text-green-500">
+                                    {{ requestSuccess }}
+                                </div>
+
+                                <div v-if="isLoadingSongs" class="flex justify-center py-6">
+                                    <Loader2 class="size-6 animate-spin text-primary" />
+                                </div>
+                                <div v-else-if="filteredSongs.length === 0" class="py-6 text-center text-sm text-muted-foreground">
+                                    {{ $t('radio.stations.requests.no_requests') }}
+                                </div>
+                                <div v-else class="overflow-x-auto rounded-lg border">
+                                    <table class="w-full border-collapse text-left text-xs">
+                                        <thead class="border-b bg-muted font-semibold text-muted-foreground uppercase">
+                                            <tr>
+                                                <th class="px-4 py-2">{{ $t('radio.stations.title_field') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.stations.artist_field') }}</th>
+                                                <th class="px-4 py-2">{{ $t('radio.stations.album_field') }}</th>
+                                                <th class="px-4 py-2 text-right">{{ $t('radio.stations.actions') }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y text-foreground">
+                                            <tr v-for="song in filteredSongs" :key="song.request_id">
+                                                <td class="px-4 py-2 font-medium">{{ song.title }}</td>
+                                                <td class="px-4 py-2 text-muted-foreground">{{ song.artist }}</td>
+                                                <td class="px-4 py-2 text-muted-foreground">{{ song.album || '-' }}</td>
+                                                <td class="px-4 py-2 text-right">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        :disabled="requestingSongId === song.request_id"
+                                                        @click="submitSongRequest(song.request_id)"
+                                                    >
+                                                        <Loader2 v-if="requestingSongId === song.request_id" class="size-3 animate-spin" />
+                                                        <Music v-else class="mr-1 size-3" />
+                                                        <span>{{ $t('radio.stations.requests.submit') }}</span>
+                                                    </Button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="space-y-6">
+                <!-- Branding Card -->
+                <Card class="border-border bg-card">
+                    <CardHeader>
+                        <CardTitle>{{ $t('radio.stations.branding_media') }}</CardTitle>
+                    </CardHeader>
+                    <CardContent class="space-y-6">
+                        <!-- Logo Upload -->
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-1.5">
+                                <Label>{{ $t('radio.stations.logo') }}</Label>
+                                <Tooltip>
+                                    <TooltipTrigger as-child>
+                                        <Info class="size-3.5 cursor-help text-muted-foreground" />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        {{ $t('radio.stations.logo_hint') }}
+                                    </TooltipContent>
+                                </Tooltip>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted shadow-inner">
+                                    <img v-if="logoPreview" :src="logoPreview" class="size-full object-cover" alt="Logo preview" />
+                                    <ImageIcon v-else class="size-6 text-muted-foreground" />
+                                </div>
+                                <div class="flex-1 space-y-1.5">
+                                    <div class="flex gap-2">
+                                        <Button type="button" variant="outline" size="sm" class="relative cursor-pointer overflow-hidden">
+                                            <Upload class="mr-1 size-3" />
+                                            <span>{{ $t('radio.stations.upload_logo') }}</span>
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                class="absolute inset-0 cursor-pointer opacity-0"
+                                                @change="handleFileSelect($event, 'logo')"
+                                            />
+                                        </Button>
+                                        <Button v-if="logoPreview" type="button" variant="ghost" size="sm" class="text-red-500 hover:text-red-600" @click="removeImage('logo')">
+                                            <Trash2 class="size-3" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Banner Upload -->
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-1.5">
+                                <Label>{{ $t('radio.stations.banner') }}</Label>
+                                <Tooltip>
+                                    <TooltipTrigger as-child>
+                                        <Info class="size-3.5 cursor-help text-muted-foreground" />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        {{ $t('radio.stations.banner_hint') }}
+                                    </TooltipContent>
+                                </Tooltip>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted shadow-inner">
+                                    <img v-if="bannerPreview" :src="bannerPreview" class="h-full w-full object-cover" alt="Banner preview" />
+                                    <ImageIcon v-else class="size-8 text-muted-foreground" />
+                                </div>
+                                <div class="flex gap-2">
+                                    <Button type="button" variant="outline" size="sm" class="relative cursor-pointer overflow-hidden">
+                                        <Upload class="mr-1 size-3" />
+                                        <span>{{ $t('radio.stations.upload_cover') }}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            class="absolute inset-0 cursor-pointer opacity-0"
+                                            @change="handleFileSelect($event, 'banner')"
+                                        />
+                                    </Button>
+                                    <Button v-if="bannerPreview" type="button" variant="ghost" size="sm" class="text-red-500 hover:text-red-600" @click="removeImage('banner')">
+                                        <Trash2 class="size-3" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <!-- Status & Save Card -->
+                <Card class="border-border bg-card">
+                    <CardHeader>
+                        <CardTitle>{{ $t('radio.stations.publish_settings') }}</CardTitle>
+                    </CardHeader>
+                    <CardContent class="space-y-4">
+                        <div class="space-y-2">
+                            <Label for="status">{{ $t('radio.stations.status') }}</Label>
+                            <Select v-model="form.status">
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="draft">{{ $t('radio.stations.draft') }}</SelectItem>
+                                    <SelectItem value="published">{{ $t('radio.stations.published') }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <Label for="visibility">{{ $t('radio.stations.visibility') }}</Label>
+                            <Select v-model="form.visibility">
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="public">{{ $t('radio.stations.public') }}</SelectItem>
+                                    <SelectItem value="private">{{ $t('radio.stations.private') }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <Button type="submit" class="w-full" :disabled="form.processing">
+                            <Loader2 v-if="form.processing" class="mr-2 size-4 animate-spin" />
+                            <span>{{ $t('radio.stations.save') }}</span>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        </form>
+    </div>
+
+    <!-- Image Cropper Dialog -->
+    <ImageCropper
+        v-model:open="showCropper"
+        :src="cropSrc!"
+        :aspect-ratio="cropAspect"
+        :title="$t('radio.stations.logo_crop_title')"
+        :description="$t('radio.stations.logo_crop_description')"
+        @crop="handleCropComplete"
+    />
+</template>

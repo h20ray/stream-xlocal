@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import { watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import Heading from '@/components/Heading.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useTheme } from '@/composables/useTheme';
+import type { ThemeColor, BaseColor, RadiusSize } from '@/lib/themes-data';
+import { update as updateThemeRoute } from '@/routes/admin/settings/theme';
+
+interface Props {
+    themeSettings: {
+        theme: string;
+        base_color: string;
+        radius: string;
+    };
+}
+
+const props = defineProps<Props>();
+const { t } = useI18n();
+
+// Initialize the reactive client-side composable
+const { theme, baseColor, radius } = useTheme();
+
+// Create the Inertia form
+const form = useForm({
+    theme: props.themeSettings.theme as ThemeColor,
+    base_color: props.themeSettings.base_color as BaseColor,
+    radius: props.themeSettings.radius as RadiusSize,
+});
+
+// Update the composable state when form settings change to trigger live preview
+watch(() => form.theme, (newVal) => theme.value = newVal);
+watch(() => form.base_color, (newVal) => baseColor.value = newVal);
+watch(() => form.radius, (newVal) => radius.value = newVal);
+
+const baseColors = [
+    { name: 'xlocal' as const, label: 'xLocal', bg: '#f8fafc', border: '#e2e8f0' },
+    { name: 'zinc' as const, label: 'Zinc', bg: '#f4f4f5', border: '#e4e4e7' },
+    { name: 'slate' as const, label: 'Slate', bg: '#f1f5f9', border: '#e2e8f0' },
+    { name: 'stone' as const, label: 'Stone', bg: '#f5f5f4', border: '#e7e5e4' },
+    { name: 'gray' as const, label: 'Gray', bg: '#f3f4f6', border: '#e5e7eb' },
+    { name: 'neutral' as const, label: 'Neutral', bg: '#f5f5f5', border: '#e5e5e5' },
+];
+
+const accentColors = [
+    { name: 'xlocal' as const, color: '#18181b' },
+    { name: 'zinc' as const, color: '#18181b' },
+    { name: 'slate' as const, color: '#0f172a' },
+    { name: 'stone' as const, color: '#1c1917' },
+    { name: 'gray' as const, color: '#111827' },
+    { name: 'neutral' as const, color: '#171717' },
+    { name: 'red' as const, color: '#ef4444' },
+    { name: 'rose' as const, color: '#f43f5e' },
+    { name: 'orange' as const, color: '#f97316' },
+    { name: 'green' as const, color: '#22c55e' },
+    { name: 'blue' as const, color: '#3b82f6' },
+    { name: 'yellow' as const, color: '#eab308' },
+    { name: 'violet' as const, color: '#8b5cf6' },
+];
+
+const radiusOptions = [
+    { value: '0' as const, label: '0' },
+    { value: '0.3' as const, label: '0.3' },
+    { value: '0.5' as const, label: '0.5' },
+    { value: '0.75' as const, label: '0.75' },
+    { value: '1.0' as const, label: '1.0' },
+];
+
+function submit() {
+    form.post(updateThemeRoute.url(), {
+        preserveState: true,
+        preserveScroll: true,
+    });
+}
+</script>
+
+<template>
+    <Head :title="t('settings.theme.title')" />
+
+    <div class="space-y-6">
+        <Heading
+            variant="small"
+            :title="t('settings.theme.title')"
+            :description="t('settings.theme.description')"
+        />
+
+        <div class="grid gap-8 lg:grid-cols-12">
+            <!-- Left Side: Controls -->
+            <div class="space-y-6 lg:col-span-7">
+                <form @submit.prevent="submit" class="space-y-8">
+                    <!-- Base Color Selection -->
+                    <div class="space-y-3">
+                        <Label class="text-base font-semibold">{{ t('settings.theme.base_color') }}</Label>
+                        <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                            <button
+                                v-for="color in baseColors"
+                                :key="color.name"
+                                type="button"
+                                @click="form.base_color = color.name"
+                                :class="[
+                                    'flex flex-col items-center justify-between gap-2 rounded-lg border-2 p-3 text-left transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                    form.base_color === color.name
+                                        ? 'border-primary ring-2 ring-primary/20'
+                                        : 'border-muted',
+                                ]"
+                            >
+                                <span class="h-6 w-full rounded-md border" :style="{ backgroundColor: color.bg, borderColor: color.border }"></span>
+                                <span class="text-xs font-medium">{{ t(`settings.theme.presets.${color.name}`) }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Accent Color Selection -->
+                    <div class="space-y-3">
+                        <Label class="text-base font-semibold">{{ t('settings.theme.accent_color') }}</Label>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button
+                                v-for="color in accentColors"
+                                :key="color.name"
+                                type="button"
+                                @click="form.theme = color.name"
+                                :class="[
+                                    'group relative flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                    form.theme === color.name
+                                        ? 'border-primary ring-2 ring-primary/20 bg-neutral-50 dark:bg-neutral-900'
+                                        : 'border-muted',
+                                ]"
+                            >
+                                <span class="h-4 w-4 rounded-full border border-black/10" :style="{ backgroundColor: color.color }"></span>
+                                <span class="capitalize text-xs">{{ t(`settings.theme.presets.${color.name}`) }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Border Radius Selection -->
+                    <div class="space-y-3">
+                        <Label class="text-base font-semibold">{{ t('settings.theme.radius') }}</Label>
+                        <div class="flex gap-2">
+                            <button
+                                v-for="rad in radiusOptions"
+                                :key="rad.value"
+                                type="button"
+                                @click="form.radius = rad.value"
+                                :class="[
+                                    'flex h-9 w-12 items-center justify-center rounded-md border text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                    form.radius === rad.value
+                                        ? 'border-primary bg-neutral-50 dark:bg-neutral-900 ring-2 ring-primary/20'
+                                        : 'border-muted',
+                                ]"
+                            >
+                                {{ rad.label }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Save Actions -->
+                    <div class="flex items-center gap-4 pt-4 border-t">
+                        <Button :disabled="form.processing">
+                            {{
+                                form.processing
+                                    ? $t('common.states.saving')
+                                    : $t('common.actions.save')
+                            }}
+                        </Button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Side: Real-time Visual Preview Card -->
+            <div class="lg:col-span-5 lg:sticky lg:top-6 h-fit space-y-4">
+                <Label class="text-base font-semibold text-muted-foreground">{{ t('settings.theme.preview') }}</Label>
+                
+                <Card class="shadow-sm overflow-hidden">
+                    <CardHeader class="border-b bg-muted/30">
+                        <CardTitle class="text-lg">{{ t('settings.theme.preview_card') }}</CardTitle>
+                        <CardDescription>Visual preview of component rendering with your custom configurations.</CardDescription>
+                    </CardHeader>
+                    <CardContent class="p-6 space-y-6">
+                        <!-- Typography & Buttons -->
+                        <div class="space-y-2.5">
+                            <Label class="text-xs font-semibold text-muted-foreground">Buttons & Radii</Label>
+                            <div class="flex flex-wrap gap-2">
+                                <Button size="sm">Primary Action</Button>
+                                <Button size="sm" variant="secondary">Secondary Action</Button>
+                                <Button size="sm" variant="outline">Outline Action</Button>
+                            </div>
+                        </div>
+
+                        <!-- Badge States -->
+                        <div class="space-y-2.5">
+                            <Label class="text-xs font-semibold text-muted-foreground">Badges</Label>
+                            <div class="flex gap-2">
+                                <Badge>Active Badge</Badge>
+                                <Badge variant="secondary">Secondary Badge</Badge>
+                                <Badge variant="destructive">Destructive Badge</Badge>
+                            </div>
+                        </div>
+
+                        <!-- Form Field Rendering -->
+                        <div class="space-y-3">
+                            <Label class="text-xs font-semibold text-muted-foreground">Form Inputs</Label>
+                            <div class="grid gap-2">
+                                <Input type="text" placeholder="Sample input placeholder..." />
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <Checkbox id="terms-preview" checked />
+                                <label for="terms-preview" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    Checkable checkbox element
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Skeleton Preview -->
+                        <div class="space-y-2.5">
+                            <Label class="text-xs font-semibold text-muted-foreground">Skeleton & Loading States</Label>
+                            <div class="flex items-center space-x-4">
+                                <Skeleton class="h-12 w-12 rounded-full" />
+                                <div class="space-y-2 flex-1">
+                                    <Skeleton class="h-4 w-full" />
+                                    <Skeleton class="h-4 w-4/6" />
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    </div>
+</template>

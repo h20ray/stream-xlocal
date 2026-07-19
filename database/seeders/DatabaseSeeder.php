@@ -6,6 +6,7 @@ use App\Models\User;
 use App\UserRole;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Radio\Database\Seeders\RadioReferenceDataSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,11 +19,16 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Andoru Ray',
-            'email' => 'andoru.ray@gmail.com',
-            'password' => 'admin',
-            'role' => UserRole::SuperAdmin,
-        ]);
+        User::updateOrCreate(
+            ['email' => 'andoru.ray@gmail.com'],
+            [
+                'name' => 'Andoru Ray',
+                'password' => bcrypt('admin'),
+                'role' => UserRole::SuperAdmin,
+                'password_changed_at' => now(),
+            ]
+        );
+
+        $this->call(RadioReferenceDataSeeder::class);
     }
 }

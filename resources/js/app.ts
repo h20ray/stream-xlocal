@@ -2,14 +2,27 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import FrontLayout from '@/layouts/FrontLayout.vue';
+import PartnerLayout from '@/layouts/PartnerLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { i18n, restoreSavedLocale } from '@/lib/i18n';
+
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    resolve: (name) => {
+        const pages = import.meta.glob('./pages/**/*.vue', { eager: true });
+        const page = (pages[`./pages/${name}.vue`] as any)?.default;
+
+        if (!page) {
+            throw new Error(`Page not found: ${name}`);
+        }
+
+        return page;
+    },
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
@@ -20,6 +33,10 @@ createInertiaApp({
                 return [AppLayout, SettingsLayout];
             case name.startsWith('admin/'):
                 return AppLayout;
+            case name.startsWith('front/'):
+                return FrontLayout;
+            case name.startsWith('partner/'):
+                return PartnerLayout;
             default:
                 return AppLayout;
         }
@@ -30,11 +47,32 @@ createInertiaApp({
     withApp: (app, { page }) => {
         app.use(i18n);
 
+        // Suppress known shadcn-vue SSR hydration warnings from
+        // useMediaQuery (isMobile differs server vs client) and lucide
+        // icon SVG rendering between Node.js vs browser.
+        app.config.warnHandler = (msg) => {
+            const text = typeof msg === 'string' ? msg : String(msg);
+
+            if (
+                text.includes('Hydration') &&
+                (text.includes('lucide') ||
+                    text.includes('sidebar') ||
+                    text.includes('Sheet') ||
+                    text.includes('panel-left'))
+            ) {
+                return;
+            }
+
+            console.warn(msg);
+        };
+
         // Set the initial locale to the site's configured default.
         // Both SSR and client receive the same page props, so there's
         // no hydration mismatch.
         const siteLocale = (
-            (page.props as Record<string, unknown>).siteSettings as { locale?: string }
+            (page.props as Record<string, unknown>).siteSettings as {
+                locale?: string;
+            }
         )?.locale;
 
         if (siteLocale) {

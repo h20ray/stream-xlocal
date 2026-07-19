@@ -170,3 +170,72 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Solid fill for play/pause icons inside buttons */
+button .lucide-play,
+button .lucide-pause {
+    fill: currentColor;
+    stroke: none;
+}
+
+/* RadioPlayer slide transition */
+.player-slide-enter-active { transition: all 0.3s ease-out; }
+.player-slide-leave-active { transition: all 0.2s ease-in; }
+.player-slide-enter-from,
+.player-slide-leave-to { opacity: 0; transform: translateY(100%); }
+
+/* ── Theme Switch View Transition ────────────────────────────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 350ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Sleek Custom Scrollbars ────────────────────────────────────────────── */
+@layer base {
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: hsl(0 0% 89.8%); /* Fallback input/border color */
+        background-color: var(--input);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+        transition: background-color 0.2s ease;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: hsl(0 0% 45.1%);
+        background-color: var(--muted-foreground);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+    }
+
+    .dark ::-webkit-scrollbar-thumb {
+        background: hsl(0 0% 14.9%);
+        background-color: var(--input);
+    }
+
+    .dark ::-webkit-scrollbar-thumb:hover {
+        background: hsl(0 0% 63.9%);
+        background-color: var(--muted-foreground);
+    }
+
+    /* Firefox fallback */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--input) transparent;
+    }
+}

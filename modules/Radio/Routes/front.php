@@ -1,0 +1,41 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Radio\Http\Controllers\Front\ArtworkProxyController;
+use Modules\Radio\Http\Controllers\Front\LyricsController;
+use Modules\Radio\Http\Controllers\Front\MetadataController;
+use Modules\Radio\Http\Controllers\Front\RadioController;
+use Modules\Radio\Http\Controllers\Front\SongRequestController;
+use Modules\Radio\Http\Controllers\Front\StationController;
+
+Route::middleware('web')
+    ->prefix('radio')
+    ->name('radio.')
+    ->group(function () {
+        Route::get('discover', [RadioController::class, 'discover'])->name('discover');
+        Route::get('{id}/metadata', [MetadataController::class, 'metadata'])->name('metadata');
+        Route::get('{id}/lyrics', [LyricsController::class, 'lyrics'])->name('lyrics');
+        Route::get('{id}/requests', [SongRequestController::class, 'requestableSongs'])->name('requests');
+        Route::get('{country}/{slug}', [StationController::class, 'show'])->name('show');
+    });
+
+// Song request submission — rate-limited to 5 per minute per IP to prevent spam.
+Route::middleware(['web', 'throttle:5,1'])
+    ->prefix('radio')
+    ->name('radio.')
+    ->group(function () {
+        Route::post('{id}/requests', [SongRequestController::class, 'submitRequest'])->name('submit-request');
+    });
+
+Route::middleware(['web', 'auth'])
+    ->prefix('radio')
+    ->name('radio.')
+    ->group(function () {
+        Route::post('{id}/follow', [StationController::class, 'toggleFollow'])->name('follow.toggle');
+    });
+
+// Artwork proxy — rate-limited, no auth required.
+// 10 requests per minute per IP is generous for normal use.
+Route::middleware(['web', 'throttle:10,1'])
+    ->post('radio/artwork/proxy', [ArtworkProxyController::class, 'store'])
+    ->name('radio.artwork.proxy');
