@@ -72,33 +72,27 @@ rawArtworkColor.value = null;
 export function usePlayerTheme() {
     const { resolvedAppearance } = useAppearance();
 
-    const artworkColor = computed((): string | null => {
-        const raw = rawArtworkColor.value;
-
-        if (!raw) {
-return null;
-}
-
-        const theme = resolvedAppearance.value;
-        const fallbackBg = theme === 'dark' ? '#1f2937' : '#ffffff';
-        const bg = readCssVar('--card') || fallbackBg;
-
-        return ensureContrast(raw, bg, 3.0);
+    const themeBg = computed((): string => {
+        return resolvedAppearance.value === 'dark' ? '#09090b' : '#ffffff';
     });
 
     /** Priority: palette accent → station brand → system primary CSS var */
-    const accentColor = computed((): string =>
-        artworkColor.value
-        ?? brandAccent.value
-        ?? (readCssVar('--primary') || '#7c3aed'),
-    );
+    const accentColor = computed((): string => {
+        const raw = rawArtworkColor.value
+            ?? brandAccent.value
+            ?? (readCssVar('--primary') || '#7c3aed');
+
+        return ensureContrast(raw, themeBg.value, 3.0);
+    });
 
     /** Darkened/shifted variant for secondary use (progress fill, hover states) */
-    const secondaryColor = computed((): string =>
-        artworkColor.value
-        ?? brandSecondary.value
-        ?? (readCssVar('--secondary') || '#3b82f6'),
-    );
+    const secondaryColor = computed((): string => {
+        const raw = rawArtworkColor.value
+            ?? brandSecondary.value
+            ?? (readCssVar('--secondary') || '#3b82f6');
+
+        return ensureContrast(raw, themeBg.value, 3.0);
+    });
 
     /**
      * '#ffffff' or '#000000' — whichever has better WCAG contrast against

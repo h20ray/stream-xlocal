@@ -11,5 +11,7 @@
     "previous": "Previous",
     "stop": "Stop",
     "unmute": "Unmute",
-    "volume": "Volume"
+    "volume": "Volume",
+    "enter_fullscreen": "Enter Fullscreen",
+    "exit_fullscreen": "Exit Fullscreen"
 }

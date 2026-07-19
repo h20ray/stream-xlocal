@@ -12,7 +12,15 @@ class LyricsProviderManager extends Manager
      */
     public function getDefaultDriver(): string
     {
-        return 'chartlyrics';
+        return 'musixmatch';
+    }
+
+    /**
+     * Create Musixmatch driver (lewdhutao proxy — no API key required).
+     */
+    public function createMusixmatchDriver(): LyricsProviderContract
+    {
+        return new MusixmatchProvider;
     }
 
     /**
@@ -29,5 +37,13 @@ class LyricsProviderManager extends Manager
     public function createGeniusDriver(): LyricsProviderContract
     {
         return new GeniusLyricsProvider;
+    }
+
+    /**
+     * Create xLocal driver.
+     */
+    public function createXlocalDriver(): LyricsProviderContract
+    {
+        return new XLocalProvider;
     }
 }

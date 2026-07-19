@@ -2,7 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { update as radioSettingsUpdate } from '@/routes/admin/radio/settings';
@@ -13,6 +13,7 @@ interface SettingsData {
     radio_metadata_interval: number;
     radio_request_timeout: number;
     radio_retry_count: number;
+    genius_api_token?: string;
 }
 
 const props = defineProps<{
@@ -25,6 +26,7 @@ const form = useForm({
     radio_metadata_interval: props.settings.radio_metadata_interval,
     radio_request_timeout: props.settings.radio_request_timeout,
     radio_retry_count: props.settings.radio_retry_count,
+    genius_api_token: props.settings.genius_api_token ?? '',
 });
 
 function submit() {
@@ -152,6 +154,28 @@ function submit() {
                             {{ $t('radio.settings.retry_count_desc') }}
                         </p>
                         <InputError :message="form.errors.radio_retry_count" />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <!-- API Keys -->
+            <Card class="border-border bg-card">
+                <CardHeader>
+                    <CardTitle>{{ $t('radio.settings.api_keys') }}</CardTitle>
+                </CardHeader>
+                <CardContent class="space-y-4">
+                    <div class="space-y-2">
+                        <Label for="genius-api-token">{{ $t('radio.settings.genius_api_token') }}</Label>
+                        <Input
+                            id="genius-api-token"
+                            type="text"
+                            v-model="form.genius_api_token"
+                            :placeholder="$t('radio.settings.genius_api_token')"
+                        />
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.settings.genius_api_token_desc') }}
+                        </p>
+                        <InputError :message="form.errors.genius_api_token" />
                     </div>
                 </CardContent>
             </Card>

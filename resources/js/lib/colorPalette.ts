@@ -87,6 +87,36 @@ return null;
     };
 }
 
+export function colorToRgb(colorStr: string): { r: number; g: number; b: number } | null {
+    if (!colorStr) {
+        return null;
+    }
+
+    const cleanStr = colorStr.trim();
+
+    if (cleanStr.toLowerCase().startsWith('hsl')) {
+        const match = cleanStr.match(/hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?/i);
+
+        if (match) {
+            const h = parseFloat(match[1]) / 360;
+            const s = parseFloat(match[2]) / 100;
+            const l = parseFloat(match[3]) / 100;
+
+            const a = s * Math.min(l, 1 - l);
+            const f = (n: number): number => {
+                const k = (n + h * 12) % 12;
+                const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+
+                return Math.round(255 * c);
+            };
+
+            return { r: f(0), g: f(8), b: f(4) };
+        }
+    }
+
+    return hexToRgb(cleanStr);
+}
+
 // ── Bucket thresholds ─────────────────────────────────────────────────────────
 // Each bucket is defined by [saturation_min, lightness_min, lightness_max].
 // Vibrant buckets require high saturation; muted allow lower saturation.
@@ -362,24 +392,34 @@ export function ensureContrast(
     backgroundHex: string,
     minRatio = 3.0,
 ): string {
-    if (contrastRatio(foregroundHex, backgroundHex) >= minRatio) {
-        return foregroundHex;
-    }
-
     const fg = hexToRgb(foregroundHex);
 
     if (!fg) {
-return foregroundHex;
-}
+        return foregroundHex;
+    }
 
     const { h, s, l } = rgbToHsl(fg.r, fg.g, fg.b);
-    const bg = hexToRgb(backgroundHex);
+    const bg = colorToRgb(backgroundHex);
 
     if (!bg) {
-return foregroundHex;
-}
+        return foregroundHex;
+    }
 
     const bgLum = relativeLuminance(bg.r, bg.g, bg.b);
+    const isBgDark = bgLum <= 0.5;
+
+    // Check if the foreground is grayscale (low saturation)
+    const isGrayscale = s < 0.15;
+
+    if (isGrayscale) {
+        // For black & white / grayscale art:
+        // In dark mode, make it white. In light mode, make it black.
+        return isBgDark ? '#ffffff' : '#000000';
+    }
+
+    if (contrastRatio(foregroundHex, backgroundHex) >= minRatio) {
+        return foregroundHex;
+    }
 
     // Decide direction: darken if bg is light, lighten if bg is dark
     const darken = bgLum > 0.5;

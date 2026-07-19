@@ -8,20 +8,19 @@ use Illuminate\Support\Facades\DB;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\ListenersUpdated;
 use Modules\Radio\Events\TrackChanged;
-use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
-use Modules\Radio\Services\Lyrics\LyricsProviderManager;
+use Modules\Radio\Services\Lyrics\LyricsService;
 
 class MetadataService
 {
     public function __construct(
         protected ProviderManager $providerManager,
         protected ArtworkResolverManager $artworkResolverManager,
-        protected LyricsProviderManager $lyricsProviderManager
+        protected LyricsService $lyricsService
     ) {}
 
     public function sync(RadioStation $station): ?RadioMetadataCache
@@ -83,24 +82,7 @@ class MetadataService
 
             // 2. Resolve lyrics if enabled
             if (($station->settings_json['lyrics_enabled'] ?? false) && $title !== 'Offline' && $title !== 'Unknown') {
-                $lyricsCache = RadioLyricsCache::where('artist', $artist)->where('title', $title)->first();
-                if (! $lyricsCache) {
-                    $lyricsProvider = $station->settings_json['lyrics_provider'] ?? 'chartlyrics';
-                    $lyricsApiKey = $station->settings_json['lyrics_api_key'] ?? null;
-                    $lyrics = null;
-                    try {
-                        $lyrics = $this->lyricsProviderManager->driver($lyricsProvider)->fetch($title, $artist, $lyricsApiKey);
-                    } catch (\Throwable $e) {
-                        // fail-silent
-                    }
-                    if ($lyrics !== null) {
-                        RadioLyricsCache::create([
-                            'artist' => $artist,
-                            'title' => $title,
-                            'lyrics' => $lyrics,
-                        ]);
-                    }
-                }
+                $this->lyricsService->getLyrics($station, $title, $artist);
             }
 
             // Update cache

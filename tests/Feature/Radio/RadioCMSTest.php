@@ -28,7 +28,8 @@ use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Modules\Radio\Services\DiscoveryService;
 use Modules\Radio\Services\HealthService;
 use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
-use Modules\Radio\Services\Lyrics\LyricsProviderManager;
+use Modules\Radio\Services\Lyrics\LyricsService;
+use Modules\Radio\Services\Lyrics\XLocalProvider;
 use Modules\Radio\Services\MetadataService;
 use Modules\Radio\Services\ProviderManager;
 use Modules\Radio\Services\StationService;
@@ -449,7 +450,7 @@ class RadioCMSTest extends TestCase
             ->setConstructorArgs([
                 app(ProviderManager::class),
                 app(ArtworkResolverManager::class),
-                app(LyricsProviderManager::class),
+                app(LyricsService::class),
             ])
             ->onlyMethods(['extractFromIcyStream'])
             ->getMock();
@@ -527,6 +528,26 @@ class RadioCMSTest extends TestCase
         $lyrics = $provider->fetch('Beat It', 'Michael Jackson');
 
         $this->assertStringContainsString('They told him', $lyrics);
+    }
+
+    public function test_xlocal_provider_resolves_and_matches_lrc_files(): void
+    {
+        Storage::fake('local');
+
+        Storage::disk('local')->put('lyrics/lrc/Pharrell Williams - Happy.lrc', '[00:01.00] Clean lyrics content');
+
+        $provider = new XLocalProvider;
+
+        // Smart match: Happy (From "Despicable Me 2")
+        $lyrics1 = $provider->fetch('Happy (From "Despicable Me 2")', 'Pharrell Williams');
+        $this->assertStringContainsString('Clean lyrics content', $lyrics1);
+
+        // Delete the first file to test title-only fallback match
+        Storage::disk('local')->delete('lyrics/lrc/Pharrell Williams - Happy.lrc');
+        Storage::disk('local')->put('lyrics/lrc/happy.lrc', '[00:01.00] Happy only content');
+
+        $lyrics2 = $provider->fetch('Happy (From "Despicable Me 2")', 'Pharrell Williams');
+        $this->assertStringContainsString('Happy only content', $lyrics2);
     }
 
     public function test_metadata_service_enriches_artwork_and_lyrics_on_sync(): void

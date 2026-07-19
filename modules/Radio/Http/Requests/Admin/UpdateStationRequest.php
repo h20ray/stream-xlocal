@@ -47,6 +47,17 @@ class UpdateStationRequest extends FormRequest
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
+
+            'settings_json' => ['nullable', 'array'],
+            'settings_json.artwork_source' => ['nullable', 'string', 'max:255'],
+            'settings_json.default_artwork_url' => ['nullable', 'string', 'max:2048'],
+            'settings_json.lyrics_enabled' => ['nullable', 'boolean'],
+            'settings_json.lyrics_provider' => ['nullable', 'string', 'max:255'],
+            'settings_json.lyrics_api_key' => ['nullable', 'string', 'max:255'],
+            'settings_json.health_check_enabled' => ['nullable', 'boolean'],
+            'settings_json.health_check_interval' => ['nullable', 'integer'],
+            'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
+            'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
         ];
     }
 }

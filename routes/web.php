@@ -3,9 +3,9 @@
 use App\Http\Controllers\ForcePasswordChangeController;
 use App\Http\Controllers\RouteAliasController;
 use Illuminate\Support\Facades\Route;
-use Modules\Radio\Http\Controllers\Front\FrontOfficeController;
+use Modules\Radio\Http\Controllers\Front\RadioController;
 
-Route::get('/', [FrontOfficeController::class, 'home'])->name('home');
+Route::get('/', [RadioController::class, 'home'])->name('home');
 
 Route::middleware('auth')->group(function () {
     Route::get('force-password-change', [ForcePasswordChangeController::class, 'edit'])

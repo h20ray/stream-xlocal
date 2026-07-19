@@ -56,6 +56,7 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['theme'] = Setting::get('theme', 'xlocal');
             $siteSettings['base_color'] = Setting::get('base_color', 'xlocal');
             $siteSettings['radius'] = Setting::get('radius', '0.5');
+            $siteSettings['lyrics_plugin_enabled'] = Setting::get('lyrics_plugin_enabled', 'false') === 'true';
         } catch (\Throwable) {
             // settings table not yet migrated
         }

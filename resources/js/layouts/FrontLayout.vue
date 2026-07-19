@@ -13,7 +13,7 @@ const { state: playerState } = usePlayerStore();
     <AppShell variant="sidebar">
         <FrontSidebar />
 
-        <AppContent variant="sidebar">
+        <AppContent variant="sidebar" class="relative">
             <FrontHeader />
 
             <div class="flex flex-1 flex-col gap-6 overflow-y-auto p-6">

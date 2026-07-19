@@ -1,0 +1,242 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Radio\Services\Lyrics;
+
+use App\Models\Setting;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Models\RadioLyricsCache;
+use Modules\Radio\Models\RadioStation;
+
+class LyricsService
+{
+    private const LYRICS_STORAGE_PATH = 'lyrics';
+
+    public function __construct(
+        protected LyricsProviderManager $providerManager
+    ) {}
+
+    /**
+     * Get lyrics for a station and track (checking cache first, then fetching if missing).
+     */
+    public function getLyrics(RadioStation $station, string $title, string $artist): ?string
+    {
+        $title = trim($title);
+        $artist = trim($artist);
+
+        if ($title === '' || $artist === '') {
+            return null;
+        }
+
+        $provider = $station->settings_json['lyrics_provider'] ?? 'auto';
+        if (empty($provider)) {
+            $provider = 'auto';
+        }
+
+        $titleNorm = $this->normalize($title);
+        $artistNorm = $this->normalize($artist);
+
+        if ($provider === 'auto') {
+            $chain = ['xlocal', 'musixmatch', 'chartlyrics', 'genius'];
+
+            // 1. Try file storage first across all chain providers
+            foreach ($chain as $p) {
+                $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
+                $lyrics = $this->tryFromFileStorage($p, $title, $artist, $titleNorm, $artistNorm, $filePath);
+                if ($lyrics !== null) {
+                    return $lyrics;
+                }
+            }
+
+            // 2. Try database cache (using 'auto' directory file path for cache sync)
+            $filePath = $this->getLyricsFilePath('auto', $titleNorm, $artistNorm);
+            $lyrics = $this->tryFromDatabase('auto', $title, $artist, $titleNorm, $artistNorm, $filePath);
+            if ($lyrics !== null) {
+                return $lyrics;
+            }
+
+            // 3. Fetch from provider upstream in sequence (smart fallback)
+            foreach ($chain as $p) {
+                $apiKey = null;
+                if ($p === 'genius') {
+                    $apiKey = Setting::get('genius_api_token', '');
+                    if (empty($apiKey)) {
+                        continue;
+                    }
+                }
+
+                $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
+                $lyrics = $this->fetchFromUpstream($p, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+                if ($lyrics !== null) {
+                    return $lyrics;
+                }
+            }
+
+            return null;
+        }
+
+        // Single specific provider logic
+        $apiKey = $station->settings_json['lyrics_api_key'] ?? null;
+        if ($provider === 'genius' && empty($apiKey)) {
+            $apiKey = Setting::get('genius_api_token', '');
+        }
+
+        $filePath = $this->getLyricsFilePath($provider, $titleNorm, $artistNorm);
+
+        // 1. Try file storage first
+        $lyrics = $this->tryFromFileStorage($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
+        if ($lyrics !== null) {
+            return $lyrics;
+        }
+
+        // 2. Try database cache
+        $lyrics = $this->tryFromDatabase($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
+        if ($lyrics !== null) {
+            return $lyrics;
+        }
+
+        // 3. Fetch from provider
+        return $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+    }
+
+    protected function tryFromFileStorage(
+        string $provider,
+        string $title,
+        string $artist,
+        string $titleNorm,
+        string $artistNorm,
+        string $filePath
+    ): ?string {
+        if (! Storage::disk('local')->exists($filePath)) {
+            return null;
+        }
+
+        try {
+            $payload = json_decode(Storage::disk('local')->get($filePath), true);
+            if (is_array($payload) && ! empty($payload['lyrics'])) {
+                $this->ensureDatabaseEntry($title, $artist, $payload['lyrics']);
+
+                return $payload['lyrics'];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[LyricsService] Failed to read lyrics file', [
+                'file_path' => $filePath,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return null;
+    }
+
+    protected function tryFromDatabase(
+        string $provider,
+        string $title,
+        string $artist,
+        string $titleNorm,
+        string $artistNorm,
+        string $filePath
+    ): ?string {
+        $cached = RadioLyricsCache::where('artist', $artist)->where('title', $title)->first();
+        if (! $cached || ! $cached->lyrics) {
+            return null;
+        }
+
+        // Save to file storage if missing
+        if (! Storage::disk('local')->exists($filePath)) {
+            try {
+                $this->saveLyricsToFile($filePath, $cached->lyrics);
+            } catch (\Throwable $e) {
+                Log::warning('[LyricsService] Failed to save lyrics to file from database cache', [
+                    'file_path' => $filePath,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $cached->lyrics;
+    }
+
+    protected function fetchFromUpstream(
+        string $provider,
+        string $title,
+        string $artist,
+        string $titleNorm,
+        string $artistNorm,
+        string $filePath,
+        ?string $apiKey
+    ): ?string {
+        try {
+            $lyrics = $this->providerManager->driver($provider)->fetch($title, $artist, $apiKey);
+            if (! is_string($lyrics) || trim($lyrics) === '') {
+                return null;
+            }
+
+            // Save to file
+            try {
+                $this->saveLyricsToFile($filePath, $lyrics);
+            } catch (\Throwable $e) {
+                Log::warning('[LyricsService] Failed to save upstream lyrics to file', [
+                    'file_path' => $filePath,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            // Save to DB
+            $this->ensureDatabaseEntry($title, $artist, $lyrics);
+
+            return $lyrics;
+        } catch (\Throwable $e) {
+            Log::warning('[LyricsService] Upstream fetch failed', [
+                'provider' => $provider,
+                'title' => $title,
+                'artist' => $artist,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return null;
+    }
+
+    protected function ensureDatabaseEntry(string $title, string $artist, string $lyrics): void
+    {
+        RadioLyricsCache::updateOrCreate(
+            ['artist' => $artist, 'title' => $title],
+            ['lyrics' => $lyrics]
+        );
+    }
+
+    protected function getLyricsFilePath(string $provider, string $titleNorm, string $artistNorm): string
+    {
+        $hash = md5("{$provider}|{$titleNorm}|{$artistNorm}");
+        $safeTitle = substr(preg_replace('/[^a-z0-9]/', '_', $titleNorm) ?? '', 0, 50);
+        $safeArtist = substr(preg_replace('/[^a-z0-9]/', '_', $artistNorm) ?? '', 0, 50);
+
+        return self::LYRICS_STORAGE_PATH.'/'.$provider.'/'.$hash.'_'.$safeTitle.'_'.$safeArtist.'.json';
+    }
+
+    protected function saveLyricsToFile(string $filePath, string $lyrics): void
+    {
+        $directory = dirname($filePath);
+
+        if (! Storage::disk('local')->exists($directory)) {
+            Storage::disk('local')->makeDirectory($directory, 0755, true);
+        }
+
+        $payload = [
+            'lyrics' => $lyrics,
+            'cached_at' => now()->toIso8601String(),
+        ];
+
+        Storage::disk('local')->put($filePath, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    protected function normalize(string $value): string
+    {
+        $value = mb_strtolower(trim($value));
+        $value = preg_replace('/\s+/', ' ', $value) ?? $value;
+
+        return $value;
+    }
+}

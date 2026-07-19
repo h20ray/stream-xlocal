@@ -134,6 +134,7 @@ const siteSettings = computed(
             timezone?: string;
             date_format?: string;
             time_format?: string;
+            lyrics_plugin_enabled?: boolean;
         }) ?? {},
 );
 const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
@@ -258,7 +259,7 @@ const form = useForm({
         artwork_source: props.station.data.settings_json?.artwork_source || 'itunes',
         default_artwork_url: props.station.data.settings_json?.default_artwork_url || '',
         lyrics_enabled: props.station.data.settings_json?.lyrics_enabled ?? false,
-        lyrics_provider: props.station.data.settings_json?.lyrics_provider || 'genius',
+        lyrics_provider: props.station.data.settings_json?.lyrics_provider || 'auto',
         lyrics_api_key: props.station.data.settings_json?.lyrics_api_key || '',
         health_check_enabled: props.station.data.settings_json?.health_check_enabled ?? true,
         health_check_interval: props.station.data.settings_json?.health_check_interval ?? 5,
@@ -764,16 +765,24 @@ function submit() {
                                         <SelectValue :placeholder="$t('radio.stations.select_provider')" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="genius">{{ $t('radio.stations.lyrics_genius') }}</SelectItem>
+                                        <SelectItem value="auto">{{ $t('radio.stations.lyrics_auto') }}</SelectItem>
+                                        <SelectItem v-if="(siteSettings as any).lyrics_plugin_enabled" value="xlocal">{{ $t('radio.stations.lyrics_xlocal') }}</SelectItem>
                                         <SelectItem value="musixmatch">{{ $t('radio.stations.lyrics_musixmatch') }}</SelectItem>
                                         <SelectItem value="chartlyrics">{{ $t('radio.stations.lyrics_chartlyrics') }}</SelectItem>
+                                        <SelectItem value="genius">{{ $t('radio.stations.lyrics_genius') }}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
 
-                            <div class="space-y-2">
+                            <div v-if="form.settings_json.lyrics_provider === 'genius'" class="space-y-2">
                                 <Label for="lyrics-api-key">{{ $t('radio.stations.lyrics_api_key') }}</Label>
-                                <Input id="lyrics-api-key" type="password" v-model="form.settings_json.lyrics_api_key" :placeholder="$t('radio.stations.api_credentials_placeholder')" />
+                                <Input
+                                    id="lyrics-api-key"
+                                    type="password"
+                                    v-model="form.settings_json.lyrics_api_key"
+                                    :placeholder="$t('radio.stations.api_credentials_placeholder')"
+                                />
+                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.lyrics_api_key_desc') }}</p>
                             </div>
                         </CardContent>
                     </Card>

@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue';
 import { proxyArtwork } from '@/lib/artworkProxy';
 import { translate } from '@/lib/i18n';
+import { lyrics as lyricsRoute } from '@/routes/radio';
 import { connectRadioSSE } from './useRadioSSE';
 import type { SSEMetadata } from './useRadioSSE';
 
@@ -65,9 +66,11 @@ interface PlayerState {
     metadata: PlayerMetadata;
     isPlaying: boolean;
     isLoading: boolean;
+    lyricsLoading: boolean;
     volume: number;
     isMuted: boolean;
     isExpanded: boolean;
+    isFullscreen: boolean;
     error: string | null;
 }
 
@@ -315,9 +318,11 @@ export const state = reactive<PlayerState>({
     },
     isPlaying: false,
     isLoading: false,
+    lyricsLoading: false,
     volume: savedVolume ? parseFloat(savedVolume) : 0.8,
     isMuted: savedMuted === 'true',
     isExpanded: false,
+    isFullscreen: false,
     error: null,
 });
 
@@ -337,22 +342,34 @@ watch(
     async ([title, artist]) => {
         if (!title || !artist || !state.station || !state.station.lyricsEnabled) {
             state.metadata.lyrics = null;
+            state.lyricsLoading = false;
 
             return;
         }
 
+        state.lyricsLoading = true;
+        state.metadata.lyrics = null;
+
         try {
-            const res = await fetch(`/radio/${state.station.id}/metadata`);
+            const url = lyricsRoute.url(state.station.id, {
+                query: { title: title as string, artist: artist as string },
+            });
+            const res = await fetch(url);
 
             if (res.ok) {
                 const data = await res.json();
 
+                // Guard: discard stale response if song changed while fetching
                 if (state.metadata.title === title && state.metadata.artist === artist) {
                     state.metadata.lyrics = data.lyrics ?? null;
                 }
             }
         } catch {
-            // fail-silent
+            // fail-silent — lyrics are non-critical
+        } finally {
+            if (state.metadata.title === title && state.metadata.artist === artist) {
+                state.lyricsLoading = false;
+            }
         }
     }
 );
@@ -628,6 +645,7 @@ export function usePlayerStore() {
         stopMetadata();
         state.isPlaying = false;
         state.isLoading = false;
+        state.lyricsLoading = false;
         state.metadata = {
             title: '',
             artist: '',
@@ -638,6 +656,7 @@ export function usePlayerStore() {
             lyrics: null,
         };
         state.station = null;
+        state.isFullscreen = false;
     }
 
     function setVolume(v: number): void {
@@ -658,10 +677,51 @@ export function usePlayerStore() {
 
     function toggleExpanded(): void {
         state.isExpanded = !state.isExpanded;
+
+        if (!state.isExpanded) {
+            state.isFullscreen = false;
+        }
+    }
+
+    function toggleFullscreen(): void {
+        state.isFullscreen = !state.isFullscreen;
     }
 
     function isStationPlaying(id: number): boolean {
         return state.station?.id === id && state.isPlaying;
+    }
+
+    async function retryLyrics(): Promise<void> {
+        if (!state.station || !state.metadata.title || !state.metadata.artist || !state.station.lyricsEnabled) {
+            return;
+        }
+
+        const title = state.metadata.title;
+        const artist = state.metadata.artist;
+
+        state.lyricsLoading = true;
+        state.metadata.lyrics = null;
+
+        try {
+            const url = lyricsRoute.url(state.station.id, {
+                query: { title, artist },
+            });
+            const res = await fetch(url);
+
+            if (res.ok) {
+                const data = await res.json();
+
+                if (state.metadata.title === title && state.metadata.artist === artist) {
+                    state.metadata.lyrics = data.lyrics ?? null;
+                }
+            }
+        } catch {
+            // fail-silent
+        } finally {
+            if (state.metadata.title === title && state.metadata.artist === artist) {
+                state.lyricsLoading = false;
+            }
+        }
     }
 
     return {
@@ -673,6 +733,8 @@ export function usePlayerStore() {
         setVolume,
         toggleMute,
         toggleExpanded,
+        toggleFullscreen,
         isStationPlaying,
+        retryLyrics,
     };
 }

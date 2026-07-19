@@ -11,5 +11,7 @@
     "previous": "Sebelumnya",
     "stop": "Berhenti",
     "unmute": "Bunyikan",
-    "volume": "Volume"
+    "volume": "Volume",
+    "enter_fullscreen": "Layar Penuh",
+    "exit_fullscreen": "Keluar Layar Penuh"
 }

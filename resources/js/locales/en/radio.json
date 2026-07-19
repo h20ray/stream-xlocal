@@ -19,7 +19,27 @@
     },
     "plugins": {
         "card_title": "Plugin Manager",
+        "active": "Active",
+        "inactive": "Inactive",
         "coming_soon": "Plugin management interface is coming soon.",
+        "lyrics": {
+            "delete_error": "Lyric file not found.",
+            "delete_success": "Lyric file deleted successfully.",
+            "desc": "Manage and upload synced lyric files (.lrc) for local matching and display Spotify/Apple Music style animated lyrics on the player.",
+            "manage": "Manage Lyrics",
+            "manager_title": "xLocal Lyrics Manager",
+            "no_files": "No lyric files uploaded yet.",
+            "only_lrc_allowed": "Only .lrc files are allowed.",
+            "search_placeholder": "Search uploaded lyrics...",
+            "table_actions": "Actions",
+            "table_filename": "File Name",
+            "table_size": "Size",
+            "table_uploaded": "Uploaded At",
+            "title": "xLocal Synced Lyrics",
+            "upload_drag_drop": "Drag & drop your .lrc files here, or click to browse",
+            "upload_hint": "Only .lrc files are allowed, up to 1MB.",
+            "upload_success": "File uploaded successfully."
+        },
         "page_subtitle": "Manage extension plugins for the Radio CMS module.",
         "page_title": "Plugins",
         "title": "Plugins"
@@ -92,7 +112,10 @@
         "seo_keywords_desc": "Comma-separated keywords for SEO metadata.",
         "seo_og_image_desc": "URL to a default Open Graph image (1200×630 recommended).",
         "seo_title_desc": "Fallback title used when station does not define its own.",
-        "title": "Radio Settings"
+        "title": "Radio Settings",
+        "genius_api_token": "Genius API Client Token",
+        "genius_api_token_desc": "Used globally for fetching Genius lyrics for any station using Auto or Genius providers.",
+        "api_keys": "API Keys"
     },
     "stations": {
         "actions": "Actions",
@@ -178,6 +201,9 @@
         "logo_crop_title": "Crop Logo",
         "logo_hint": "Square image (aspect ratio 1:1)",
         "lyrics_api_key": "Lyrics API Key",
+        "lyrics_api_key_desc": "Required for Genius provider. Leave empty to use the global token from Settings.",
+        "lyrics_auto": "Auto (Smart Fallback)",
+        "lyrics_xlocal": "xLocal (Uploaded .lrc files)",
         "lyrics_chartlyrics": "ChartLyrics",
         "lyrics_enabled": "Enable Lyrics",
         "enable_lyrics_desc": "Automatically fetch and cache lyrics for the current track.",
@@ -213,6 +239,7 @@
         "realtime_metadata_desc": "Sync metadata in real-time from the stream.",
         "refresh_metadata": "Refresh Metadata",
         "requests": {
+            "failed_load": "Failed to load songs.",
             "failed_request": "Failed to submit request.",
             "no_lyrics": "No lyrics available for this track.",
             "no_requests": "No requestable songs available.",

@@ -54,5 +54,10 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::get('integrations', [RadioController::class, 'integrations'])->name('integrations');
         // Let's use name 'plugins' for the plugins index
         Route::get('plugins', [RadioController::class, 'plugins'])->name('plugins');
+        Route::post('plugins/toggle', [RadioController::class, 'togglePlugin'])->name('plugins.toggle');
+        Route::get('plugins/lyrics', [RadioController::class, 'lyricsManager'])->name('plugins.lyrics');
+        Route::post('plugins/lyrics/check-duplicates', [RadioController::class, 'checkLyricDuplicates'])->name('plugins.lyrics.check_duplicates');
+        Route::post('plugins/lyrics/upload', [RadioController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
+        Route::delete('plugins/lyrics/{filename}', [RadioController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');
         Route::get('imports', [RadioController::class, 'imports'])->name('imports');
     });

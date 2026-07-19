@@ -7,6 +7,8 @@ use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -552,6 +554,7 @@ class RadioController extends Controller
                 'radio_seo_default_description' => Setting::get('radio_seo_default_description', 'Listen to live radio stations'),
                 'radio_seo_default_og_image' => Setting::get('radio_seo_default_og_image', ''),
                 'radio_seo_meta_keywords' => Setting::get('radio_seo_meta_keywords', 'radio, streaming, live'),
+                'genius_api_token' => Setting::get('genius_api_token', ''),
             ],
         ]);
     }
@@ -571,10 +574,11 @@ class RadioController extends Controller
             'radio_seo_default_description' => ['nullable', 'string', 'max:500'],
             'radio_seo_default_og_image' => ['nullable', 'string', 'max:2048'],
             'radio_seo_meta_keywords' => ['nullable', 'string', 'max:500'],
+            'genius_api_token' => ['nullable', 'string', 'max:255'],
         ]);
 
         foreach ($validated as $key => $value) {
-            Setting::set($key, $value);
+            Setting::set($key, $value ?? '');
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio Settings updated successfully.')]);
@@ -918,5 +922,246 @@ class RadioController extends Controller
         if ($path && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    /**
+     * Toggle a plugin status.
+     */
+    public function togglePlugin(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'plugin' => 'required|string|in:lyrics',
+            'enabled' => 'required|boolean',
+        ]);
+
+        $plugin = $request->input('plugin');
+        $enabled = $request->boolean('enabled');
+
+        Setting::set($plugin.'_plugin_enabled', $enabled ? 'true' : 'false');
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $enabled ? __('Plugin enabled successfully.') : __('Plugin disabled successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Display the lyrics file manager.
+     */
+    public function lyricsManager(Request $request): Response
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $search = $request->input('search');
+        $page = max((int) $request->input('page', 1), 1);
+        $perPage = 50;
+
+        $lrcFiles = [];
+        try {
+            $storageFiles = Storage::disk('local')->files('lyrics/lrc');
+            foreach ($storageFiles as $file) {
+                if (pathinfo($file, PATHINFO_EXTENSION) === 'lrc') {
+                    $basename = pathinfo($file, PATHINFO_BASENAME);
+                    if ($search) {
+                        if (stripos($basename, $search) !== false) {
+                            $lrcFiles[] = $file;
+                        }
+                    } else {
+                        $lrcFiles[] = $file;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // storage doesn't exist yet or empty
+        }
+
+        // Natural sort by filename (case-insensitive alphabetical)
+        natcasesort($lrcFiles);
+        // Convert back to index array after natcasesort
+        $lrcFiles = array_values($lrcFiles);
+
+        $totalCount = count($lrcFiles);
+        $lastPage = max((int) ceil($totalCount / $perPage), 1);
+        $page = min($page, $lastPage);
+        $offset = ($page - 1) * $perPage;
+
+        $pagedFiles = array_slice($lrcFiles, $offset, $perPage);
+        $filesData = [];
+
+        foreach ($pagedFiles as $file) {
+            try {
+                $filesData[] = [
+                    'name' => pathinfo($file, PATHINFO_BASENAME),
+                    'size' => $this->formatBytes(Storage::disk('local')->size($file)),
+                    'uploaded_at' => Carbon::createFromTimestamp(Storage::disk('local')->lastModified($file))->toIso8601String(),
+                ];
+            } catch (\Throwable) {
+                // skip file if deleted in the meantime
+            }
+        }
+
+        $paginator = new LengthAwarePaginator(
+            $filesData,
+            $totalCount,
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return Inertia::render('radio/LyricsManager', [
+            'files' => $paginator->toArray(),
+            'filters' => [
+                'search' => $search,
+            ],
+        ]);
+    }
+
+    /**
+     * Check if any files from the uploaded batch already exist in the lyrics directory.
+     */
+    public function checkLyricDuplicates(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $request->validate([
+            'files' => 'required|array',
+            'files.*' => 'required|string',
+        ]);
+
+        $filenames = $request->input('files');
+        $duplicates = [];
+
+        foreach ($filenames as $filename) {
+            $filename = basename($filename);
+            $filePath = 'lyrics/lrc/'.$filename;
+            if (Storage::disk('local')->exists($filePath)) {
+                $duplicates[] = $filename;
+            }
+        }
+
+        return response()->json([
+            'duplicates' => $duplicates,
+        ]);
+    }
+
+    /**
+     * Upload a .lrc file.
+     */
+    public function uploadLyricFile(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $request->validate([
+            'file' => 'required|file|max:1024', // max 1MB
+        ]);
+
+        $file = $request->file('file');
+
+        // Ensure extension is .lrc
+        if ($file->getClientOriginalExtension() !== 'lrc') {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => __('Only .lrc files are allowed.'),
+                ], 422);
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Only .lrc files are allowed.'),
+            ]);
+
+            return redirect()->back();
+        }
+
+        $filename = basename($file->getClientOriginalName());
+        // Sanitize: strip characters outside alphanumeric, dash, underscore, dot, space
+        $filename = preg_replace('/[^a-zA-Z0-9\-_ .]/', '_', $filename);
+        $filePath = 'lyrics/lrc/'.$filename;
+
+        // Check overwrite policy
+        $overwrite = filter_var($request->input('overwrite', 'true'), FILTER_VALIDATE_BOOLEAN);
+        if (! $overwrite && Storage::disk('local')->exists($filePath)) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'status' => 'skipped',
+                    'message' => __('File already exists and overwrite is disabled.'),
+                ]);
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'info',
+                'message' => __('File already exists and overwrite is disabled.'),
+            ]);
+
+            return redirect()->back();
+        }
+
+        // Store on local disk under lyrics/lrc
+        $file->storeAs('lyrics/lrc', $filename, 'local');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => __('File uploaded successfully.'),
+            ]);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('File uploaded successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Delete a .lrc file.
+     */
+    public function deleteLyricFile(string $filename): RedirectResponse
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $filename = basename($filename);
+        $filePath = 'lyrics/lrc/'.$filename;
+
+        if (Storage::disk('local')->exists($filePath)) {
+            Storage::disk('local')->delete($filePath);
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => __('Lyric file deleted successfully.'),
+            ]);
+        } else {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Lyric file not found.'),
+            ]);
+        }
+
+        return redirect()->back();
+    }
+
+    protected function formatBytes(int $bytes, int $precision = 2): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+        $bytes /= (1 << (10 * $pow));
+
+        return round($bytes, $precision).' '.$units[$pow];
     }
 }

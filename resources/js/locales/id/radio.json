@@ -19,7 +19,27 @@
     },
     "plugins": {
         "card_title": "Manajer Plugin",
+        "active": "Aktif",
+        "inactive": "Nonaktif",
         "coming_soon": "Antarmuka manajemen plugin akan segera hadir.",
+        "lyrics": {
+            "delete_error": "File lirik tidak ditemukan.",
+            "delete_success": "File lirik berhasil dihapus.",
+            "desc": "Kelola dan unggah file lirik sinkronisasi (.lrc) untuk pencocokan lokal dan tampilkan lirik animasi gaya Spotify/Apple Music pada pemutar.",
+            "manage": "Kelola Lirik",
+            "manager_title": "Manajer Lirik xLocal",
+            "no_files": "Belum ada file lirik yang diunggah.",
+            "only_lrc_allowed": "Hanya file .lrc yang diperbolehkan.",
+            "search_placeholder": "Cari lirik yang diunggah...",
+            "table_actions": "Aksi",
+            "table_filename": "Nama File",
+            "table_size": "Ukuran",
+            "table_uploaded": "Diunggah Pada",
+            "title": "Lirik Sinkronisasi xLocal",
+            "upload_drag_drop": "Tarik & lepas file .lrc Anda di sini, atau klik untuk memilih",
+            "upload_hint": "Hanya file .lrc yang diperbolehkan, maksimal 1MB.",
+            "upload_success": "File berhasil diunggah."
+        },
         "page_subtitle": "Kelola plugin ekstensi untuk modul Radio CMS.",
         "page_title": "Plugin",
         "title": "Plugin"
@@ -92,7 +112,10 @@
         "seo_keywords_desc": "Kata kunci dipisahkan koma untuk metadata SEO.",
         "seo_og_image_desc": "URL ke gambar Open Graph default (disarankan 1200×630).",
         "seo_title_desc": "Judul fallback yang digunakan saat stasiun tidak menentukan miliknya sendiri.",
-        "title": "Pengaturan Radio"
+        "title": "Pengaturan Radio",
+        "genius_api_token": "Token Klien API Genius",
+        "genius_api_token_desc": "Digunakan secara global untuk mengambil lirik Genius pada stasiun yang menggunakan penyedia Auto atau Genius.",
+        "api_keys": "Kunci API"
     },
     "stations": {
         "actions": "Aksi",
@@ -178,6 +201,9 @@
         "logo_crop_title": "Potong Logo",
         "logo_hint": "Gambar persegi (rasio aspek 1:1)",
         "lyrics_api_key": "Kunci API Lirik",
+        "lyrics_api_key_desc": "Diperlukan untuk penyedia Genius. Kosongkan untuk menggunakan token global dari Pengaturan.",
+        "lyrics_auto": "Otomatis (Smart Fallback)",
+        "lyrics_xlocal": "xLocal (File .lrc yang diunggah)",
         "lyrics_chartlyrics": "ChartLyrics",
         "lyrics_enabled": "Aktifkan Lirik",
         "enable_lyrics_desc": "Ambil dan cache lirik secara otomatis untuk lagu saat ini.",
@@ -213,6 +239,7 @@
         "realtime_metadata_desc": "Sinkronkan metadata secara real-time dari stream.",
         "refresh_metadata": "Segarkan Metadata",
         "requests": {
+            "failed_load": "Gagal memuat lagu.",
             "failed_request": "Gagal mengirimkan permintaan.",
             "no_lyrics": "Tidak ada lirik yang tersedia untuk lagu ini.",
             "no_requests": "Tidak ada lagu yang dapat diminta saat ini.",
