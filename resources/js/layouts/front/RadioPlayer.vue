@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import { Pause, Play, Volume2, VolumeX, ChevronUp, X, Music, RefreshCw, Loader2, AlertCircle, Maximize2, Minimize2 } from '@lucide/vue';
+import { Headphones } from '@lucide/vue';
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useArtworkTransition, CROSS_FADE_MS } from '@/composables/useArtworkTransition';
 import { useDockProgress } from '@/composables/useDockProgress';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import { usePlayerTheme, notifyArtworkReady } from '@/composables/usePlayerTheme';
-import { translate } from '@/lib/i18n';
-import { requests as requestsRoute, submitRequest as submitRequestRoute } from '@/routes/radio';
+import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
 
 const { state, pause, resume, toggleMute, setVolume, toggleExpanded, retryLyrics } = usePlayerStore();
 const { progressPercent, isVisible: progressVisible } = useDockProgress();
 const { accentColor, accentForeground } = usePlayerTheme();
+
+const { playedRequest, dismiss: dismissPlayed } = useRequestPlayedNotification();
+
+const showPlayedModal = computed({
+    get: () => playedRequest.value !== null,
+    set: (val) => {
+        if (!val) {
+            dismissPlayed();
+        }
+    }
+});
 
 const isFullscreen = computed({
     get: () => state.isFullscreen,
@@ -60,11 +73,6 @@ watch(
     (newId, oldId) => {
         if (newId !== oldId) {
             barTransition.reset();
-            // Clear stale requests data from the previous station
-            requestableSongsList.value = [];
-            searchQuery.value = '';
-            requestError.value = null;
-            requestSuccess.value = null;
         }
     },
 );
@@ -83,25 +91,7 @@ const crossFadeDuration = `${CROSS_FADE_MS}ms`;
 
 // ── Extra Features Tabs State ─────────────────────────────────────────────
 const activeTab = ref<'lyrics' | 'requests'>('lyrics');
-const searchQuery = ref('');
-const loadingSongs = ref(false);
-const requestingSongId = ref<string | null>(null);
-const requestError = ref<string | null>(null);
-const requestSuccess = ref<string | null>(null);
-const requestableSongsList = ref<Array<{ request_id: string; title: string; artist: string }>>([]);
 const showingSkeleton = ref(false);
-
-const filteredSongs = computed(() => {
-    const q = searchQuery.value.toLowerCase().trim();
-
-    if (!q) {
-        return requestableSongsList.value;
-    }
-
-    return requestableSongsList.value.filter(
-        (s) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)
-    );
-});
 
 // ── Synced Lyrics (.lrc) Parser & Animator ───────────────────────────────
 
@@ -277,61 +267,7 @@ onUnmounted(() => {
     }
 });
 
-async function loadRequestableSongs(): Promise<void> {
-    if (!state.station) {
-        return;
-    }
-
-    loadingSongs.value = true;
-    requestError.value = null;
-    requestSuccess.value = null;
-
-    try {
-        const res = await fetch(requestsRoute.url(state.station.id));
-
-        if (res.ok) {
-            requestableSongsList.value = await res.json();
-        }
-    } catch {
-        requestError.value = translate('radio.stations.requests.failed_load');
-    } finally {
-        loadingSongs.value = false;
-    }
-}
-
-async function submitSongRequest(songId: string): Promise<void> {
-    if (!state.station) {
-        return;
-    }
-
-    requestingSongId.value = songId;
-    requestError.value = null;
-    requestSuccess.value = null;
-
-    try {
-        const res = await fetch(submitRequestRoute.url(state.station.id), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
-            },
-            body: JSON.stringify({ request_id: songId }),
-        });
-        const data = await res.json();
-
-        if (res.ok && data.success) {
-            requestSuccess.value = translate('radio.stations.requests.request_success');
-        } else {
-            requestError.value = data.error || translate('radio.stations.requests.failed_request');
-        }
-    } catch {
-        requestError.value = translate('radio.stations.requests.failed_request');
-    } finally {
-        requestingSongId.value = null;
-    }
-}
-
-// When expanded is toggled, if we switch to requests and list is empty, load it
+// When expanded is toggled, if we switch to requests, set the correct default tab
 watch(
     () => state.isExpanded,
     (expanded) => {
@@ -353,27 +289,9 @@ watch(
             } else if (state.station?.supportsRequests) {
                 activeTab.value = 'requests';
             }
-
-            if (activeTab.value === 'requests' && requestableSongsList.value.length === 0) {
-                loadRequestableSongs();
-            }
-        } else {
-            // Clear feedback messages when panel closes
-            requestError.value = null;
-            requestSuccess.value = null;
         }
     }
 );
-
-watch(activeTab, (tab) => {
-    // Clear feedback messages when switching tabs
-    requestError.value = null;
-    requestSuccess.value = null;
-
-    if (tab === 'requests' && requestableSongsList.value.length === 0) {
-        loadRequestableSongs();
-    }
-});
 
 function handleBarClick(): void {
     if (state.station?.lyricsEnabled || state.station?.supportsRequests) {
@@ -396,7 +314,7 @@ function handleBarClick(): void {
             v-if="state.isExpanded"
             :class="[
                 'absolute top-0 bottom-14 left-0 right-0 flex flex-col min-h-0 border-b border-sidebar-border/50 transition-all duration-300',
-                isFullscreen ? 'p-6 md:p-12' : 'p-4'
+                isFullscreen ? 'pt-6 pb-2 px-6 md:pt-8 md:pb-3 md:px-12' : 'pt-4 pb-2 px-4'
             ]"
         >
             <!-- Tabs header -->
@@ -572,58 +490,15 @@ function handleBarClick(): void {
 
                     <!-- Requests Tab -->
                     <div v-if="activeTab === 'requests'" class="space-y-4">
-                        <div class="flex gap-2">
-                            <input
-                                v-model="searchQuery"
-                                type="text"
-                                :placeholder="$t('radio.stations.search_requestable_placeholder')"
-                                class="flex h-8 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                            />
-                            <Button
-                                size="sm"
-                                class="h-8 w-8 p-0 shrink-0"
-                                variant="secondary"
-                                :aria-label="$t('radio.stations.refresh_metadata')"
-                                @click="loadRequestableSongs"
-                            >
-                                <RefreshCw class="size-3.5" :class="{ 'animate-spin': loadingSongs }" />
-                            </Button>
-                        </div>
-
-                        <div v-if="requestError" class="rounded-lg bg-red-500/10 p-2 text-xs text-red-500">
-                            {{ requestError }}
-                        </div>
-                        <div v-if="requestSuccess" class="rounded-lg bg-green-500/10 p-2 text-xs text-green-500">
-                            {{ requestSuccess }}
-                        </div>
-
-                        <div v-if="loadingSongs" class="flex items-center justify-center py-12 text-muted-foreground">
-                            <Loader2 class="size-6 animate-spin" />
-                        </div>
-                        <div v-else-if="filteredSongs.length === 0" class="text-center py-12 text-xs text-muted-foreground">
-                            {{ $t('radio.stations.requests.no_requests') }}
-                        </div>
-                        <div v-else class="divide-y divide-border border rounded-lg bg-card text-xs">
-                            <div
-                                v-for="song in filteredSongs"
-                                :key="song.request_id"
-                                class="flex items-center justify-between p-2.5 gap-4 hover:bg-muted/30 transition-colors"
-                            >
-                                <div class="min-w-0 flex-1">
-                                    <p class="font-medium truncate text-foreground">{{ song.title }}</p>
-                                    <p class="text-muted-foreground truncate">{{ song.artist }}</p>
-                                </div>
-                                <Button
-                                    size="sm"
-                                    class="h-7 px-3 shrink-0"
-                                    :disabled="requestingSongId === song.request_id"
-                                    @click="submitSongRequest(song.request_id)"
-                                >
-                                    <Loader2 v-if="requestingSongId === song.request_id" class="size-3 animate-spin mr-1" />
-                                    <span>{{ $t('radio.stations.requests.submit') }}</span>
-                                </Button>
-                            </div>
-                        </div>
+                        <SongRequestPanel
+                            v-if="state.station"
+                            :station-id="state.station.id"
+                            :station-name="state.station.name"
+                            :station-slug="state.station.slug"
+                            :station-logo-url="state.station.logoUrl"
+                            :api-base-url="state.station.apiBaseUrl"
+                            :station-identifier="state.station.stationIdentifier"
+                        />
                     </div>
                 </div>
             </div>
@@ -749,6 +624,71 @@ function handleBarClick(): void {
                 </Button>
             </div>
         </div>
+
+        <!-- Played Request Dialog Modal -->
+        <Dialog v-model:open="showPlayedModal">
+            <DialogContent class="sm:max-w-md bg-background/95 backdrop-blur-md border border-border/50 text-center p-6 rounded-2xl shadow-2xl z-50">
+                <DialogHeader class="flex flex-col items-center gap-2">
+                    <div class="relative flex items-center justify-center h-20 w-20 rounded-full mb-4">
+                        <!-- Pulse Ring Background -->
+                        <span class="absolute inset-0 rounded-full bg-primary/20 animate-ping"></span>
+                        
+                        <!-- Station Logo Image or fallback Headphones Icon -->
+                        <div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted flex items-center justify-center relative z-10 shadow-lg">
+                            <img 
+                                v-if="playedRequest?.stationLogoUrl || (state.station && String(state.station.id) === String(playedRequest?.stationId) && state.station.logoUrl)" 
+                                :src="playedRequest?.stationLogoUrl || state.station?.logoUrl || ''" 
+                                :alt="playedRequest?.stationName" 
+                                class="size-full object-cover animate-pulse" 
+                            />
+                            <Headphones v-else class="h-10 w-10 text-primary" />
+                        </div>
+                    </div>
+                    
+                    <DialogTitle class="text-xl font-bold tracking-tight text-foreground">
+                        {{ playedRequest?.isPastPlayed ? 'Your Request Has Been Played!' : 'Your Request is Now Playing!' }}
+                    </DialogTitle>
+                    <DialogDescription class="text-xs text-muted-foreground mt-1">
+                        <template v-if="playedRequest?.isPastPlayed">
+                            Your requested song was played on <span class="font-semibold text-foreground">{{ playedRequest?.stationName }}</span>.
+                        </template>
+                        <template v-else>
+                            Tuned in to <span class="font-semibold text-foreground">{{ playedRequest?.stationName }}</span>. Enjoy the vibe!
+                        </template>
+                    </DialogDescription>
+                </DialogHeader>
+                
+                <div class="my-6 flex flex-col items-center gap-4">
+                    <div class="h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-muted shadow-lg border border-border/40 relative group">
+                        <img 
+                            v-if="playedRequest?.artworkUrl" 
+                            :src="playedRequest.artworkUrl" 
+                            :alt="playedRequest.title" 
+                            class="size-full object-cover rounded-lg transform transition-transform group-hover:scale-105" 
+                        />
+                        <Music v-else class="h-12 w-12 text-muted-foreground/30 absolute inset-0 m-auto" />
+                    </div>
+                    
+                    <div class="text-center min-w-0 w-full">
+                        <h3 class="font-bold text-base truncate text-foreground px-4">
+                            {{ playedRequest?.title }}
+                        </h3>
+                        <p class="text-sm text-muted-foreground truncate mt-1">
+                            {{ playedRequest?.artist }}
+                        </p>
+                    </div>
+                </div>
+                
+                <DialogFooter class="flex sm:justify-center">
+                    <Button 
+                        class="w-full sm:w-auto px-8" 
+                        @click="showPlayedModal = false"
+                    >
+                        Awesome!
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>
 

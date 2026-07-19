@@ -7,6 +7,7 @@ namespace Modules\Radio\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioStation;
 
@@ -40,6 +41,40 @@ class MetadataController extends Controller
             $lyrics = $lyricsCache?->lyrics;
         }
 
+        $queue = [];
+        $history = [];
+        if ($station->supports_requests && $station->api_base_url && $station->station_identifier) {
+            $queueCacheKey = "radio:station:{$id}:queue";
+            $queue = Cache::remember($queueCacheKey, 15, function () use ($station) {
+                try {
+                    $url = sprintf('%s/api/station/%s/queue', rtrim($station->api_base_url, '/'), urlencode($station->station_identifier));
+                    $response = Http::timeout(3)->get($url);
+                    if ($response->successful()) {
+                        return $response->json() ?? [];
+                    }
+                } catch (\Throwable $e) {
+                    // fail-silent
+                }
+
+                return [];
+            });
+
+            $historyCacheKey = "radio:station:{$id}:history";
+            $history = Cache::remember($historyCacheKey, 15, function () use ($station) {
+                try {
+                    $url = sprintf('%s/api/station/%s/history', rtrim($station->api_base_url, '/'), urlencode($station->station_identifier));
+                    $response = Http::timeout(3)->get($url);
+                    if ($response->successful()) {
+                        return $response->json() ?? [];
+                    }
+                } catch (\Throwable $e) {
+                    // fail-silent
+                }
+
+                return [];
+            });
+        }
+
         return response()->json([
             'song' => $cache?->title,
             'artist' => $cache?->artist,
@@ -50,6 +85,8 @@ class MetadataController extends Controller
             'health' => $station->health_status,
             'is_stale' => $isStale,
             'lyrics' => $lyrics,
+            'queue' => $queue,
+            'history' => $history,
         ]);
     }
 }

@@ -11,7 +11,8 @@
         "last-error",
         "browser-logs",
         "database-query",
-        "get-absolute-url"
+        "get-absolute-url",
+        "database-schema"
       ]
     }
   }

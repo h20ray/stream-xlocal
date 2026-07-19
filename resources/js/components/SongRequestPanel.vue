@@ -1,0 +1,474 @@
+<script setup lang="ts">
+import { useHttp } from '@inertiajs/vue3';
+import { AlertCircle, CheckCircle2, Music, RefreshCw, Search, Send, X } from '@lucide/vue';
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
+import { requestableSongs, submitRequest } from '@/actions/Modules/Radio/Http/Controllers/Front/SongRequestController';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { usePlayerStore } from '@/composables/usePlayerStore';
+import { useRequestPlayedNotification, matchTrack } from '@/composables/useRequestPlayedNotification';
+
+interface RequestableSong {
+    request_id: string;
+    title: string;
+    artist: string;
+    album: string;
+    art: string | null;
+}
+
+const props = defineProps<{
+    stationId: number;
+    stationName: string;
+    stationSlug: string;
+    stationLogoUrl?: string | null;
+    apiBaseUrl?: string | null;
+    stationIdentifier?: string | null;
+}>();
+
+const {
+    pendingRequest,
+    registerRequest,
+    requestNotificationPermission,
+} = useRequestPlayedNotification();
+
+const { state: playerState } = usePlayerStore();
+
+// Local active metadata and queue for estimates
+const currentTrackPlayedAt = ref<number | null>(null);
+const currentTrackDuration = ref<number | null>(null);
+const currentTrackTitle = ref<string | null>(null);
+const currentTrackArtist = ref<string | null>(null);
+
+const queueItems = ref<any[]>([]);
+const currentTime = ref(Math.floor(Date.now() / 1000));
+
+const hasPending = computed(() => pendingRequest.value !== null);
+const pendingIsForThisStation = computed(() => pendingRequest.value !== null && String(pendingRequest.value.stationId) === String(props.stationId));
+
+const q = ref('');
+const page = ref(1);
+const limit = ref(10);
+const orderId = ref<string | null>(null);
+
+const isLoading = ref(false);
+const isSubmitting = ref<string | null>(null);
+const errorMessage = ref<string | null>(null);
+const successMessage = ref<string | null>(null);
+
+const items = ref<RequestableSong[]>([]);
+const total = ref(0);
+const hasMore = ref(false);
+const hasLoaded = ref(false);
+
+const panelContainer = ref<HTMLElement | null>(null);
+
+function scrollToPanel(): void {
+    setTimeout(() => {
+        if (panelContainer.value) {
+            panelContainer.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, 50);
+}
+
+const searchHttp = useHttp({
+    q: '',
+    page: 1,
+    limit: 10,
+    order_id: '',
+});
+
+const submitHttp = useHttp({
+    request_id: '',
+});
+
+const totalPages = computed(() => Math.ceil(total.value / limit.value));
+
+async function load(): Promise<void> {
+    isLoading.value = true;
+    errorMessage.value = null;
+    successMessage.value = null;
+
+    searchHttp.q = q.value.trim();
+    searchHttp.page = page.value;
+    searchHttp.limit = limit.value;
+    searchHttp.order_id = q.value.trim() ? '' : (orderId.value || '');
+
+    try {
+        const response = await searchHttp.submit(requestableSongs(props.stationId)) as any;
+
+        if (response && response.success) {
+            items.value = response.items ?? [];
+            total.value = response.total ?? 0;
+            hasMore.value = !!response.has_more;
+            orderId.value = response.order_id || null;
+            hasLoaded.value = true;
+        } else {
+            errorMessage.value = response?.message ?? 'Failed to load requestable tracks.';
+        }
+    } catch (err: any) {
+        errorMessage.value = err?.message ?? 'An error occurred while loading tracks.';
+    } finally {
+        isLoading.value = false;
+    }
+}
+
+async function handleRequest(song: RequestableSong): Promise<void> {
+    if (hasPending.value) {
+        return;
+    }
+
+    // Ask for permission when requesting if not already granted
+    await requestNotificationPermission();
+
+    isSubmitting.value = song.request_id;
+    errorMessage.value = null;
+    successMessage.value = null;
+
+    try {
+        submitHttp.request_id = song.request_id;
+        const response = await submitHttp.submit(submitRequest(props.stationId)) as any;
+
+        if (response && response.success) {
+            successMessage.value = 'front.station.requests_success';
+            registerRequest(
+                props.stationId,
+                props.stationName,
+                song.title,
+                song.artist,
+                song.art,
+                props.stationSlug,
+                props.stationLogoUrl
+            );
+            scrollToPanel();
+        } else {
+            errorMessage.value = response?.error ?? 'Failed to submit request.';
+            scrollToPanel();
+        }
+    } catch (err: any) {
+        if (err?.status === 429) {
+            errorMessage.value = 'front.station.requests_cooldown';
+        } else {
+            errorMessage.value = err?.message ?? 'An error occurred while submitting request.';
+        }
+
+        scrollToPanel();
+    } finally {
+        isSubmitting.value = null;
+    }
+}
+
+function handleSearchEnter(): void {
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    page.value = 1;
+    load();
+}
+
+function handleClearSearch(): void {
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    q.value = '';
+    orderId.value = null;
+    page.value = 1;
+    load();
+}
+
+function handleRefresh(): void {
+    orderId.value = null;
+    load();
+}
+
+function onPageChange(newPage: number): void {
+    page.value = newPage;
+    load();
+}
+
+async function fetchCurrentTrackMetadata() {
+    try {
+        const res = await fetch(`/radio/${props.stationId}/metadata`);
+
+        if (res.ok) {
+            const data = await res.json();
+            currentTrackPlayedAt.value = data.played_at ?? null;
+            currentTrackDuration.value = data.duration ?? null;
+            currentTrackTitle.value = data.song ?? null;
+            currentTrackArtist.value = data.artist ?? null;
+            queueItems.value = data.queue ?? [];
+        }
+    } catch {
+        // fail-silent
+    }
+}
+
+async function refreshEstimate() {
+    if (!pendingRequest.value) {
+return;
+}
+
+    await fetchCurrentTrackMetadata();
+}
+
+const estimateMessage = computed(() => {
+    if (!pendingRequest.value) {
+return null;
+}
+
+    const pending = pendingRequest.value;
+
+    if (currentTrackTitle.value && currentTrackArtist.value &&
+        matchTrack(pending, currentTrackTitle.value, currentTrackArtist.value)) {
+        return 'Playing now!';
+    }
+
+    const queueIndex = queueItems.value.findIndex(item => 
+        item.song && matchTrack(pending, item.song.title, item.song.artist)
+    );
+
+    if (queueIndex !== -1) {
+        let currentRemaining = 0;
+
+        if (currentTrackPlayedAt.value && currentTrackDuration.value) {
+            currentRemaining = Math.max(0, (currentTrackPlayedAt.value + currentTrackDuration.value) - currentTime.value);
+        }
+
+        const aheadTracks = queueItems.value.slice(0, queueIndex);
+        const aheadDuration = aheadTracks.reduce((sum, item) => sum + (item.duration ?? 0), 0);
+        const totalWaitSeconds = currentRemaining + aheadDuration;
+
+        if (totalWaitSeconds <= 0) {
+            return 'Playing next (starting momentarily)...';
+        }
+
+        const minutes = Math.ceil(totalWaitSeconds / 60);
+        
+        if (queueIndex === 0) {
+            return `Playing next (estimated in ~${minutes} min)`;
+        } else {
+            return `Queued at position #${queueIndex + 1} (estimated in ~${minutes} min)`;
+        }
+    }
+
+    return 'Scheduled to play soon...';
+});
+
+let timeTimer: number | null = null;
+let pollTimer: number | null = null;
+
+onMounted(() => {
+    load();
+    
+    timeTimer = window.setInterval(() => {
+        currentTime.value = Math.floor(Date.now() / 1000);
+    }, 1000);
+});
+
+onScopeDispose(() => {
+    if (timeTimer) {
+clearInterval(timeTimer);
+}
+
+    if (pollTimer) {
+clearInterval(pollTimer);
+}
+});
+
+watch(() => pendingRequest.value, (newReq) => {
+    if (newReq && String(newReq.stationId) === String(props.stationId)) {
+        refreshEstimate();
+
+        if (!pollTimer) {
+            pollTimer = window.setInterval(refreshEstimate, 15000);
+        }
+    } else {
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+
+        queueItems.value = [];
+    }
+}, { immediate: true });
+
+watch(() => playerState.metadata.title, () => {
+    if (pendingRequest.value) {
+        refreshEstimate();
+    }
+});
+
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+
+watch(q, () => {
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    searchTimeout = setTimeout(() => {
+        page.value = 1;
+        load();
+    }, 300);
+});
+
+watch(() => props.stationId, () => {
+    q.value = '';
+    page.value = 1;
+    orderId.value = null;
+    items.value = [];
+    total.value = 0;
+    hasLoaded.value = false;
+    load();
+});
+</script>
+
+<template>
+    <div ref="panelContainer" class="space-y-4">
+        <!-- Error Alerts -->
+        <Alert v-if="errorMessage" variant="destructive" class="mb-2">
+            <AlertCircle class="h-4 w-4" />
+            <AlertTitle>{{ $t('front.station.requests_error') }}</AlertTitle>
+            <AlertDescription>{{ $t(errorMessage) }}</AlertDescription>
+        </Alert>
+
+        <!-- Success Alert -->
+        <Alert v-if="successMessage" class="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-2">
+            <CheckCircle2 class="h-4 w-4 text-green-500" />
+            <AlertTitle>{{ $t('front.station.requests_success') }}</AlertTitle>
+            <AlertDescription>{{ $t(successMessage) }}</AlertDescription>
+        </Alert>
+
+        <!-- Pending Request Banner -->
+        <Alert v-if="pendingRequest && pendingIsForThisStation" class="border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 mb-2">
+            <Music class="h-4 w-4 text-blue-500" />
+            <AlertTitle>{{ $t('front.station.now_playing') }}</AlertTitle>
+            <AlertDescription class="text-xs">
+                {{ $t('front.station.requests_limit') }}
+                <div class="mt-1 text-xs font-semibold opacity-90">
+                    Requested: {{ pendingRequest.artist }} – {{ pendingRequest.title }}
+                </div>
+                <div v-if="estimateMessage" class="mt-2 text-xs font-medium border-t border-blue-500/20 pt-1.5 flex items-center gap-1.5 opacity-95">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                    Status: <span class="font-bold">{{ estimateMessage }}</span>
+                </div>
+            </AlertDescription>
+        </Alert>
+        <Alert v-else-if="pendingRequest" class="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400 mb-2">
+            <AlertCircle class="h-4 w-4 text-amber-500" />
+            <AlertTitle>Pending Request</AlertTitle>
+            <AlertDescription class="text-xs">
+                You have a pending request on **{{ pendingRequest.stationName }}**.
+                You can't request on this station until that request plays or expires.
+            </AlertDescription>
+        </Alert>
+
+        <!-- Search Toolbar -->
+        <div class="sticky top-0 bg-background/95 backdrop-blur-md z-10 py-2.5 flex items-center gap-2 border-b">
+            <div class="relative flex-1">
+                <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    v-model="q"
+                    :placeholder="$t('front.station.requests_search_placeholder')"
+                    class="pl-9 pr-9 h-9 text-sm"
+                    @keyup.enter="handleSearchEnter"
+                />
+                <Button
+                    v-if="q"
+                    variant="ghost"
+                    size="icon"
+                    class="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-foreground rounded-md"
+                    @click="handleClearSearch"
+                >
+                    <X class="h-3.5 w-3.5" />
+                </Button>
+            </div>
+            <Button
+                variant="outline"
+                size="icon"
+                class="h-9 w-9 shrink-0"
+                :disabled="isLoading"
+                @click="handleRefresh"
+            >
+                <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
+            </Button>
+        </div>
+
+        <!-- Track List -->
+        <div v-if="isLoading && items.length === 0" class="flex flex-col items-center justify-center py-12 text-muted-foreground">
+            <Spinner class="h-6 w-6 text-primary" />
+            <p class="text-xs mt-2">Loading track list...</p>
+        </div>
+
+        <div v-else-if="hasLoaded && items.length === 0" class="text-center py-12 text-xs text-muted-foreground">
+            {{ $t('front.station.requests_no_results') }}
+        </div>
+
+        <div v-else class="rounded-lg border bg-card text-card-foreground shadow-xs overflow-hidden">
+            <div class="divide-y divide-border">
+                <div
+                    v-for="item in items"
+                    :key="item.request_id"
+                    class="flex items-center justify-between p-3 gap-4 hover:bg-muted/40 transition-colors"
+                >
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <!-- Album Art -->
+                        <div class="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-muted flex items-center justify-center border border-border/40">
+                            <img v-if="item.art" :src="item.art" :alt="item.title" class="size-full object-cover" />
+                            <Music v-else class="h-5 w-5 text-muted-foreground/30" />
+                        </div>
+
+                        <!-- Track Meta -->
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium leading-none text-foreground">{{ item.title }}</p>
+                            <p class="truncate text-xs text-muted-foreground mt-1.5">{{ item.artist }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Request Action Button -->
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        class="h-8 gap-1.5 shrink-0"
+                        :loading="isSubmitting === item.request_id"
+                        :disabled="hasPending || isSubmitting !== null"
+                        @click="handleRequest(item)"
+                    >
+                        <Send class="h-3.5 w-3.5" />
+                        <span>Request</span>
+                    </Button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div v-if="totalPages > 1" class="flex items-center justify-between border-t pt-4">
+            <p class="text-xs text-muted-foreground">
+                {{ $t('front.station.requests_total', { count: total }) }}
+            </p>
+            <div class="flex items-center gap-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="page === 1 || isLoading"
+                    @click="onPageChange(page - 1)"
+                >
+                    Previous
+                </Button>
+                <span class="text-xs text-muted-foreground px-2">
+                    Page {{ page }} of {{ totalPages }}
+                </span>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="page === totalPages || isLoading || !hasMore"
+                    @click="onPageChange(page + 1)"
+                >
+                    Next
+                </Button>
+            </div>
+        </div>
+    </div>
+</template>
