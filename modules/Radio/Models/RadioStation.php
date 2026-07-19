@@ -6,6 +6,7 @@ use App\Models\RouteAlias;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -301,5 +302,54 @@ class RadioStation extends Model
     public function isVerified(): bool
     {
         return $this->activePromotions()->where('type', 'verified')->exists();
+    }
+
+    /**
+     * Resolve a saved storage URL to be relative or match the current host and scheme.
+     */
+    protected function resolveStorageUrl(?string $url): ?string
+    {
+        if (empty($url)) {
+            return null;
+        }
+
+        // If the URL contains "storage/", let's resolve it dynamically.
+        if (preg_match('#/?storage/(.+)$#', $url, $matches)) {
+            $path = $matches[1];
+
+            return asset('storage/'.$path);
+        }
+
+        return $url;
+    }
+
+    /**
+     * Get the station's logo URL.
+     */
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $this->resolveStorageUrl($value),
+        );
+    }
+
+    /**
+     * Get the station's banner URL.
+     */
+    protected function bannerUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $this->resolveStorageUrl($value),
+        );
+    }
+
+    /**
+     * Get the station's cover URL.
+     */
+    protected function coverUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $this->resolveStorageUrl($value),
+        );
     }
 }

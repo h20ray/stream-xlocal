@@ -3,6 +3,7 @@
 namespace Modules\Radio\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -25,5 +26,28 @@ class RadioStationImage extends Model
     public function station(): BelongsTo
     {
         return $this->belongsTo(RadioStation::class, 'station_id');
+    }
+
+    /**
+     * Get the image's URL.
+     */
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value) {
+                if (empty($value)) {
+                    return null;
+                }
+
+                // If the URL contains "storage/", let's resolve it dynamically.
+                if (preg_match('#/?storage/(.+)$#', $value, $matches)) {
+                    $path = $matches[1];
+
+                    return asset('storage/'.$path);
+                }
+
+                return $value;
+            }
+        );
     }
 }
