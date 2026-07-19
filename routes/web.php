@@ -22,9 +22,18 @@ require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
 
 use App\Http\Controllers\InstallController;
+use App\Http\Middleware\EnsurePasswordIsChanged;
+use App\Http\Middleware\HandleAppearance;
+use App\Http\Middleware\HandleInertiaRequests;
 
-Route::get('install', [InstallController::class, 'index'])->name('install.index');
-Route::post('install/test-db', [InstallController::class, 'testDbConnection'])->name('install.test-db');
-Route::post('install/proceed', [InstallController::class, 'install'])->name('install.proceed');
+Route::withoutMiddleware([
+    HandleInertiaRequests::class,
+    HandleAppearance::class,
+    EnsurePasswordIsChanged::class,
+])->group(function () {
+    Route::get('install', [InstallController::class, 'index'])->name('install.index');
+    Route::post('install/test-db', [InstallController::class, 'testDbConnection'])->name('install.test-db');
+    Route::post('install/proceed', [InstallController::class, 'install'])->name('install.proceed');
+});
 
 Route::fallback(RouteAliasController::class);
