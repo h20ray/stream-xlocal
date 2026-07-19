@@ -245,6 +245,8 @@ function handleStreamFailure(station: PlayerStation): void {
         return;
     }
 
+    stopLivenessCheck();
+
     if (retryCount >= MAX_RETRIES) {
         state.error = translate('player.error');
         state.isPlaying = false;

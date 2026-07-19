@@ -1,5 +1,5 @@
-import {  computed, onUnmounted, reactive, watch } from 'vue';
-import type {Ref} from 'vue';
+import { computed, onUnmounted, reactive, ref, watch } from 'vue';
+import type { Ref } from 'vue';
 
 export type NowPlayingState = 'loading' | 'live' | 'stale' | 'offline' | 'empty';
 
@@ -114,13 +114,11 @@ return;
                 return;
             }
 
-            Object.assign(entry.data, mapResponse(response));
-        }).catch(() => {
-            if (!cache.has(stationId)) {
-                return;
+            if (response) {
+                Object.assign(entry.data, mapResponse(response));
             }
-
-            entry.data.state = 'empty';
+        }).catch(() => {
+            // Silently ignore poll failures to preserve last known state
         });
     };
 
@@ -149,18 +147,18 @@ return;
 export function useNowPlaying(stationId: Ref<number | null> | (() => number | null)) {
     const id = computed(() => (typeof stationId === 'function' ? stationId() : stationId.value));
 
-    let currentId: number | null = null;
+    const currentId = ref<number | null>(null);
 
     function subscribe(newId: number | null): void {
-        if (currentId !== null) {
-            const prev = cache.get(currentId);
+        if (currentId.value !== null) {
+            const prev = cache.get(currentId.value);
 
             if (prev) {
                 prev.refs--;
 
                 if (prev.refs <= 0) {
-                    stopPolling(currentId);
-                    cache.delete(currentId);
+                    stopPolling(currentId.value);
+                    cache.delete(currentId.value);
                 }
             }
         }
@@ -172,7 +170,7 @@ export function useNowPlaying(stationId: Ref<number | null> | (() => number | nu
             startPolling(newId);
         }
 
-        currentId = newId;
+        currentId.value = newId;
     }
 
     watch(id, subscribe, { immediate: true });
@@ -182,11 +180,11 @@ export function useNowPlaying(stationId: Ref<number | null> | (() => number | nu
     });
 
     const data = computed<NowPlayingData>(() => {
-        if (currentId === null) {
-return createData();
-}
+        if (currentId.value === null) {
+            return createData();
+        }
 
-        return getEntry(currentId).data;
+        return getEntry(currentId.value).data;
     });
 
     return { data };

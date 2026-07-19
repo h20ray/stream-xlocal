@@ -278,8 +278,8 @@ clearInterval(pollTimer);
 }
 });
 
-watch(() => pendingRequest.value, (newReq) => {
-    if (newReq && String(newReq.stationId) === String(props.stationId)) {
+watch(() => [pendingRequest.value, props.stationId] as const, ([newReq, stationId]) => {
+    if (newReq && String(newReq.stationId) === String(stationId)) {
         refreshEstimate();
 
         if (!pollTimer) {
