@@ -5,8 +5,27 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
-import { readdirSync, statSync } from 'fs';
+import { readdirSync, statSync, existsSync } from 'fs';
 import { relative, join, resolve } from 'path';
+
+// Helper to locate PHP binary on shared hosting / Plesk servers
+function findPhpBinary(): string {
+    if (process.env.PHP_BINARY) {
+        return process.env.PHP_BINARY;
+    }
+    const pleskPaths = [
+        '/opt/plesk/php/8.5/bin/php',
+        '/opt/plesk/php/8.4/bin/php',
+        '/opt/plesk/php/8.3/bin/php',
+        '/opt/plesk/php/8.2/bin/php',
+    ];
+    for (const path of pleskPaths) {
+        if (existsSync(path)) {
+            return path;
+        }
+    }
+    return 'php';
+}
 
 // Helper to recursively find vue page components for Vite entry points
 function getPageFiles(dir: string, baseDir: string): string[] {
@@ -58,7 +77,7 @@ export default defineConfig({
         }),
         wayfinder({
             formVariants: true,
-            command: `${process.env.PHP_BINARY || 'php'} artisan wayfinder:generate`,
+            command: `${findPhpBinary()} artisan wayfinder:generate`,
         }),
     ],
 });

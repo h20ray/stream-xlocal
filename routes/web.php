@@ -21,4 +21,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
 
+use App\Http\Controllers\InstallController;
+
+Route::get('install', [InstallController::class, 'index'])->name('install.index');
+Route::post('install/test-db', [InstallController::class, 'testDbConnection'])->name('install.test-db');
+Route::post('install/proceed', [InstallController::class, 'install'])->name('install.proceed');
+
 Route::fallback(RouteAliasController::class);

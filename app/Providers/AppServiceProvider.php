@@ -18,7 +18,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        if (! file_exists(storage_path('installed'))) {
+            config(['session.driver' => 'file']);
+        }
     }
 
     /**

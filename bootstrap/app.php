@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserIsRadioManager;
 use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectIfNotInstalled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'staff' => EnsureUserIsStaff::class, 'radio-manager' => EnsureUserIsRadioManager::class]);
+
+        $middleware->web(prepend: [
+            RedirectIfNotInstalled::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
