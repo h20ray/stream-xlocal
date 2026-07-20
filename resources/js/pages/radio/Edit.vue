@@ -265,6 +265,10 @@ const form = useForm({
         health_check_interval: props.station.data.settings_json?.health_check_interval ?? 5,
         metadata_sync_enabled: props.station.data.settings_json?.metadata_sync_enabled ?? true,
         metadata_sync_interval: props.station.data.settings_json?.metadata_sync_interval ?? 15,
+        request_location_restriction_enabled: props.station.data.settings_json?.request_location_restriction_enabled ?? false,
+        latitude: props.station.data.settings_json?.latitude ?? null,
+        longitude: props.station.data.settings_json?.longitude ?? null,
+        radius_meters: props.station.data.settings_json?.radius_meters ?? null,
         ...(props.station.data.settings_json ?? {})
     }
 });
@@ -1030,6 +1034,47 @@ function submit() {
                             </div>
 
                             <div v-if="form.supports_requests" class="space-y-4 pt-4">
+                                <!-- Location Restriction Settings -->
+                                <div class="flex items-center justify-between pb-4 border-b">
+                                    <div>
+                                        <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.enable_location_restriction') }}</Label>
+                                        <p class="text-xs text-muted-foreground">{{ $t('radio.stations.enable_location_restriction_desc') }}</p>
+                                    </div>
+                                    <Checkbox v-model="form.settings_json.request_location_restriction_enabled" />
+                                </div>
+
+                                <div v-if="form.settings_json.request_location_restriction_enabled" class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-4 border-b">
+                                    <div class="space-y-2">
+                                        <Label for="latitude">{{ $t('radio.stations.latitude') }}</Label>
+                                        <Input
+                                            id="latitude"
+                                            type="number"
+                                            step="any"
+                                            v-model="form.settings_json.latitude"
+                                            :placeholder="$t('radio.stations.latitude_placeholder')"
+                                        />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <Label for="longitude">{{ $t('radio.stations.longitude') }}</Label>
+                                        <Input
+                                            id="longitude"
+                                            type="number"
+                                            step="any"
+                                            v-model="form.settings_json.longitude"
+                                            :placeholder="$t('radio.stations.longitude_placeholder')"
+                                        />
+                                    </div>
+                                    <div class="space-y-2">
+                                        <Label for="radius_meters">{{ $t('radio.stations.radius_meters') }}</Label>
+                                        <Input
+                                            id="radius_meters"
+                                            type="number"
+                                            v-model="form.settings_json.radius_meters"
+                                            :placeholder="$t('radio.stations.radius_meters_placeholder')"
+                                        />
+                                    </div>
+                                </div>
+
                                 <div class="flex items-center gap-2">
                                     <div class="relative flex-1">
                                         <Search class="absolute top-2.5 left-3 size-4 text-muted-foreground" />

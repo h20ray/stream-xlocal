@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\ProviderManager;
 
 class SongRequestController extends Controller
 {
@@ -47,7 +47,7 @@ class SongRequestController extends Controller
         // 1. Cache the raw AzuraCast requestable songs list for 5 minutes
         $cacheKey = "radio:station:{$id}:requestable_songs";
         $songs = Cache::remember($cacheKey, 300, function () use ($station) {
-            $provider = app(ProviderContract::class);
+            $provider = app(ProviderManager::class)->driver($station->provider);
 
             return $provider->fetchRequestableSongs($station->api_base_url, $station->station_identifier);
         });
@@ -129,7 +129,7 @@ class SongRequestController extends Controller
             return response()->json(['success' => false, 'error' => 'Requests are disabled or parameters are invalid.'], 400);
         }
 
-        $provider = app(ProviderContract::class);
+        $provider = app(ProviderManager::class)->driver($station->provider);
 
         // Fetch requestable songs from cache or API to find track title & artist
         $tracksCacheKey = "radio:station:{$id}:requestable_songs";
@@ -185,15 +185,42 @@ class SongRequestController extends Controller
             }
         }
 
-        // TODO: Implement location-based validation (latitude/longitude check) in next phase.
-        // For example:
-        // if ($station->requires_location_validation) {
-        //     $userLat = $request->input('latitude');
-        //     $userLng = $request->input('longitude');
-        //     if (! $this->validateUserLocation($station, $userLat, $userLng)) {
-        //         return response()->json(['success' => false, 'error' => 'You must be near the station to request a song.'], 403);
-        //     }
-        // }
+        if ($station->settings_json['request_location_restriction_enabled'] ?? false) {
+            $userLat = $request->input('latitude');
+            $userLng = $request->input('longitude');
+
+            if ($userLat === null || $userLng === null) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'front.station.location_required',
+                ], 422);
+            }
+
+            $stationLat = $station->settings_json['latitude'] ?? null;
+            $stationLng = $station->settings_json['longitude'] ?? null;
+            $radiusMeters = $station->settings_json['radius_meters'] ?? null;
+
+            if ($stationLat === null || $stationLng === null || $radiusMeters === null) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'front.station.outside_radius',
+                ], 422);
+            }
+
+            $distance = $this->calculateDistance(
+                (float) $userLat,
+                (float) $userLng,
+                (float) $stationLat,
+                (float) $stationLng
+            );
+
+            if ($distance > (int) $radiusMeters) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'front.station.outside_radius',
+                ], 422);
+            }
+        }
 
         $success = $provider->submitSongRequest(
             $station->api_base_url,
@@ -202,5 +229,24 @@ class SongRequestController extends Controller
         );
 
         return response()->json(['success' => $success]);
+    }
+
+    /**
+     * Calculate the distance between two coordinates using the Haversine formula.
+     */
+    private function calculateDistance(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371000; // in meters
+
+        $lat1Rad = deg2rad($lat1);
+        $lat2Rad = deg2rad($lat2);
+        $deltaLat = deg2rad($lat2 - $lat1);
+        $deltaLng = deg2rad($lng2 - $lng1);
+
+        $a = sin($deltaLat / 2) * sin($deltaLat / 2)
+            + cos($lat1Rad) * cos($lat2Rad) * sin($deltaLng / 2) * sin($deltaLng / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return $earthRadius * $c;
     }
 }

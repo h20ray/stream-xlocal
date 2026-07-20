@@ -216,3 +216,131 @@ Vue components must have a single root element.
 - **V-Model Binding**: Use `v-model` for two-way checkbox bindings. When a checkbox state is loaded asynchronously or from Inertia page props (e.g. `page.props.siteSettings`), apply a reactive `:key` prop (e.g. `:key="isOptionEnabled ? 'enabled' : 'disabled'"`) to force the checkbox component to correctly mount and display the state.
 
 </laravel-boost-guidelines>
+
+=== token optimization ===
+
+# Token Optimization: RTK (Rust Token Killer)
+
+Always prefix shell commands with `rtk` to compress and filter output before it reaches the LLM context. This minimizes token consumption by 60-90% on common CLI operations.
+
+Examples:
+- `rtk git status`
+- `rtk git diff`
+- `rtk php artisan test`
+- `rtk npm run lint`
+- `rtk ls -la`
+
+Meta Commands:
+- `rtk gain` — Show token savings.
+- `rtk gain --history` — Command history with savings.
+- `rtk discover` — Find missed RTK opportunities.
+- `rtk proxy <cmd>` — Run raw (no filtering, for debugging).
+
+=== ci gates ===
+
+# CI Gates
+
+Before merging `ongoing` → `main`, run every check from `.github/workflows/tests.yml` and confirm zero failures. The CI on `main` must be green — if it's already red from a prior merge, fix it before merging anything new.
+
+| # | Command | Pass criteria |
+|---|---|---|
+| 1 | `npm run lint` | Exit 0, no errors (warnings are OK) |
+| 2 | `php artisan test --parallel` | All passed, 0 failures, 0 errors |
+| 3 | `vendor/bin/pint --test` | `PASS` — pre-existing issues in files NOT touched by the PR are non-blocking, but any file you changed MUST be clean |
+| 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
+| 5 | `composer validate` | Exit 0 |
+| 6 | `composer audit` | 0 vulnerabilities |
+| 7 | `npm run typecheck` | Exit 0 |
+
+**Strong requirement:** Do not run a subset. Do not dismiss failures as pre-existing unless the file is confirmed untouched by the PR and the CI was already failing on that exact check before your changes. When in doubt, fix it.
+
+=== commits and prs ===
+
+# Commits and PRs: No Claude Attribution
+
+- Never add `Co-Authored-By: Claude` or similar AI attribution to commit messages.
+- Never add "Generated with Claude Code" or similar watermarks to PR descriptions.
+- Commits and PRs are authored by the developer — attribution lines pollute the git log.
+
+## Branch Strategy: Single Working Branch
+
+This repo uses a two-branch model. Do not create feature branches for new work.
+
+| Branch | Purpose |
+|---|---|
+| `main` | Production. Only merge PRs into it. |
+| `ongoing` | All active work. Every PR originates from this branch. |
+
+**Workflow:**
+1. Commit all work on `ongoing`.
+2. Push `ongoing` and open a PR against `main`:
+   ```bash
+   git push origin ongoing && gh pr create --base main --head ongoing --title "..." --body "..."
+   ```
+3. **Do NOT merge the PR.** "Do PR" / "open a PR" means create the pull request only. Stay on `ongoing`. The user merges when ready.
+4. After the PR is merged (by the user), rebase `ongoing` onto the updated `main`:
+   ```bash
+   git checkout ongoing && git fetch origin main && git rebase origin/main && git push origin ongoing --force-with-lease
+   ```
+5. Continue working on `ongoing` for the next PR.
+
+**Never** create additional feature branches. **Never** open a PR from any branch other than `ongoing`. **Never** merge a PR unless explicitly asked — "do PR" means open it, not merge it.
+
+=== i18n ===
+
+# i18n: No Hardcoded User-Facing Strings
+
+All user-visible text must use `t("key")` or `$t("key")` — no raw strings in templates, placeholders, labels, alt text, or computed returns. This includes button labels, headings, hints, descriptions, alerts, and toasts. The only exceptions are: debug-only text, values that come from the API/backend (product names, branch names, user-entered data), and interpolation variables.
+
+## File Structure (Namespaced, Two Locales)
+
+Translations are split into per-namespace files — **never** a single monolithic JSON.
+
+```
+resources/js/languages/
+  en/                   ← English (source / fallback)
+    menu.json
+    label.json
+    button.json
+    attendance.json
+    message.json
+    ... (44 namespace files)
+  id/                   ← Indonesian
+    menu.json           ← same set of files, matching keys
+```
+
+Key format: **`$t('namespace.key')`**. The first segment before `.` is the filename (`{namespace}.json`), the rest is the JSON path into that file. Examples:
+
+| `$t()` call | File resolved | JSON path |
+|---|---|---|
+| `$t('menu.home')` | `en/menu.json` | `.home` |
+| `$t('attendance.help.overview')` | `en/attendance.json` | `.help.overview` |
+| `$t('cog_help.ingredients.faqs.0.q')` | `en/cog_help.json` | `.ingredients.faqs[0].q` |
+
+## Adding a New Key
+
+1. Identify the correct namespace file (e.g., `button.json` for action labels, `label.json` for field labels, `message.json` for user-facing messages/toasts).
+2. Add the key to **both** `en/{namespace}.json` and `id/{namespace}.json` in the same change.
+3. Keys within each file are **alphabetically sorted**. Insert the new key at the correct position.
+4. Use the key with the namespace prefix: `$t('namespace.new_key')`.
+
+## Verification Gate — Audit Before Marking Done
+
+```bash
+node resources/js/build/audit-translations.js
+```
+
+**Expected output:** `Total: 0 unique missing keys`. If the audit reports missing keys, fix them before marking the task complete. This catches keys used in code but absent from the locale files.
+
+The audit also reports:
+- **Dynamic keys** — flagged for manual review (patterns like `$t('menu.' + item.language)` can't be statically verified).
+- **Dead keys** — keys in locale files never referenced in code. Advisory only; many are accessed dynamically via configs or database records.
+
+## Checklist Before Marking a Component Done
+
+- No bare Indonesian words in templates (`Batal`, `Simpan`, `Pilih`, `Tutup`, `Baru`, etc.)
+- No bare English UI labels in templates (`Manage Stock`, `Save`, `Search`, etc.) unless they come from API data
+- No hardcoded placeholder strings on inputs
+- Computed properties that return display text use `this.$t()`
+- New `t()` / `$t()` keys exist in both `en/` and `id/` namespace files
+- `audit-translations.js` reports **0 missing keys**

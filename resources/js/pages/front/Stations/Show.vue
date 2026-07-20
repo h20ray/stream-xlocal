@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { BadgeCheck, Headphones, Heart, Pause, Play } from '@lucide/vue';
+import { BadgeCheck, Headphones, Heart, Pause, Play, Music } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,12 +21,16 @@ interface StationProfile {
     supports_requests?: boolean;
     settings_json?: {
         lyrics_enabled?: boolean;
+        request_location_restriction_enabled?: boolean;
+        latitude?: string | number | null;
+        longitude?: string | number | null;
+        radius_meters?: string | number | null;
     };
 }
 
 const props = defineProps<{ station: StationProfile; gallery: GalleryImage[]; related: RelatedStation[]; isFollowing: boolean }>();
 
-const { play, pause, isStationPlaying } = usePlayerStore();
+const { state, play, pause, isStationPlaying } = usePlayerStore();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
 
@@ -43,6 +47,10 @@ function togglePlay(): void {
             apiBaseUrl: props.station.api_base_url ?? null, stationIdentifier: props.station.station_identifier ?? null,
             supportsRequests: props.station.supports_requests ?? false,
             lyricsEnabled: props.station.settings_json?.lyrics_enabled ?? false,
+            requestLocationRestrictionEnabled: props.station.settings_json?.request_location_restriction_enabled ?? false,
+            latitude: props.station.settings_json?.latitude !== undefined && props.station.settings_json?.latitude !== null ? Number(props.station.settings_json.latitude) : null,
+            longitude: props.station.settings_json?.longitude !== undefined && props.station.settings_json?.longitude !== null ? Number(props.station.settings_json.longitude) : null,
+            radiusMeters: props.station.settings_json?.radius_meters !== undefined && props.station.settings_json?.radius_meters !== null ? Number(props.station.settings_json.radius_meters) : null,
         });
     }
 }
@@ -55,6 +63,35 @@ function toggleFollow(): void {
             isFollowed.value = !isFollowed.value;
         },
     });
+}
+
+function handleRequestClick(): void {
+    const ps = {
+        id: props.station.id,
+        name: props.station.name,
+        slug: props.station.slug,
+        country: props.station.country,
+        streamUrl: props.station.stream_url,
+        logoUrl: props.station.logo_url,
+        coverUrl: props.station.cover_url,
+        cachedArtworkUrl: props.station.metadata?.artwork_url ?? null,
+        primaryColor: props.station.primary_color ?? null,
+        secondaryColor: props.station.secondary_color ?? null,
+        apiBaseUrl: props.station.api_base_url ?? null,
+        stationIdentifier: props.station.station_identifier ?? null,
+        supportsRequests: props.station.supports_requests ?? false,
+        lyricsEnabled: props.station.settings_json?.lyrics_enabled ?? false,
+        requestLocationRestrictionEnabled: props.station.settings_json?.request_location_restriction_enabled ?? false,
+        latitude: props.station.settings_json?.latitude !== undefined && props.station.settings_json?.latitude !== null ? Number(props.station.settings_json.latitude) : null,
+        longitude: props.station.settings_json?.longitude !== undefined && props.station.settings_json?.longitude !== null ? Number(props.station.settings_json.longitude) : null,
+        radiusMeters: props.station.settings_json?.radius_meters !== undefined && props.station.settings_json?.radius_meters !== null ? Number(props.station.settings_json.radius_meters) : null,
+    };
+
+    if (state.station?.id !== ps.id) {
+        play(ps);
+    }
+
+    state.isExpanded = true;
 }
 </script>
 
@@ -100,7 +137,11 @@ function toggleFollow(): void {
                             <Pause v-if="isCurrentPlaying" class="size-5" fill="currentColor" /><Play v-else class="size-5 translate-x-px" fill="currentColor" />
                             {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
                         </Button>
-                        <Button :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2" @click="toggleFollow">
+                        <Button v-if="station.supports_requests" variant="outline" size="lg" class="gap-2" @click="handleRequestClick">
+                            <Music class="size-4" />
+                            {{ $t('front.station.requests') }}
+                        </Button>
+                        <Button v-else :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2" @click="toggleFollow">
                             <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
                             {{ isFollowed ? $t('front.station.following') : $t('front.station.follow') }}
                         </Button>

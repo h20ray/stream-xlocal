@@ -212,8 +212,29 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 
 Vue components must have a single root element.
 - IMPORTANT: Activate `inertia-vue-development` when working with Inertia Vue client-side patterns.
+- **Checkbox Reactivity**: External prop definitions for wrapper components (like `Checkbox.vue` importing `CheckboxRootProps` from `reka-ui`) might not compile reactively at runtime. Always explicitly declare props (like `checked` and `modelValue`) inside the wrapper component's `defineProps` and bind them explicitly to the underlying component (e.g., `:checked="props.checked || props.modelValue"`).
+- **V-Model Binding**: Use `v-model` for two-way checkbox bindings. When a checkbox state is loaded asynchronously or from Inertia page props (e.g. `page.props.siteSettings`), apply a reactive `:key` prop (e.g. `:key="isOptionEnabled ? 'enabled' : 'disabled'"`) to force the checkbox component to correctly mount and display the state.
 
 </laravel-boost-guidelines>
+
+=== token optimization ===
+
+# Token Optimization: RTK (Rust Token Killer)
+
+Always prefix shell commands with `rtk` to compress and filter output before it reaches the LLM context. This minimizes token consumption by 60-90% on common CLI operations.
+
+Examples:
+- `rtk git status`
+- `rtk git diff`
+- `rtk php artisan test`
+- `rtk npm run lint`
+- `rtk ls -la`
+
+Meta Commands:
+- `rtk gain` — Show token savings.
+- `rtk gain --history` — Command history with savings.
+- `rtk discover` — Find missed RTK opportunities.
+- `rtk proxy <cmd>` — Run raw (no filtering, for debugging).
 
 === ci gates ===
 

@@ -13,7 +13,7 @@ class ValidateStationAction
      *
      * @return string Token to track validation status
      */
-    public function handle(string $url): string
+    public function handle(string $url, ?string $provider = null): string
     {
         $token = (string) Str::uuid();
 
@@ -24,8 +24,8 @@ class ValidateStationAction
             'error' => null,
         ], 600); // 10 minutes TTL
 
-        // Dispatch background job
-        ValidateStationJob::dispatch($url, $token);
+        // Dispatch background job on sync connection to execute immediately
+        ValidateStationJob::dispatch($url, $token, $provider)->onConnection('sync');
 
         return $token;
     }

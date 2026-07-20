@@ -322,7 +322,7 @@ class RadioController extends Controller
      */
     public function discover(DiscoverRequest $request, DiscoverStationAction $action): JsonResponse
     {
-        $token = $action->handle($request->input('url'));
+        $token = $action->handle($request->input('url'), $request->input('provider'));
 
         return response()->json(['token' => $token, 'status' => 'pending']);
     }
@@ -345,7 +345,7 @@ class RadioController extends Controller
      */
     public function validateStation(ValidateRequest $request, ValidateStationAction $action): JsonResponse
     {
-        $token = $action->handle($request->input('url'));
+        $token = $action->handle($request->input('url'), $request->input('provider'));
 
         return response()->json(['token' => $token, 'status' => 'pending']);
     }

@@ -4,7 +4,9 @@ namespace Tests\Feature\Radio;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\ProviderManager;
 use Tests\TestCase;
 
 class RadioSongRequestTest extends TestCase
@@ -150,5 +152,139 @@ class RadioSongRequestTest extends TestCase
             ->assertJsonStructure(['items', 'order_id']);
 
         $this->assertNotEmpty($response->json('order_id'));
+    }
+
+    public function test_cannot_request_song_if_restricted_and_coordinates_missing(): void
+    {
+        $restrictedStation = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Restricted Radio',
+            'slug' => 'restricted',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://stream.restricted.com/radio.mp3',
+            'api_base_url' => 'https://stream.restricted.com',
+            'station_identifier' => 'restricted_radio',
+            'supports_requests' => true,
+            'settings_json' => [
+                'request_location_restriction_enabled' => true,
+                'latitude' => -8.4095,
+                'longitude' => 115.1889,
+                'radius_meters' => 500,
+            ],
+        ]);
+
+        $cacheKey = "radio:station:{$restrictedStation->id}:requestable_songs";
+        Cache::put($cacheKey, [
+            [
+                'request_id' => '999',
+                'title' => 'Test Song',
+                'artist' => 'Test Artist',
+                'album' => 'Test Album',
+                'art' => null,
+            ],
+        ], 300);
+
+        $response = $this->postJson("/radio/{$restrictedStation->id}/requests", [
+            'request_id' => '999',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error', 'front.station.location_required');
+    }
+
+    public function test_cannot_request_song_if_restricted_and_outside_radius(): void
+    {
+        $restrictedStation = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Restricted Radio',
+            'slug' => 'restricted',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://stream.restricted.com/radio.mp3',
+            'api_base_url' => 'https://stream.restricted.com',
+            'station_identifier' => 'restricted_radio',
+            'supports_requests' => true,
+            'settings_json' => [
+                'request_location_restriction_enabled' => true,
+                'latitude' => -8.4095,
+                'longitude' => 115.1889,
+                'radius_meters' => 500,
+            ],
+        ]);
+
+        $cacheKey = "radio:station:{$restrictedStation->id}:requestable_songs";
+        Cache::put($cacheKey, [
+            [
+                'request_id' => '999',
+                'title' => 'Test Song',
+                'artist' => 'Test Artist',
+                'album' => 'Test Album',
+                'art' => null,
+            ],
+        ], 300);
+
+        $response = $this->postJson("/radio/{$restrictedStation->id}/requests", [
+            'request_id' => '999',
+            'latitude' => -8.5,
+            'longitude' => 115.3,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error', 'front.station.outside_radius');
+    }
+
+    public function test_can_request_song_if_restricted_and_inside_radius(): void
+    {
+        $restrictedStation = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Restricted Radio',
+            'slug' => 'restricted',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://stream.restricted.com/radio.mp3',
+            'api_base_url' => 'https://stream.restricted.com',
+            'station_identifier' => 'restricted_radio',
+            'supports_requests' => true,
+            'settings_json' => [
+                'request_location_restriction_enabled' => true,
+                'latitude' => -8.4095,
+                'longitude' => 115.1889,
+                'radius_meters' => 500,
+            ],
+        ]);
+
+        $cacheKey = "radio:station:{$restrictedStation->id}:requestable_songs";
+        Cache::put($cacheKey, [
+            [
+                'request_id' => '999',
+                'title' => 'Test Song',
+                'artist' => 'Test Artist',
+                'album' => 'Test Album',
+                'art' => null,
+            ],
+        ], 300);
+
+        $mockProvider = $this->mock(ProviderContract::class);
+        $mockProvider->shouldReceive('submitSongRequest')
+            ->once()
+            ->with('https://stream.restricted.com', 'restricted_radio', '999')
+            ->andReturn(true);
+
+        $mockManager = $this->mock(ProviderManager::class);
+        $mockManager->shouldReceive('driver')
+            ->with('azuracast')
+            ->andReturn($mockProvider);
+
+        $response = $this->postJson("/radio/{$restrictedStation->id}/requests", [
+            'request_id' => '999',
+            'latitude' => -8.4095,
+            'longitude' => 115.1889,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true);
     }
 }

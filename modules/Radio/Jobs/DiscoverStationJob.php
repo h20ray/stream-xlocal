@@ -8,7 +8,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
-use Modules\Radio\Contracts\ProviderContract;
+use Modules\Radio\Services\ProviderManager;
 
 class DiscoverStationJob implements ShouldQueue
 {
@@ -19,15 +19,17 @@ class DiscoverStationJob implements ShouldQueue
      */
     public function __construct(
         protected string $url,
-        protected string $token
+        protected string $token,
+        protected ?string $provider = null
     ) {}
 
     /**
      * Execute the job.
      */
-    public function handle(ProviderContract $provider): void
+    public function handle(ProviderManager $providerManager): void
     {
         try {
+            $provider = $providerManager->driver($this->provider);
             $result = $provider->discover($this->url);
 
             Cache::put("radio:discovery:{$this->token}", [

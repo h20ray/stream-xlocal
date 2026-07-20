@@ -35,6 +35,108 @@ const {
 
 const { state: playerState } = usePlayerStore();
 
+// Geofencing / Location validation state
+const locationState = ref<'idle' | 'prompt' | 'loading' | 'ready' | 'failed'>('idle');
+const locationError = ref<string | null>(null);
+const userCoordinates = ref<{ latitude: number; longitude: number } | null>(null);
+const userDistance = ref<number | null>(null);
+
+const locationRestricted = computed(() => !!playerState.station?.requestLocationRestrictionEnabled);
+const stationLat = computed(() => playerState.station?.latitude !== undefined && playerState.station?.latitude !== null ? Number(playerState.station.latitude) : null);
+const stationLng = computed(() => playerState.station?.longitude !== undefined && playerState.station?.longitude !== null ? Number(playerState.station.longitude) : null);
+const allowedRadius = computed(() => playerState.station?.radiusMeters !== undefined && playerState.station?.radiusMeters !== null ? Number(playerState.station.radiusMeters) : null);
+
+const isOutsideRadius = computed(() => {
+    if (!locationRestricted.value) {
+        return false;
+    }
+
+    if (locationState.value !== 'ready') {
+        return true;
+    }
+
+    if (userDistance.value === null || allowedRadius.value === null) {
+        return true;
+    }
+
+    return userDistance.value > allowedRadius.value;
+});
+
+const GEOLOCATION_OPTIONS = { enableHighAccuracy: true, timeout: 10000 };
+
+function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const earthRadius = 6371000; // in meters
+    const lat1Rad = lat1 * Math.PI / 180;
+    const lat2Rad = lat2 * Math.PI / 180;
+    const deltaLat = (lat2 - lat1) * Math.PI / 180;
+    const deltaLng = (lng2 - lng1) * Math.PI / 180;
+
+    const a = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2)
+        + Math.cos(lat1Rad) * Math.cos(lat2Rad) * Math.sin(deltaLng / 2) * Math.sin(deltaLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return earthRadius * c;
+}
+
+function handleShareLocation(): void {
+    if (!navigator.geolocation) {
+        locationState.value = 'failed';
+        locationError.value = 'front.station.location_unsupported';
+
+        return;
+    }
+
+    locationState.value = 'loading';
+    locationError.value = null;
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const userLat = position.coords.latitude;
+            const userLng = position.coords.longitude;
+            userCoordinates.value = { latitude: userLat, longitude: userLng };
+
+            if (stationLat.value !== null && stationLng.value !== null) {
+                const dist = calculateDistance(userLat, userLng, stationLat.value, stationLng.value);
+                userDistance.value = Math.round(dist);
+
+                if (allowedRadius.value !== null && dist > allowedRadius.value) {
+                    locationState.value = 'failed';
+                    locationError.value = 'front.station.outside_radius';
+                } else {
+                    locationState.value = 'ready';
+                }
+            } else {
+                locationState.value = 'ready';
+            }
+        },
+        (error) => {
+            locationState.value = 'failed';
+
+            if (error.code === 1) {
+                locationError.value = 'front.station.location_denied';
+            } else if (error.code === 3) {
+                locationError.value = 'front.station.location_timeout';
+            } else {
+                locationError.value = 'front.station.location_unavailable';
+            }
+        },
+        GEOLOCATION_OPTIONS
+    );
+}
+
+function initLocation(): void {
+    userCoordinates.value = null;
+    userDistance.value = null;
+    locationError.value = null;
+
+    if (locationRestricted.value) {
+        locationState.value = 'prompt';
+        handleShareLocation();
+    } else {
+        locationState.value = 'idle';
+    }
+}
+
 // Local active metadata and queue for estimates
 const currentTrackPlayedAt = ref<number | null>(null);
 const currentTrackDuration = ref<number | null>(null);
@@ -81,6 +183,8 @@ const searchHttp = useHttp({
 
 const submitHttp = useHttp({
     request_id: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
 });
 
 const totalPages = computed(() => Math.ceil(total.value / limit.value));
@@ -115,7 +219,7 @@ async function load(): Promise<void> {
 }
 
 async function handleRequest(song: RequestableSong): Promise<void> {
-    if (hasPending.value) {
+    if (hasPending.value || isOutsideRadius.value) {
         return;
     }
 
@@ -128,6 +232,8 @@ async function handleRequest(song: RequestableSong): Promise<void> {
 
     try {
         submitHttp.request_id = song.request_id;
+        submitHttp.latitude = userCoordinates.value?.latitude ?? null;
+        submitHttp.longitude = userCoordinates.value?.longitude ?? null;
         const response = await submitHttp.submit(submitRequest(props.stationId)) as any;
 
         if (response && response.success) {
@@ -261,6 +367,7 @@ let timeTimer: number | null = null;
 let pollTimer: number | null = null;
 
 onMounted(() => {
+    initLocation();
     load();
     
     timeTimer = window.setInterval(() => {
@@ -270,12 +377,16 @@ onMounted(() => {
 
 onScopeDispose(() => {
     if (timeTimer) {
-clearInterval(timeTimer);
-}
+        clearInterval(timeTimer);
+    }
 
     if (pollTimer) {
-clearInterval(pollTimer);
-}
+        clearInterval(pollTimer);
+    }
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
 });
 
 watch(() => [pendingRequest.value, props.stationId] as const, ([newReq, stationId]) => {
@@ -321,6 +432,7 @@ watch(() => props.stationId, () => {
     items.value = [];
     total.value = 0;
     hasLoaded.value = false;
+    initLocation();
     load();
 });
 </script>
@@ -340,6 +452,51 @@ watch(() => props.stationId, () => {
             <AlertTitle>{{ $t('front.station.requests_success') }}</AlertTitle>
             <AlertDescription>{{ $t(successMessage) }}</AlertDescription>
         </Alert>
+
+        <!-- Location Geofence Alerts -->
+        <div v-if="locationRestricted" class="mb-4">
+            <!-- Prompt State -->
+            <Alert v-if="locationState === 'prompt'" class="border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <AlertCircle class="h-4 w-4 text-blue-500" />
+                <AlertTitle>{{ $t('front.station.location_required_title') }}</AlertTitle>
+                <AlertDescription class="text-xs space-y-2">
+                    <p>{{ $t('front.station.location_required_desc') }}</p>
+                    <Button size="sm" class="mt-2 text-xs" @click="handleShareLocation">
+                        {{ $t('front.station.share_location') }}
+                    </Button>
+                </AlertDescription>
+            </Alert>
+
+            <!-- Loading State -->
+            <Alert v-else-if="locationState === 'loading'" class="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <RefreshCw class="h-4 w-4 text-amber-500 animate-spin" />
+                <AlertTitle>{{ $t('front.station.location_loading_title') }}</AlertTitle>
+                <AlertDescription class="text-xs">
+                    {{ $t('front.station.location_loading_desc') }}
+                </AlertDescription>
+            </Alert>
+
+            <!-- Ready State (Optional verification / distance display) -->
+            <Alert v-else-if="locationState === 'ready'" class="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 class="h-4 w-4 text-emerald-500" />
+                <AlertTitle>{{ $t('front.station.location_verified_title') }}</AlertTitle>
+                <AlertDescription class="text-xs">
+                    {{ $t('front.station.location_verified_desc') }}
+                </AlertDescription>
+            </Alert>
+
+            <!-- Failed / Outside Radius State -->
+            <Alert v-else-if="locationState === 'failed'" class="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <AlertCircle class="h-4 w-4 text-amber-500" />
+                <AlertTitle>{{ $t('front.station.location_restriction_title') }}</AlertTitle>
+                <AlertDescription class="text-xs space-y-2">
+                    <p>{{ $t(locationError || 'front.station.outside_radius') }}</p>
+                    <Button size="sm" variant="outline" class="mt-2 text-xs border-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300" @click="handleShareLocation">
+                        {{ $t('front.station.try_again') }}
+                    </Button>
+                </AlertDescription>
+            </Alert>
+        </div>
 
         <!-- Pending Request Banner -->
         <Alert v-if="pendingRequest && pendingIsForThisStation" class="border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 mb-2">
@@ -433,7 +590,7 @@ watch(() => props.stationId, () => {
                         variant="outline"
                         class="h-8 gap-1.5 shrink-0"
                         :loading="isSubmitting === item.request_id"
-                        :disabled="hasPending || isSubmitting !== null"
+                        :disabled="hasPending || isSubmitting !== null || isOutsideRadius"
                         @click="handleRequest(item)"
                     >
                         <Send class="h-3.5 w-3.5" />

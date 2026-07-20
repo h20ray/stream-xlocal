@@ -90,7 +90,12 @@ function handleVolumeChange(event: Event): void {
 const crossFadeDuration = `${CROSS_FADE_MS}ms`;
 
 // ── Extra Features Tabs State ─────────────────────────────────────────────
-const activeTab = ref<'lyrics' | 'requests'>('lyrics');
+const activeTab = computed({
+    get: () => state.activeTab,
+    set: (val) => {
+ state.activeTab = val; 
+}
+});
 const showingSkeleton = ref(false);
 
 // ── Synced Lyrics (.lrc) Parser & Animator ───────────────────────────────

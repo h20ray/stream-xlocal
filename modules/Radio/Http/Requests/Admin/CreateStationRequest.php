@@ -17,6 +17,15 @@ class CreateStationRequest extends FormRequest
         if (! isset($settings['lyrics_provider']) || empty($settings['lyrics_provider'])) {
             $settings['lyrics_provider'] = 'auto';
         }
+        if (isset($settings['latitude']) && $settings['latitude'] === '') {
+            $settings['latitude'] = null;
+        }
+        if (isset($settings['longitude']) && $settings['longitude'] === '') {
+            $settings['longitude'] = null;
+        }
+        if (isset($settings['radius_meters']) && $settings['radius_meters'] === '') {
+            $settings['radius_meters'] = null;
+        }
         $this->merge([
             'settings_json' => $settings,
         ]);
@@ -67,6 +76,10 @@ class CreateStationRequest extends FormRequest
             'settings_json.health_check_interval' => ['nullable', 'integer'],
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
+            'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
+            'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],
         ];
     }
 }

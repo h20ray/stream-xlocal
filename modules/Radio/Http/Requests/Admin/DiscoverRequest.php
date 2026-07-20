@@ -15,6 +15,7 @@ class DiscoverRequest extends FormRequest
     {
         return [
             'url' => ['required', 'string', 'url', 'max:255'],
+            'provider' => ['nullable', 'string', 'in:azuracast,icecast,shoutcast,manual'],
         ];
     }
 }

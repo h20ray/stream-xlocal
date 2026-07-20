@@ -978,4 +978,92 @@ class RadioCMSTest extends TestCase
         $this->assertEquals('New SEO Title', Setting::get('radio_seo_default_title'));
         $this->assertEquals('New SEO Description', Setting::get('radio_seo_default_description'));
     }
+
+    public function test_discover_redsoul_radio_station(): void
+    {
+        Http::fake([
+            'https://stream.tujuhcahaya.com/api/nowplaying*' => Http::response([
+                [
+                    'station' => [
+                        'id' => 10,
+                        'name' => 'RedSoul Radio',
+                        'shortcode' => 'redsoul_radio',
+                        'listen_url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+                        'mounts' => [
+                            [
+                                'id' => 10,
+                                'name' => '/radio.mp3 (192kbps MP3)',
+                                'url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+                                'bitrate' => 192,
+                                'format' => 'mp3',
+                                'is_default' => true,
+                            ],
+                        ],
+                        'requests_enabled' => true,
+                    ],
+                    'listeners' => [
+                        'total' => 1,
+                    ],
+                    'now_playing' => [
+                        'song' => [
+                            'title' => 'RedSoul Song',
+                            'artist' => 'RedSoul Artist',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.discover'), [
+            'url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+            'provider' => 'azuracast',
+        ]);
+
+        $response->assertOk();
+        $token = $response->json('token');
+        $this->assertNotNull($token);
+
+        // Check discovery status (should be immediate/sync)
+        $statusResponse = $this->actingAs($this->admin)->get(route('admin.radio.discover.status', ['token' => $token]));
+        $statusResponse->assertOk();
+        $statusResponse->assertJson([
+            'status' => 'success',
+            'url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+            'result' => [
+                'name' => 'RedSoul Radio',
+                'api_base_url' => 'https://stream.tujuhcahaya.com',
+                'station_identifier' => 'redsoul_radio',
+                'mount_name' => '/radio.mp3 (192kbps MP3)',
+                'codec' => 'mp3',
+                'bitrate' => 192,
+            ],
+        ]);
+    }
+
+    public function test_validate_redsoul_radio_station(): void
+    {
+        Http::fake([
+            'https://stream.tujuhcahaya.com/api/nowplaying*' => Http::response([], 200),
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.validate'), [
+            'url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+            'provider' => 'azuracast',
+        ]);
+
+        $response->assertOk();
+        $token = $response->json('token');
+        $this->assertNotNull($token);
+
+        // Check validation status (should be immediate/sync)
+        $statusResponse = $this->actingAs($this->admin)->get(route('admin.radio.validate.status', ['token' => $token]));
+        $statusResponse->assertOk();
+        $statusResponse->assertJson([
+            'status' => 'success',
+            'url' => 'https://stream.tujuhcahaya.com/listen/redsoul_radio/radio.mp3',
+            'result' => [
+                'is_valid' => true,
+            ],
+        ]);
+    }
 }

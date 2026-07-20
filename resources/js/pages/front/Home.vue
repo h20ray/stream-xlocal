@@ -24,6 +24,10 @@ interface Station {
     supports_requests?: boolean;
     settings_json?: {
         lyrics_enabled?: boolean;
+        request_location_restriction_enabled?: boolean;
+        latitude?: string | number | null;
+        longitude?: string | number | null;
+        radius_meters?: string | number | null;
     };
     metadata: {
         title: string;
@@ -56,6 +60,10 @@ function toPlayerStation(station: Station): PlayerStation {
         stationIdentifier: station.station_identifier ?? null,
         supportsRequests: station.supports_requests ?? false,
         lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
+        requestLocationRestrictionEnabled: station.settings_json?.request_location_restriction_enabled ?? false,
+        latitude: station.settings_json?.latitude !== undefined && station.settings_json?.latitude !== null ? Number(station.settings_json.latitude) : null,
+        longitude: station.settings_json?.longitude !== undefined && station.settings_json?.longitude !== null ? Number(station.settings_json.longitude) : null,
+        radiusMeters: station.settings_json?.radius_meters !== undefined && station.settings_json?.radius_meters !== null ? Number(station.settings_json.radius_meters) : null,
     };
 }
 

@@ -49,6 +49,10 @@ export interface PlayerStation {
     stationIdentifier: string | null;
     supportsRequests?: boolean;
     lyricsEnabled?: boolean;
+    requestLocationRestrictionEnabled?: boolean;
+    latitude?: number | null;
+    longitude?: number | null;
+    radiusMeters?: number | null;
 }
 
 export interface PlayerMetadata {
@@ -71,6 +75,7 @@ interface PlayerState {
     isMuted: boolean;
     isExpanded: boolean;
     isFullscreen: boolean;
+    activeTab: 'lyrics' | 'requests';
     error: string | null;
 }
 
@@ -325,6 +330,7 @@ export const state = reactive<PlayerState>({
     isMuted: savedMuted === 'true',
     isExpanded: false,
     isFullscreen: false,
+    activeTab: 'lyrics',
     error: null,
 });
 
@@ -568,6 +574,10 @@ export function usePlayerStore() {
             cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
             supportsRequests: station.supportsRequests ?? false,
             lyricsEnabled: station.lyricsEnabled ?? false,
+            requestLocationRestrictionEnabled: station.requestLocationRestrictionEnabled ?? false,
+            latitude: station.latitude ?? null,
+            longitude: station.longitude ?? null,
+            radiusMeters: station.radiusMeters ?? null,
         };
 
         state.station = normalizedStation;

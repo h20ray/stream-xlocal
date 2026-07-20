@@ -8,7 +8,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
-use Modules\Radio\Contracts\ProviderContract;
+use Modules\Radio\Services\ProviderManager;
 
 class ValidateStationJob implements ShouldQueue
 {
@@ -19,15 +19,17 @@ class ValidateStationJob implements ShouldQueue
      */
     public function __construct(
         protected string $url,
-        protected string $token
+        protected string $token,
+        protected ?string $provider = null
     ) {}
 
     /**
      * Execute the job.
      */
-    public function handle(ProviderContract $provider): void
+    public function handle(ProviderManager $providerManager): void
     {
         try {
+            $provider = $providerManager->driver($this->provider);
             $isValid = $provider->validate($this->url);
 
             Cache::put("radio:validation:{$this->token}", [
