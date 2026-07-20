@@ -136,6 +136,62 @@ class RadioCMSTest extends TestCase
         Event::assertDispatched(StationUpdated::class);
     }
 
+    public function test_can_create_and_update_station_with_city_and_promotions_with_dates(): void
+    {
+        $category = RadioCategory::create(['name' => 'Jazz', 'slug' => 'jazz', 'type' => 'category']);
+
+        $data = [
+            'provider' => 'azuracast',
+            'name' => 'Jakarta Jazz Radio',
+            'country' => 'Indonesia',
+            'city' => 'Jakarta',
+            'category_id' => $category->id,
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'is_premium' => true,
+            'premium_starts_at' => now()->toIso8601String(),
+            'premium_ends_at' => now()->addDays(30)->toIso8601String(),
+            'is_verified' => true,
+            'verified_starts_at' => now()->toIso8601String(),
+            'verified_ends_at' => now()->addDays(30)->toIso8601String(),
+        ];
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.stations.store'), $data);
+        $response->assertRedirect(route('admin.radio.stations.index'));
+
+        $station = RadioStation::where('name', 'Jakarta Jazz Radio')->first();
+        $this->assertNotNull($station);
+        $this->assertEquals('Jakarta', $station->city);
+        $this->assertTrue($station->isPremium());
+        $this->assertTrue($station->isVerified());
+
+        $this->assertDatabaseHas('radio_station_promotions', [
+            'station_id' => $station->id,
+            'type' => 'premium',
+        ]);
+        $this->assertDatabaseHas('radio_station_promotions', [
+            'station_id' => $station->id,
+            'type' => 'verified',
+        ]);
+
+        // Update station with expired dates (starts 10 days ago, ended yesterday)
+        $updateData = array_merge($data, [
+            'name' => 'Jakarta Jazz Radio Updated',
+            'premium_starts_at' => now()->subDays(10)->toIso8601String(),
+            'premium_ends_at' => now()->subDay()->toIso8601String(),
+            'verified_starts_at' => now()->subDays(10)->toIso8601String(),
+            'verified_ends_at' => now()->subDay()->toIso8601String(),
+        ]);
+
+        $this->actingAs($this->admin)->put(route('admin.radio.stations.update', ['id' => $station->id]), $updateData);
+
+        $station->refresh();
+        $station->unsetRelations();
+        $this->assertFalse($station->isPremium());
+        $this->assertFalse($station->isVerified());
+    }
+
     public function test_can_delete_station(): void
     {
         Event::fake();

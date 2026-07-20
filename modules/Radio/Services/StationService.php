@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Models\RadioStation;
@@ -30,11 +31,34 @@ class StationService
             $data['slug'] = $originalSlug.'-'.$count++;
         }
 
-        unset($data['logo'], $data['banner']);
+        unset($data['logo'], $data['banner'], $data['cover']);
         $collections = $data['collections'] ?? null;
-        unset($data['collections']);
+        $isPremium = isset($data['is_premium']) ? (bool) $data['is_premium'] : false;
+        $isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : false;
+        $premiumStartsAt = $data['premium_starts_at'] ?? null;
+        $premiumEndsAt = $data['premium_ends_at'] ?? null;
+        $verifiedStartsAt = $data['verified_starts_at'] ?? null;
+        $verifiedEndsAt = $data['verified_ends_at'] ?? null;
+
+        unset($data['collections'], $data['is_premium'], $data['is_verified'], $data['premium_starts_at'], $data['premium_ends_at'], $data['verified_starts_at'], $data['verified_ends_at']);
 
         $station = RadioStation::create($data);
+
+        if ($isPremium) {
+            $station->promotions()->create([
+                'type' => 'premium',
+                'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt) : now(),
+                'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt) : null,
+            ]);
+        }
+
+        if ($isVerified) {
+            $station->promotions()->create([
+                'type' => 'verified',
+                'starts_at' => ! empty($verifiedStartsAt) ? Carbon::parse($verifiedStartsAt)->startOfDay() : now()->startOfDay(),
+                'ends_at' => ! empty($verifiedEndsAt) ? Carbon::parse($verifiedEndsAt)->endOfDay() : null,
+            ]);
+        }
 
         $this->syncTaxonomiesAndCollections($station, array_merge($data, ['collections' => $collections]));
 
@@ -62,14 +86,18 @@ class StationService
             }
         }
 
-        unset($data['logo'], $data['banner'], $data['remove_logo'], $data['remove_banner']);
+        unset($data['logo'], $data['banner'], $data['cover'], $data['remove_logo'], $data['remove_banner'], $data['remove_cover']);
         $collections = $data['collections'] ?? null;
         unset($data['collections']);
 
         $isPremium = isset($data['is_premium']) ? (bool) $data['is_premium'] : null;
         $isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : null;
+        $premiumStartsAt = array_key_exists('premium_starts_at', $data) ? $data['premium_starts_at'] : null;
+        $premiumEndsAt = array_key_exists('premium_ends_at', $data) ? $data['premium_ends_at'] : null;
+        $verifiedStartsAt = array_key_exists('verified_starts_at', $data) ? $data['verified_starts_at'] : null;
+        $verifiedEndsAt = array_key_exists('verified_ends_at', $data) ? $data['verified_ends_at'] : null;
         $customSlug = isset($data['custom_slug']) ? $data['custom_slug'] : null;
-        unset($data['is_premium'], $data['is_verified'], $data['custom_slug']);
+        unset($data['is_premium'], $data['is_verified'], $data['premium_starts_at'], $data['premium_ends_at'], $data['verified_starts_at'], $data['verified_ends_at'], $data['custom_slug']);
 
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
@@ -90,7 +118,10 @@ class StationService
             if ($isPremium) {
                 $station->promotions()->updateOrCreate(
                     ['type' => 'premium'],
-                    ['starts_at' => now(), 'ends_at' => null]
+                    [
+                        'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt) : now(),
+                        'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt) : null,
+                    ]
                 );
             } else {
                 $station->promotions()->where('type', 'premium')->delete();
@@ -101,7 +132,10 @@ class StationService
             if ($isVerified) {
                 $station->promotions()->updateOrCreate(
                     ['type' => 'verified'],
-                    ['starts_at' => now(), 'ends_at' => null]
+                    [
+                        'starts_at' => ! empty($verifiedStartsAt) ? Carbon::parse($verifiedStartsAt)->startOfDay() : now()->startOfDay(),
+                        'ends_at' => ! empty($verifiedEndsAt) ? Carbon::parse($verifiedEndsAt)->endOfDay() : null,
+                    ]
                 );
             } else {
                 $station->promotions()->where('type', 'verified')->delete();

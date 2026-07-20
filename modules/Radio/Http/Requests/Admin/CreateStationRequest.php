@@ -40,6 +40,7 @@ class CreateStationRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'website' => ['nullable', 'string', 'url', 'max:255'],
             'country' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
             'language' => ['nullable', 'string', 'max:100'],
             'genre' => ['nullable', 'string', 'max:255'],
             'tags' => ['nullable', 'array'],
@@ -54,14 +55,22 @@ class CreateStationRequest extends FormRequest
             'codec' => ['nullable', 'string', 'max:50'],
             'bitrate' => ['nullable', 'integer'],
 
-            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048', 'dimensions:ratio=1/1'],
-            'banner' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:4096', 'dimensions:ratio=16/9'],
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
+            'banner' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
+            'cover' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
 
             'supports_metadata' => ['boolean'],
             'supports_history' => ['boolean'],
             'supports_listeners' => ['boolean'],
             'supports_artwork' => ['boolean'],
             'supports_requests' => ['boolean'],
+
+            'is_premium' => ['boolean'],
+            'premium_starts_at' => ['nullable', 'date'],
+            'premium_ends_at' => ['nullable', 'date', 'after_or_equal:premium_starts_at'],
+            'is_verified' => ['boolean'],
+            'verified_starts_at' => ['nullable', 'date'],
+            'verified_ends_at' => ['nullable', 'date', 'after_or_equal:verified_starts_at'],
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],

@@ -10,6 +10,7 @@ interface Station {
     name: string;
     slug: string;
     country: string | null;
+    city?: string | null;
     genre: string | null;
     stream_url: string;
     logo_url: string | null;
@@ -92,6 +93,16 @@ function stationUrl(station: Station): string {
     const country = station.country?.toLowerCase() ?? 'intl';
 
     return `/radio/${country}/${station.slug}`;
+}
+
+function stationLocation(station: Station): string {
+    const parts = [station.country, station.city].filter(Boolean);
+
+    if (parts.length > 0) {
+        return parts.join(' - ');
+    }
+
+    return station.genre || '';
 }
 
 const hero = props.featured[0] ?? null;
@@ -186,7 +197,7 @@ const stations = props.featured.slice(1).concat(props.latest);
                             <Gem v-else-if="station.is_premium" class="size-3.5 text-purple-400 shrink-0" />
                         </div>
                         <p class="mt-1 line-clamp-2 text-xs text-muted-foreground leading-snug">
-                            {{ station.metadata?.artist ? `${station.metadata.artist} — ${station.metadata.title}` : (station.genre || station.country) }}
+                            {{ stationLocation(station) }}
                         </p>
                     </Link>
                 </div>

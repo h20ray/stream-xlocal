@@ -12,8 +12,9 @@ import {
     Loader2,
     Upload,
 } from '@lucide/vue';
-import { computed, ref, onMounted, watch } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import ImageCropper from '@/components/ImageCropper.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import {
     CardDescription,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -72,6 +74,7 @@ interface Station {
     description: string | null;
     website: string | null;
     country: string | null;
+    city: string | null;
     language: string | null;
     genre: string | null;
     tags: string[];
@@ -81,6 +84,7 @@ interface Station {
     visibility: 'public' | 'private';
     logo_url: string | null;
     banner_url: string | null;
+    cover_url: string | null;
 
     stream_url: string;
     api_base_url: string | null;
@@ -104,7 +108,11 @@ interface Station {
     settings_json?: Record<string, any>;
 
     is_premium?: boolean;
+    premium_starts_at?: string | null;
+    premium_ends_at?: string | null;
     is_verified?: boolean;
+    verified_starts_at?: string | null;
+    verified_ends_at?: string | null;
     route_alias?: string | null;
     custom_slug?: string | null;
 
@@ -211,6 +219,7 @@ const tabs = [
     { id: 'general', name: t('radio.stations.tab_general') },
     { id: 'streaming', name: t('radio.stations.tab_streaming') },
     { id: 'metadata', name: t('radio.stations.tab_metadata') },
+    { id: 'premium', name: t('radio.stations.tab_premium') },
     { id: 'artwork', name: t('radio.stations.artwork') },
     { id: 'lyrics', name: t('radio.stations.tab_lyrics') },
     { id: 'seo', name: t('radio.stations.tab_seo') },
@@ -220,7 +229,49 @@ const tabs = [
 ];
 
 const activeTab = ref('general');
+
+function selectTab(id: string, event?: Event) {
+    activeTab.value = id;
+
+    if (event?.currentTarget) {
+        (event.currentTarget as HTMLElement).scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'center',
+        });
+    }
+}
 const rawTagsString = ref(props.station.data.tags.join(', '));
+
+function formatIsoToLocalDatetime(iso: string | null | undefined): string {
+    if (!iso) {
+        return '';
+    }
+
+    try {
+        const d = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch {
+        return '';
+    }
+}
+
+function formatIsoToLocalDate(iso: string | null | undefined): string {
+    if (!iso) {
+        return '';
+    }
+
+    try {
+        const d = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    } catch {
+        return '';
+    }
+}
 
 // Form
 const form = useForm({
@@ -231,6 +282,7 @@ const form = useForm({
     description: props.station.data.description || '',
     website: props.station.data.website || '',
     country: props.station.data.country || '',
+    city: props.station.data.city || '',
     language: props.station.data.language || '',
     genre: props.station.data.genre || '',
     tags: props.station.data.tags,
@@ -249,8 +301,10 @@ const form = useForm({
 
     logo: null as File | null,
     banner: null as File | null,
+    cover: null as File | null,
     remove_logo: false,
     remove_banner: false,
+    remove_cover: false,
 
     supports_metadata: props.station.data.supports_metadata,
     supports_history: props.station.data.supports_history,
@@ -259,13 +313,17 @@ const form = useForm({
     supports_requests: props.station.data.supports_requests,
 
     is_premium: props.station.data.is_premium ?? false,
+    premium_starts_at: formatIsoToLocalDatetime(props.station.data.premium_starts_at),
+    premium_ends_at: formatIsoToLocalDatetime(props.station.data.premium_ends_at),
     is_verified: props.station.data.is_verified ?? false,
+    verified_starts_at: formatIsoToLocalDate(props.station.data.verified_starts_at),
+    verified_ends_at: formatIsoToLocalDate(props.station.data.verified_ends_at),
 
     seo_title: props.station.data.seo_title || '',
     seo_description: props.station.data.seo_description || '',
 
     settings_json: {
-        artwork_source: props.station.data.settings_json?.artwork_source || 'itunes',
+        artwork_source: props.station.data.settings_json?.artwork_source || 'auto',
         default_artwork_url: props.station.data.settings_json?.default_artwork_url || '',
         lyrics_enabled: props.station.data.settings_json?.lyrics_enabled ?? false,
         lyrics_provider: props.station.data.settings_json?.lyrics_provider || 'auto',
@@ -282,16 +340,114 @@ const form = useForm({
     }
 });
 
+// Stream auto-discovery on blur
+const isDiscoveringStream = ref(false);
+let streamDiscoveryPollInterval: ReturnType<typeof setInterval> | null = null;
+
+onBeforeUnmount(() => {
+    if (streamDiscoveryPollInterval) {
+        clearInterval(streamDiscoveryPollInterval);
+        streamDiscoveryPollInterval = null;
+    }
+});
+
+async function autoDiscoverStreamDetails() {
+    if (!form.stream_url || form.provider === 'manual') {
+        return;
+    }
+
+    isDiscoveringStream.value = true;
+
+    try {
+        const response = await fetch('/admin/radio/discover', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+            },
+            body: JSON.stringify({ url: form.stream_url, provider: form.provider }),
+        });
+
+        if (!response.ok) {
+            isDiscoveringStream.value = false;
+
+            return;
+        }
+
+        const data = await response.json();
+
+        if (data.token) {
+            pollStreamDiscoveryStatus(data.token);
+        } else {
+            isDiscoveringStream.value = false;
+        }
+    } catch {
+        isDiscoveringStream.value = false;
+    }
+}
+
+function pollStreamDiscoveryStatus(token: string) {
+    if (streamDiscoveryPollInterval) {
+        clearInterval(streamDiscoveryPollInterval);
+    }
+
+    streamDiscoveryPollInterval = setInterval(async () => {
+        try {
+            const res = await fetch(`/admin/radio/discover/${token}`);
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                clearInterval(streamDiscoveryPollInterval!);
+                streamDiscoveryPollInterval = null;
+                isDiscoveringStream.value = false;
+
+                const result = data.result;
+
+                if (result) {
+                    if (result.api_base_url) {
+                        form.api_base_url = result.api_base_url;
+                    }
+
+                    if (result.station_identifier) {
+                        form.station_identifier = result.station_identifier;
+                    }
+
+                    if (result.mount_name) {
+                        form.mount_name = result.mount_name;
+                    }
+
+                    if (result.codec) {
+                        form.codec = result.codec;
+                    }
+
+                    if (result.bitrate) {
+                        form.bitrate = result.bitrate;
+                    }
+                }
+            } else if (data.status === 'failed') {
+                clearInterval(streamDiscoveryPollInterval!);
+                streamDiscoveryPollInterval = null;
+                isDiscoveringStream.value = false;
+            }
+        } catch {
+            clearInterval(streamDiscoveryPollInterval!);
+            streamDiscoveryPollInterval = null;
+            isDiscoveringStream.value = false;
+        }
+    }, 1500);
+}
+
 // Image Cropper State
 const showCropper = ref(false);
 const cropSrc = ref<string | null>(null);
 const cropAspect = ref(1);
-const activeCropField = ref<'logo' | 'banner'>('logo');
+const activeCropField = ref<'logo' | 'banner' | 'cover'>('logo');
 
 const logoPreview = ref<string | null>(props.station.data.logo_url);
 const bannerPreview = ref<string | null>(props.station.data.banner_url);
+const coverPreview = ref<string | null>(props.station.data.cover_url || props.station.data.settings_json?.default_artwork_url || null);
 
-function handleFileSelect(event: Event, field: 'logo' | 'banner') {
+function handleFileSelect(event: Event, field: 'logo' | 'banner' | 'cover') {
     const input = event.target as HTMLInputElement;
 
     if (!input.files || input.files.length === 0) {
@@ -300,7 +456,13 @@ function handleFileSelect(event: Event, field: 'logo' | 'banner') {
 
     const file = input.files[0];
     activeCropField.value = field;
-    cropAspect.value = field === 'logo' ? 1 : 16 / 9;
+    cropAspect.value = field === 'banner' ? 16 / 9 : 1;
+
+    // Revoke any previously created object URL to avoid memory leaks
+    if (cropSrc.value) {
+        URL.revokeObjectURL(cropSrc.value);
+    }
+
     cropSrc.value = URL.createObjectURL(file);
     showCropper.value = true;
 
@@ -312,22 +474,31 @@ function handleCropComplete(data: { file: File; dataUrl: string }) {
         form.logo = data.file;
         logoPreview.value = data.dataUrl;
         form.remove_logo = false;
-    } else {
+    } else if (activeCropField.value === 'banner') {
         form.banner = data.file;
         bannerPreview.value = data.dataUrl;
         form.remove_banner = false;
+    } else if (activeCropField.value === 'cover') {
+        form.cover = data.file;
+        coverPreview.value = data.dataUrl;
+        form.remove_cover = false;
     }
 }
 
-function removeImage(field: 'logo' | 'banner') {
+function removeImage(field: 'logo' | 'banner' | 'cover') {
     if (field === 'logo') {
         form.logo = null;
         logoPreview.value = null;
         form.remove_logo = true;
-    } else {
+    } else if (field === 'banner') {
         form.banner = null;
         bannerPreview.value = null;
         form.remove_banner = true;
+    } else if (field === 'cover') {
+        form.cover = null;
+        coverPreview.value = null;
+        form.settings_json.default_artwork_url = '';
+        form.remove_cover = true;
     }
 }
 
@@ -496,7 +667,13 @@ function submit() {
         form.tags = [];
     }
 
-    form.put(radioStationsUpdate.url({ id: props.station.data.id }));
+    form.post(radioStationsUpdate.url({ id: props.station.data.id }), {
+        onError: (errors) => {
+            const firstKey = Object.keys(errors)[0];
+            const msg = firstKey ? errors[firstKey] : t('radio.stations.save_failed');
+            toast.error(msg);
+        },
+    });
 }
 </script>
 
@@ -521,21 +698,24 @@ function submit() {
             </div>
         </div>
 
-        <!-- Tabs -->
-        <div class="flex gap-2 overflow-x-auto border-b border-border">
-            <button
-                v-for="tab in tabs"
-                :key="tab.id"
-                class="border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap capitalize transition-all focus:outline-none"
-                :class="
-                    activeTab === tab.id
-                        ? 'border-primary font-bold text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                "
-                @click="activeTab = tab.id"
-            >
-                {{ tab.name }}
-            </button>
+        <!-- Tabs Bar (shadcn/ui style with horizontal scroll) -->
+        <div class="relative w-full border-b border-border">
+            <div class="flex items-center gap-1 overflow-x-auto scroll-smooth [::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] [touch-action:pan-x]">
+                <button
+                    v-for="tab in tabs"
+                    :key="tab.id"
+                    type="button"
+                    class="shrink-0 border-b-2 -mb-px px-4 py-2.5 text-sm font-medium whitespace-nowrap capitalize transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    :class="
+                        activeTab === tab.id
+                            ? 'border-primary text-primary font-semibold'
+                            : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+                    "
+                    @click="selectTab(tab.id, $event)"
+                >
+                    {{ tab.name }}
+                </button>
+            </div>
         </div>
 
         <form
@@ -597,10 +777,14 @@ function submit() {
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div class="space-y-2">
                                     <Label for="country">{{ $t('radio.stations.country') }}</Label>
                                     <Input id="country" v-model="form.country" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="city">{{ $t('radio.stations.city') }}</Label>
+                                    <Input id="city" v-model="form.city" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="language">{{ $t('radio.stations.language') }}</Label>
@@ -641,7 +825,11 @@ function submit() {
                         <CardContent class="space-y-4">
                             <div class="space-y-2">
                                 <Label for="stream-url">{{ $t('radio.stations.stream_url') }}</Label>
-                                <Input id="stream-url" v-model="form.stream_url" required />
+                                <Input id="stream-url" v-model="form.stream_url" required @blur="autoDiscoverStreamDetails" />
+                                <p v-if="isDiscoveringStream" class="text-xs text-muted-foreground flex items-center gap-1.5 pt-1">
+                                    <Loader2 class="size-3 animate-spin text-primary" />
+                                    <span>{{ $t('radio.stations.auto_detecting') }}</span>
+                                </p>
                                 <InputError :message="form.errors.stream_url" />
                             </div>
 
@@ -729,6 +917,90 @@ function submit() {
                     </Card>
                 </div>
 
+                <!-- Premium Tab -->
+                <div v-show="activeTab === 'premium'" class="space-y-4">
+                    <!-- Premium Station -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.premium_station') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.premium_station_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.premium_station') }}</Label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.premium_station_desc') }}</p>
+                                </div>
+                                <Checkbox
+                                    v-model="form.is_premium"
+                                    :key="form.is_premium ? 'enabled' : 'disabled'"
+                                />
+                            </div>
+
+                            <div v-if="form.is_premium" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                                <div class="space-y-2">
+                                    <Label for="premium-starts-at">{{ $t('radio.stations.premium_starts_at') }}</Label>
+                                    <Input id="premium-starts-at" type="datetime-local" v-model="form.premium_starts_at" />
+                                    <InputError :message="form.errors.premium_starts_at" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="premium-ends-at">{{ $t('radio.stations.premium_ends_at') }}</Label>
+                                    <Input id="premium-ends-at" type="datetime-local" v-model="form.premium_ends_at" />
+                                    <InputError :message="form.errors.premium_ends_at" />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <!-- Verified Station -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.verified_station') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.verified_station_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="flex items-center justify-between pb-4 border-b">
+                                <div>
+                                    <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.verified_station') }}</Label>
+                                    <p class="text-xs text-muted-foreground">{{ $t('radio.stations.verified_station_desc') }}</p>
+                                </div>
+                                <Checkbox
+                                    v-model="form.is_verified"
+                                    :key="form.is_verified ? 'enabled' : 'disabled'"
+                                />
+                            </div>
+
+                            <div v-if="form.is_verified" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                                <div class="space-y-2">
+                                    <Label for="verified-starts-at">{{ $t('radio.stations.verified_starts_at') }}</Label>
+                                    <DatePicker id="verified-starts-at" v-model="form.verified_starts_at" />
+                                    <InputError :message="form.errors.verified_starts_at" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="verified-ends-at">{{ $t('radio.stations.verified_ends_at') }}</Label>
+                                    <DatePicker id="verified-ends-at" v-model="form.verified_ends_at" />
+                                    <InputError :message="form.errors.verified_ends_at" />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <!-- Custom Slug / Route Alias -->
+                    <Card class="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle>{{ $t('radio.stations.custom_slug') }}</CardTitle>
+                            <CardDescription>{{ $t('radio.stations.custom_slug_desc') }}</CardDescription>
+                        </CardHeader>
+                        <CardContent class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="custom-slug">{{ $t('radio.stations.custom_slug') }}</Label>
+                                <Input id="custom-slug" v-model="form.custom_slug" placeholder="e.g. my-radio" />
+                                <InputError :message="form.errors.custom_slug" />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
                 <!-- Artwork Tab -->
                 <div v-show="activeTab === 'artwork'" class="space-y-4">
                     <Card class="border-border bg-card">
@@ -752,6 +1024,7 @@ function submit() {
                                         <SelectValue :placeholder="$t('radio.stations.select_source')" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="auto">{{ $t('radio.stations.artwork_auto') }}</SelectItem>
                                         <SelectItem value="itunes">{{ $t('radio.stations.artwork_itunes') }}</SelectItem>
                                         <SelectItem value="spotify">{{ $t('radio.stations.artwork_spotify') }}</SelectItem>
                                         <SelectItem value="lastfm">{{ $t('radio.stations.artwork_lastfm') }}</SelectItem>
@@ -760,9 +1033,38 @@ function submit() {
                                 </Select>
                             </div>
 
-                            <div class="space-y-2">
+                            <!-- Fallback Artwork Media Upload & URL -->
+                            <div class="space-y-3 pt-2 border-t border-border">
                                 <Label for="default-artwork">{{ $t('radio.stations.fallback_artwork_url') }}</Label>
-                                <Input id="default-artwork" v-model="form.settings_json.default_artwork_url" :placeholder="$t('radio.stations.default_artwork_placeholder')" />
+
+                                <div class="flex items-center gap-4">
+                                    <div class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted shadow-inner">
+                                        <img v-if="coverPreview || form.settings_json.default_artwork_url" :src="coverPreview || form.settings_json.default_artwork_url" class="size-full object-cover" alt="Fallback artwork preview" />
+                                        <ImageIcon v-else class="size-6 text-muted-foreground" />
+                                    </div>
+                                    <div class="flex-1 space-y-2">
+                                        <div class="flex gap-2">
+                                            <Button type="button" variant="outline" size="sm" class="relative cursor-pointer overflow-hidden">
+                                                <Upload class="mr-1 size-3" />
+                                                <span>{{ $t('radio.stations.upload_cover') }}</span>
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    class="absolute inset-0 cursor-pointer opacity-0"
+                                                    @change="handleFileSelect($event, 'cover')"
+                                                />
+                                            </Button>
+                                            <Button v-if="coverPreview || form.settings_json.default_artwork_url" type="button" variant="ghost" size="sm" class="text-red-500 hover:text-red-600" @click="removeImage('cover')">
+                                                <Trash2 class="size-3" />
+                                            </Button>
+                                        </div>
+                                        <Input
+                                            id="default-artwork"
+                                            v-model="form.settings_json.default_artwork_url"
+                                            :placeholder="$t('radio.stations.default_artwork_placeholder')"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
@@ -1176,15 +1478,15 @@ function submit() {
                                     <!-- Pagination Controls -->
                                     <div v-if="totalPages > 1" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                                         <p class="text-xs text-muted-foreground">
-                                            Showing {{ (currentPage - 1) * perPage + 1 }} to {{ Math.min(currentPage * perPage, filteredSongs.length) }} of {{ filteredSongs.length }} tracks
+                                            {{ $t('radio.stations.requests.pagination_showing', { from: (currentPage - 1) * perPage + 1, to: Math.min(currentPage * perPage, filteredSongs.length), total: filteredSongs.length }) }}
                                         </p>
                                         <div class="flex items-center gap-2">
                                             <Button type="button" variant="outline" size="sm" :disabled="currentPage === 1" @click="currentPage--">
-                                                Previous
+                                                {{ $t('common.pagination.previous') }}
                                             </Button>
-                                            <span class="text-xs font-medium px-2">Page {{ currentPage }} of {{ totalPages }}</span>
+                                            <span class="text-xs font-medium px-2">{{ $t('common.pagination.page_of', { page: currentPage, total: totalPages }) }}</span>
                                             <Button type="button" variant="outline" size="sm" :disabled="currentPage === totalPages" @click="currentPage++">
-                                                Next
+                                                {{ $t('common.pagination.next') }}
                                             </Button>
                                         </div>
                                     </div>
@@ -1298,7 +1600,7 @@ function submit() {
                             </Select>
                         </div>
 
-                        <div class="space-y-2">
+                        <div class="space-y-2 mb-4">
                             <Label for="visibility">{{ $t('radio.stations.visibility') }}</Label>
                             <Select v-model="form.visibility">
                                 <SelectTrigger>
@@ -1309,28 +1611,6 @@ function submit() {
                                     <SelectItem value="private">{{ $t('radio.stations.private') }}</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-
-                        <div class="flex items-center justify-between py-2 border-t mt-4">
-                            <div>
-                                <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.premium_station') }}</Label>
-                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.premium_station_desc') }}</p>
-                            </div>
-                            <Checkbox
-                                v-model="form.is_premium"
-                                :key="form.is_premium ? 'enabled' : 'disabled'"
-                            />
-                        </div>
-
-                        <div class="flex items-center justify-between py-2 border-t border-b mb-4">
-                            <div>
-                                <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.verified_station') }}</Label>
-                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.verified_station_desc') }}</p>
-                            </div>
-                            <Checkbox
-                                v-model="form.is_verified"
-                                :key="form.is_verified ? 'enabled' : 'disabled'"
-                            />
                         </div>
 
                         <Button type="submit" class="w-full" :disabled="form.processing">

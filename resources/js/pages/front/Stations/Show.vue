@@ -119,14 +119,14 @@ function stationUrl(station: any): string {
     <Head :title="station.name" />
 
     <!-- Hero -->
-        <section class="-mx-6 -mt-6 mb-6">
+        <section class="-mx-6 -mt-6 mb-2">
             <div class="relative w-full" style="aspect-ratio: 16/9; max-height: 480px;">
                 <!-- Banner image -->
                 <img v-if="station.banner_url || station.cover_url" :src="station.banner_url ?? station.cover_url ?? ''" :alt="station.name" class="size-full object-cover" />
                 <div v-else class="size-full bg-gradient-to-br from-muted to-muted/50" />
 
                 <!-- Gradient overlay -->
-                <div class="absolute inset-x-0 top-0 -bottom-8 bg-gradient-to-t from-background from-20% via-background/60 to-transparent" />
+                <div class="absolute inset-x-0 top-0 -bottom-4 bg-gradient-to-t from-background from-20% via-background/60 to-transparent" />
 
                 <!-- Content anchored to bottom of banner -->
                 <div class="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-4 pb-5 sm:px-6">
@@ -183,7 +183,7 @@ function stationUrl(station: any): string {
         </section>
 
         <!-- Content -->
-        <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+        <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
             <div class="grid gap-10 lg:grid-cols-3">
                 <div class="space-y-10 lg:col-span-2">
                     <section v-if="station.description">

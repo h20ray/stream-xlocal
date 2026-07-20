@@ -22,6 +22,7 @@ class StationResource extends JsonResource
             'description' => $this->description,
             'website' => $this->website,
             'country' => $this->country,
+            'city' => $this->city,
             'language' => $this->language,
             'genre' => $this->genre,
             'tags' => $this->tags ?? [],
@@ -58,7 +59,19 @@ class StationResource extends JsonResource
             'supports_requests' => $this->supports_requests,
 
             'is_premium' => $this->isPremium(),
+            'premium_starts_at' => $this->relationLoaded('promotions')
+                ? $this->promotions->firstWhere('type', 'premium')?->starts_at?->toIso8601String()
+                : $this->promotions()->where('type', 'premium')->first()?->starts_at?->toIso8601String(),
+            'premium_ends_at' => $this->relationLoaded('promotions')
+                ? $this->promotions->firstWhere('type', 'premium')?->ends_at?->toIso8601String()
+                : $this->promotions()->where('type', 'premium')->first()?->ends_at?->toIso8601String(),
             'is_verified' => $this->isVerified(),
+            'verified_starts_at' => $this->relationLoaded('promotions')
+                ? $this->promotions->firstWhere('type', 'verified')?->starts_at?->toIso8601String()
+                : $this->promotions()->where('type', 'verified')->first()?->starts_at?->toIso8601String(),
+            'verified_ends_at' => $this->relationLoaded('promotions')
+                ? $this->promotions->firstWhere('type', 'verified')?->ends_at?->toIso8601String()
+                : $this->promotions()->where('type', 'verified')->first()?->ends_at?->toIso8601String(),
             'is_featured' => $this->isFeatured(),
 
             'health_status' => $this->health_status,

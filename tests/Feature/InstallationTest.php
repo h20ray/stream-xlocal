@@ -9,6 +9,8 @@ class InstallationTest extends TestCase
 {
     protected string $installedFile;
 
+    protected ?string $envBackup = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -16,12 +18,18 @@ class InstallationTest extends TestCase
         if (File::exists($this->installedFile)) {
             File::delete($this->installedFile);
         }
+        if (File::exists(base_path('.env'))) {
+            $this->envBackup = File::get(base_path('.env'));
+        }
     }
 
     protected function tearDown(): void
     {
         if (File::exists($this->installedFile)) {
             File::delete($this->installedFile);
+        }
+        if ($this->envBackup !== null && File::exists(base_path('.env'))) {
+            File::put(base_path('.env'), $this->envBackup);
         }
         parent::tearDown();
     }

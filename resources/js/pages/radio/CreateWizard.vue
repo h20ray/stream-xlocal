@@ -60,6 +60,7 @@ const form = useForm({
     description: '',
     website: '',
     country: '',
+    city: '',
     language: '',
     genre: '',
     tags: [] as string[],
@@ -85,6 +86,10 @@ const form = useForm({
 
     seo_title: '',
     seo_description: '',
+
+    settings_json: {
+        artwork_source: 'auto',
+    },
 });
 
 // Auto-discovery state
@@ -381,6 +386,7 @@ function submit() {
                                     v-model="form.stream_url" 
                                     :placeholder="$t('radio.stations.wizard.stream_url_placeholder')" 
                                     required
+                                    @blur="startDiscovery"
                                 />
                                 <p class="text-xs text-muted-foreground">{{ $t('radio.stations.url_hint') }}</p>
                             </div>
@@ -581,10 +587,14 @@ function submit() {
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div class="space-y-2">
                                     <Label for="country">{{ $t('radio.stations.country') }}</Label>
                                     <Input id="country" v-model="form.country" :placeholder="$t('radio.stations.country_placeholder')" />
+                                </div>
+                                <div class="space-y-2">
+                                    <Label for="city">{{ $t('radio.stations.city') }}</Label>
+                                    <Input id="city" v-model="form.city" :placeholder="$t('radio.stations.city_placeholder')" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="language">{{ $t('radio.stations.language') }}</Label>

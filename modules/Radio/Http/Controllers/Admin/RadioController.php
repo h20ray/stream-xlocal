@@ -105,7 +105,7 @@ class RadioController extends Controller
      */
     public function edit(int $id): Response
     {
-        $station = RadioStation::with(['category', 'metadataCache', 'collections', 'activePromotions', 'routeAlias'])->findOrFail($id);
+        $station = RadioStation::with(['category', 'metadataCache', 'collections', 'promotions', 'activePromotions', 'routeAlias'])->findOrFail($id);
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();
 
@@ -134,6 +134,16 @@ class RadioController extends Controller
         if ($request->hasFile('banner')) {
             $path = $request->file('banner')->store('radio/banners', 'public');
             $validated['banner_url'] = Storage::url($path);
+        }
+
+        // Handle cover / default artwork upload
+        if ($request->hasFile('cover')) {
+            $path = $request->file('cover')->store('radio/covers', 'public');
+            $validated['cover_url'] = Storage::url($path);
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = [];
+            }
+            $validated['settings_json']['default_artwork_url'] = Storage::url($path);
         }
 
         // Ensure defaults for booleans
@@ -175,6 +185,24 @@ class RadioController extends Controller
         } elseif ($request->boolean('remove_banner')) {
             $this->deleteFile($station->banner_url);
             $validated['banner_url'] = null;
+        }
+
+        // Handle cover / default artwork upload / removal
+        if ($request->hasFile('cover')) {
+            $this->deleteFile($station->cover_url);
+            $path = $request->file('cover')->store('radio/covers', 'public');
+            $validated['cover_url'] = Storage::url($path);
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = $station->settings_json ?? [];
+            }
+            $validated['settings_json']['default_artwork_url'] = Storage::url($path);
+        } elseif ($request->boolean('remove_cover')) {
+            $this->deleteFile($station->cover_url);
+            $validated['cover_url'] = null;
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = $station->settings_json ?? [];
+            }
+            $validated['settings_json']['default_artwork_url'] = null;
         }
 
         // Ensure defaults for booleans

@@ -70,13 +70,31 @@ class MetadataService
             $trackChanged = ($cache->title !== $title || $cache->artist !== $artist);
             $listenersChanged = ($cache->listeners !== $listeners);
 
-            // 1. Resolve cover art if supports_artwork is enabled and provider didn't return an artwork URL
-            if ($station->supports_artwork && empty($artworkUrl) && $title !== 'Offline' && $title !== 'Unknown') {
-                $artworkSource = $station->settings_json['artwork_source'] ?? 'itunes';
-                try {
-                    $artworkUrl = $this->artworkResolverManager->driver($artworkSource)->resolve($title, $artist);
-                } catch (\Throwable $e) {
-                    // fail-silent
+            // 1. Resolve cover art if supports_artwork is enabled
+            if ($station->supports_artwork && $title !== 'Offline' && $title !== 'Unknown') {
+                $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
+
+                if ($artworkSource === 'auto') {
+                    // Priority 1: Provider stream artwork ($artworkUrl already populated if present)
+                    // Priority 2: External artwork resolver (iTunes)
+                    if (empty($artworkUrl)) {
+                        try {
+                            $artworkUrl = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                        } catch (\Throwable $e) {
+                            // fail-silent
+                        }
+                    }
+                } elseif (empty($artworkUrl) && $artworkSource !== 'none') {
+                    try {
+                        $artworkUrl = $this->artworkResolverManager->driver($artworkSource)->resolve($title, $artist);
+                    } catch (\Throwable $e) {
+                        // fail-silent
+                    }
+                }
+
+                // Priority 3: Fallback default artwork URL if set
+                if (empty($artworkUrl) && ! empty($station->settings_json['default_artwork_url'])) {
+                    $artworkUrl = $station->settings_json['default_artwork_url'];
                 }
             }
 

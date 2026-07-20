@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property string|null $website
  * @property string|null $country
+ * @property string|null $city
  * @property string|null $language
  * @property string|null $genre
  * @property array|null $tags
@@ -61,7 +62,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'provider', 'name', 'slug', 'description', 'website', 'country', 'language', 'genre', 'tags',
+    'provider', 'name', 'slug', 'description', 'website', 'country', 'city', 'language', 'genre', 'tags',
     'category_id', 'status', 'visibility', 'stream_url', 'api_base_url', 'station_identifier',
     'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'cover_url',
     'primary_color', 'secondary_color', 'accent_color', 'custom_slug', 'user_id',
