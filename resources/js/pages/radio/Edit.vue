@@ -105,6 +105,8 @@ interface Station {
 
     is_premium?: boolean;
     is_verified?: boolean;
+    route_alias?: string | null;
+    custom_slug?: string | null;
 
     metadata: {
         title: string;
@@ -232,7 +234,8 @@ const form = useForm({
     language: props.station.data.language || '',
     genre: props.station.data.genre || '',
     tags: props.station.data.tags,
-    category_id: props.station.data.category_id ?? null,
+    category_id: props.station.data.category_id ? String(props.station.data.category_id) : '',
+    custom_slug: props.station.data.route_alias || props.station.data.custom_slug || '',
     collections: props.station.data.collection_ids || [],
     status: props.station.data.status,
     visibility: props.station.data.visibility,
@@ -806,6 +809,17 @@ function submit() {
                             <CardDescription>{{ $t('radio.stations.seo_settings_desc') }}</CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
+                            <div class="space-y-2">
+                                <Label for="custom-slug">{{ $t('partner.seo.custom_slug') }}</Label>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm text-muted-foreground select-none">https://radio.xlocal.id/</span>
+                                    <Input id="custom-slug" v-model="form.custom_slug" placeholder="e.g. redsoul" />
+                                </div>
+                                <p class="text-xs text-muted-foreground">
+                                    {{ $t('partner.seo.custom_slug_hint') }}
+                                </p>
+                                <InputError :message="form.errors.custom_slug" />
+                            </div>
                             <div class="space-y-2">
                                 <Label for="seo-title">{{ $t('radio.stations.seo.title') }}</Label>
                                 <Input id="seo-title" v-model="form.seo_title" />

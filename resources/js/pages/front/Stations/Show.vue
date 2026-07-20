@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Headphones, Heart, Pause, Play, Music } from '@lucide/vue';
+import { BadgeCheck, Edit, Gem, Headphones, Heart, Pause, Play, Music } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,7 +28,13 @@ interface StationProfile {
     };
 }
 
-const props = defineProps<{ station: StationProfile; gallery: GalleryImage[]; related: RelatedStation[]; isFollowing: boolean }>();
+const props = defineProps<{
+    station: StationProfile;
+    gallery: GalleryImage[];
+    related: RelatedStation[];
+    isFollowing: boolean;
+    editUrl: string | null;
+}>();
 
 const { state, play, pause, isStationPlaying } = usePlayerStore();
 const isFollowed = ref(props.isFollowing);
@@ -164,6 +170,12 @@ function stationUrl(station: any): string {
                         <Button v-else :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2" @click="toggleFollow">
                             <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
                             {{ isFollowed ? $t('front.station.following') : $t('front.station.follow') }}
+                        </Button>
+                        <Button v-if="editUrl" as-child variant="secondary" size="lg" class="gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/10">
+                            <Link :href="editUrl" class="flex items-center gap-2">
+                                <Edit class="size-4" />
+                                <span>{{ $t('common.actions.edit') }}</span>
+                            </Link>
                         </Button>
                     </div>
                 </div>

@@ -68,11 +68,23 @@ class StationService
 
         $isPremium = isset($data['is_premium']) ? (bool) $data['is_premium'] : null;
         $isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : null;
-        unset($data['is_premium'], $data['is_verified']);
+        $customSlug = isset($data['custom_slug']) ? $data['custom_slug'] : null;
+        unset($data['is_premium'], $data['is_verified'], $data['custom_slug']);
 
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
         $updated = $station->update($data);
+
+        if ($customSlug !== null) {
+            if (! empty($customSlug)) {
+                $station->routeAlias()->updateOrCreate(
+                    ['model_type' => $station->getMorphClass(), 'model_id' => $station->id],
+                    ['alias' => $customSlug]
+                );
+            } else {
+                $station->routeAlias()?->delete();
+            }
+        }
 
         if ($isPremium !== null) {
             if ($isPremium) {

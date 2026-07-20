@@ -2,7 +2,9 @@
 
 namespace Modules\Radio\Http\Requests\Admin;
 
+use App\Models\RouteAlias;
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Radio\Models\RadioStation;
 
 class UpdateStationRequest extends FormRequest
 {
@@ -34,6 +36,18 @@ class UpdateStationRequest extends FormRequest
             'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
+            'custom_slug' => [
+                'nullable',
+                'string',
+                'max:255',
+                'alpha_dash',
+                'unique:route_aliases,alias,'.($this->route('id') ? (string) RouteAlias::where('model_type', RadioStation::class)->where('model_id', $this->route('id'))->value('id') : 'NULL'),
+                function ($attribute, $value, $fail) {
+                    if (! empty($value) && ! $this->boolean('is_premium')) {
+                        $fail(__('validation.custom_slug_premium_only'));
+                    }
+                },
+            ],
             'description' => ['nullable', 'string'],
             'website' => ['nullable', 'string', 'url', 'max:255'],
             'country' => ['nullable', 'string', 'max:100'],

@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Actions;
 
+use App\UserRole;
 use Illuminate\Http\Request;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
@@ -57,11 +58,22 @@ class BuildStationProfileAction
                 : $station->followers()->where('user_id', $request->user()->id)->exists();
         }
 
+        $editUrl = null;
+        $user = $request->user();
+        if ($user) {
+            if (in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin, UserRole::Editor], true)) {
+                $editUrl = route('admin.radio.stations.edit', $station->id);
+            } elseif ($user->role === UserRole::RadioManager && $station->user_id === $user->id) {
+                $editUrl = route('partner.overview');
+            }
+        }
+
         return [
             'station' => (new StationResource($station))->resolve(),
             'gallery' => $gallery,
             'related' => $related,
             'isFollowing' => $isFollowing,
+            'editUrl' => $editUrl,
         ];
     }
 }

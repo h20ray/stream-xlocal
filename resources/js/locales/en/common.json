@@ -1,10 +1,11 @@
 {
     "actions": {
-        "save": "Save",
+        "back": "Back",
         "cancel": "Cancel",
-        "delete": "Delete",
         "confirm": "Confirm",
-        "back": "Back"
+        "delete": "Delete",
+        "edit": "Edit",
+        "save": "Save"
     },
     "states": {
         "loading": "Loading...",
