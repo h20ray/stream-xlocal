@@ -290,28 +290,127 @@ const setLyricRef = (el: any, index: number) => {
 
 const containerRef = ref<HTMLElement | null>(null);
 const translateY = ref(0);
+const userScrollOffset = ref(0);
+const isUserScrolling = ref(false);
+let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+let isMouseDown = false;
+let dragStartY = 0;
+
+function resetResumeTimer() {
+    if (resumeTimer) {
+        clearTimeout(resumeTimer);
+    }
+
+    resumeTimer = setTimeout(() => {
+        userScrollOffset.value = 0;
+        isUserScrolling.value = false;
+        updateTranslation();
+        resumeTimer = null;
+    }, 5000); // Resume auto-scrolling after 5 seconds of inactivity
+}
+
+function handleWheel(event: WheelEvent) {
+    if (!parsedLyrics.value || parsedLyrics.value.length === 0) {
+        return;
+    }
+
+    isUserScrolling.value = true;
+    userScrollOffset.value -= event.deltaY;
+    resetResumeTimer();
+    updateTranslation();
+}
+
+function handleTouchStart(event: TouchEvent) {
+    if (event.touches.length > 0) {
+        dragStartY = event.touches[0].clientY;
+        isUserScrolling.value = true;
+        resetResumeTimer();
+    }
+}
+
+function handleTouchMove(event: TouchEvent) {
+    if (event.touches.length > 0 && isUserScrolling.value) {
+        const currentY = event.touches[0].clientY;
+        const deltaY = dragStartY - currentY;
+        dragStartY = currentY;
+        userScrollOffset.value -= deltaY;
+        resetResumeTimer();
+        updateTranslation();
+    }
+}
+
+function handleMouseDown(event: MouseEvent) {
+    if (!parsedLyrics.value || parsedLyrics.value.length === 0) {
+        return;
+    }
+
+    isMouseDown = true;
+    dragStartY = event.clientY;
+    isUserScrolling.value = true;
+    resetResumeTimer();
+}
+
+function handleMouseMove(event: MouseEvent) {
+    if (isMouseDown && isUserScrolling.value) {
+        const deltaY = dragStartY - event.clientY;
+        dragStartY = event.clientY;
+        userScrollOffset.value -= deltaY;
+        resetResumeTimer();
+        updateTranslation();
+    }
+}
+
+function handleMouseUpOrLeave() {
+    isMouseDown = false;
+}
 
 const updateTranslation = async () => {
     await nextTick();
-    const index = activeLineIndex.value !== -1 ? activeLineIndex.value : 0;
     const container = containerRef.value;
 
     if (container && parsedLyrics.value && parsedLyrics.value.length > 0) {
+        const index = activeLineIndex.value !== -1 ? activeLineIndex.value : 0;
         const el = lyricRefs.value[index];
 
         if (el) {
             const containerHeight = container.clientHeight;
             const elOffsetTop = el.offsetTop;
             const elHeight = el.clientHeight;
-            translateY.value = (containerHeight / 2) - elOffsetTop - (elHeight / 2);
+            
+            const baseTranslateY = (containerHeight / 2) - elOffsetTop - (elHeight / 2);
+            
+            const firstEl = lyricRefs.value[0];
+            const lastEl = lyricRefs.value[parsedLyrics.value.length - 1];
+            
+            let minTranslateY = baseTranslateY;
+            let maxTranslateY = baseTranslateY;
+            
+            if (firstEl && lastEl) {
+                maxTranslateY = (containerHeight / 2) - firstEl.offsetTop - (firstEl.clientHeight / 2);
+                minTranslateY = (containerHeight / 2) - lastEl.offsetTop - (lastEl.clientHeight / 2);
+            }
+            
+            if (isUserScrolling.value) {
+                const targetTranslateY = baseTranslateY + userScrollOffset.value;
+                const clamped = Math.max(minTranslateY - 100, Math.min(maxTranslateY + 100, targetTranslateY));
+                translateY.value = clamped;
+                userScrollOffset.value = clamped - baseTranslateY;
+            } else {
+                translateY.value = baseTranslateY;
+                userScrollOffset.value = 0;
+            }
         }
     } else {
         translateY.value = 0;
+        userScrollOffset.value = 0;
     }
 };
 
 watch([activeLineIndex, isFullscreen, parsedLyrics], () => {
-    updateTranslation();
+    // If the user is scrolling, do not auto-scroll the view until they release/idle
+    if (!isUserScrolling.value) {
+        updateTranslation();
+    }
 });
 
 watch(
@@ -323,7 +422,6 @@ watch(
 
 onMounted(() => {
     window.addEventListener('resize', updateTranslation);
-    // Initial calculation
     updateTranslation();
 });
 
@@ -334,6 +432,11 @@ onUnmounted(() => {
     if (skeletonTimer) {
         clearTimeout(skeletonTimer);
         skeletonTimer = null;
+    }
+
+    if (resumeTimer) {
+        clearTimeout(resumeTimer);
+        resumeTimer = null;
     }
 });
 
@@ -519,9 +622,16 @@ function handleBarClick(): void {
                                 ref="containerRef"
                                 v-if="parsedLyrics" 
                                 :class="[
-                                    'w-full overflow-hidden relative select-none',
+                                    'w-full overflow-hidden relative select-none cursor-grab active:cursor-grabbing',
                                     isFullscreen ? 'flex-1' : 'h-[280px]'
                                 ]"
+                                @wheel.prevent="handleWheel"
+                                @touchstart="handleTouchStart"
+                                @touchmove.prevent="handleTouchMove"
+                                @mousedown="handleMouseDown"
+                                @mousemove="handleMouseMove"
+                                @mouseup="handleMouseUpOrLeave"
+                                @mouseleave="handleMouseUpOrLeave"
                             >
                                 <!-- Synced LRC Lyrics Canvas (Inner container that actually translates) -->
                                 <div 
