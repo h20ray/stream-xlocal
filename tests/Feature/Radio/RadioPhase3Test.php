@@ -158,4 +158,79 @@ class RadioPhase3Test extends TestCase
 
         $this->assertFalse($this->station->followers()->where('users.id', $this->regularUser->id)->exists());
     }
+
+    public function test_admin_can_update_station_promotions_and_verification(): void
+    {
+        $this->assertFalse($this->station->isPremium());
+        $this->assertFalse($this->station->isVerified());
+
+        // 1. Set verified and premium to true
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'Prambors Updated',
+            'stream_url' => 'https://live.pramborsfm.com/stream',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_premium' => true,
+            'is_verified' => true,
+        ]);
+        $response->assertRedirect();
+
+        $this->station->refresh();
+        $this->assertTrue($this->station->isPremium());
+        $this->assertTrue($this->station->isVerified());
+
+        // 2. Toggling verified and premium to false
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'Prambors Updated Again',
+            'stream_url' => 'https://live.pramborsfm.com/stream',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_premium' => false,
+            'is_verified' => false,
+        ]);
+        $response->assertRedirect();
+
+        $this->station->refresh();
+        $this->assertFalse($this->station->isPremium());
+        $this->assertFalse($this->station->isVerified());
+    }
+
+    public function test_non_premium_station_cannot_set_custom_slug(): void
+    {
+        $response = $this->actingAs($this->manager)->post(route('partner.seo.update'), [
+            'seo_title' => 'My SEO Title',
+            'seo_description' => 'My SEO Desc',
+            'custom_slug' => 'prambors-cool',
+        ]);
+
+        $response->assertSessionHasErrors('custom_slug');
+        $this->assertDatabaseMissing('route_aliases', [
+            'alias' => 'prambors-cool',
+        ]);
+    }
+
+    public function test_premium_station_can_set_custom_slug(): void
+    {
+        // Make station premium
+        RadioStationPromotion::create([
+            'station_id' => $this->station->id,
+            'type' => 'premium',
+            'starts_at' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($this->manager)->post(route('partner.seo.update'), [
+            'seo_title' => 'My SEO Title',
+            'seo_description' => 'My SEO Desc',
+            'custom_slug' => 'prambors-cool',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('route_aliases', [
+            'alias' => 'prambors-cool',
+            'model_type' => RadioStation::class,
+            'model_id' => $this->station->id,
+        ]);
+    }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
 
@@ -20,6 +20,8 @@ interface Station {
     station_identifier: string | null;
     followers_count: number;
     supports_requests?: boolean;
+    is_premium?: boolean;
+    is_verified?: boolean;
     settings_json?: {
         lyrics_enabled?: boolean;
         request_location_restriction_enabled?: boolean;
@@ -62,6 +64,8 @@ function playStation(station: Station): void {
         latitude: station.settings_json?.latitude !== undefined && station.settings_json?.latitude !== null ? Number(station.settings_json.latitude) : null,
         longitude: station.settings_json?.longitude !== undefined && station.settings_json?.longitude !== null ? Number(station.settings_json.longitude) : null,
         radiusMeters: station.settings_json?.radius_meters !== undefined && station.settings_json?.radius_meters !== null ? Number(station.settings_json.radius_meters) : null,
+        isPremium: station.is_premium,
+        isVerified: station.is_verified,
     };
     play(ps);
 }
@@ -98,11 +102,13 @@ function playStation(station: Station): void {
                         </button>
                     </div>
                 </div>
-                <div class="w-full min-w-0 text-center">
-                    <Link :href="`/radio/${station.country?.toLowerCase() ?? 'intl'}/${station.slug}`" class="block truncate text-sm font-medium hover:text-primary transition-colors">
-                        {{ station.name }}
+                <div class="w-full min-w-0 text-center flex flex-col items-center">
+                    <Link :href="`/radio/${station.country?.toLowerCase() ?? 'intl'}/${station.slug}`" class="inline-flex items-center gap-1 max-w-full text-sm font-medium hover:text-primary transition-colors">
+                        <span class="truncate">{{ station.name }}</span>
+                        <BadgeCheck v-if="station.is_verified" class="size-3.5 text-blue-400 shrink-0" />
+                        <Gem v-else-if="station.is_premium" class="size-3.5 text-purple-400 shrink-0" />
                     </Link>
-                    <p class="truncate text-xs text-muted-foreground">{{ station.genre || station.country }}</p>
+                    <p class="truncate text-xs text-muted-foreground w-full">{{ station.genre || station.country }}</p>
                 </div>
             </div>
         </div>

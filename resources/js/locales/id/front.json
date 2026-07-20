@@ -54,6 +54,7 @@
         "following": "Mengikuti",
         "gallery": "Galeri",
         "listeners": "{count} pendengar",
+        "premium": "Stasiun Premium",
         "location_denied": "Izin lokasi ditolak. Silakan aktifkan akses lokasi di pengaturan browser Anda untuk meminta lagu.",
         "location_loading_desc": "Mohon tunggu sementara kami menentukan jarak Anda ke stasiun radio.",
         "location_loading_title": "Menentukan Lokasi...",

@@ -167,6 +167,8 @@ return [
     'ulid' => 'The :attribute field must be a valid ULID.',
     'uuid' => 'The :attribute field must be a valid UUID.',
 
+    'custom_slug_premium_only' => 'Custom slugs are a premium-only feature.',
+
     /*
     |--------------------------------------------------------------------------
     | Custom Validation Language Lines

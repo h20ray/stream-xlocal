@@ -231,6 +231,8 @@
         "no_stations": "No stations found.",
         "offline": "Offline",
         "private": "Private",
+        "premium_station": "Premium Status",
+        "premium_station_desc": "Mark this station as premium.",
         "provider": "Radio Provider",
         "public": "Public",
         "published": "Published",
@@ -292,6 +294,8 @@
         "visibility": "Visibility",
         "validation_failed": "Validation failed: ",
         "validation_success": "Station connectivity validated successfully!",
+        "verified_station": "Verified Status",
+        "verified_station_desc": "Display a verified checkmark next to the station name.",
         "website": "Website",
         "website_placeholder": "https://example.com",
         "wizard": {

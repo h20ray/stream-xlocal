@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
@@ -22,6 +22,8 @@ interface Station {
     station_identifier: string | null;
     followers_count: number;
     supports_requests?: boolean;
+    is_premium?: boolean;
+    is_verified?: boolean;
     settings_json?: {
         lyrics_enabled?: boolean;
         request_location_restriction_enabled?: boolean;
@@ -64,6 +66,8 @@ function toPlayerStation(station: Station): PlayerStation {
         latitude: station.settings_json?.latitude !== undefined && station.settings_json?.latitude !== null ? Number(station.settings_json.latitude) : null,
         longitude: station.settings_json?.longitude !== undefined && station.settings_json?.longitude !== null ? Number(station.settings_json.longitude) : null,
         radiusMeters: station.settings_json?.radius_meters !== undefined && station.settings_json?.radius_meters !== null ? Number(station.settings_json.radius_meters) : null,
+        isPremium: station.is_premium,
+        isVerified: station.is_verified,
     };
 }
 
@@ -169,9 +173,13 @@ const stations = props.featured.slice(1).concat(props.latest);
                     <!-- Info: left-aligned, line-clamped -->
                     <Link
                         :href="stationUrl(station)"
-                        class="min-w-0"
+                        class="min-w-0 flex flex-col"
                     >
-                        <p class="line-clamp-2 text-sm font-medium leading-snug">{{ station.name }}</p>
+                        <div class="flex items-center gap-1 max-w-full">
+                            <p class="truncate text-sm font-medium leading-snug">{{ station.name }}</p>
+                            <BadgeCheck v-if="station.is_verified" class="size-3.5 text-blue-400 shrink-0" />
+                            <Gem v-else-if="station.is_premium" class="size-3.5 text-purple-400 shrink-0" />
+                        </div>
                         <p class="mt-1 line-clamp-2 text-xs text-muted-foreground leading-snug">
                             {{ station.metadata?.artist ? `${station.metadata.artist} — ${station.metadata.title}` : (station.genre || station.country) }}
                         </p>

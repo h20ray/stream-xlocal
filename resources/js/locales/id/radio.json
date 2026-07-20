@@ -231,6 +231,8 @@
         "no_stations": "Stasiun tidak ditemukan.",
         "offline": "Offline",
         "private": "Privat",
+        "premium_station": "Status Premium",
+        "premium_station_desc": "Tandai stasiun ini sebagai premium.",
         "provider": "Penyedia Radio",
         "public": "Publik",
         "published": "Diterbitkan",
@@ -292,6 +294,8 @@
         "visibility": "Visibilitas",
         "validation_failed": "Validasi gagal: ",
         "validation_success": "Konektivitas stasiun berhasil divalidasi!",
+        "verified_station": "Status Terverifikasi",
+        "verified_station_desc": "Tampilkan tanda centang terverifikasi di samping nama stasiun.",
         "website": "Situs Web",
         "website_placeholder": "https://example.com",
         "wizard": {

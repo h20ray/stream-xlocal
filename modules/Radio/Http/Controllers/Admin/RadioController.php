@@ -105,7 +105,7 @@ class RadioController extends Controller
      */
     public function edit(int $id): Response
     {
-        $station = RadioStation::with(['category', 'metadataCache', 'collections'])->findOrFail($id);
+        $station = RadioStation::with(['category', 'metadataCache', 'collections', 'activePromotions'])->findOrFail($id);
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();
 

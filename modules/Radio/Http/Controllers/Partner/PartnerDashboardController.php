@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
@@ -106,6 +107,12 @@ class PartnerDashboardController extends Controller
             'custom_slug' => ['nullable', 'string', 'max:255', 'alpha_dash', 'unique:route_aliases,alias,'.($station->routeAlias?->id ?? 'NULL')],
         ]);
 
+        if (! empty($validated['custom_slug']) && ! $station->isPremium()) {
+            throw ValidationException::withMessages([
+                'custom_slug' => [__('validation.custom_slug_premium_only')],
+            ]);
+        }
+
         $station->update([
             'seo_title' => $validated['seo_title'],
             'seo_description' => $validated['seo_description'],
@@ -133,6 +140,7 @@ class PartnerDashboardController extends Controller
     public function analytics(Request $request): Response
     {
         $station = $this->resolveStation($request);
+        $station->load(['activePromotions']);
 
         return Inertia::render('partner/Analytics', [
             'station' => new StationResource($station),

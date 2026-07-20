@@ -53,6 +53,8 @@ export interface PlayerStation {
     latitude?: number | null;
     longitude?: number | null;
     radiusMeters?: number | null;
+    isPremium?: boolean;
+    isVerified?: boolean;
 }
 
 export interface PlayerMetadata {

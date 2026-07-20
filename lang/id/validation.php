@@ -156,6 +156,7 @@ return [
     'uppercase' => ':Attribute harus berupa huruf kapital.',
     'url' => 'Format :attribute tidak valid.',
     'uuid' => ':Attribute harus merupakan UUID yang valid.',
+    'custom_slug_premium_only' => 'Slug kustom hanya tersedia untuk stasiun premium.',
     'attributes' => [
         'address' => 'alamat',
         'affiliate_url' => 'URL afiliasi',

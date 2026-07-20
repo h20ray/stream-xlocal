@@ -54,6 +54,7 @@
         "following": "Following",
         "gallery": "Gallery",
         "listeners": "{count} listener | {count} listeners",
+        "premium": "Premium Station",
         "location_denied": "Location permission denied. Please enable location access in your browser settings to request a song.",
         "location_loading_desc": "Please wait while we determine your distance to the radio station.",
         "location_loading_title": "Determining Location...",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { BadgeCheck, Headphones, Heart, Pause, Play, Music } from '@lucide/vue';
+import { BadgeCheck, Gem, Headphones, Heart, Pause, Play, Music } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -14,7 +14,7 @@ interface StationProfile {
     id: number; name: string; slug: string; country: string | null; country_code: string | null;
     genre: string | null; description: string | null; stream_url: string;
     logo_url: string | null; cover_url: string | null; banner_url: string | null;
-    listeners: number; is_verified: boolean; broadcast_year: number | null;
+    listeners: number; is_verified: boolean; is_premium?: boolean; broadcast_year: number | null;
     social_links: SocialLink[]; primary_color: string | null; secondary_color: string | null;
     api_base_url: string | null; station_identifier: string | null;
     metadata: { title: string; artist: string; artwork_url?: string | null } | null;
@@ -51,6 +51,8 @@ function togglePlay(): void {
             latitude: props.station.settings_json?.latitude !== undefined && props.station.settings_json?.latitude !== null ? Number(props.station.settings_json.latitude) : null,
             longitude: props.station.settings_json?.longitude !== undefined && props.station.settings_json?.longitude !== null ? Number(props.station.settings_json.longitude) : null,
             radiusMeters: props.station.settings_json?.radius_meters !== undefined && props.station.settings_json?.radius_meters !== null ? Number(props.station.settings_json.radius_meters) : null,
+            isPremium: props.station.is_premium,
+            isVerified: props.station.is_verified,
         });
     }
 }
@@ -85,6 +87,8 @@ function handleRequestClick(): void {
         latitude: props.station.settings_json?.latitude !== undefined && props.station.settings_json?.latitude !== null ? Number(props.station.settings_json.latitude) : null,
         longitude: props.station.settings_json?.longitude !== undefined && props.station.settings_json?.longitude !== null ? Number(props.station.settings_json.longitude) : null,
         radiusMeters: props.station.settings_json?.radius_meters !== undefined && props.station.settings_json?.radius_meters !== null ? Number(props.station.settings_json.radius_meters) : null,
+        isPremium: props.station.is_premium,
+        isVerified: props.station.is_verified,
     };
 
     if (state.station?.id !== ps.id) {
@@ -119,9 +123,15 @@ function handleRequestClick(): void {
                             </div>
                         </div>
                         <div class="min-w-0 flex-1 pb-1">
-                            <div v-if="station.is_verified" class="flex items-center gap-1.5 mb-0.5">
-                                <BadgeCheck class="size-4 text-blue-400" />
-                                <span class="text-xs font-medium text-blue-400">{{ $t('front.station.verified') }}</span>
+                            <div class="flex items-center gap-2.5 mb-0.5">
+                                <div v-if="station.is_verified" class="flex items-center gap-1.5">
+                                    <BadgeCheck class="size-4 text-blue-400" />
+                                    <span class="text-xs font-medium text-blue-400">{{ $t('front.station.verified') }}</span>
+                                </div>
+                                <div v-if="station.is_premium" class="flex items-center gap-1.5">
+                                    <Gem class="size-4 text-purple-400" />
+                                    <span class="text-xs font-medium text-purple-400">{{ $t('front.station.premium') }}</span>
+                                </div>
                             </div>
                             <h1 class="truncate text-xl font-bold text-foreground sm:text-3xl">{{ station.name }}</h1>
                             <p v-if="station.genre" class="truncate text-sm text-muted-foreground">{{ station.genre }}<span v-if="station.country" class="ml-1.5">· {{ station.country }}</span></p>

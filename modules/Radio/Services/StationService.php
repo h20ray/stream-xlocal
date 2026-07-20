@@ -66,9 +66,35 @@ class StationService
         $collections = $data['collections'] ?? null;
         unset($data['collections']);
 
+        $isPremium = isset($data['is_premium']) ? (bool) $data['is_premium'] : null;
+        $isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : null;
+        unset($data['is_premium'], $data['is_verified']);
+
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
         $updated = $station->update($data);
+
+        if ($isPremium !== null) {
+            if ($isPremium) {
+                $station->promotions()->updateOrCreate(
+                    ['type' => 'premium'],
+                    ['starts_at' => now(), 'ends_at' => null]
+                );
+            } else {
+                $station->promotions()->where('type', 'premium')->delete();
+            }
+        }
+
+        if ($isVerified !== null) {
+            if ($isVerified) {
+                $station->promotions()->updateOrCreate(
+                    ['type' => 'verified'],
+                    ['starts_at' => now(), 'ends_at' => null]
+                );
+            } else {
+                $station->promotions()->where('type', 'verified')->delete();
+            }
+        }
 
         $this->syncTaxonomiesAndCollections($station, array_merge($data, ['collections' => $collections]));
 

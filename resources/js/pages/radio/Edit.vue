@@ -103,6 +103,9 @@ interface Station {
     seo_description: string | null;
     settings_json?: Record<string, any>;
 
+    is_premium?: boolean;
+    is_verified?: boolean;
+
     metadata: {
         title: string;
         artist: string;
@@ -251,6 +254,9 @@ const form = useForm({
     supports_listeners: props.station.data.supports_listeners,
     supports_artwork: props.station.data.supports_artwork,
     supports_requests: props.station.data.supports_requests,
+
+    is_premium: props.station.data.is_premium ?? false,
+    is_verified: props.station.data.is_verified ?? false,
 
     seo_title: props.station.data.seo_title || '',
     seo_description: props.station.data.seo_description || '',
@@ -1261,6 +1267,28 @@ function submit() {
                                     <SelectItem value="private">{{ $t('radio.stations.private') }}</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </div>
+
+                        <div class="flex items-center justify-between py-2 border-t mt-4">
+                            <div>
+                                <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.premium_station') }}</Label>
+                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.premium_station_desc') }}</p>
+                            </div>
+                            <Checkbox
+                                v-model="form.is_premium"
+                                :key="form.is_premium ? 'enabled' : 'disabled'"
+                            />
+                        </div>
+
+                        <div class="flex items-center justify-between py-2 border-t border-b mb-4">
+                            <div>
+                                <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.verified_station') }}</Label>
+                                <p class="text-xs text-muted-foreground">{{ $t('radio.stations.verified_station_desc') }}</p>
+                            </div>
+                            <Checkbox
+                                v-model="form.is_verified"
+                                :key="form.is_verified ? 'enabled' : 'disabled'"
+                            />
                         </div>
 
                         <Button type="submit" class="w-full" :disabled="form.processing">

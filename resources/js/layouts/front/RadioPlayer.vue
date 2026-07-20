@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pause, Play, Volume2, VolumeX, ChevronUp, X, Music, RefreshCw, Loader2, AlertCircle, Maximize2, Minimize2 } from '@lucide/vue';
+import { Pause, Play, Volume2, VolumeX, ChevronUp, X, Music, RefreshCw, Loader2, AlertCircle, Maximize2, Minimize2, BadgeCheck, Gem } from '@lucide/vue';
 import { Headphones } from '@lucide/vue';
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
@@ -563,7 +563,11 @@ function handleBarClick(): void {
 
                 <!-- Track info / error -->
                 <div class="min-w-0">
-                    <p class="truncate text-sm font-medium">{{ state.station?.name }}</p>
+                    <div class="flex items-center gap-1 min-w-0">
+                        <p class="truncate text-sm font-medium">{{ state.station?.name }}</p>
+                        <BadgeCheck v-if="state.station?.isVerified" class="size-3.5 text-blue-400 shrink-0" />
+                        <Gem v-else-if="state.station?.isPremium" class="size-3.5 text-purple-400 shrink-0" />
+                    </div>
                     <p v-if="state.error" class="flex items-center gap-1 truncate text-xs text-destructive">
                         <AlertCircle class="size-3 shrink-0" />
                         {{ state.error }}

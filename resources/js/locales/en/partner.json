@@ -5,8 +5,11 @@
         "chart_title": "Historical Activity",
         "current_listeners": "Live Listeners",
         "peak_listeners": "Peak Listeners",
+        "premium_locked_desc": "Advanced analytics, historical data, and listener charts are exclusive to premium stations.",
+        "premium_locked_title": "Premium Feature",
         "subtitle": "Monitor your listener trends and statistics.",
-        "weekly_total": "Weekly Unique Listeners"
+        "weekly_total": "Weekly Unique Listeners",
+        "upgrade_btn": "Upgrade to Premium"
     },
     "branding": {
         "accent_color": "Accent Color",

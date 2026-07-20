@@ -57,6 +57,10 @@ class StationResource extends JsonResource
             'supports_artwork' => $this->supports_artwork,
             'supports_requests' => $this->supports_requests,
 
+            'is_premium' => $this->isPremium(),
+            'is_verified' => $this->isVerified(),
+            'is_featured' => $this->isFeatured(),
+
             'health_status' => $this->health_status,
             'last_health_check' => $this->last_health_check?->toIso8601String(),
             'last_metadata_sync' => $this->last_metadata_sync?->toIso8601String(),

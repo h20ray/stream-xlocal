@@ -62,6 +62,9 @@ class UpdateStationRequest extends FormRequest
             'supports_artwork' => ['boolean'],
             'supports_requests' => ['boolean'],
 
+            'is_premium' => ['boolean'],
+            'is_verified' => ['boolean'],
+
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
 

@@ -285,6 +285,10 @@ class RadioStation extends Model
      */
     public function isPremium(): bool
     {
+        if ($this->relationLoaded('activePromotions')) {
+            return $this->activePromotions->contains('type', 'premium');
+        }
+
         return $this->activePromotions()->where('type', 'premium')->exists();
     }
 
@@ -293,6 +297,10 @@ class RadioStation extends Model
      */
     public function isFeatured(): bool
     {
+        if ($this->relationLoaded('activePromotions')) {
+            return $this->activePromotions->contains('type', 'featured');
+        }
+
         return $this->activePromotions()->where('type', 'featured')->exists();
     }
 
@@ -301,6 +309,10 @@ class RadioStation extends Model
      */
     public function isVerified(): bool
     {
+        if ($this->relationLoaded('activePromotions')) {
+            return $this->activePromotions->contains('type', 'verified');
+        }
+
         return $this->activePromotions()->where('type', 'verified')->exists();
     }
 
