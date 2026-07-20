@@ -298,10 +298,10 @@ const form = useForm({
     supports_artwork: props.station.data.supports_artwork,
     supports_requests: props.station.data.supports_requests,
 
-    is_premium: props.station.data.is_premium ?? false,
+    is_premium: props.station.data.is_premium || !!props.station.data.premium_starts_at,
     premium_starts_at: formatIsoToLocalDate(props.station.data.premium_starts_at),
     premium_ends_at: formatIsoToLocalDate(props.station.data.premium_ends_at),
-    is_verified: props.station.data.is_verified ?? false,
+    is_verified: props.station.data.is_verified || !!props.station.data.verified_starts_at,
     verified_starts_at: formatIsoToLocalDate(props.station.data.verified_starts_at),
     verified_ends_at: formatIsoToLocalDate(props.station.data.verified_ends_at),
 
