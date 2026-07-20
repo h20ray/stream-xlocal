@@ -172,13 +172,27 @@ class RadioPhase3Test extends TestCase
             'status' => 'published',
             'visibility' => 'public',
             'is_premium' => true,
+            'premium_starts_at' => '2026-07-19',
+            'premium_ends_at' => '2026-07-25',
             'is_verified' => true,
+            'verified_starts_at' => '2026-07-19',
+            'verified_ends_at' => '2026-07-26',
         ]);
         $response->assertRedirect();
 
         $this->station->refresh();
         $this->assertTrue($this->station->isPremium());
         $this->assertTrue($this->station->isVerified());
+
+        $premiumPromo = $this->station->promotions()->where('type', 'premium')->first();
+        $this->assertNotNull($premiumPromo);
+        $this->assertEquals('2026-07-19 00:00:00', $premiumPromo->starts_at->toDateTimeString());
+        $this->assertEquals('2026-07-25 23:59:59', $premiumPromo->ends_at->toDateTimeString());
+
+        $verifiedPromo = $this->station->promotions()->where('type', 'verified')->first();
+        $this->assertNotNull($verifiedPromo);
+        $this->assertEquals('2026-07-19 00:00:00', $verifiedPromo->starts_at->toDateTimeString());
+        $this->assertEquals('2026-07-26 23:59:59', $verifiedPromo->ends_at->toDateTimeString());
 
         // 2. Toggling verified and premium to false
         $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [

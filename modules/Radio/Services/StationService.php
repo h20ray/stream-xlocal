@@ -47,8 +47,8 @@ class StationService
         if ($isPremium) {
             $station->promotions()->create([
                 'type' => 'premium',
-                'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt) : now(),
-                'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt) : null,
+                'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt)->startOfDay() : now()->startOfDay(),
+                'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt)->endOfDay() : null,
             ]);
         }
 
@@ -119,8 +119,8 @@ class StationService
                 $station->promotions()->updateOrCreate(
                     ['type' => 'premium'],
                     [
-                        'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt) : now(),
-                        'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt) : null,
+                        'starts_at' => ! empty($premiumStartsAt) ? Carbon::parse($premiumStartsAt)->startOfDay() : now()->startOfDay(),
+                        'ends_at' => ! empty($premiumEndsAt) ? Carbon::parse($premiumEndsAt)->endOfDay() : null,
                     ]
                 );
             } else {
