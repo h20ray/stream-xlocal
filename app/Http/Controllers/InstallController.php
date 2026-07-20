@@ -4,19 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\UserRole;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class InstallController extends Controller
 {
     /**
      * Display the installation page with requirements and checks.
      */
-    public function index()
+    public function index(): View|Factory
     {
         $requirements = $this->checkRequirements();
         $permissions = $this->checkPermissions();
@@ -28,7 +32,7 @@ class InstallController extends Controller
     /**
      * Test the database connection using input credentials.
      */
-    public function testDbConnection(Request $request)
+    public function testDbConnection(Request $request): JsonResponse
     {
         $request->validate([
             'db_connection' => 'required|string|in:mysql,sqlite',
@@ -75,7 +79,7 @@ class InstallController extends Controller
     /**
      * Run the installation process.
      */
-    public function install(Request $request)
+    public function install(Request $request): JsonResponse
     {
         $step = $request->input('step', 'all');
 
@@ -99,10 +103,9 @@ class InstallController extends Controller
             try {
                 // Switch session store to 'file' before starting.
                 config(['session.driver' => 'file']);
+                /** @var SessionManager $sessionManager */
                 $sessionManager = app('session');
-                if (method_exists($sessionManager, 'forgetDrivers')) {
-                    $sessionManager->forgetDrivers();
-                }
+                $sessionManager->forgetDrivers();
 
                 $isSqlite = $request->db_connection === 'sqlite';
 
@@ -291,6 +294,8 @@ class InstallController extends Controller
 
     /**
      * Check php requirements.
+     *
+     * @return array<string, bool>
      */
     protected function checkRequirements(): array
     {
@@ -311,6 +316,8 @@ class InstallController extends Controller
 
     /**
      * Check directory write permissions.
+     *
+     * @return array<string, bool>
      */
     protected function checkPermissions(): array
     {
@@ -323,15 +330,21 @@ class InstallController extends Controller
 
     /**
      * Update the .env file with new credentials.
+     *
+     * @param  array<string, string>  $data
      */
-    protected function updateEnv(array $data)
+    protected function updateEnv(array $data): void
     {
         $envPath = base_path('.env');
         if (! file_exists($envPath)) {
             copy(base_path('.env.example'), $envPath);
         }
 
-        $lines = explode("\n", file_get_contents($envPath));
+        $content = file_get_contents($envPath);
+        if ($content === false) {
+            $content = '';
+        }
+        $lines = explode("\n", $content);
 
         foreach ($data as $key => $value) {
             // Escape value if it contains spaces or special characters.
