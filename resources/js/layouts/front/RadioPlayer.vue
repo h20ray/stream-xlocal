@@ -668,10 +668,10 @@ function handleBarClick(): void {
                                     <!-- Lyrics Metadata Header -->
                                     <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 select-text flex flex-col items-center">
                                         <!-- Album Art instead of "Lyrics Info" text -->
-                                        <div class="size-16 shrink-0 overflow-hidden rounded-lg bg-muted shadow-md mb-1.5">
+                                        <div class="size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md mb-1.5">
                                             <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
                                             <div v-else class="flex size-full items-center justify-center border">
-                                                <Music class="size-6 text-muted-foreground/30" />
+                                                <Music class="size-10 text-muted-foreground/30" />
                                             </div>
                                         </div>
                                         <p class="text-lg font-bold text-foreground leading-snug">{{ lyricMetadata.title }}</p>
@@ -704,10 +704,10 @@ function handleBarClick(): void {
                                 <!-- Lyrics Metadata Header -->
                                 <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 opacity-80 border-b border-border/10 pb-4 flex flex-col items-center">
                                     <!-- Album Art instead of "Lyrics Info" text -->
-                                    <div class="size-16 shrink-0 overflow-hidden rounded-lg bg-muted shadow-md mb-1.5">
+                                    <div class="size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md mb-1.5">
                                         <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
                                         <div v-else class="flex size-full items-center justify-center border">
-                                            <Music class="size-6 text-muted-foreground/30" />
+                                            <Music class="size-10 text-muted-foreground/30" />
                                         </div>
                                     </div>
                                     <p class="text-base font-bold text-foreground">{{ lyricMetadata.title }}</p>

@@ -247,7 +247,7 @@ function stationUrl(station: any): string {
         <!-- MOBILE ONLY LAYOUT (Facebook overflow style) -->
         <div class="block sm:hidden px-4">
             <!-- Logo container overlapping the cover above -->
-            <div class="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg z-10 mx-auto -mt-12">
+            <div class="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg z-10 mx-auto -mt-24">
                 <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover" />
                 <div v-else class="flex size-full items-center justify-center">
                     <Headphones class="size-10 text-muted-foreground/30" />
