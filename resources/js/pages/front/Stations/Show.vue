@@ -8,6 +8,7 @@ import {
     Heart,
     Pause,
     Play,
+    Music,
 } from '@lucide/vue';
 import { computed, ref, onMounted } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -189,8 +190,8 @@ function stationUrl(station: any): string {
                 <!-- Gradient overlay -->
                 <div class="absolute inset-x-0 top-0 -bottom-4 bg-gradient-to-t from-background from-20% via-background/60 to-transparent" />
 
-                <!-- Content anchored to bottom of banner -->
-                <div class="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-4 pb-5 sm:px-6">
+                <!-- Content anchored to bottom of banner (DESKTOP ONLY) -->
+                <div class="hidden sm:block absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-4 pb-5 sm:px-6">
                     <!-- Logo + name row -->
                     <div class="flex items-end gap-4 mb-4">
                         <div class="size-20 sm:size-28 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg">
@@ -201,13 +202,13 @@ function stationUrl(station: any): string {
                         </div>
                         <div class="min-w-0 flex-1 pb-1">
                             <div class="flex items-center gap-2.5 mb-0.5">
-                                <div v-if="station.is_verified" class="flex items-center gap-1.5">
-                                    <BadgeCheck class="size-4 text-blue-400" />
-                                    <span class="text-xs font-medium text-blue-400">{{ $t('front.station.verified') }}</span>
+                                <div v-if="station.is_verified" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                    <BadgeCheck class="size-3.5" />
+                                    <span>{{ $t('front.station.verified') }}</span>
                                 </div>
-                                <div v-if="station.is_premium" class="flex items-center gap-1.5">
-                                    <Gem class="size-4 text-purple-400" />
-                                    <span class="text-xs font-medium text-purple-400">{{ $t('front.station.premium') }}</span>
+                                <div v-if="station.is_premium" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                                    <Gem class="size-3.5" />
+                                    <span>{{ $t('front.station.premium') }}</span>
                                 </div>
                             </div>
                             <h1 class="truncate text-xl font-bold text-foreground sm:text-3xl">{{ station.name }}</h1>
@@ -224,7 +225,7 @@ function stationUrl(station: any): string {
                             <Pause v-if="isCurrentPlaying" class="size-5" fill="currentColor" /><Play v-else class="size-5 translate-x-px" fill="currentColor" />
                             {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
                         </Button>
-                        <Button v-if="station.supports_requests" variant="outline" size="lg" class="gap-2" @click="handleRequestClick">
+                        <Button v-if="station.supports_requests" variant="outline" size="lg" class="gap-2" @click.stop="handleRequestClick">
                             <Music class="size-4" />
                             {{ $t('front.station.requests') }}
                         </Button>
@@ -242,6 +243,60 @@ function stationUrl(station: any): string {
                 </div>
             </div>
         </section>
+
+        <!-- MOBILE ONLY LAYOUT (Facebook overflow style) -->
+        <div class="block sm:hidden px-4">
+            <!-- Logo container overlapping the cover above -->
+            <div class="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg z-10 mx-auto -mt-12">
+                <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover" />
+                <div v-else class="flex size-full items-center justify-center">
+                    <Headphones class="size-10 text-muted-foreground/30" />
+                </div>
+            </div>
+
+            <!-- Details and badges centered -->
+            <div class="mt-3 text-center">
+                <div class="flex items-center justify-center gap-2 mb-1.5">
+                    <div v-if="station.is_verified" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20 dark:text-blue-400">
+                        <BadgeCheck class="size-3.5" />
+                        <span>{{ $t('front.station.verified') }}</span>
+                    </div>
+                    <div v-if="station.is_premium" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/10 text-purple-500 border border-purple-500/20 dark:text-purple-400">
+                        <Gem class="size-3.5" />
+                        <span>{{ $t('front.station.premium') }}</span>
+                    </div>
+                </div>
+                <h1 class="text-xl font-bold text-foreground truncate">{{ station.name }}</h1>
+                <p v-if="station.genre" class="text-sm text-muted-foreground mt-1 truncate">{{ station.genre }}<span v-if="station.country" class="ml-1.5">· {{ station.country }}</span></p>
+                <div v-if="station.listeners > 0" class="mt-1.5 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <Headphones class="size-3.5" />
+                    <span>{{ $t('front.station.listeners', { count: station.listeners }) }}</span>
+                </div>
+            </div>
+
+            <!-- Actions centered -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-4">
+                <Button variant="default" size="lg" class="gap-2 flex-1 min-w-[120px]" @click="togglePlay">
+                    <Pause v-if="isCurrentPlaying" class="size-5" fill="currentColor" />
+                    <Play v-else class="size-5 translate-x-px" fill="currentColor" />
+                    {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
+                </Button>
+                <Button v-if="station.supports_requests" variant="outline" size="lg" class="gap-2 flex-1 min-w-[120px]" @click.stop="handleRequestClick">
+                    <Music class="size-4" />
+                    {{ $t('front.station.requests') }}
+                </Button>
+                <Button v-else :variant="isFollowed ? 'default' : 'outline'" size="lg" class="gap-2 flex-1 min-w-[120px]" @click="toggleFollow">
+                    <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
+                    {{ isFollowed ? $t('front.station.following') : $t('front.station.follow') }}
+                </Button>
+                <Button v-if="editUrl" as-child variant="secondary" size="lg" class="gap-2 flex-1 min-w-[120px]">
+                    <Link :href="editUrl" class="flex items-center justify-center gap-2">
+                        <Edit class="size-4" />
+                        <span>{{ $t('common.actions.edit') }}</span>
+                    </Link>
+                </Button>
+            </div>
+        </div>
 
         <!-- Content -->
         <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">

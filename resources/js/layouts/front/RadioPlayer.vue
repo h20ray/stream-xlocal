@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pause, Play, Volume2, VolumeX, ChevronUp, X, Music, RefreshCw, Loader2, AlertCircle, Maximize2, Minimize2, BadgeCheck, Gem } from '@lucide/vue';
 import { Headphones } from '@lucide/vue';
+import { onClickOutside } from '@vueuse/core';
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,22 @@ const { progressPercent, isVisible: progressVisible } = useDockProgress();
 const { accentColor, accentForeground } = usePlayerTheme();
 
 const { playedRequest, dismiss: dismissPlayed } = useRequestPlayedNotification();
+
+const playerRef = ref<HTMLElement | null>(null);
+
+onClickOutside(playerRef, (event) => {
+    if (!state.isExpanded || state.isFullscreen) {
+        return;
+    }
+
+    const target = event.target as HTMLElement;
+
+    if (target?.closest('[role="dialog"]') || target?.closest('[data-radix-portal]')) {
+        return;
+    }
+
+    state.isExpanded = false;
+});
 
 const showPlayedModal = computed({
     get: () => playedRequest.value !== null,
@@ -481,6 +498,7 @@ function handleBarClick(): void {
 
 <template>
     <div
+        ref="playerRef"
         :class="[
             isFullscreen 
                 ? 'absolute inset-x-0 bottom-0 top-16 z-40 bg-background/98 backdrop-blur-xl overflow-hidden flex flex-col transition-[height,top,left,right,bottom] duration-300 md:rounded-b-xl' 
@@ -648,10 +666,17 @@ function handleBarClick(): void {
                                     :style="{ transform: `translateY(${translateY}px)` }"
                                 >
                                     <!-- Lyrics Metadata Header -->
-                                    <div v-if="lyricMetadata" class="text-center mb-6 space-y-1 select-text">
-                                        <p class="text-xs uppercase tracking-widest font-extrabold text-muted-foreground/80">{{ $t('radio.stations.lyrics_metadata') }}</p>
-                                        <p class="text-lg font-bold text-foreground">{{ lyricMetadata.title }}</p>
-                                        <p class="text-xs text-muted-foreground">{{ lyricMetadata.artist }}<span v-if="lyricMetadata.album"> • {{ lyricMetadata.album }}</span></p>
+                                    <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 select-text flex flex-col items-center">
+                                        <!-- Album Art instead of "Lyrics Info" text -->
+                                        <div class="size-16 shrink-0 overflow-hidden rounded-lg bg-muted shadow-md mb-1.5">
+                                            <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
+                                            <div v-else class="flex size-full items-center justify-center border">
+                                                <Music class="size-6 text-muted-foreground/30" />
+                                            </div>
+                                        </div>
+                                        <p class="text-lg font-bold text-foreground leading-snug">{{ lyricMetadata.title }}</p>
+                                        <p v-if="lyricMetadata.album" class="text-xs text-muted-foreground">{{ lyricMetadata.album }}</p>
+                                        <p class="text-xs text-muted-foreground font-semibold">{{ lyricMetadata.artist }}</p>
                                     </div>
 
                                     <div
@@ -677,9 +702,17 @@ function handleBarClick(): void {
                             <!-- Fallback: Plain Text Lyrics -->
                             <div v-else class="h-full overflow-y-auto text-center font-sans whitespace-pre-wrap leading-relaxed text-sm text-foreground py-2 selection:bg-primary/20">
                                 <!-- Lyrics Metadata Header -->
-                                <div v-if="lyricMetadata" class="text-center mb-6 space-y-1 opacity-80 border-b border-border/10 pb-4">
+                                <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 opacity-80 border-b border-border/10 pb-4 flex flex-col items-center">
+                                    <!-- Album Art instead of "Lyrics Info" text -->
+                                    <div class="size-16 shrink-0 overflow-hidden rounded-lg bg-muted shadow-md mb-1.5">
+                                        <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
+                                        <div v-else class="flex size-full items-center justify-center border">
+                                            <Music class="size-6 text-muted-foreground/30" />
+                                        </div>
+                                    </div>
                                     <p class="text-base font-bold text-foreground">{{ lyricMetadata.title }}</p>
-                                    <p class="text-xs text-muted-foreground">{{ lyricMetadata.artist }}<span v-if="lyricMetadata.album"> • {{ lyricMetadata.album }}</span></p>
+                                    <p v-if="lyricMetadata.album" class="text-xs text-muted-foreground">{{ lyricMetadata.album }}</p>
+                                    <p class="text-xs text-muted-foreground font-semibold">{{ lyricMetadata.artist }}</p>
                                 </div>
                                 {{ cleanPlainLyrics }}
                             </div>
