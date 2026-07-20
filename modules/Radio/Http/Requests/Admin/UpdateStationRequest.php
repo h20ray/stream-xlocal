@@ -16,6 +16,12 @@ class UpdateStationRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $settings = $this->input('settings_json', []);
+
+        // When sent as multipart form-data, nested objects may arrive as a JSON string
+        if (is_string($settings)) {
+            $settings = json_decode($settings, true) ?? [];
+        }
+
         if (isset($settings['latitude']) && $settings['latitude'] === '') {
             $settings['latitude'] = null;
         }
@@ -25,8 +31,14 @@ class UpdateStationRequest extends FormRequest
         if (isset($settings['radius_meters']) && $settings['radius_meters'] === '') {
             $settings['radius_meters'] = null;
         }
+
+        // Normalize empty date strings to null so after_or_equal rules don't fail
         $this->merge([
             'settings_json' => $settings,
+            'premium_starts_at' => $this->input('premium_starts_at') ?: null,
+            'premium_ends_at' => $this->input('premium_ends_at') ?: null,
+            'verified_starts_at' => $this->input('verified_starts_at') ?: null,
+            'verified_ends_at' => $this->input('verified_ends_at') ?: null,
         ]);
     }
 
