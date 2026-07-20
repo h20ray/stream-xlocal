@@ -89,6 +89,13 @@ class CreateStationRequest extends FormRequest
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],
+
+            'social_links' => ['nullable', 'array'],
+            'social_links.*.id' => ['required', 'string', 'max:50'],
+            'social_links.*.icon' => ['required', 'string', 'max:50'],
+            'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'social_links.*.label' => ['required', 'string', 'max:100'],
+            'social_links.*.url' => ['required', 'url', 'max:2048'],
         ];
     }
 }

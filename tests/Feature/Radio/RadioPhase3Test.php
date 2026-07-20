@@ -267,4 +267,47 @@ class RadioPhase3Test extends TestCase
         $response = $this->get('/prambors');
         $response->assertStatus(404);
     }
+
+    public function test_admin_can_update_social_links_for_verified_station(): void
+    {
+        $socialLinks = [
+            [
+                'id' => 'link-1',
+                'icon' => 'facebook',
+                'color' => '#1877f2',
+                'label' => 'Facebook',
+                'url' => 'https://facebook.com/prambors',
+            ],
+            [
+                'id' => 'link-2',
+                'icon' => 'twitter',
+                'color' => '#000000',
+                'label' => 'X',
+                'url' => 'https://x.com/prambors',
+            ],
+        ];
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'Prambors Updated',
+            'stream_url' => 'https://live.pramborsfm.com/stream',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_verified' => true,
+            'social_links' => $socialLinks,
+        ]);
+
+        $response->assertRedirect();
+        $this->station->refresh();
+
+        $this->assertTrue($this->station->isVerified());
+        $this->assertEquals($socialLinks, $this->station->social_links);
+
+        // Assert it is returned in the StationResource
+        $resourceResponse = $this->actingAs($this->admin)->get(route('admin.radio.stations.edit', $this->station->id));
+        $resourceResponse->assertInertia(fn ($page) => $page
+            ->has('station.data.social_links')
+            ->where('station.data.social_links', $socialLinks)
+        );
+    }
 }

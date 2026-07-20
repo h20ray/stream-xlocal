@@ -390,10 +390,19 @@ watch(
 let closeSSE: (() => void) | null = null;
 
 function applyMetadata(data: SSEMetadata): void {
+    const isTrackChanged = state.metadata.title !== data.title || state.metadata.artist !== data.artist;
+
     state.metadata.title = data.title;
     state.metadata.artist = data.artist;
     state.metadata.listeners = data.listeners;
-    state.metadata.playedAt = data.playedAt;
+    
+    // Provide a local playedAt fallback if the provider did not supply one
+    if (data.playedAt) {
+        state.metadata.playedAt = data.playedAt;
+    } else if (isTrackChanged || !state.metadata.playedAt) {
+        state.metadata.playedAt = Math.floor(Date.now() / 1000);
+    }
+
     state.metadata.duration = data.duration;
     state.isLoading = false;
 
@@ -521,10 +530,21 @@ async function fetchMetadata(stationId: number): Promise<void> {
             return;
         }
 
+        const isTrackChanged = state.metadata.title !== (data.song || '') || state.metadata.artist !== (data.artist || '');
+
         state.metadata.title = data.song || '';
         state.metadata.artist = data.artist || '';
         state.metadata.listeners = data.listeners || 0;
-        state.metadata.playedAt = data.played_at ?? null;
+        
+        // Provide a local playedAt fallback if the provider did not supply one
+        const serverPlayedAt = data.played_at ?? null;
+
+        if (serverPlayedAt) {
+            state.metadata.playedAt = serverPlayedAt;
+        } else if (isTrackChanged || !state.metadata.playedAt) {
+            state.metadata.playedAt = Math.floor(Date.now() / 1000);
+        }
+
         state.metadata.duration = data.duration ?? null;
         state.isLoading = false;
 
@@ -596,6 +616,41 @@ export function usePlayerStore() {
         };
 
         initAudio(normalizedStation);
+        startMetadata(normalizedStation);
+    }
+
+    function load(station: PlayerStation): void {
+        if (state.station?.id === station.id) {
+            return;
+        }
+
+        const normalizedStation = {
+            ...station,
+            logoUrl: toRelativeUrl(station.logoUrl),
+            coverUrl: toRelativeUrl(station.coverUrl),
+            cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
+            supportsRequests: station.supportsRequests ?? false,
+            lyricsEnabled: station.lyricsEnabled ?? false,
+            requestLocationRestrictionEnabled: station.requestLocationRestrictionEnabled ?? false,
+            latitude: station.latitude ?? null,
+            longitude: station.longitude ?? null,
+            radiusMeters: station.radiusMeters ?? null,
+        };
+
+        state.station = normalizedStation;
+        state.isPlaying = false;
+        state.isLoading = false;
+        state.error = null;
+        state.metadata = {
+            title: '',
+            artist: '',
+            artworkUrl: normalizedStation.cachedArtworkUrl ?? normalizedStation.logoUrl,
+            listeners: 0,
+            playedAt: null,
+            duration: null,
+            lyrics: null,
+        };
+
         startMetadata(normalizedStation);
     }
 
@@ -744,6 +799,7 @@ export function usePlayerStore() {
         pause,
         resume,
         stop,
+        load,
         setVolume,
         toggleMute,
         toggleExpanded,

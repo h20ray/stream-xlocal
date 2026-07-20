@@ -105,6 +105,43 @@ interface LyricLine {
     text: string;
 }
 
+interface LyricMetadata {
+    title?: string;
+    artist?: string;
+    album?: string;
+}
+
+const lyricMetadata = computed<LyricMetadata | null>(() => {
+    const raw = state.metadata.lyrics;
+
+    if (!raw) {
+        return null;
+    }
+
+    const metadata: LyricMetadata = {};
+    const lines = raw.split('\n');
+    const tagRegex = /^\[([a-z]{2,5}):(.*)\]/i;
+
+    for (const line of lines) {
+        const match = tagRegex.exec(line.trim());
+
+        if (match) {
+            const tag = match[1].toLowerCase();
+            const value = match[2].trim();
+
+            if (tag === 'ti') {
+                metadata.title = value;
+            } else if (tag === 'ar') {
+                metadata.artist = value;
+            } else if (tag === 'al') {
+                metadata.album = value;
+            }
+        }
+    }
+
+    return Object.keys(metadata).length > 0 ? metadata : null;
+});
+
 const parsedLyrics = computed<LyricLine[] | null>(() => {
     const raw = state.metadata.lyrics;
 
@@ -112,8 +149,8 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
         return null;
     }
 
-    // Check if it has timestamps like [00:00.00] or [00:00]
-    const hasTimestamps = /\[\d{2}:\d{2}(?:\.\d{2,3})?\]/.test(raw);
+    // Check if it has timestamps like [00:00.00], [0:00], [00:0], [0:0]
+    const hasTimestamps = /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(raw);
 
     if (!hasTimestamps) {
         return null;
@@ -121,7 +158,7 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
 
     const lines = raw.split('\n');
     const result: LyricLine[] = [];
-    const timeRegex = /\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\]/;
+    const timeRegex = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{2,3}))?\]/;
 
     for (const line of lines) {
         const match = timeRegex.exec(line);
@@ -133,15 +170,27 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
             const milliseconds = parseInt(msStr, 10);
             const time = minutes * 60 + seconds + (milliseconds / (msStr.length === 3 ? 1000 : 100));
             
-            let text = line.replace(/\[\d{2}:\d{2}(?:\.\d{2,3})?\]/g, '').trim();
+            let text = line.replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '').trim();
             // Clean up glitched "undefined" strings from third-party lyric downloaders
             text = text.replace(/\bundefined\b/gi, '').replace(/\s+/g, ' ').trim();
 
-            result.push({ time, text });
+            if (!/^\[[a-z]{2,5}:.*\]/i.test(line.trim())) {
+                result.push({ time, text });
+            }
         }
     }
 
     const sorted = result.sort((a, b) => a.time - b.time);
+
+    // If all timestamps are identical (e.g., all 0), treat it as plain text.
+    if (sorted.length > 0) {
+        const firstTime = sorted[0].time;
+        const allSame = sorted.every(line => line.time === firstTime);
+
+        if (allSame) {
+            return null;
+        }
+    }
 
     return sorted;
 });
@@ -153,7 +202,23 @@ const cleanPlainLyrics = computed((): string => {
         return '';
     }
 
-    return raw.replace(/\bundefined\b/gi, '').replace(/[ \t]+/g, ' ').trim();
+    const lines = raw.split('\n');
+    const cleanedLines = [];
+
+    for (const line of lines) {
+        // Skip metadata tags like [ti:xxx]
+        if (/^\[([a-z]{2,5}):(.*)\]/i.test(line.trim())) {
+            continue;
+        }
+
+        // Strip timestamps like [00:00.00], [00:0], [0:00]
+        const cleanedLine = line.replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '').trim();
+        cleanedLines.push(cleanedLine);
+    }
+
+    const cleaned = cleanedLines.join('\n');
+
+    return cleaned.replace(/\bundefined\b/gi, '').replace(/[ \t]+/g, ' ').trim();
 });
 
 const currentTime = ref(0);
@@ -466,6 +531,13 @@ function handleBarClick(): void {
                                     ]"
                                     :style="{ transform: `translateY(${translateY}px)` }"
                                 >
+                                    <!-- Lyrics Metadata Header -->
+                                    <div v-if="lyricMetadata" class="text-center mb-6 space-y-1 select-text">
+                                        <p class="text-xs uppercase tracking-widest font-extrabold text-muted-foreground/80">{{ $t('radio.stations.lyrics_metadata') }}</p>
+                                        <p class="text-lg font-bold text-foreground">{{ lyricMetadata.title }}</p>
+                                        <p class="text-xs text-muted-foreground">{{ lyricMetadata.artist }}<span v-if="lyricMetadata.album"> • {{ lyricMetadata.album }}</span></p>
+                                    </div>
+
                                     <div
                                         v-for="(line, index) in parsedLyrics"
                                         :key="index"
@@ -488,6 +560,11 @@ function handleBarClick(): void {
                             </div>
                             <!-- Fallback: Plain Text Lyrics -->
                             <div v-else class="h-full overflow-y-auto text-center font-sans whitespace-pre-wrap leading-relaxed text-sm text-foreground py-2 selection:bg-primary/20">
+                                <!-- Lyrics Metadata Header -->
+                                <div v-if="lyricMetadata" class="text-center mb-6 space-y-1 opacity-80 border-b border-border/10 pb-4">
+                                    <p class="text-base font-bold text-foreground">{{ lyricMetadata.title }}</p>
+                                    <p class="text-xs text-muted-foreground">{{ lyricMetadata.artist }}<span v-if="lyricMetadata.album"> • {{ lyricMetadata.album }}</span></p>
+                                </div>
                                 {{ cleanPlainLyrics }}
                             </div>
                         </div>

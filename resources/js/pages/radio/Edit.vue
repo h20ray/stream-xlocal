@@ -53,6 +53,7 @@ import {
     submitRequest as radioSubmitRequest,
     update as radioStationsUpdate,
 } from '@/routes/admin/radio/stations';
+import SocialLinksEditor from './components/SocialLinksEditor.vue';
 
 interface Category {
     id: number;
@@ -80,6 +81,7 @@ interface Station {
     tags: string[];
     category_id: number | null;
     collection_ids: number[];
+    social_links?: any;
     status: 'draft' | 'published';
     visibility: 'public' | 'private';
     logo_url: string | null;
@@ -304,6 +306,11 @@ const form = useForm({
     is_verified: props.station.data.is_verified || !!props.station.data.verified_starts_at,
     verified_starts_at: formatIsoToLocalDate(props.station.data.verified_starts_at),
     verified_ends_at: formatIsoToLocalDate(props.station.data.verified_ends_at),
+    social_links: Array.isArray(props.station.data.social_links)
+        ? props.station.data.social_links
+        : typeof props.station.data.social_links === 'object' && props.station.data.social_links !== null
+            ? Object.values(props.station.data.social_links)
+            : [],
 
     seo_title: props.station.data.seo_title || '',
     seo_description: props.station.data.seo_description || '',
@@ -968,6 +975,13 @@ function submit() {
                                     <InputError :message="form.errors.verified_ends_at" />
                                 </div>
                             </div>
+                        </CardContent>
+                    </Card>
+
+                    <!-- Social Media Links -->
+                    <Card v-if="form.is_verified" class="border-border bg-card">
+                        <CardContent class="pt-6">
+                            <SocialLinksEditor v-model="form.social_links" />
                         </CardContent>
                     </Card>
 

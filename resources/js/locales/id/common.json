@@ -2,6 +2,7 @@
     "actions": {
         "back": "Kembali",
         "cancel": "Batal",
+        "close": "Tutup",
         "confirm": "Konfirmasi",
         "delete": "Hapus",
         "edit": "Edit",
