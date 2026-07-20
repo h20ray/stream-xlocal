@@ -161,6 +161,7 @@ function handleRequestClick(): void {
         play(ps);
     }
 
+    state.activeTab = 'requests';
     state.isExpanded = true;
 }
 

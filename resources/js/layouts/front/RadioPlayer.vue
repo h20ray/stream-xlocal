@@ -456,11 +456,17 @@ watch(
                 skeletonTimer = null;
             }, 300);
 
-            // Set default tab based on what's available
-            if (state.station?.lyricsEnabled) {
-                activeTab.value = 'lyrics';
-            } else if (state.station?.supportsRequests) {
-                activeTab.value = 'requests';
+            // Set default tab based on what's available, keeping the current tab if it's supported
+            const currentTabSupported = 
+                (activeTab.value === 'lyrics' && state.station?.lyricsEnabled) ||
+                (activeTab.value === 'requests' && state.station?.supportsRequests);
+
+            if (!currentTabSupported) {
+                if (state.station?.lyricsEnabled) {
+                    activeTab.value = 'lyrics';
+                } else if (state.station?.supportsRequests) {
+                    activeTab.value = 'requests';
+                }
             }
         }
     }
