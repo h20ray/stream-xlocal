@@ -1002,8 +1002,8 @@ function submit() {
                                 <Checkbox
                                     :id="'col-' + col.id"
                                     :checked="form.collections.includes(col.id)"
-                                    @update:checked="(checked: boolean) => {
-                                        if (checked) {
+                                    @update:checked="(checked: boolean | 'indeterminate') => {
+                                        if (checked === true) {
                                             form.collections.push(col.id);
                                         } else {
                                             form.collections = form.collections.filter(id => id !== col.id);
@@ -1030,7 +1030,10 @@ function submit() {
                                     <label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.enable_song_requests') }}</label>
                                     <p class="text-xs text-muted-foreground">{{ $t('radio.stations.enable_song_requests_desc') }}</p>
                                 </div>
-                                <Checkbox v-model="form.supports_requests" />
+                                <Checkbox
+                                    v-model="form.supports_requests"
+                                    :key="form.supports_requests ? 'enabled' : 'disabled'"
+                                />
                             </div>
 
                             <div v-if="form.supports_requests" class="space-y-4 pt-4">
@@ -1040,7 +1043,10 @@ function submit() {
                                         <Label class="text-sm font-semibold text-foreground">{{ $t('radio.stations.enable_location_restriction') }}</Label>
                                         <p class="text-xs text-muted-foreground">{{ $t('radio.stations.enable_location_restriction_desc') }}</p>
                                     </div>
-                                    <Checkbox v-model="form.settings_json.request_location_restriction_enabled" />
+                                    <Checkbox
+                                        v-model="form.settings_json.request_location_restriction_enabled"
+                                        :key="form.settings_json.request_location_restriction_enabled ? 'enabled' : 'disabled'"
+                                    />
                                 </div>
 
                                 <div v-if="form.settings_json.request_location_restriction_enabled" class="grid grid-cols-1 md:grid-cols-3 gap-4 pb-4 border-b">
