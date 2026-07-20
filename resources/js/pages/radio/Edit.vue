@@ -243,20 +243,6 @@ function selectTab(id: string, event?: Event) {
 }
 const rawTagsString = ref(props.station.data.tags.join(', '));
 
-function formatIsoToLocalDatetime(iso: string | null | undefined): string {
-    if (!iso) {
-        return '';
-    }
-
-    try {
-        const d = new Date(iso);
-        const pad = (n: number) => String(n).padStart(2, '0');
-
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    } catch {
-        return '';
-    }
-}
 
 function formatIsoToLocalDate(iso: string | null | undefined): string {
     if (!iso) {
@@ -313,8 +299,8 @@ const form = useForm({
     supports_requests: props.station.data.supports_requests,
 
     is_premium: props.station.data.is_premium ?? false,
-    premium_starts_at: formatIsoToLocalDatetime(props.station.data.premium_starts_at),
-    premium_ends_at: formatIsoToLocalDatetime(props.station.data.premium_ends_at),
+    premium_starts_at: formatIsoToLocalDate(props.station.data.premium_starts_at),
+    premium_ends_at: formatIsoToLocalDate(props.station.data.premium_ends_at),
     is_verified: props.station.data.is_verified ?? false,
     verified_starts_at: formatIsoToLocalDate(props.station.data.verified_starts_at),
     verified_ends_at: formatIsoToLocalDate(props.station.data.verified_ends_at),
@@ -940,12 +926,12 @@ function submit() {
                             <div v-if="form.is_premium" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                                 <div class="space-y-2">
                                     <Label for="premium-starts-at">{{ $t('radio.stations.premium_starts_at') }}</Label>
-                                    <Input id="premium-starts-at" type="datetime-local" v-model="form.premium_starts_at" />
+                                    <DatePicker id="premium-starts-at" v-model="form.premium_starts_at" />
                                     <InputError :message="form.errors.premium_starts_at" />
                                 </div>
                                 <div class="space-y-2">
                                     <Label for="premium-ends-at">{{ $t('radio.stations.premium_ends_at') }}</Label>
-                                    <Input id="premium-ends-at" type="datetime-local" v-model="form.premium_ends_at" />
+                                    <DatePicker id="premium-ends-at" v-model="form.premium_ends_at" />
                                     <InputError :message="form.errors.premium_ends_at" />
                                 </div>
                             </div>
