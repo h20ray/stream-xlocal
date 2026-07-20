@@ -97,6 +97,16 @@ function handleRequestClick(): void {
 
     state.isExpanded = true;
 }
+
+function stationUrl(station: any): string {
+    if (station.is_premium) {
+        return `/${station.route_alias || station.slug}`;
+    }
+
+    const country = (station.country_code ?? station.country)?.toLowerCase() ?? 'intl';
+
+    return `/radio/${country}/${station.slug}`;
+}
 </script>
 
 <template>
@@ -186,7 +196,7 @@ function handleRequestClick(): void {
                             <Link
                                 v-for="rel in related"
                                 :key="rel.id"
-                                :href="`/radio/${(rel.country_code ?? rel.country ?? 'intl').toLowerCase()}/${rel.slug}`"
+                                :href="stationUrl(rel)"
                                 class="flex flex-row items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/50"
                             >
                                 <div class="size-10 shrink-0 overflow-hidden rounded-lg bg-muted">

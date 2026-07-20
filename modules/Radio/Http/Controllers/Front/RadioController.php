@@ -20,14 +20,14 @@ class RadioController extends Controller
     {
         $featured = RadioStation::public()
             ->promoted('featured')
-            ->with(['metadataCache', 'activePromotions', 'category'])
+            ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers')
             ->orderByDesc('id')
             ->take(12)
             ->get();
 
         $latest = RadioStation::public()
-            ->with(['metadataCache', 'category'])
+            ->with(['metadataCache', 'category', 'routeAlias'])
             ->withCount('followers')
             ->latest()
             ->take(12)
@@ -45,7 +45,7 @@ class RadioController extends Controller
     public function discover(Request $request): Response
     {
         $query = RadioStation::public()
-            ->with(['metadataCache', 'activePromotions', 'category'])
+            ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers');
 
         if ($request->filled('genre')) {

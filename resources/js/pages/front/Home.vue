@@ -24,6 +24,7 @@ interface Station {
     supports_requests?: boolean;
     is_premium?: boolean;
     is_verified?: boolean;
+    route_alias?: string | null;
     settings_json?: {
         lyrics_enabled?: boolean;
         request_location_restriction_enabled?: boolean;
@@ -35,7 +36,7 @@ interface Station {
         title: string;
         artist: string;
         listeners: number;
-        artwork_url: string | null;
+        artwork_url?: string | null;
     };
 }
 
@@ -84,6 +85,10 @@ function handlePlayClick(event: MouseEvent, station: Station): void {
 }
 
 function stationUrl(station: Station): string {
+    if (station.is_premium) {
+        return `/${station.route_alias || station.slug}`;
+    }
+
     const country = station.country?.toLowerCase() ?? 'intl';
 
     return `/radio/${country}/${station.slug}`;

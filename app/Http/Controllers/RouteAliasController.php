@@ -21,29 +21,34 @@ class RouteAliasController extends Controller
 
         $alias = RouteAlias::where('alias', $path)->first();
 
-        if (! $alias) {
-            abort(404);
-        }
+        $station = null;
 
-        $model = $alias->aliasable;
-
-        if (! $model) {
-            abort(404);
-        }
-
-        if ($model instanceof RadioStation) {
-            if ($model->status !== 'published' || $model->visibility !== 'public') {
-                abort(404);
+        if ($alias) {
+            $model = $alias->aliasable;
+            if ($model instanceof RadioStation) {
+                $station = $model;
             }
-
-            $model->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category']);
-            $model->loadCount('followers');
-
-            $props = (new BuildStationProfileAction)->handle($model, $request);
-
-            return Inertia::render('front/Stations/Show', $props);
+        } else {
+            // Also check if there is a premium station with this default slug
+            $model = RadioStation::where('slug', $path)->first();
+            if ($model && $model->isPremium()) {
+                $station = $model;
+            }
         }
 
-        abort(404);
+        if (! $station) {
+            abort(404);
+        }
+
+        if ($station->status !== 'published' || $station->visibility !== 'public') {
+            abort(404);
+        }
+
+        $station->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category']);
+        $station->loadCount('followers');
+
+        $props = (new BuildStationProfileAction)->handle($station, $request);
+
+        return Inertia::render('front/Stations/Show', $props);
     }
 }

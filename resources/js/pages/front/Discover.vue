@@ -22,6 +22,7 @@ interface Station {
     supports_requests?: boolean;
     is_premium?: boolean;
     is_verified?: boolean;
+    route_alias?: string | null;
     settings_json?: {
         lyrics_enabled?: boolean;
         request_location_restriction_enabled?: boolean;
@@ -43,6 +44,16 @@ defineProps<{
 }>();
 
 const { play, isStationPlaying } = usePlayerStore();
+
+function stationUrl(station: Station): string {
+    if (station.is_premium) {
+        return `/${station.route_alias || station.slug}`;
+    }
+
+    const country = station.country?.toLowerCase() ?? 'intl';
+
+    return `/radio/${country}/${station.slug}`;
+}
 
 function playStation(station: Station): void {
     const ps: PlayerStation = {
@@ -103,7 +114,7 @@ function playStation(station: Station): void {
                     </div>
                 </div>
                 <div class="w-full min-w-0 text-center flex flex-col items-center">
-                    <Link :href="`/radio/${station.country?.toLowerCase() ?? 'intl'}/${station.slug}`" class="inline-flex items-center gap-1 max-w-full text-sm font-medium hover:text-primary transition-colors">
+                    <Link :href="stationUrl(station)" class="inline-flex items-center gap-1 max-w-full text-sm font-medium hover:text-primary transition-colors">
                         <span class="truncate">{{ station.name }}</span>
                         <BadgeCheck v-if="station.is_verified" class="size-3.5 text-blue-400 shrink-0" />
                         <Gem v-else-if="station.is_premium" class="size-3.5 text-purple-400 shrink-0" />

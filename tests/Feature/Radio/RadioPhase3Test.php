@@ -233,4 +233,24 @@ class RadioPhase3Test extends TestCase
             'model_id' => $this->station->id,
         ]);
     }
+
+    public function test_premium_station_slug_resolves_at_root_path(): void
+    {
+        // Make station premium
+        RadioStationPromotion::create([
+            'station_id' => $this->station->id,
+            'type' => 'premium',
+            'starts_at' => now()->subDay(),
+        ]);
+
+        $response = $this->get('/prambors');
+        $response->assertStatus(200);
+    }
+
+    public function test_non_premium_station_slug_does_not_resolve_at_root_path(): void
+    {
+        // Prambors is non-premium by default
+        $response = $this->get('/prambors');
+        $response->assertStatus(404);
+    }
 }

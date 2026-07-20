@@ -26,7 +26,7 @@ class BuildStationProfileAction
         $related = RadioStation::public()
             ->where('id', '!=', $station->id)
             ->where('genre', $station->genre)
-            ->with(['metadataCache'])
+            ->with(['metadataCache', 'activePromotions', 'routeAlias'])
             ->withCount('followers')
             ->latest()
             ->take(6)
@@ -42,6 +42,9 @@ class BuildStationProfileAction
                 'stream_url' => $s->stream_url,
                 'cover_url' => $s->cover_url,
                 'listeners' => $s->metadataCache?->listeners ?? 0,
+                'is_premium' => $s->isPremium(),
+                'is_verified' => $s->isVerified(),
+                'route_alias' => $s->routeAlias?->alias,
             ])
             ->values()
             ->toArray();
