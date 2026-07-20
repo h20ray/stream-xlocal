@@ -336,6 +336,16 @@ const songs = ref<any[]>([]);
 const songsSearch = ref('');
 const isLoadingSongs = ref(false);
 const filteredSongs = ref<any[]>([]);
+const currentPage = ref(1);
+const perPage = ref(10);
+
+const totalPages = computed(() => Math.ceil(filteredSongs.value.length / perPage.value) || 1);
+
+const paginatedSongs = computed(() => {
+    const start = (currentPage.value - 1) * perPage.value;
+
+    return filteredSongs.value.slice(start, start + perPage.value);
+});
 
 async function loadRequestableSongs() {
     isLoadingSongs.value = true;
@@ -346,6 +356,7 @@ async function loadRequestableSongs() {
         );
         const data = await res.json();
         songs.value = data;
+        currentPage.value = 1;
         filterSongs();
     } catch (e) {
         console.error(e);
@@ -355,6 +366,8 @@ async function loadRequestableSongs() {
 }
 
 function filterSongs() {
+    currentPage.value = 1;
+
     if (!songsSearch.value) {
         filteredSongs.value = songs.value;
 
@@ -1123,43 +1136,58 @@ function submit() {
                                     {{ requestSuccess }}
                                 </div>
 
-                                <div v-if="isLoadingSongs" class="flex justify-center py-6">
+                                <div v-if="isLoadingSongs" class="flex justify-center py-8">
                                     <Loader2 class="size-6 animate-spin text-primary" />
                                 </div>
-                                <div v-else-if="filteredSongs.length === 0" class="py-6 text-center text-sm text-muted-foreground">
+                                <div v-else-if="filteredSongs.length === 0" class="py-8 text-center text-sm text-muted-foreground">
                                     {{ $t('radio.stations.requests.no_requests') }}
                                 </div>
-                                <div v-else class="overflow-x-auto rounded-lg border">
-                                    <table class="w-full border-collapse text-left text-xs">
-                                        <thead class="border-b bg-muted font-semibold text-muted-foreground uppercase">
-                                            <tr>
-                                                <th class="px-4 py-2">{{ $t('radio.stations.title_field') }}</th>
-                                                <th class="px-4 py-2">{{ $t('radio.stations.artist_field') }}</th>
-                                                <th class="px-4 py-2">{{ $t('radio.stations.album_field') }}</th>
-                                                <th class="px-4 py-2 text-right">{{ $t('radio.stations.actions') }}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y text-foreground">
-                                            <tr v-for="song in filteredSongs" :key="song.request_id">
-                                                <td class="px-4 py-2 font-medium">{{ song.title }}</td>
-                                                <td class="px-4 py-2 text-muted-foreground">{{ song.artist }}</td>
-                                                <td class="px-4 py-2 text-muted-foreground">{{ song.album || '-' }}</td>
-                                                <td class="px-4 py-2 text-right">
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        :disabled="requestingSongId === song.request_id"
-                                                        @click="submitSongRequest(song.request_id)"
-                                                    >
-                                                        <Loader2 v-if="requestingSongId === song.request_id" class="size-3 animate-spin" />
-                                                        <Music v-else class="mr-1 size-3" />
-                                                        <span>{{ $t('radio.stations.requests.submit') }}</span>
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                <div v-else class="space-y-4">
+                                    <div class="divide-y divide-border rounded-lg border bg-card overflow-hidden">
+                                        <div
+                                            v-for="song in paginatedSongs"
+                                            :key="song.request_id"
+                                            class="flex items-center justify-between p-3 gap-4 hover:bg-muted/40 transition-colors"
+                                        >
+                                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                                <div class="size-10 shrink-0 overflow-hidden rounded-md bg-muted flex items-center justify-center border border-border/40">
+                                                    <img v-if="song.art" :src="song.art" :alt="song.title" class="size-full object-cover" />
+                                                    <Music v-else class="size-5 text-muted-foreground/30" />
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    <h4 class="text-sm font-semibold truncate text-foreground">{{ song.title }}</h4>
+                                                    <p class="text-xs text-muted-foreground truncate">{{ song.artist }}</p>
+                                                </div>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                :disabled="requestingSongId === song.request_id"
+                                                @click="submitSongRequest(song.request_id)"
+                                            >
+                                                <Loader2 v-if="requestingSongId === song.request_id" class="size-3.5 animate-spin" />
+                                                <Music v-else class="mr-1.5 size-3.5" />
+                                                <span>{{ $t('radio.stations.requests.submit') }}</span>
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pagination Controls -->
+                                    <div v-if="totalPages > 1" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                                        <p class="text-xs text-muted-foreground">
+                                            Showing {{ (currentPage - 1) * perPage + 1 }} to {{ Math.min(currentPage * perPage, filteredSongs.length) }} of {{ filteredSongs.length }} tracks
+                                        </p>
+                                        <div class="flex items-center gap-2">
+                                            <Button type="button" variant="outline" size="sm" :disabled="currentPage === 1" @click="currentPage--">
+                                                Previous
+                                            </Button>
+                                            <span class="text-xs font-medium px-2">Page {{ currentPage }} of {{ totalPages }}</span>
+                                            <Button type="button" variant="outline" size="sm" :disabled="currentPage === totalPages" @click="currentPage++">
+                                                Next
+                                            </Button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </CardContent>
