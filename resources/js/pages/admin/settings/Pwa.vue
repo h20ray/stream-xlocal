@@ -287,7 +287,7 @@ function submit() {
                             >
                             <div class="flex gap-2">
                                 <div
-                                    class="relative size-10 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
+                                    class="relative size-9 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
                                 >
                                     <input
                                         type="color"
@@ -329,7 +329,7 @@ function submit() {
                             >
                             <div class="flex gap-2">
                                 <div
-                                    class="relative size-10 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
+                                    class="relative size-9 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
                                 >
                                     <input
                                         type="color"
