@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RouteAlias;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -15,9 +16,9 @@ class PwaController extends Controller
     public function manifest(): JsonResponse
     {
         $stationId = request()->query('station_id');
-        if ($stationId) {
+        if ($stationId && is_numeric($stationId)) {
             $station = RadioStation::find($stationId);
-            if ($station && $station->isPremium()) {
+            if ($station instanceof RadioStation && $station->isPremium()) {
                 return $this->generateStationManifest($station);
             }
         }
@@ -111,7 +112,9 @@ class PwaController extends Controller
         }
 
         $station->load('routeAlias');
-        $alias = $station->routeAlias?->alias;
+        /** @var RouteAlias|null $routeAlias */
+        $routeAlias = $station->routeAlias;
+        $alias = $routeAlias?->alias;
         $startUrl = $alias ? '/'.$alias : '/radio/'.strtolower($station->country ?: 'intl').'/'.$station->slug;
 
         $manifest = [
@@ -165,13 +168,17 @@ class PwaController extends Controller
         }
 
         if (! function_exists('imagecreatetruecolor')) {
-            return response(file_get_contents(public_path('favicon.svg')))
+            $svg = file_get_contents(public_path('favicon.svg'));
+
+            return response($svg === false ? '' : $svg)
                 ->header('Content-Type', 'image/svg+xml');
         }
 
         $im = @imagecreatetruecolor($size, $size);
         if (! $im) {
-            return response(file_get_contents(public_path('favicon.svg')))
+            $svg = file_get_contents(public_path('favicon.svg'));
+
+            return response($svg === false ? '' : $svg)
                 ->header('Content-Type', 'image/svg+xml');
         }
 
@@ -180,11 +187,11 @@ class PwaController extends Controller
 
         if ($purpose === 'maskable') {
             // Dark slate background
-            $bg = imagecolorallocate($im, 15, 23, 42); // #0f172a
+            $bg = (int) imagecolorallocate($im, 15, 23, 42); // #0f172a
             imagefill($im, 0, 0, $bg);
         } else {
             // Transparent background
-            $bg = imagecolorallocatealpha($im, 0, 0, 0, 127);
+            $bg = (int) imagecolorallocatealpha($im, 0, 0, 0, 127);
             imagefill($im, 0, 0, $bg);
         }
 
@@ -193,9 +200,9 @@ class PwaController extends Controller
         $center = $size / 2;
 
         // Indigo 600 (#4f46e5)
-        $colorBrand = imagecolorallocate($im, 79, 70, 229);
+        $colorBrand = (int) imagecolorallocate($im, 79, 70, 229);
         // Pink 500 (#ec4899)
-        $colorPink = imagecolorallocate($im, 236, 72, 153);
+        $colorPink = (int) imagecolorallocate($im, 236, 72, 153);
 
         $barWidth = max(2, (int) ($size * 0.06));
         $spacing = max(2, (int) ($size * 0.05));
