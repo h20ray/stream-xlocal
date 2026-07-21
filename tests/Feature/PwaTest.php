@@ -25,7 +25,7 @@ class PwaTest extends TestCase
         $json = $response->json();
         $this->assertEquals('My Custom Radio Platform', $json['name']);
         $this->assertEquals('/', $json['start_url']);
-        $this->assertCount(3, $json['icons']);
+        $this->assertCount(5, $json['icons']);
     }
 
     public function test_manifest_returns_configured_pwa_settings(): void

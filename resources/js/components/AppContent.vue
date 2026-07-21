@@ -15,7 +15,11 @@ const className = computed(() => props.class);
 </script>
 
 <template>
-    <SidebarInset v-if="props.variant === 'sidebar'" class="min-h-0 flex flex-col" :class="className">
+    <SidebarInset
+        v-if="props.variant === 'sidebar'"
+        class="flex min-h-0 flex-col"
+        :class="className"
+    >
         <slot />
     </SidebarInset>
     <main

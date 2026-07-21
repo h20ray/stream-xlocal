@@ -9,16 +9,25 @@ const props = defineProps<{
 
 const { data } = useNowPlaying(toRef(props, 'stationId'));
 
-const show = computed(() => data.value.state === 'live' || data.value.state === 'stale');
+const show = computed(
+    () => data.value.state === 'live' || data.value.state === 'stale',
+);
 const isStale = computed(() => data.value.state === 'stale');
 </script>
 
 <template>
-    <div v-if="show" class="flex items-center gap-2 text-xs" :class="{ 'opacity-50': isStale }">
+    <div
+        v-if="show"
+        class="flex items-center gap-2 text-xs"
+        :class="{ 'opacity-50': isStale }"
+    >
         <Music class="size-3 shrink-0" />
         <span class="truncate">
             {{ data.artist ? `${data.artist} — ` : '' }}{{ data.title }}
         </span>
     </div>
-    <div v-else-if="data.state === 'loading'" class="h-3 w-24 animate-pulse rounded bg-muted" />
+    <div
+        v-else-if="data.state === 'loading'"
+        class="h-3 w-24 animate-pulse rounded bg-muted"
+    />
 </template>

@@ -1,5 +1,10 @@
 import { computed, ref, watch } from 'vue';
-import { extractPalette, pickAccent, wcagForeground, ensureContrast } from '@/lib/colorPalette';
+import {
+    extractPalette,
+    pickAccent,
+    wcagForeground,
+    ensureContrast,
+} from '@/lib/colorPalette';
 import { useAppearance } from './useAppearance';
 import { state } from './usePlayerStore';
 
@@ -7,15 +12,17 @@ import { state } from './usePlayerStore';
 // Kept module-level (not inside the composable) so a single extraction runs
 // regardless of how many components call usePlayerTheme().
 const rawArtworkColor = ref<string | null>(null);
-const brandAccent  = computed(() => state.station?.primaryColor  ?? null);
+const brandAccent = computed(() => state.station?.primaryColor ?? null);
 const brandSecondary = computed(() => state.station?.secondaryColor ?? null);
 
 function readCssVar(name: string): string {
     if (typeof document === 'undefined') {
-return '';
-}
+        return '';
+    }
 
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim();
 }
 
 // ── Palette extraction ────────────────────────────────────────────────────────
@@ -34,16 +41,15 @@ return '';
  */
 export async function notifyArtworkReady(url: string): Promise<void> {
     const palette = await extractPalette(url);
-    const accent  = pickAccent(palette);
+    const accent = pickAccent(palette);
 
     // Guard: ignore stale extractions that arrived after the artwork changed.
     const isStillCurrent =
-        state.metadata.artworkUrl === url ||
-        state.station?.logoUrl    === url;
+        state.metadata.artworkUrl === url || state.station?.logoUrl === url;
 
     if (!isStillCurrent) {
-return;
-}
+        return;
+    }
 
     rawArtworkColor.value = accent;
 }
@@ -53,19 +59,28 @@ return;
 watch(
     () => state.station?.id,
     () => {
- rawArtworkColor.value = null; 
-},
+        rawArtworkColor.value = null;
+    },
 );
 
 // Clear when artwork is explicitly removed (track goes Offline/Unknown).
 watch(
     () => state.metadata.artworkUrl,
     (url) => {
- if (!url) {
-rawArtworkColor.value = null;
-} 
-},
+        if (!url) {
+            rawArtworkColor.value = null;
+        }
+    },
 );
+
+// Save original theme-color meta tag if present
+let originalThemeColor: string | null = null;
+if (typeof document !== 'undefined') {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+        originalThemeColor = meta.getAttribute('content');
+    }
+}
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -78,18 +93,30 @@ export function usePlayerTheme() {
 
     /** Priority: palette accent → station brand → system primary CSS var */
     const accentColor = computed((): string => {
-        const raw = rawArtworkColor.value
-            ?? brandAccent.value
-            ?? (readCssVar('--primary') || '#7c3aed');
+        const raw =
+            rawArtworkColor.value ??
+            brandAccent.value ??
+            (readCssVar('--primary') || '#7c3aed');
 
         return ensureContrast(raw, themeBg.value, 3.0);
     });
 
+    /** High-contrast text accent color for overlay text (must satisfy 4.5 contrast) */
+    const textAccentColor = computed((): string => {
+        const raw =
+            rawArtworkColor.value ??
+            brandAccent.value ??
+            (readCssVar('--primary') || '#7c3aed');
+
+        return ensureContrast(raw, themeBg.value, 4.5);
+    });
+
     /** Darkened/shifted variant for secondary use (progress fill, hover states) */
     const secondaryColor = computed((): string => {
-        const raw = rawArtworkColor.value
-            ?? brandSecondary.value
-            ?? (readCssVar('--secondary') || '#3b82f6');
+        const raw =
+            rawArtworkColor.value ??
+            brandSecondary.value ??
+            (readCssVar('--secondary') || '#3b82f6');
 
         return ensureContrast(raw, themeBg.value, 3.0);
     });
@@ -102,9 +129,33 @@ export function usePlayerTheme() {
         wcagForeground(accentColor.value),
     );
 
+    watch(
+        () => [state.station, accentColor.value] as const,
+        ([station, color]) => {
+            if (typeof document === 'undefined') {
+                return;
+            }
+            let meta = document.querySelector('meta[name="theme-color"]');
+            if (!meta) {
+                meta = document.createElement('meta');
+                meta.setAttribute('name', 'theme-color');
+                document.head.appendChild(meta);
+            }
+            if (station && color) {
+                meta.setAttribute('content', color);
+            } else if (originalThemeColor) {
+                meta.setAttribute('content', originalThemeColor);
+            } else {
+                meta.removeAttribute('content');
+            }
+        },
+        { immediate: true },
+    );
+
     return {
         accentColor,
         accentForeground,
         secondaryColor,
+        textAccentColor,
     };
 }

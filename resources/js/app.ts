@@ -8,7 +8,6 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { i18n, restoreSavedLocale } from '@/lib/i18n';
 
-
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
@@ -82,6 +81,18 @@ createInertiaApp({
         // Then check localStorage for a user-saved personal preference;
         // if one exists, it overrides the site default.
         restoreSavedLocale(siteLocale);
+
+        // Remove PWA splash screen after mounting
+        if (typeof document !== 'undefined') {
+            const splash = document.getElementById('pwa-splash');
+
+            if (splash) {
+                setTimeout(() => {
+                    splash.style.opacity = '0';
+                    setTimeout(() => splash.remove(), 300);
+                }, 100);
+            }
+        }
     },
 });
 
@@ -94,9 +105,8 @@ initializeFlashToast();
 // Register Service Worker for PWA support
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
-            .catch((err) => {
-                console.error('Service Worker registration failed:', err);
-            });
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.error('Service Worker registration failed:', err);
+        });
     });
 }

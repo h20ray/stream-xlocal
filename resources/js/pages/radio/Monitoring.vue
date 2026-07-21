@@ -127,7 +127,9 @@ const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
 const timeFormat = computed(() => siteSettings.value.time_format || 'H:i');
 const timezone = computed(() => siteSettings.value.timezone || 'Asia/Jakarta');
 
-const i18nLocale = computed(() => (i18n.global.locale.value === 'id' ? 'id-ID' : 'en-US'));
+const i18nLocale = computed(() =>
+    i18n.global.locale.value === 'id' ? 'id-ID' : 'en-US',
+);
 
 function formatDate(iso: string): string {
     try {
@@ -273,7 +275,11 @@ function healthDot(status: string) {
                     {{ $t('radio.monitoring.title') }}
                 </h1>
                 <p class="text-sm text-muted-foreground">
-                    {{ $t('radio.monitoring.station_count', { count: props.stations.meta.total }) }}
+                    {{
+                        $t('radio.monitoring.station_count', {
+                            count: props.stations.meta.total,
+                        })
+                    }}
                     &middot; {{ $t('radio.monitoring.auto_refresh') }}
                 </p>
             </div>
@@ -307,13 +313,23 @@ function healthDot(status: string) {
                 <div class="w-full sm:w-40">
                     <Select v-model="healthFilter">
                         <SelectTrigger>
-                            <SelectValue :placeholder="$t('radio.monitoring.all_status')" />
+                            <SelectValue
+                                :placeholder="$t('radio.monitoring.all_status')"
+                            />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">{{ $t('radio.monitoring.all_status') }}</SelectItem>
-                            <SelectItem value="healthy">{{ $t('radio.monitoring.healthy') }}</SelectItem>
-                            <SelectItem value="warning">{{ $t('radio.monitoring.warning') }}</SelectItem>
-                            <SelectItem value="offline">{{ $t('radio.monitoring.offline') }}</SelectItem>
+                            <SelectItem value="all">{{
+                                $t('radio.monitoring.all_status')
+                            }}</SelectItem>
+                            <SelectItem value="healthy">{{
+                                $t('radio.monitoring.healthy')
+                            }}</SelectItem>
+                            <SelectItem value="warning">{{
+                                $t('radio.monitoring.warning')
+                            }}</SelectItem>
+                            <SelectItem value="offline">{{
+                                $t('radio.monitoring.offline')
+                            }}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -326,7 +342,9 @@ function healthDot(status: string) {
             class="rounded-lg border bg-card py-16 text-center text-muted-foreground"
         >
             <RadioIcon class="mx-auto mb-3 size-10 opacity-30" />
-            <p class="text-lg font-semibold">{{ $t('radio.monitoring.no_stations_found') }}</p>
+            <p class="text-lg font-semibold">
+                {{ $t('radio.monitoring.no_stations_found') }}
+            </p>
             <p class="text-sm">{{ $t('radio.monitoring.try_adjusting') }}</p>
         </div>
 
@@ -354,7 +372,9 @@ function healthDot(status: string) {
                         <th class="hidden px-6 py-3 text-right lg:table-cell">
                             {{ $t('radio.monitoring.time') }}
                         </th>
-                        <th class="w-28 px-6 py-3 text-right">{{ $t('radio.stations.actions') }}</th>
+                        <th class="w-28 px-6 py-3 text-right">
+                            {{ $t('radio.stations.actions') }}
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -372,7 +392,9 @@ function healthDot(status: string) {
                                     :title="
                                         playingStationId === station.id
                                             ? $t('radio.monitoring.stop')
-                                            : $t('radio.monitoring.play', { name: station.name })
+                                            : $t('radio.monitoring.play', {
+                                                  name: station.name,
+                                              })
                                     "
                                 >
                                     <template v-if="station.logo_url">
@@ -433,7 +455,11 @@ function healthDot(status: string) {
                             >
                                 <Music class="size-3 shrink-0" />
                                 <span class="truncate">
-                                    {{ station.metadata.artist ? `${station.metadata.artist} — ` : '' }}{{ station.metadata.title }}
+                                    {{
+                                        station.metadata.artist
+                                            ? `${station.metadata.artist} — `
+                                            : ''
+                                    }}{{ station.metadata.title }}
                                 </span>
                             </div>
                         </td>
@@ -444,7 +470,11 @@ function healthDot(status: string) {
                                 :variant="healthVariant(station.health_status)"
                                 class="capitalize"
                             >
-                                {{ $t(`radio.monitoring.${station.health_status}`) }}
+                                {{
+                                    $t(
+                                        `radio.monitoring.${station.health_status}`,
+                                    )
+                                }}
                             </Badge>
                         </td>
 
@@ -497,7 +527,9 @@ function healthDot(status: string) {
                                             radioStationsEdit.url(station.id)
                                         "
                                     >
-                                        <span class="sr-only">{{ $t('radio.stations.edit') }}</span>
+                                        <span class="sr-only">{{
+                                            $t('radio.stations.edit')
+                                        }}</span>
                                         <svg
                                             class="size-3.5"
                                             xmlns="http://www.w3.org/2000/svg"

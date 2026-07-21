@@ -3,6 +3,7 @@ import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
+import OfflineBanner from '@/components/OfflineBanner.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
@@ -14,6 +15,7 @@ const { state: playerState } = usePlayerStore();
         <FrontSidebar />
 
         <AppContent variant="sidebar" class="relative">
+            <OfflineBanner />
             <FrontHeader />
 
             <div class="flex flex-1 flex-col gap-6 overflow-y-auto p-6">

@@ -39,8 +39,11 @@ class AppServiceProvider extends ServiceProvider
     {
         try {
             $siteTitle = Setting::get('site_title', config('app.name'));
-            View::share('siteIcon', Setting::get('site_icon'));
+            $siteIcon = Setting::get('site_icon');
+            View::share('siteIcon', $siteIcon);
             View::share('siteTitle', $siteTitle);
+            View::share('pwaIcon', Setting::get('pwa_icon') ?: $siteIcon);
+            View::share('pwaBackgroundColor', Setting::get('pwa_background_color', '#0f172a'));
             View::share('seoTitle', Setting::get('radio_seo_default_title', $siteTitle));
             View::share('seoDescription', Setting::get('radio_seo_default_description', 'Listen to live radio stations'));
             View::share('seoOgImage', Setting::get('radio_seo_default_og_image', ''));
@@ -50,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
             $siteTitle = config('app.name');
             View::share('siteIcon', null);
             View::share('siteTitle', $siteTitle);
+            View::share('pwaIcon', null);
+            View::share('pwaBackgroundColor', '#0f172a');
             View::share('seoTitle', $siteTitle);
             View::share('seoDescription', 'Listen to live radio stations');
             View::share('seoOgImage', '');

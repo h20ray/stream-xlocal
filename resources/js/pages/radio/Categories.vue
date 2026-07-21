@@ -68,7 +68,9 @@ const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
 const timeFormat = computed(() => siteSettings.value.time_format || 'H:i');
 const timezone = computed(() => siteSettings.value.timezone || 'Asia/Jakarta');
 
-const i18nLocale = computed(() => (i18n.global.locale.value === 'id' ? 'id-ID' : 'en-US'));
+const i18nLocale = computed(() =>
+    i18n.global.locale.value === 'id' ? 'id-ID' : 'en-US',
+);
 
 function formatDate(iso: string): string {
     try {
@@ -215,8 +217,12 @@ function deleteCategory(id: number) {
                         <th class="px-6 py-3">
                             {{ $t('radio.categories.description') }}
                         </th>
-                        <th class="w-36 px-6 py-3">{{ $t('radio.categories.created') }}</th>
-                        <th class="w-28 px-6 py-3 text-right">{{ $t('radio.categories.actions') }}</th>
+                        <th class="w-36 px-6 py-3">
+                            {{ $t('radio.categories.created') }}
+                        </th>
+                        <th class="w-28 px-6 py-3 text-right">
+                            {{ $t('radio.categories.actions') }}
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -317,9 +323,9 @@ function deleteCategory(id: number) {
                     <DialogTitle>{{
                         $t('radio.categories.create_title')
                     }}</DialogTitle>
-                    <DialogDescription
-                        >{{ $t('radio.categories.create_help') }}</DialogDescription
-                    >
+                    <DialogDescription>{{
+                        $t('radio.categories.create_help')
+                    }}</DialogDescription>
                 </DialogHeader>
 
                 <form @submit.prevent="submitCreate" class="space-y-4">
@@ -375,9 +381,9 @@ function deleteCategory(id: number) {
                     <DialogTitle>{{
                         $t('radio.categories.edit_title')
                     }}</DialogTitle>
-                    <DialogDescription
-                        >{{ $t('radio.categories.edit_help') }}</DialogDescription
-                    >
+                    <DialogDescription>{{
+                        $t('radio.categories.edit_help')
+                    }}</DialogDescription>
                 </DialogHeader>
 
                 <form @submit.prevent="submitEdit" class="space-y-4">

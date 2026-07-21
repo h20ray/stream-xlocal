@@ -1,15 +1,21 @@
 import { usePage } from '@inertiajs/vue3';
 import { ref, watch, computed } from 'vue';
-import { baseColorsData, accentColorsData    } from '@/lib/themes-data';
-import type {ThemeColor, BaseColor, RadiusSize} from '@/lib/themes-data';
+import { baseColorsData, accentColorsData } from '@/lib/themes-data';
+import type { ThemeColor, BaseColor, RadiusSize } from '@/lib/themes-data';
 
 export function useTheme() {
     const page = usePage();
     const siteSettings = computed(() => (page.props as any).siteSettings || {});
 
-    const theme = ref<ThemeColor>((siteSettings.value.theme as ThemeColor) || 'xlocal');
-    const baseColor = ref<BaseColor>((siteSettings.value.base_color as BaseColor) || 'xlocal');
-    const radius = ref<RadiusSize>((siteSettings.value.radius as RadiusSize) || '0.5');
+    const theme = ref<ThemeColor>(
+        (siteSettings.value.theme as ThemeColor) || 'xlocal',
+    );
+    const baseColor = ref<BaseColor>(
+        (siteSettings.value.base_color as BaseColor) || 'xlocal',
+    );
+    const radius = ref<RadiusSize>(
+        (siteSettings.value.radius as RadiusSize) || '0.5',
+    );
 
     // Keep state in sync with server shared siteSettings when saved
     watch(
@@ -21,7 +27,7 @@ export function useTheme() {
                 radius.value = (newVal.radius as RadiusSize) || '0.5';
             }
         },
-        { deep: true }
+        { deep: true },
     );
 
     const updateStyle = (t: ThemeColor, b: BaseColor, r: RadiusSize) => {
@@ -35,18 +41,26 @@ export function useTheme() {
             return;
         }
 
-        const lightVars = { ...baseColorsData[b].light, ...accentColorsData[t].light };
-        const darkVars = { ...baseColorsData[b].dark, ...accentColorsData[t].dark };
+        const lightVars = {
+            ...baseColorsData[b].light,
+            ...accentColorsData[t].light,
+        };
+        const darkVars = {
+            ...baseColorsData[b].dark,
+            ...accentColorsData[t].dark,
+        };
 
         let css = `:root {\n`;
         Object.entries(lightVars).forEach(([k, v]) => {
-            const formattedVal = (v.includes('%') && !v.includes('hsl')) ? `hsl(${v})` : v;
+            const formattedVal =
+                v.includes('%') && !v.includes('hsl') ? `hsl(${v})` : v;
             css += `    ${k}: ${formattedVal};\n`;
         });
         css += `    --radius: ${r}rem;\n`;
         css += `}\n\n.dark {\n`;
         Object.entries(darkVars).forEach(([k, v]) => {
-            const formattedVal = (v.includes('%') && !v.includes('hsl')) ? `hsl(${v})` : v;
+            const formattedVal =
+                v.includes('%') && !v.includes('hsl') ? `hsl(${v})` : v;
             css += `    ${k}: ${formattedVal};\n`;
         });
         css += `    --radius: ${r}rem;\n}`;

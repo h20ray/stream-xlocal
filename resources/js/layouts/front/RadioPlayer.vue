@@ -1,22 +1,59 @@
 <script setup lang="ts">
-import { Pause, Play, Volume2, VolumeX, ChevronUp, X, Music, RefreshCw, Loader2, AlertCircle, Maximize2, Minimize2, BadgeCheck, Gem } from '@lucide/vue';
+import {
+    Pause,
+    Play,
+    Volume2,
+    VolumeX,
+    ChevronUp,
+    X,
+    Music,
+    RefreshCw,
+    Loader2,
+    AlertCircle,
+    Maximize2,
+    Minimize2,
+    BadgeCheck,
+    Gem,
+} from '@lucide/vue';
 import { Headphones } from '@lucide/vue';
 import { onClickOutside } from '@vueuse/core';
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { useArtworkTransition, CROSS_FADE_MS } from '@/composables/useArtworkTransition';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import {
+    useArtworkTransition,
+    CROSS_FADE_MS,
+} from '@/composables/useArtworkTransition';
 import { useDockProgress } from '@/composables/useDockProgress';
 import { usePlayerStore } from '@/composables/usePlayerStore';
-import { usePlayerTheme, notifyArtworkReady } from '@/composables/usePlayerTheme';
+import {
+    usePlayerTheme,
+    notifyArtworkReady,
+} from '@/composables/usePlayerTheme';
 import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
 
-const { state, pause, resume, toggleMute, setVolume, toggleExpanded, retryLyrics } = usePlayerStore();
+const {
+    state,
+    pause,
+    resume,
+    toggleMute,
+    setVolume,
+    toggleExpanded,
+    retryLyrics,
+} = usePlayerStore();
 const { progressPercent, isVisible: progressVisible } = useDockProgress();
-const { accentColor, accentForeground } = usePlayerTheme();
+const { accentColor, accentForeground, textAccentColor } = usePlayerTheme();
 
-const { playedRequest, dismiss: dismissPlayed } = useRequestPlayedNotification();
+const { playedRequest, dismiss: dismissPlayed } =
+    useRequestPlayedNotification();
 
 const playerRef = ref<HTMLElement | null>(null);
 
@@ -27,7 +64,10 @@ onClickOutside(playerRef, (event) => {
 
     const target = event.target as HTMLElement;
 
-    if (target?.closest('[role="dialog"]') || target?.closest('[data-radix-portal]')) {
+    if (
+        target?.closest('[role="dialog"]') ||
+        target?.closest('[data-radix-portal]')
+    ) {
         return;
     }
 
@@ -40,14 +80,14 @@ const showPlayedModal = computed({
         if (!val) {
             dismissPlayed();
         }
-    }
+    },
 });
 
 const isFullscreen = computed({
     get: () => state.isFullscreen,
     set: (val) => {
         state.isFullscreen = val;
-    }
+    },
 });
 
 watch(
@@ -56,7 +96,7 @@ watch(
         if (!expanded) {
             state.isFullscreen = false;
         }
-    }
+    },
 );
 
 // ── Artwork sources ────────────────────────────────────────────────────────
@@ -110,8 +150,8 @@ const crossFadeDuration = `${CROSS_FADE_MS}ms`;
 const activeTab = computed({
     get: () => state.activeTab,
     set: (val) => {
- state.activeTab = val; 
-}
+        state.activeTab = val;
+    },
 });
 const showingSkeleton = ref(false);
 
@@ -185,11 +225,19 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
             const seconds = parseInt(match[2], 10);
             const msStr = match[3] || '0';
             const milliseconds = parseInt(msStr, 10);
-            const time = minutes * 60 + seconds + (milliseconds / (msStr.length === 3 ? 1000 : 100));
-            
-            let text = line.replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '').trim();
+            const time =
+                minutes * 60 +
+                seconds +
+                milliseconds / (msStr.length === 3 ? 1000 : 100);
+
+            let text = line
+                .replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '')
+                .trim();
             // Clean up glitched "undefined" strings from third-party lyric downloaders
-            text = text.replace(/\bundefined\b/gi, '').replace(/\s+/g, ' ').trim();
+            text = text
+                .replace(/\bundefined\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
 
             if (!/^\[[a-z]{2,5}:.*\]/i.test(line.trim())) {
                 result.push({ time, text });
@@ -202,7 +250,7 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
     // If all timestamps are identical (e.g., all 0), treat it as plain text.
     if (sorted.length > 0) {
         const firstTime = sorted[0].time;
-        const allSame = sorted.every(line => line.time === firstTime);
+        const allSame = sorted.every((line) => line.time === firstTime);
 
         if (allSame) {
             return null;
@@ -229,23 +277,40 @@ const cleanPlainLyrics = computed((): string => {
         }
 
         // Strip timestamps like [00:00.00], [00:0], [0:00]
-        const cleanedLine = line.replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '').trim();
+        const cleanedLine = line
+            .replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '')
+            .trim();
         cleanedLines.push(cleanedLine);
     }
 
     const cleaned = cleanedLines.join('\n');
 
-    return cleaned.replace(/\bundefined\b/gi, '').replace(/[ \t]+/g, ' ').trim();
+    return cleaned
+        .replace(/\bundefined\b/gi, '')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
 });
 
 const currentTime = ref(0);
 const lyricsOffset = ref(2.0); // Default +2s offset to compensate for stream latency
+
+watch(
+    () => state.station?.lyricsSyncOffset,
+    (offset) => {
+        lyricsOffset.value =
+            offset !== undefined && offset !== null ? offset : 2.0;
+    },
+    { immediate: true },
+);
 let lyricTimer: ReturnType<typeof setInterval> | null = null;
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
 
 function adjustOffset(amount: number): void {
     // Clamp between -5.0s and +5.0s
-    lyricsOffset.value = Math.max(-5.0, Math.min(5.0, lyricsOffset.value + amount));
+    lyricsOffset.value = Math.max(
+        -5.0,
+        Math.min(5.0, lyricsOffset.value + amount),
+    );
 }
 
 function startLyricTimer(): void {
@@ -267,7 +332,13 @@ function stopLyricTimer(): void {
 }
 
 watch(
-    () => [state.isExpanded, activeTab.value, state.isPlaying, state.metadata.playedAt] as const,
+    () =>
+        [
+            state.isExpanded,
+            activeTab.value,
+            state.isPlaying,
+            state.metadata.playedAt,
+        ] as const,
     ([expanded, tab, isPlaying, playedAt]) => {
         if (expanded && tab === 'lyrics' && isPlaying && playedAt) {
             startLyricTimer();
@@ -275,7 +346,7 @@ watch(
             stopLyricTimer();
         }
     },
-    { immediate: true }
+    { immediate: true },
 );
 
 const activeLineIndex = computed(() => {
@@ -393,23 +464,34 @@ const updateTranslation = async () => {
             const containerHeight = container.clientHeight;
             const elOffsetTop = el.offsetTop;
             const elHeight = el.clientHeight;
-            
-            const baseTranslateY = (containerHeight / 2) - elOffsetTop - (elHeight / 2);
-            
+
+            const baseTranslateY =
+                containerHeight / 2 - elOffsetTop - elHeight / 2;
+
             const firstEl = lyricRefs.value[0];
             const lastEl = lyricRefs.value[parsedLyrics.value.length - 1];
-            
+
             let minTranslateY = baseTranslateY;
             let maxTranslateY = baseTranslateY;
-            
+
             if (firstEl && lastEl) {
-                maxTranslateY = (containerHeight / 2) - firstEl.offsetTop - (firstEl.clientHeight / 2);
-                minTranslateY = (containerHeight / 2) - lastEl.offsetTop - (lastEl.clientHeight / 2);
+                maxTranslateY =
+                    containerHeight / 2 -
+                    firstEl.offsetTop -
+                    firstEl.clientHeight / 2;
+                minTranslateY =
+                    containerHeight / 2 -
+                    lastEl.offsetTop -
+                    lastEl.clientHeight / 2;
             }
-            
+
             if (isUserScrolling.value) {
-                const targetTranslateY = baseTranslateY + userScrollOffset.value;
-                const clamped = Math.max(minTranslateY - 100, Math.min(maxTranslateY + 100, targetTranslateY));
+                const targetTranslateY =
+                    baseTranslateY + userScrollOffset.value;
+                const clamped = Math.max(
+                    minTranslateY - 100,
+                    Math.min(maxTranslateY + 100, targetTranslateY),
+                );
                 translateY.value = clamped;
                 userScrollOffset.value = clamped - baseTranslateY;
             } else {
@@ -434,7 +516,7 @@ watch(
     () => parsedLyrics.value,
     () => {
         lyricRefs.value = {};
-    }
+    },
 );
 
 onMounted(() => {
@@ -474,9 +556,11 @@ watch(
             }, 300);
 
             // Set default tab based on what's available, keeping the current tab if it's supported
-            const currentTabSupported = 
-                (activeTab.value === 'lyrics' && state.station?.lyricsEnabled) ||
-                (activeTab.value === 'requests' && state.station?.supportsRequests);
+            const currentTabSupported =
+                (activeTab.value === 'lyrics' &&
+                    state.station?.lyricsEnabled) ||
+                (activeTab.value === 'requests' &&
+                    state.station?.supportsRequests);
 
             if (!currentTabSupported) {
                 if (state.station?.lyricsEnabled) {
@@ -486,7 +570,7 @@ watch(
                 }
             }
         }
-    }
+    },
 );
 
 function handleBarClick(): void {
@@ -500,23 +584,27 @@ function handleBarClick(): void {
     <div
         ref="playerRef"
         :class="[
-            isFullscreen 
-                ? 'absolute inset-x-0 bottom-0 top-16 z-40 bg-background/98 backdrop-blur-xl overflow-hidden flex flex-col transition-[height,top,left,right,bottom] duration-300 md:rounded-b-xl' 
-                : 'relative shrink-0 border-t border-sidebar-border/70 bg-background/95 backdrop-blur-md transition-[height] duration-300 md:rounded-b-xl overflow-hidden'
+            isFullscreen
+                ? 'absolute inset-x-0 top-16 bottom-0 z-40 flex flex-col overflow-hidden bg-background/98 backdrop-blur-xl transition-[height,top,left,right,bottom] duration-300 md:rounded-b-xl'
+                : 'relative shrink-0 overflow-hidden border-t border-sidebar-border/70 bg-background/95 backdrop-blur-md transition-[height] duration-300 md:rounded-b-xl',
         ]"
-        :style="{ height: isFullscreen ? 'auto' : (state.isExpanded ? '380px' : '56px') }"
+        :style="{
+            height: isFullscreen ? 'auto' : state.isExpanded ? '380px' : '56px',
+        }"
     >
         <!-- Expanded panel containing Lyrics or Requests -->
         <div
             v-if="state.isExpanded"
             :class="[
-                'absolute top-0 bottom-14 left-0 right-0 flex flex-col min-h-0 border-b border-sidebar-border/50 transition-all duration-300',
-                isFullscreen ? 'pt-6 pb-2 px-6 md:pt-8 md:pb-3 md:px-12' : 'pt-4 pb-2 px-4'
+                'absolute top-0 right-0 bottom-14 left-0 flex min-h-0 flex-col border-b border-sidebar-border/50 transition-all duration-300',
+                isFullscreen
+                    ? 'px-6 pt-6 pb-2 md:px-12 md:pt-8 md:pb-3'
+                    : 'px-4 pt-4 pb-2',
             ]"
         >
             <!-- Tabs header -->
-            <div class="flex items-center justify-between border-b pb-2 mb-3">
-                <div class="flex gap-2 items-center">
+            <div class="mb-3 flex items-center justify-between border-b pb-2">
+                <div class="flex items-center gap-2">
                     <Button
                         v-if="state.station?.lyricsEnabled"
                         size="sm"
@@ -530,7 +618,9 @@ function handleBarClick(): void {
                         v-if="state.station?.supportsRequests"
                         size="sm"
                         class="h-8"
-                        :variant="activeTab === 'requests' ? 'default' : 'ghost'"
+                        :variant="
+                            activeTab === 'requests' ? 'default' : 'ghost'
+                        "
                         @click="activeTab = 'requests'"
                     >
                         {{ $t('radio.stations.song_requests') }}
@@ -539,19 +629,28 @@ function handleBarClick(): void {
 
                 <div class="flex items-center gap-1.5">
                     <!-- Lyrics Sync Offset Controller -->
-                    <div v-if="activeTab === 'lyrics' && parsedLyrics" class="flex items-center gap-1.5 px-2.5 py-0.5 bg-muted/80 hover:bg-muted border border-border/40 rounded-full text-xs text-muted-foreground select-none transition-all shadow-xs shrink-0 mr-1 h-7">
-                        <span class="font-semibold text-[8px] uppercase tracking-wider opacity-85">Sync</span>
-                        <button 
-                            class="size-4 flex items-center justify-center rounded-full hover:bg-accent hover:text-accent-foreground font-bold text-xs leading-none transition-all active:scale-90" 
+                    <div
+                        v-if="activeTab === 'lyrics' && parsedLyrics"
+                        class="mr-1 flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-border/40 bg-muted/80 px-2.5 py-0.5 text-xs text-muted-foreground shadow-xs transition-all select-none hover:bg-muted"
+                    >
+                        <span
+                            class="text-[8px] font-semibold tracking-wider uppercase opacity-85"
+                            >Sync</span
+                        >
+                        <button
+                            class="flex size-4 items-center justify-center rounded-full text-xs leading-none font-bold transition-all hover:bg-accent hover:text-accent-foreground active:scale-90"
                             @click="adjustOffset(-1)"
                         >
                             -
                         </button>
-                        <span class="font-mono font-bold text-foreground min-w-[1.25rem] text-center text-[11px]">
-                            {{ lyricsOffset > 0 ? '+' : '' }}{{ lyricsOffset.toFixed(0) }}s
+                        <span
+                            class="min-w-[1.25rem] text-center font-mono text-[11px] font-bold text-foreground"
+                        >
+                            {{ lyricsOffset > 0 ? '+' : ''
+                            }}{{ lyricsOffset.toFixed(0) }}s
                         </span>
-                        <button 
-                            class="size-4 flex items-center justify-center rounded-full hover:bg-accent hover:text-accent-foreground font-bold text-xs leading-none transition-all active:scale-90" 
+                        <button
+                            class="flex size-4 items-center justify-center rounded-full text-xs leading-none font-bold transition-all hover:bg-accent hover:text-accent-foreground active:scale-90"
                             @click="adjustOffset(1)"
                         >
                             +
@@ -562,8 +661,12 @@ function handleBarClick(): void {
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        class="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent/50 rounded-lg transition-colors"
-                        :title="isFullscreen ? $t('player.exit_fullscreen') : $t('player.enter_fullscreen')"
+                        class="h-8 w-8 rounded-lg text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+                        :title="
+                            isFullscreen
+                                ? $t('player.exit_fullscreen')
+                                : $t('player.enter_fullscreen')
+                        "
                         @click="isFullscreen = !isFullscreen"
                     >
                         <Minimize2 v-if="isFullscreen" class="size-4" />
@@ -583,29 +686,44 @@ function handleBarClick(): void {
             </div>
 
             <!-- Content Area -->
-            <div class="flex-1 min-h-0 relative">
+            <div class="relative min-h-0 flex-1">
                 <!-- Skeleton Loader (shown during height transition) -->
-                <div v-if="showingSkeleton" class="absolute inset-0 flex flex-col gap-3 py-2 animate-pulse">
+                <div
+                    v-if="showingSkeleton"
+                    class="absolute inset-0 flex animate-pulse flex-col gap-3 py-2"
+                >
                     <template v-if="activeTab === 'lyrics'">
-                        <div class="h-4 bg-muted rounded w-2/3 mx-auto mt-4"></div>
-                        <div class="h-4 bg-muted rounded w-1/2 mx-auto"></div>
-                        <div class="h-4 bg-muted rounded w-3/4 mx-auto"></div>
-                        <div class="h-4 bg-muted rounded w-2/5 mx-auto"></div>
-                        <div class="h-4 bg-muted rounded w-3/5 mx-auto"></div>
-                        <div class="h-4 bg-muted rounded w-1/2 mx-auto"></div>
+                        <div
+                            class="mx-auto mt-4 h-4 w-2/3 rounded bg-muted"
+                        ></div>
+                        <div class="mx-auto h-4 w-1/2 rounded bg-muted"></div>
+                        <div class="mx-auto h-4 w-3/4 rounded bg-muted"></div>
+                        <div class="mx-auto h-4 w-2/5 rounded bg-muted"></div>
+                        <div class="mx-auto h-4 w-3/5 rounded bg-muted"></div>
+                        <div class="mx-auto h-4 w-1/2 rounded bg-muted"></div>
                     </template>
                     <template v-else>
-                        <div class="flex gap-2 mb-2">
-                            <div class="h-8 bg-muted rounded flex-1"></div>
-                            <div class="h-8 bg-muted rounded w-8"></div>
+                        <div class="mb-2 flex gap-2">
+                            <div class="h-8 flex-1 rounded bg-muted"></div>
+                            <div class="h-8 w-8 rounded bg-muted"></div>
                         </div>
-                        <div class="border rounded-lg bg-card/50 divide-y divide-border/50">
-                            <div v-for="i in 3" :key="i" class="flex justify-between items-center p-3">
-                                <div class="space-y-2 flex-1">
-                                    <div class="h-3 bg-muted rounded w-1/3"></div>
-                                    <div class="h-2 bg-muted rounded w-1/4"></div>
+                        <div
+                            class="divide-y divide-border/50 rounded-lg border bg-card/50"
+                        >
+                            <div
+                                v-for="i in 3"
+                                :key="i"
+                                class="flex items-center justify-between p-3"
+                            >
+                                <div class="flex-1 space-y-2">
+                                    <div
+                                        class="h-3 w-1/3 rounded bg-muted"
+                                    ></div>
+                                    <div
+                                        class="h-2 w-1/4 rounded bg-muted"
+                                    ></div>
                                 </div>
-                                <div class="h-7 bg-muted rounded w-16"></div>
+                                <div class="h-7 w-16 rounded bg-muted"></div>
                             </div>
                         </div>
                     </template>
@@ -616,19 +734,32 @@ function handleBarClick(): void {
                     <!-- Lyrics Tab -->
                     <div v-if="activeTab === 'lyrics'" class="h-full">
                         <!-- Loading -->
-                        <div v-if="state.lyricsLoading" class="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                            <Loader2 class="size-6 animate-spin mb-2" />
+                        <div
+                            v-if="state.lyricsLoading"
+                            class="flex flex-col items-center justify-center py-12 text-muted-foreground"
+                        >
+                            <Loader2 class="mb-2 size-6 animate-spin" />
                             <p class="text-xs">{{ $t('player.loading') }}</p>
                         </div>
                         <!-- No track playing yet -->
-                        <div v-else-if="!state.metadata.title" class="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                            <Music class="size-8 mb-2 opacity-30" />
-                            <p class="text-xs">{{ $t('radio.stations.requests.no_lyrics') }}</p>
+                        <div
+                            v-else-if="!state.metadata.title"
+                            class="flex flex-col items-center justify-center py-12 text-muted-foreground"
+                        >
+                            <Music class="mb-2 size-8 opacity-30" />
+                            <p class="text-xs">
+                                {{ $t('radio.stations.requests.no_lyrics') }}
+                            </p>
                         </div>
                         <!-- Lyrics not found — show retry -->
-                        <div v-else-if="!state.metadata.lyrics" class="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
+                        <div
+                            v-else-if="!state.metadata.lyrics"
+                            class="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground"
+                        >
                             <Music class="size-8 opacity-30" />
-                            <p class="text-xs">{{ $t('radio.stations.requests.no_lyrics') }}</p>
+                            <p class="text-xs">
+                                {{ $t('radio.stations.requests.no_lyrics') }}
+                            </p>
                             <Button
                                 size="sm"
                                 variant="outline"
@@ -640,14 +771,17 @@ function handleBarClick(): void {
                             </Button>
                         </div>
                         <!-- Lyrics found -->
-                        <div v-else class="h-full overflow-hidden flex flex-col min-h-0 relative">
+                        <div
+                            v-else
+                            class="relative flex h-full min-h-0 flex-col overflow-hidden"
+                        >
                             <!-- Synced LRC Lyrics Viewport (Outer) -->
-                            <div 
+                            <div
                                 ref="containerRef"
-                                v-if="parsedLyrics" 
+                                v-if="parsedLyrics"
                                 :class="[
-                                    'w-full overflow-hidden relative select-none cursor-grab active:cursor-grabbing',
-                                    isFullscreen ? 'flex-1' : 'h-[280px]'
+                                    'relative w-full cursor-grab overflow-hidden select-none active:cursor-grabbing',
+                                    isFullscreen ? 'flex-1' : 'h-[280px]',
                                 ]"
                                 @wheel.prevent="handleWheel"
                                 @touchstart="handleTouchStart"
@@ -658,61 +792,137 @@ function handleBarClick(): void {
                                 @mouseleave="handleMouseUpOrLeave"
                             >
                                 <!-- Synced LRC Lyrics Canvas (Inner container that actually translates) -->
-                                <div 
-                                    class="absolute left-0 right-0 flex flex-col items-center transition-transform duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)] transform-gpu"
+                                <div
+                                    class="absolute right-0 left-0 flex transform-gpu flex-col items-center transition-transform duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)]"
                                     :class="[
-                                        isFullscreen ? 'gap-10 px-6 py-[25vh]' : 'gap-6 px-4 py-[140px]'
+                                        isFullscreen
+                                            ? 'gap-10 px-6 py-[25vh]'
+                                            : 'gap-6 px-4 py-[140px]',
                                     ]"
-                                    :style="{ transform: `translateY(${translateY}px)` }"
+                                    :style="{
+                                        transform: `translateY(${translateY}px)`,
+                                    }"
                                 >
                                     <!-- Lyrics Metadata Header -->
-                                    <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 select-text flex flex-col items-center">
+                                    <div
+                                        v-if="lyricMetadata"
+                                        class="mb-6 flex flex-col items-center space-y-1.5 text-center select-text"
+                                    >
                                         <!-- Album Art instead of "Lyrics Info" text -->
-                                        <div class="size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md mb-1.5">
-                                            <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
-                                            <div v-else class="flex size-full items-center justify-center border">
-                                                <Music class="size-10 text-muted-foreground/30" />
+                                        <div
+                                            class="mb-1.5 size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md"
+                                        >
+                                            <img
+                                                v-if="artworkSource"
+                                                :src="artworkSource"
+                                                :alt="lyricMetadata.title || ''"
+                                                class="size-full object-cover"
+                                            />
+                                            <div
+                                                v-else
+                                                class="flex size-full items-center justify-center border"
+                                            >
+                                                <Music
+                                                    class="size-10 text-muted-foreground/30"
+                                                />
                                             </div>
                                         </div>
-                                        <p class="text-lg font-bold text-foreground leading-snug">{{ lyricMetadata.title }}</p>
-                                        <p v-if="lyricMetadata.album" class="text-xs text-muted-foreground">{{ lyricMetadata.album }}</p>
-                                        <p class="text-xs text-muted-foreground font-semibold">{{ lyricMetadata.artist }}</p>
+                                        <p
+                                            class="text-lg leading-snug font-bold text-foreground"
+                                        >
+                                            {{ lyricMetadata.title }}
+                                        </p>
+                                        <p
+                                            v-if="lyricMetadata.album"
+                                            class="text-xs text-muted-foreground"
+                                        >
+                                            {{ lyricMetadata.album }}
+                                        </p>
+                                        <p
+                                            class="text-xs font-semibold text-muted-foreground"
+                                        >
+                                            {{ lyricMetadata.artist }}
+                                        </p>
                                     </div>
 
                                     <div
                                         v-for="(line, index) in parsedLyrics"
                                         :key="index"
-                                        :ref="el => setLyricRef(el, index)"
-                                        class="transition-all duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)] text-center select-none max-w-lg leading-snug tracking-tight transform-gpu"
+                                        :ref="(el) => setLyricRef(el, index)"
+                                        class="max-w-lg transform-gpu text-center leading-snug tracking-tight transition-all duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)] select-none"
                                         :class="[
                                             index === activeLineIndex
-                                                ? (isFullscreen ? 'text-2xl font-extrabold opacity-100 blur-none' : 'text-lg font-extrabold opacity-100 blur-none')
-                                                : (index < activeLineIndex
-                                                    ? (isFullscreen ? 'text-2xl font-semibold opacity-20 blur-[1px]' : 'text-lg font-semibold opacity-30 blur-[0.5px]')
-                                                    : (isFullscreen ? 'text-2xl font-semibold opacity-40 blur-[1px]' : 'text-lg font-semibold opacity-45 blur-[0.5px]'))
+                                                ? isFullscreen
+                                                    ? 'text-2xl font-extrabold opacity-100 blur-none'
+                                                    : 'text-lg font-extrabold opacity-100 blur-none'
+                                                : index < activeLineIndex
+                                                  ? isFullscreen
+                                                      ? 'text-2xl font-semibold opacity-20 blur-[1px]'
+                                                      : 'text-lg font-semibold opacity-30 blur-[0.5px]'
+                                                  : isFullscreen
+                                                    ? 'text-2xl font-semibold opacity-40 blur-[1px]'
+                                                    : 'text-lg font-semibold opacity-45 blur-[0.5px]',
                                         ]"
                                         :style="{
-                                            color: index === activeLineIndex ? accentColor : 'inherit'
+                                            color:
+                                                index === activeLineIndex
+                                                    ? textAccentColor
+                                                    : 'inherit',
                                         }"
                                     >
-                                        {{ (line.text && line.text.trim()) ? line.text : '...' }}
+                                        {{
+                                            line.text && line.text.trim()
+                                                ? line.text
+                                                : '...'
+                                        }}
                                     </div>
                                 </div>
                             </div>
                             <!-- Fallback: Plain Text Lyrics -->
-                            <div v-else class="h-full overflow-y-auto text-center font-sans whitespace-pre-wrap leading-relaxed text-sm text-foreground py-2 selection:bg-primary/20">
+                            <div
+                                v-else
+                                class="h-full overflow-y-auto py-2 text-center font-sans text-sm leading-relaxed whitespace-pre-wrap text-foreground selection:bg-primary/20"
+                            >
                                 <!-- Lyrics Metadata Header -->
-                                <div v-if="lyricMetadata" class="text-center mb-6 space-y-1.5 opacity-80 border-b border-border/10 pb-4 flex flex-col items-center">
+                                <div
+                                    v-if="lyricMetadata"
+                                    class="mb-6 flex flex-col items-center space-y-1.5 border-b border-border/10 pb-4 text-center opacity-80"
+                                >
                                     <!-- Album Art instead of "Lyrics Info" text -->
-                                    <div class="size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md mb-1.5">
-                                        <img v-if="artworkSource" :src="artworkSource" :alt="lyricMetadata.title || ''" class="size-full object-cover" />
-                                        <div v-else class="flex size-full items-center justify-center border">
-                                            <Music class="size-10 text-muted-foreground/30" />
+                                    <div
+                                        class="mb-1.5 size-28 shrink-0 overflow-hidden rounded-xl bg-muted shadow-md"
+                                    >
+                                        <img
+                                            v-if="artworkSource"
+                                            :src="artworkSource"
+                                            :alt="lyricMetadata.title || ''"
+                                            class="size-full object-cover"
+                                        />
+                                        <div
+                                            v-else
+                                            class="flex size-full items-center justify-center border"
+                                        >
+                                            <Music
+                                                class="size-10 text-muted-foreground/30"
+                                            />
                                         </div>
                                     </div>
-                                    <p class="text-base font-bold text-foreground">{{ lyricMetadata.title }}</p>
-                                    <p v-if="lyricMetadata.album" class="text-xs text-muted-foreground">{{ lyricMetadata.album }}</p>
-                                    <p class="text-xs text-muted-foreground font-semibold">{{ lyricMetadata.artist }}</p>
+                                    <p
+                                        class="text-base font-bold text-foreground"
+                                    >
+                                        {{ lyricMetadata.title }}
+                                    </p>
+                                    <p
+                                        v-if="lyricMetadata.album"
+                                        class="text-xs text-muted-foreground"
+                                    >
+                                        {{ lyricMetadata.album }}
+                                    </p>
+                                    <p
+                                        class="text-xs font-semibold text-muted-foreground"
+                                    >
+                                        {{ lyricMetadata.artist }}
+                                    </p>
                                 </div>
                                 {{ cleanPlainLyrics }}
                             </div>
@@ -728,7 +938,9 @@ function handleBarClick(): void {
                             :station-slug="state.station.slug"
                             :station-logo-url="state.station.logoUrl"
                             :api-base-url="state.station.apiBaseUrl"
-                            :station-identifier="state.station.stationIdentifier"
+                            :station-identifier="
+                                state.station.stationIdentifier
+                            "
                         />
                     </div>
                 </div>
@@ -736,22 +948,32 @@ function handleBarClick(): void {
         </div>
 
         <!-- Main Player Bar (56px h-14) -->
-        <div class="absolute bottom-0 left-0 right-0 h-14 flex items-center px-4 sm:px-6">
-
+        <div
+            class="absolute right-0 bottom-0 left-0 flex h-14 items-center px-4 sm:px-6"
+        >
             <!-- Progress bar (top edge) -->
             <div
                 v-if="progressVisible"
                 class="absolute top-0 right-0 left-0 h-0.5 transition-all duration-1000 ease-linear"
-                :style="{ width: progressPercent + '%', backgroundColor: accentColor }"
+                :style="{
+                    width: progressPercent + '%',
+                    backgroundColor: accentColor,
+                }"
             />
 
             <!-- Left: artwork thumbnail + track info -->
             <div
                 class="flex min-w-0 flex-1 items-center gap-3 select-none"
-                :class="{ 'cursor-pointer hover:opacity-85 transition-opacity': state.station?.lyricsEnabled || state.station?.supportsRequests }"
+                :class="{
+                    'cursor-pointer transition-opacity hover:opacity-85':
+                        state.station?.lyricsEnabled ||
+                        state.station?.supportsRequests,
+                }"
                 @click="handleBarClick"
             >
-                <div class="relative size-9 shrink-0 overflow-hidden rounded-md bg-muted">
+                <div
+                    class="relative size-9 shrink-0 overflow-hidden rounded-md bg-muted"
+                >
                     <!-- Layer A -->
                     <img
                         v-if="barTransition.layerA.value"
@@ -759,7 +981,8 @@ function handleBarClick(): void {
                         :alt="state.station?.name ?? ''"
                         class="absolute inset-0 size-full object-cover"
                         :style="{
-                            opacity: barTransition.activeLayer.value === 'a' ? 1 : 0,
+                            opacity:
+                                barTransition.activeLayer.value === 'a' ? 1 : 0,
                             transition: `opacity ${barTransition.isTransitioning.value ? crossFadeDuration : '0ms'} ease-in-out`,
                             willChange: 'opacity',
                         }"
@@ -772,7 +995,8 @@ function handleBarClick(): void {
                         :alt="state.station?.name ?? ''"
                         class="absolute inset-0 size-full object-cover"
                         :style="{
-                            opacity: barTransition.activeLayer.value === 'b' ? 1 : 0,
+                            opacity:
+                                barTransition.activeLayer.value === 'b' ? 1 : 0,
                             transition: `opacity ${barTransition.isTransitioning.value ? crossFadeDuration : '0ms'} ease-in-out`,
                             willChange: 'opacity',
                         }"
@@ -780,7 +1004,10 @@ function handleBarClick(): void {
                     />
                     <!-- Placeholder icon -->
                     <div
-                        v-if="!barTransition.layerA.value && !barTransition.layerB.value"
+                        v-if="
+                            !barTransition.layerA.value &&
+                            !barTransition.layerB.value
+                        "
                         class="flex size-full items-center justify-center"
                     >
                         <Music class="size-4 text-muted-foreground" />
@@ -789,19 +1016,40 @@ function handleBarClick(): void {
 
                 <!-- Track info / error -->
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1 min-w-0">
-                        <p class="truncate text-sm font-medium">{{ state.station?.name }}</p>
-                        <BadgeCheck v-if="state.station?.isVerified" class="size-3.5 text-blue-400 shrink-0" />
-                        <Gem v-else-if="state.station?.isPremium" class="size-3.5 text-purple-400 shrink-0" />
+                    <div class="flex min-w-0 items-center gap-1">
+                        <p class="truncate text-sm font-medium">
+                            {{ state.station?.name }}
+                        </p>
+                        <BadgeCheck
+                            v-if="state.station?.isVerified"
+                            class="size-3.5 shrink-0 text-blue-400"
+                        />
+                        <Gem
+                            v-else-if="state.station?.isPremium"
+                            class="size-3.5 shrink-0 text-purple-400"
+                        />
                     </div>
-                    <p v-if="state.error" class="flex items-center gap-1 truncate text-xs text-destructive">
+                    <p
+                        v-if="state.error"
+                        class="flex items-center gap-1 truncate text-xs text-destructive"
+                    >
                         <AlertCircle class="size-3 shrink-0" />
                         {{ state.error }}
                     </p>
-                    <p v-else-if="state.metadata?.title" class="truncate text-xs text-muted-foreground">
-                        {{ state.metadata.artist ? `${state.metadata.artist} — ` : '' }}{{ state.metadata.title }}
+                    <p
+                        v-else-if="state.metadata?.title"
+                        class="truncate text-xs text-muted-foreground"
+                    >
+                        {{
+                            state.metadata.artist
+                                ? `${state.metadata.artist} — `
+                                : ''
+                        }}{{ state.metadata.title }}
                     </p>
-                    <p v-else-if="state.isLoading" class="text-xs text-muted-foreground">
+                    <p
+                        v-else-if="state.isLoading"
+                        class="text-xs text-muted-foreground"
+                    >
                         {{ $t('player.loading') }}
                     </p>
                 </div>
@@ -813,7 +1061,9 @@ function handleBarClick(): void {
                     variant="ghost"
                     size="icon-sm"
                     class="hidden sm:inline-flex"
-                    :aria-label="state.isMuted ? $t('player.unmute') : $t('player.mute')"
+                    :aria-label="
+                        state.isMuted ? $t('player.unmute') : $t('player.mute')
+                    "
                     @click="toggleMute()"
                 >
                     <VolumeX v-if="state.isMuted" class="size-4" />
@@ -834,89 +1084,150 @@ function handleBarClick(): void {
                 <Button
                     variant="default"
                     size="icon"
-                    class="rounded-full play-btn-accent"
-                    :aria-label="state.isPlaying ? $t('player.pause') : $t('player.play')"
+                    class="play-btn-accent rounded-full"
+                    :aria-label="
+                        state.isPlaying ? $t('player.pause') : $t('player.play')
+                    "
                     :style="{
                         '--player-accent': accentColor,
-                        '--player-accent-foreground': accentForeground
+                        '--player-accent-foreground': accentForeground,
                     }"
                     @click="state.isPlaying ? pause() : resume()"
                 >
-                    <Pause v-if="state.isPlaying" class="size-4" fill="currentColor" />
-                    <Play v-else class="size-4 translate-x-px" fill="currentColor" />
+                    <Pause
+                        v-if="state.isPlaying"
+                        class="size-4"
+                        fill="currentColor"
+                    />
+                    <Play
+                        v-else
+                        class="size-4 translate-x-px"
+                        fill="currentColor"
+                    />
                 </Button>
 
                 <!-- Expand button: only shown if station has lyrics or supports song requests -->
                 <Button
-                    v-if="state.station?.lyricsEnabled || state.station?.supportsRequests"
+                    v-if="
+                        state.station?.lyricsEnabled ||
+                        state.station?.supportsRequests
+                    "
                     variant="ghost"
                     size="icon-sm"
                     class="hidden sm:inline-flex"
-                    :aria-label="state.isExpanded ? $t('player.collapse') : $t('player.expand')"
+                    :aria-label="
+                        state.isExpanded
+                            ? $t('player.collapse')
+                            : $t('player.expand')
+                    "
                     @click="toggleExpanded()"
                 >
-                    <ChevronUp class="size-4 transition-transform duration-300" :class="{ 'rotate-180': state.isExpanded }" />
+                    <ChevronUp
+                        class="size-4 transition-transform duration-300"
+                        :class="{ 'rotate-180': state.isExpanded }"
+                    />
                 </Button>
             </div>
         </div>
 
         <!-- Played Request Dialog Modal -->
         <Dialog v-model:open="showPlayedModal">
-            <DialogContent class="sm:max-w-md bg-background/95 backdrop-blur-md border border-border/50 text-center p-6 rounded-2xl shadow-2xl z-50">
+            <DialogContent
+                class="z-50 rounded-2xl border border-border/50 bg-background/95 p-6 text-center shadow-2xl backdrop-blur-md sm:max-w-md"
+            >
                 <DialogHeader class="flex flex-col items-center gap-2">
-                    <div class="relative flex items-center justify-center h-20 w-20 rounded-full mb-4">
+                    <div
+                        class="relative mb-4 flex h-20 w-20 items-center justify-center rounded-full"
+                    >
                         <!-- Pulse Ring Background -->
-                        <span class="absolute inset-0 rounded-full bg-primary/20 animate-ping"></span>
-                        
+                        <span
+                            class="absolute inset-0 animate-ping rounded-full bg-primary/20"
+                        ></span>
+
                         <!-- Station Logo Image or fallback Headphones Icon -->
-                        <div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted flex items-center justify-center relative z-10 shadow-lg">
-                            <img 
-                                v-if="playedRequest?.stationLogoUrl || (state.station && String(state.station.id) === String(playedRequest?.stationId) && state.station.logoUrl)" 
-                                :src="playedRequest?.stationLogoUrl || state.station?.logoUrl || ''" 
-                                :alt="playedRequest?.stationName" 
-                                class="size-full object-cover animate-pulse" 
+                        <div
+                            class="relative z-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted shadow-lg"
+                        >
+                            <img
+                                v-if="
+                                    playedRequest?.stationLogoUrl ||
+                                    (state.station &&
+                                        String(state.station.id) ===
+                                            String(playedRequest?.stationId) &&
+                                        state.station.logoUrl)
+                                "
+                                :src="
+                                    playedRequest?.stationLogoUrl ||
+                                    state.station?.logoUrl ||
+                                    ''
+                                "
+                                :alt="playedRequest?.stationName"
+                                class="size-full animate-pulse object-cover"
                             />
                             <Headphones v-else class="h-10 w-10 text-primary" />
                         </div>
                     </div>
-                    
-                    <DialogTitle class="text-xl font-bold tracking-tight text-foreground">
-                        {{ playedRequest?.isPastPlayed ? 'Your Request Has Been Played!' : 'Your Request is Now Playing!' }}
+
+                    <DialogTitle
+                        class="text-xl font-bold tracking-tight text-foreground"
+                    >
+                        {{
+                            playedRequest?.isPastPlayed
+                                ? 'Your Request Has Been Played!'
+                                : 'Your Request is Now Playing!'
+                        }}
                     </DialogTitle>
-                    <DialogDescription class="text-xs text-muted-foreground mt-1">
+                    <DialogDescription
+                        class="mt-1 text-xs text-muted-foreground"
+                    >
                         <template v-if="playedRequest?.isPastPlayed">
-                            Your requested song was played on <span class="font-semibold text-foreground">{{ playedRequest?.stationName }}</span>.
+                            Your requested song was played on
+                            <span class="font-semibold text-foreground">{{
+                                playedRequest?.stationName
+                            }}</span
+                            >.
                         </template>
                         <template v-else>
-                            Tuned in to <span class="font-semibold text-foreground">{{ playedRequest?.stationName }}</span>. Enjoy the vibe!
+                            Tuned in to
+                            <span class="font-semibold text-foreground">{{
+                                playedRequest?.stationName
+                            }}</span
+                            >. Enjoy the vibe!
                         </template>
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <div class="my-6 flex flex-col items-center gap-4">
-                    <div class="h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-muted shadow-lg border border-border/40 relative group">
-                        <img 
-                            v-if="playedRequest?.artworkUrl" 
-                            :src="playedRequest.artworkUrl" 
-                            :alt="playedRequest.title" 
-                            class="size-full object-cover rounded-lg transform transition-transform group-hover:scale-105" 
+                    <div
+                        class="group relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-border/40 bg-muted shadow-lg"
+                    >
+                        <img
+                            v-if="playedRequest?.artworkUrl"
+                            :src="playedRequest.artworkUrl"
+                            :alt="playedRequest.title"
+                            class="size-full transform rounded-lg object-cover transition-transform group-hover:scale-105"
                         />
-                        <Music v-else class="h-12 w-12 text-muted-foreground/30 absolute inset-0 m-auto" />
+                        <Music
+                            v-else
+                            class="absolute inset-0 m-auto h-12 w-12 text-muted-foreground/30"
+                        />
                     </div>
-                    
-                    <div class="text-center min-w-0 w-full">
-                        <h3 class="font-bold text-base truncate text-foreground px-4">
+
+                    <div class="w-full min-w-0 text-center">
+                        <h3
+                            class="truncate px-4 text-base font-bold text-foreground"
+                        >
                             {{ playedRequest?.title }}
                         </h3>
-                        <p class="text-sm text-muted-foreground truncate mt-1">
+                        <p class="mt-1 truncate text-sm text-muted-foreground">
                             {{ playedRequest?.artist }}
                         </p>
                     </div>
                 </div>
-                
+
                 <DialogFooter class="flex sm:justify-center">
-                    <Button 
-                        class="w-full sm:w-auto px-8" 
+                    <Button
+                        class="w-full px-8 sm:w-auto"
                         @click="showPlayedModal = false"
                     >
                         Awesome!
@@ -931,8 +1242,15 @@ function handleBarClick(): void {
 /* ── Premium Play Button Accent Transition ────────────────────────────────── */
 .play-btn-accent {
     background-color: var(--player-accent, var(--primary)) !important;
-    color: var(--player-accent-foreground, var(--primary-foreground)) !important;
-    transition: background-color 500ms ease-in-out, color 500ms ease-in-out, opacity 200ms ease-in-out, transform 200ms ease-out !important;
+    color: var(
+        --player-accent-foreground,
+        var(--primary-foreground)
+    ) !important;
+    transition:
+        background-color 500ms ease-in-out,
+        color 500ms ease-in-out,
+        opacity 200ms ease-in-out,
+        transform 200ms ease-out !important;
 }
 .play-btn-accent:hover {
     opacity: 0.9;

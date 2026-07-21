@@ -146,6 +146,15 @@ class RadioController extends Controller
             $validated['settings_json']['default_artwork_url'] = Storage::url($path);
         }
 
+        // Handle PWA icon upload
+        if ($request->hasFile('pwa_icon')) {
+            $path = $request->file('pwa_icon')->store('radio/pwa_icons', 'public');
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = [];
+            }
+            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
+        }
+
         // Ensure defaults for booleans
         $booleans = ['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests'];
         foreach ($booleans as $field) {
@@ -203,6 +212,22 @@ class RadioController extends Controller
                 $validated['settings_json'] = $station->settings_json ?? [];
             }
             $validated['settings_json']['default_artwork_url'] = null;
+        }
+
+        // Handle PWA icon upload / removal
+        if ($request->hasFile('pwa_icon')) {
+            $this->deleteFile($station->settings_json['pwa_icon_url'] ?? null);
+            $path = $request->file('pwa_icon')->store('radio/pwa_icons', 'public');
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = $station->settings_json ?? [];
+            }
+            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
+        } elseif ($request->boolean('remove_pwa_icon')) {
+            $this->deleteFile($station->settings_json['pwa_icon_url'] ?? null);
+            if (! isset($validated['settings_json'])) {
+                $validated['settings_json'] = $station->settings_json ?? [];
+            }
+            $validated['settings_json']['pwa_icon_url'] = null;
         }
 
         // Ensure defaults for booleans

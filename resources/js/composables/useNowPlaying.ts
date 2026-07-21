@@ -1,7 +1,8 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 
-export type NowPlayingState = 'loading' | 'live' | 'stale' | 'offline' | 'empty';
+export type NowPlayingState =
+    'loading' | 'live' | 'stale' | 'offline' | 'empty';
 
 export interface NowPlayingData {
     title: string;
@@ -35,31 +36,33 @@ interface MetadataResponse {
 
 function resolveState(response: MetadataResponse | null): NowPlayingState {
     if (!response) {
-return 'empty';
-}
+        return 'empty';
+    }
 
     const health = response.health ?? 'healthy';
     const hasTitle = !!(response.song && response.song !== 'Offline');
 
     if (health === 'offline') {
-return 'offline';
-}
+        return 'offline';
+    }
 
     if (!hasTitle) {
-return 'empty';
-}
+        return 'empty';
+    }
 
     if (response.is_stale) {
-return 'stale';
-}
+        return 'stale';
+    }
 
     return 'live';
 }
 
-function mapResponse(response: MetadataResponse | null): Partial<NowPlayingData> {
+function mapResponse(
+    response: MetadataResponse | null,
+): Partial<NowPlayingData> {
     if (!response) {
-return { state: 'empty' };
-}
+        return { state: 'empty' };
+    }
 
     return {
         title: response.song || '',
@@ -105,21 +108,23 @@ function startPolling(stationId: number): void {
     const entry = getEntry(stationId);
 
     if (entry.timer) {
-return;
-}
+        return;
+    }
 
     const poll = (): void => {
-        fetchNowPlaying(stationId).then((response) => {
-            if (!cache.has(stationId)) {
-                return;
-            }
+        fetchNowPlaying(stationId)
+            .then((response) => {
+                if (!cache.has(stationId)) {
+                    return;
+                }
 
-            if (response) {
-                Object.assign(entry.data, mapResponse(response));
-            }
-        }).catch(() => {
-            // Silently ignore poll failures to preserve last known state
-        });
+                if (response) {
+                    Object.assign(entry.data, mapResponse(response));
+                }
+            })
+            .catch(() => {
+                // Silently ignore poll failures to preserve last known state
+            });
     };
 
     poll();
@@ -130,8 +135,8 @@ function stopPolling(stationId: number): void {
     const entry = cache.get(stationId);
 
     if (!entry?.timer) {
-return;
-}
+        return;
+    }
 
     clearInterval(entry.timer);
     entry.timer = null;
@@ -144,8 +149,12 @@ return;
  *
  * State transitions: loading → live | stale | offline | empty
  */
-export function useNowPlaying(stationId: Ref<number | null> | (() => number | null)) {
-    const id = computed(() => (typeof stationId === 'function' ? stationId() : stationId.value));
+export function useNowPlaying(
+    stationId: Ref<number | null> | (() => number | null),
+) {
+    const id = computed(() =>
+        typeof stationId === 'function' ? stationId() : stationId.value,
+    );
 
     const currentId = ref<number | null>(null);
 

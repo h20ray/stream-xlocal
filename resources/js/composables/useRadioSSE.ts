@@ -46,11 +46,14 @@ export function connectRadioSSE(
                 const c = msg.connect;
 
                 if (c.time) {
-currentTime = Math.floor(c.time / 1000);
-}
+                    currentTime = Math.floor(c.time / 1000);
+                }
 
                 // Process initial publications
-                const pubs = c.data ?? c.subs?.[`station:${stationIdentifier}`]?.publications ?? [];
+                const pubs =
+                    c.data ??
+                    c.subs?.[`station:${stationIdentifier}`]?.publications ??
+                    [];
 
                 for (const pub of pubs) {
                     emitFromPayload(pub.data ?? pub, onMetadata, currentTime);
@@ -61,7 +64,11 @@ currentTime = Math.floor(c.time / 1000);
 
             // Centrifugo pub — live update
             if ('pub' in msg) {
-                emitFromPayload(msg.pub.data ?? msg.pub, onMetadata, currentTime);
+                emitFromPayload(
+                    msg.pub.data ?? msg.pub,
+                    onMetadata,
+                    currentTime,
+                );
 
                 return;
             }
@@ -110,8 +117,8 @@ function emitFromPayload(
     }
 
     if (!title && !artist) {
-return;
-}
+        return;
+    }
 
     try {
         onMetadata({

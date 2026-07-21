@@ -20,16 +20,25 @@
  */
 
 export interface Palette {
-    vibrant:      string | null;
-    darkVibrant:  string | null;
+    vibrant: string | null;
+    darkVibrant: string | null;
     lightVibrant: string | null;
-    muted:        string | null;
-    darkMuted:    string | null;
-    lightMuted:   string | null;
+    muted: string | null;
+    darkMuted: string | null;
+    lightMuted: string | null;
 }
 
-interface HSL { h: number; s: number; l: number }
-interface Pixel { r: number; g: number; b: number; hsl: HSL }
+interface HSL {
+    h: number;
+    s: number;
+    l: number;
+}
+interface Pixel {
+    r: number;
+    g: number;
+    b: number;
+    hsl: HSL;
+}
 
 // ── HSL conversion ────────────────────────────────────────────────────────────
 
@@ -39,11 +48,11 @@ function rgbToHsl(r: number, g: number, b: number): HSL {
     const bn = b / 255;
     const max = Math.max(rn, gn, bn);
     const min = Math.min(rn, gn, bn);
-    const l   = (max + min) / 2;
+    const l = (max + min) / 2;
 
     if (max === min) {
-return { h: 0, s: 0, l };
-}
+        return { h: 0, s: 0, l };
+    }
 
     const d = max - min;
     const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
@@ -51,9 +60,15 @@ return { h: 0, s: 0, l };
     let h = 0;
 
     switch (max) {
-        case rn: h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6; break;
-        case gn: h = ((bn - rn) / d + 2) / 6; break;
-        case bn: h = ((rn - gn) / d + 4) / 6; break;
+        case rn:
+            h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+            break;
+        case gn:
+            h = ((bn - rn) / d + 2) / 6;
+            break;
+        case bn:
+            h = ((rn - gn) / d + 4) / 6;
+            break;
     }
 
     return { h, s, l };
@@ -65,20 +80,30 @@ export function hslToHex(h: number, s: number, l: number): string {
         const k = (n + h * 12) % 12;
         const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
 
-        return Math.round(255 * c).toString(16).padStart(2, '0');
+        return Math.round(255 * c)
+            .toString(16)
+            .padStart(2, '0');
     };
 
     return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+export function hexToRgb(
+    hex: string,
+): { r: number; g: number; b: number } | null {
     const m = hex.match(/^#([0-9a-f]{3,8})$/i)?.[1];
 
     if (!m) {
-return null;
-}
+        return null;
+    }
 
-    const full = m.length === 3 ? m.split('').map(c => c + c).join('') : m.padEnd(6, '0');
+    const full =
+        m.length === 3
+            ? m
+                  .split('')
+                  .map((c) => c + c)
+                  .join('')
+            : m.padEnd(6, '0');
 
     return {
         r: parseInt(full.slice(0, 2), 16),
@@ -87,7 +112,9 @@ return null;
     };
 }
 
-export function colorToRgb(colorStr: string): { r: number; g: number; b: number } | null {
+export function colorToRgb(
+    colorStr: string,
+): { r: number; g: number; b: number } | null {
     if (!colorStr) {
         return null;
     }
@@ -95,7 +122,9 @@ export function colorToRgb(colorStr: string): { r: number; g: number; b: number 
     const cleanStr = colorStr.trim();
 
     if (cleanStr.toLowerCase().startsWith('hsl')) {
-        const match = cleanStr.match(/hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?/i);
+        const match = cleanStr.match(
+            /hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?/i,
+        );
 
         if (match) {
             const h = parseFloat(match[1]) / 360;
@@ -122,18 +151,21 @@ export function colorToRgb(colorStr: string): { r: number; g: number; b: number 
 // Vibrant buckets require high saturation; muted allow lower saturation.
 
 const BUCKETS = {
-    vibrant:      { sMin: 0.35, lMin: 0.30, lMax: 0.70 },
-    darkVibrant:  { sMin: 0.35, lMin: 0.00, lMax: 0.30 },
-    lightVibrant: { sMin: 0.35, lMin: 0.70, lMax: 1.00 },
-    muted:        { sMin: 0.10, lMin: 0.30, lMax: 0.70 },
-    darkMuted:    { sMin: 0.10, lMin: 0.00, lMax: 0.30 },
-    lightMuted:   { sMin: 0.10, lMin: 0.70, lMax: 1.00 },
+    vibrant: { sMin: 0.35, lMin: 0.3, lMax: 0.7 },
+    darkVibrant: { sMin: 0.35, lMin: 0.0, lMax: 0.3 },
+    lightVibrant: { sMin: 0.35, lMin: 0.7, lMax: 1.0 },
+    muted: { sMin: 0.1, lMin: 0.3, lMax: 0.7 },
+    darkMuted: { sMin: 0.1, lMin: 0.0, lMax: 0.3 },
+    lightMuted: { sMin: 0.1, lMin: 0.7, lMax: 1.0 },
 } as const;
 
 type BucketKey = keyof typeof BUCKETS;
 
 function bucketFor(hsl: HSL): BucketKey | null {
-    for (const [key, t] of Object.entries(BUCKETS) as [BucketKey, typeof BUCKETS[BucketKey]][]) {
+    for (const [key, t] of Object.entries(BUCKETS) as [
+        BucketKey,
+        (typeof BUCKETS)[BucketKey],
+    ][]) {
         if (hsl.s >= t.sMin && hsl.l >= t.lMin && hsl.l < t.lMax) {
             return key;
         }
@@ -147,19 +179,24 @@ function bucketFor(hsl: HSL): BucketKey | null {
 
 function dominantInBucket(pixels: Pixel[]): string | null {
     if (pixels.length === 0) {
-return null;
-}
+        return null;
+    }
 
     // Quantise hue to 36 bins
-    const bins = new Array<{ sumR: number; sumG: number; sumB: number; count: number }>(36)
+    const bins = new Array<{
+        sumR: number;
+        sumG: number;
+        sumB: number;
+        count: number;
+    }>(36)
         .fill(null as any)
         .map(() => ({ sumR: 0, sumG: 0, sumB: 0, count: 0 }));
 
     for (const p of pixels) {
         const bin = Math.floor(p.hsl.h * 36) % 36;
-        bins[bin].sumR   += p.r;
-        bins[bin].sumG   += p.g;
-        bins[bin].sumB   += p.b;
+        bins[bin].sumR += p.r;
+        bins[bin].sumG += p.g;
+        bins[bin].sumB += p.b;
         bins[bin].count++;
     }
 
@@ -175,8 +212,8 @@ return null;
     }
 
     if (best < 0 || bestCount === 0) {
-return null;
-}
+        return null;
+    }
 
     const b = bins[best];
     const r = Math.round(b.sumR / b.count);
@@ -192,13 +229,13 @@ const SAMPLE_SIZE = 32; // downsample to 32×32 grid
 
 function samplePixels(img: HTMLImageElement): Pixel[] {
     const canvas = document.createElement('canvas');
-    canvas.width  = SAMPLE_SIZE;
+    canvas.width = SAMPLE_SIZE;
     canvas.height = SAMPLE_SIZE;
     const ctx = canvas.getContext('2d');
 
     if (!ctx) {
-return [];
-}
+        return [];
+    }
 
     ctx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
     const { data } = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
@@ -209,8 +246,8 @@ return [];
         const a = data[i + 3];
 
         if (a < 128) {
-continue;
-} // skip transparent/semi-transparent
+            continue;
+        } // skip transparent/semi-transparent
 
         const r = data[i];
         const g = data[i + 1];
@@ -226,22 +263,25 @@ continue;
 
 function weightedAverageColor(pixels: Pixel[]): string | null {
     if (pixels.length === 0) {
-return null;
-}
+        return null;
+    }
 
-    let sumR = 0, sumG = 0, sumB = 0, totalWeight = 0;
+    let sumR = 0,
+        sumG = 0,
+        sumB = 0,
+        totalWeight = 0;
 
     for (const p of pixels) {
         const weight = p.hsl.s * (1 - Math.abs(2 * p.hsl.l - 1));
-        sumR        += p.r * weight;
-        sumG        += p.g * weight;
-        sumB        += p.b * weight;
+        sumR += p.r * weight;
+        sumG += p.g * weight;
+        sumB += p.b * weight;
         totalWeight += weight;
     }
 
     if (totalWeight === 0) {
-return null;
-}
+        return null;
+    }
 
     const r = Math.round(sumR / totalWeight);
     const g = Math.round(sumG / totalWeight);
@@ -262,8 +302,12 @@ return null;
  */
 export function extractPalette(url: string): Promise<Palette> {
     const empty: Palette = {
-        vibrant: null, darkVibrant: null, lightVibrant: null,
-        muted: null, darkMuted: null, lightMuted: null,
+        vibrant: null,
+        darkVibrant: null,
+        lightVibrant: null,
+        muted: null,
+        darkMuted: null,
+        lightMuted: null,
     };
 
     return new Promise((resolve) => {
@@ -281,36 +325,44 @@ export function extractPalette(url: string): Promise<Palette> {
                 const pixels = samplePixels(img);
 
                 if (pixels.length === 0) {
- resolve(empty);
+                    resolve(empty);
 
- return; 
-}
+                    return;
+                }
 
                 // Sort pixels into buckets
                 const bucketPixels: Record<BucketKey, Pixel[]> = {
-                    vibrant: [], darkVibrant: [], lightVibrant: [],
-                    muted: [], darkMuted: [], lightMuted: [],
+                    vibrant: [],
+                    darkVibrant: [],
+                    lightVibrant: [],
+                    muted: [],
+                    darkMuted: [],
+                    lightMuted: [],
                 };
 
                 for (const p of pixels) {
                     const key = bucketFor(p.hsl);
 
                     if (key) {
-bucketPixels[key].push(p);
-}
+                        bucketPixels[key].push(p);
+                    }
                 }
 
                 const palette: Palette = {
-                    vibrant:      dominantInBucket(bucketPixels.vibrant),
-                    darkVibrant:  dominantInBucket(bucketPixels.darkVibrant),
+                    vibrant: dominantInBucket(bucketPixels.vibrant),
+                    darkVibrant: dominantInBucket(bucketPixels.darkVibrant),
                     lightVibrant: dominantInBucket(bucketPixels.lightVibrant),
-                    muted:        dominantInBucket(bucketPixels.muted),
-                    darkMuted:    dominantInBucket(bucketPixels.darkMuted),
-                    lightMuted:   dominantInBucket(bucketPixels.lightMuted),
+                    muted: dominantInBucket(bucketPixels.muted),
+                    darkMuted: dominantInBucket(bucketPixels.darkMuted),
+                    lightMuted: dominantInBucket(bucketPixels.lightMuted),
                 };
 
                 // If all vibrant buckets are empty, fall back to weighted average
-                if (!palette.vibrant && !palette.darkVibrant && !palette.lightVibrant) {
+                if (
+                    !palette.vibrant &&
+                    !palette.darkVibrant &&
+                    !palette.lightVibrant
+                ) {
                     palette.vibrant = weightedAverageColor(pixels);
                 }
 
@@ -331,11 +383,13 @@ bucketPixels[key].push(p);
  * Priority: vibrant → darkVibrant → lightVibrant → muted → null
  */
 export function pickAccent(palette: Palette): string | null {
-    return palette.vibrant
-        ?? palette.darkVibrant
-        ?? palette.lightVibrant
-        ?? palette.muted
-        ?? null;
+    return (
+        palette.vibrant ??
+        palette.darkVibrant ??
+        palette.lightVibrant ??
+        palette.muted ??
+        null
+    );
 }
 
 // ── WCAG contrast utilities ───────────────────────────────────────────────────
@@ -358,13 +412,13 @@ export function contrastRatio(hex1: string, hex2: string): number {
     const c2 = hexToRgb(hex2);
 
     if (!c1 || !c2) {
-return 1;
-}
+        return 1;
+    }
 
     const l1 = relativeLuminance(c1.r, c1.g, c1.b);
     const l2 = relativeLuminance(c2.r, c2.g, c2.b);
     const lighter = Math.max(l1, l2);
-    const darker  = Math.min(l1, l2);
+    const darker = Math.min(l1, l2);
 
     return (lighter + 0.05) / (darker + 0.05);
 }
@@ -374,7 +428,8 @@ return 1;
  * against the given background colour.
  */
 export function wcagForeground(backgroundHex: string): string {
-    return contrastRatio(backgroundHex, '#ffffff') >= contrastRatio(backgroundHex, '#000000')
+    return contrastRatio(backgroundHex, '#ffffff') >=
+        contrastRatio(backgroundHex, '#000000')
         ? '#ffffff'
         : '#000000';
 }

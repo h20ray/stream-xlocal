@@ -22,8 +22,22 @@ export interface ColorThemeVars {
     '--sidebar-ring'?: string;
 }
 
-export type BaseColor = 'xlocal' | 'zinc' | 'slate' | 'stone' | 'gray' | 'neutral';
-export type ThemeColor = 'xlocal' | 'zinc' | 'slate' | 'stone' | 'gray' | 'neutral' | 'red' | 'rose' | 'orange' | 'green' | 'blue' | 'yellow' | 'violet';
+export type BaseColor =
+    'xlocal' | 'zinc' | 'slate' | 'stone' | 'gray' | 'neutral';
+export type ThemeColor =
+    | 'xlocal'
+    | 'zinc'
+    | 'slate'
+    | 'stone'
+    | 'gray'
+    | 'neutral'
+    | 'red'
+    | 'rose'
+    | 'orange'
+    | 'green'
+    | 'blue'
+    | 'yellow'
+    | 'violet';
 export type RadiusSize = '0' | '0.3' | '0.5' | '0.75' | '1.0';
 
 export interface ThemeConfig {
@@ -78,7 +92,7 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-accent-foreground': '240 4.8% 95.9%',
             '--sidebar-border': '0 0% 15.9%',
             '--sidebar-ring': '217.2 91.2% 59.8%',
-        }
+        },
     },
     zinc: {
         light: {
@@ -126,7 +140,7 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-accent-foreground': '0 0% 98%',
             '--sidebar-border': '240 3.7% 15.9%',
             '--sidebar-ring': '240 4.9% 83.9%',
-        }
+        },
     },
     slate: {
         light: {
@@ -169,12 +183,12 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-background': '217.2 32.6% 17.5%',
             '--sidebar-foreground': '215 20.2% 65.1%',
             '--sidebar-primary': '210 40% 98%',
-            '--sidebar-primary-foreground' : '222.2 47.4% 11.2%',
+            '--sidebar-primary-foreground': '222.2 47.4% 11.2%',
             '--sidebar-accent': '217.2 32.6% 17.5%',
             '--sidebar-accent-foreground': '210 40% 98%',
             '--sidebar-border': '217.2 32.6% 17.5%',
-            '--sidebar-ring' : '224.3 76.3% 48%',
-        }
+            '--sidebar-ring': '224.3 76.3% 48%',
+        },
     },
     stone: {
         light: {
@@ -217,12 +231,12 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-background': '12 6.5% 15.1%',
             '--sidebar-foreground': '24 5.4% 63.9%',
             '--sidebar-primary': '60 9.1% 97.8%',
-            '--sidebar-primary-foreground' : '24 9.8% 10%',
+            '--sidebar-primary-foreground': '24 9.8% 10%',
             '--sidebar-accent': '12 6.5% 15.1%',
             '--sidebar-accent-foreground': '60 9.1% 97.8%',
             '--sidebar-border': '12 6.5% 15.1%',
-            '--sidebar-ring' : '24 5.7% 82.9%',
-        }
+            '--sidebar-ring': '24 5.7% 82.9%',
+        },
     },
     gray: {
         light: {
@@ -265,12 +279,12 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-background': '215 27.9% 16.9%',
             '--sidebar-foreground': '217.9 10.6% 64.9%',
             '--sidebar-primary': '210 20% 98%',
-            '--sidebar-primary-foreground' : '224 71.4% 4.1%',
+            '--sidebar-primary-foreground': '224 71.4% 4.1%',
             '--sidebar-accent': '215 27.9% 16.9%',
             '--sidebar-accent-foreground': '210 20% 98%',
             '--sidebar-border': '215 27.9% 16.9%',
-            '--sidebar-ring' : '216 12.2% 83.9%',
-        }
+            '--sidebar-ring': '216 12.2% 83.9%',
+        },
     },
     neutral: {
         light: {
@@ -313,66 +327,170 @@ export const baseColorsData: Record<BaseColor, ThemeConfig> = {
             '--sidebar-background': '0 0% 16.08%',
             '--sidebar-foreground': '0 0% 63.9%',
             '--sidebar-primary': '0 0% 98%',
-            '--sidebar-primary-foreground' : '0 0% 9%',
+            '--sidebar-primary-foreground': '0 0% 9%',
             '--sidebar-accent': '0 0% 16.08%',
             '--sidebar-accent-foreground': '0 0% 98%',
             '--sidebar-border': '0 0% 14.9%',
-            '--sidebar-ring' : '0 0% 83.1%',
-        }
-    }
+            '--sidebar-ring': '0 0% 83.1%',
+        },
+    },
 };
 
 export const accentColorsData: Record<ThemeColor, ThemeConfig> = {
     xlocal: {
-        light: { '--primary': '0 0% 9%', '--primary-foreground': '0 0% 98%', '--ring': '0 0% 3.9%' },
-        dark: { '--primary': '0 0% 98%', '--primary-foreground': '0 0% 9%', '--ring': '0 0% 83.1%' }
+        light: {
+            '--primary': '0 0% 9%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '0 0% 3.9%',
+        },
+        dark: {
+            '--primary': '0 0% 98%',
+            '--primary-foreground': '0 0% 9%',
+            '--ring': '0 0% 83.1%',
+        },
     },
     zinc: {
-        light: { '--primary': '240 5.9% 10%', '--primary-foreground': '0 0% 98%', '--ring': '240 5.9% 10%' },
-        dark: { '--primary': '0 0% 98%', '--primary-foreground': '240 5.9% 10%', '--ring': '240 4.9% 83.9%' }
+        light: {
+            '--primary': '240 5.9% 10%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '240 5.9% 10%',
+        },
+        dark: {
+            '--primary': '0 0% 98%',
+            '--primary-foreground': '240 5.9% 10%',
+            '--ring': '240 4.9% 83.9%',
+        },
     },
     slate: {
-        light: { '--primary': '222.2 47.4% 11.2%', '--primary-foreground': '210 40% 98%', '--ring': '222.2 84% 4.9%' },
-        dark: { '--primary': '210 40% 98%', '--primary-foreground': '222.2 47.4% 11.2%', '--ring': '212.7 26.8% 83.9%' }
+        light: {
+            '--primary': '222.2 47.4% 11.2%',
+            '--primary-foreground': '210 40% 98%',
+            '--ring': '222.2 84% 4.9%',
+        },
+        dark: {
+            '--primary': '210 40% 98%',
+            '--primary-foreground': '222.2 47.4% 11.2%',
+            '--ring': '212.7 26.8% 83.9%',
+        },
     },
     stone: {
-        light: { '--primary': '24 9.8% 10%', '--primary-foreground': '60 9.1% 97.8%', '--ring': '20 14.3% 4.1%' },
-        dark: { '--primary': '60 9.1% 97.8%', '--primary-foreground': '24 9.8% 10%', '--ring': '24 5.7% 82.9%' }
+        light: {
+            '--primary': '24 9.8% 10%',
+            '--primary-foreground': '60 9.1% 97.8%',
+            '--ring': '20 14.3% 4.1%',
+        },
+        dark: {
+            '--primary': '60 9.1% 97.8%',
+            '--primary-foreground': '24 9.8% 10%',
+            '--ring': '24 5.7% 82.9%',
+        },
     },
     gray: {
-        light: { '--primary': '224 71.4% 4.1%', '--primary-foreground': '210 20% 98%', '--ring': '224 71.4% 4.1%' },
-        dark: { '--primary': '210 20% 98%', '--primary-foreground': '224 71.4% 4.1%', '--ring': '216 12.2% 83.9%' }
+        light: {
+            '--primary': '224 71.4% 4.1%',
+            '--primary-foreground': '210 20% 98%',
+            '--ring': '224 71.4% 4.1%',
+        },
+        dark: {
+            '--primary': '210 20% 98%',
+            '--primary-foreground': '224 71.4% 4.1%',
+            '--ring': '216 12.2% 83.9%',
+        },
     },
     neutral: {
-        light: { '--primary': '0 0% 9%', '--primary-foreground': '0 0% 98%', '--ring': '0 0% 3.9%' },
-        dark: { '--primary': '0 0% 98%', '--primary-foreground': '0 0% 9%', '--ring': '0 0% 83.1%' }
+        light: {
+            '--primary': '0 0% 9%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '0 0% 3.9%',
+        },
+        dark: {
+            '--primary': '0 0% 98%',
+            '--primary-foreground': '0 0% 9%',
+            '--ring': '0 0% 83.1%',
+        },
     },
     red: {
-        light: { '--primary': '0 72.2% 50.6%', '--primary-foreground': '0 0% 98%', '--ring': '0 72.2% 50.6%' },
-        dark: { '--primary': '0 72.2% 50.6%', '--primary-foreground': '0 0% 98%', '--ring': '0 72.2% 50.6%' }
+        light: {
+            '--primary': '0 72.2% 50.6%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '0 72.2% 50.6%',
+        },
+        dark: {
+            '--primary': '0 72.2% 50.6%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '0 72.2% 50.6%',
+        },
     },
     rose: {
-        light: { '--primary': '346.8 77.2% 49.8%', '--primary-foreground': '0 0% 98%', '--ring': '346.8 77.2% 49.8%' },
-        dark: { '--primary': '346.8 77.2% 49.8%', '--primary-foreground': '0 0% 98%', '--ring': '346.8 77.2% 49.8%' }
+        light: {
+            '--primary': '346.8 77.2% 49.8%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '346.8 77.2% 49.8%',
+        },
+        dark: {
+            '--primary': '346.8 77.2% 49.8%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '346.8 77.2% 49.8%',
+        },
     },
     orange: {
-        light: { '--primary': '24.6 95% 53.1%', '--primary-foreground': '0 0% 98%', '--ring': '24.6 95% 53.1%' },
-        dark: { '--primary': '20.5 90.2% 48.2%', '--primary-foreground': '0 0% 98%', '--ring': '20.5 90.2% 48.2%' }
+        light: {
+            '--primary': '24.6 95% 53.1%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '24.6 95% 53.1%',
+        },
+        dark: {
+            '--primary': '20.5 90.2% 48.2%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '20.5 90.2% 48.2%',
+        },
     },
     green: {
-        light: { '--primary': '142.1 76.2% 36.3%', '--primary-foreground': '0 0% 98%', '--ring': '142.1 76.2% 36.3%' },
-        dark: { '--primary': '142.1 70.6% 45.3%', '--primary-foreground': '0 0% 98%', '--ring': '142.1 70.6% 45.3%' }
+        light: {
+            '--primary': '142.1 76.2% 36.3%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '142.1 76.2% 36.3%',
+        },
+        dark: {
+            '--primary': '142.1 70.6% 45.3%',
+            '--primary-foreground': '0 0% 98%',
+            '--ring': '142.1 70.6% 45.3%',
+        },
     },
     blue: {
-        light: { '--primary': '221.2 83.2% 53.3%', '--primary-foreground': '210 40% 98%', '--ring': '221.2 83.2% 53.3%' },
-        dark: { '--primary': '217.2 91.2% 59.8%', '--primary-foreground': '222.2 47.4% 11.2%', '--ring': '217.2 91.2% 59.8%' }
+        light: {
+            '--primary': '221.2 83.2% 53.3%',
+            '--primary-foreground': '210 40% 98%',
+            '--ring': '221.2 83.2% 53.3%',
+        },
+        dark: {
+            '--primary': '217.2 91.2% 59.8%',
+            '--primary-foreground': '222.2 47.4% 11.2%',
+            '--ring': '217.2 91.2% 59.8%',
+        },
     },
     yellow: {
-        light: { '--primary': '47.9 95.8% 51.2%', '--primary-foreground': '26 83.3% 14.1%', '--ring': '47.9 95.8% 51.2%' },
-        dark: { '--primary': '47.9 95.8% 51.2%', '--primary-foreground': '26 83.3% 14.1%', '--ring': '47.9 95.8% 51.2%' }
+        light: {
+            '--primary': '47.9 95.8% 51.2%',
+            '--primary-foreground': '26 83.3% 14.1%',
+            '--ring': '47.9 95.8% 51.2%',
+        },
+        dark: {
+            '--primary': '47.9 95.8% 51.2%',
+            '--primary-foreground': '26 83.3% 14.1%',
+            '--ring': '47.9 95.8% 51.2%',
+        },
     },
     violet: {
-        light: { '--primary': '262.1 83.3% 58%', '--primary-foreground': '210 40% 98%', '--ring': '262.1 83.3% 58%' },
-        dark: { '--primary': '263.4 70% 50.4%', '--primary-foreground': '210 40% 98%', '--ring': '263.4 70% 50.4%' }
-    }
+        light: {
+            '--primary': '262.1 83.3% 58%',
+            '--primary-foreground': '210 40% 98%',
+            '--ring': '262.1 83.3% 58%',
+        },
+        dark: {
+            '--primary': '263.4 70% 50.4%',
+            '--primary-foreground': '210 40% 98%',
+            '--ring': '263.4 70% 50.4%',
+        },
+    },
 };

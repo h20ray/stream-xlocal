@@ -179,10 +179,17 @@ button .lucide-pause {
 }
 
 /* RadioPlayer slide transition */
-.player-slide-enter-active { transition: all 0.3s ease-out; }
-.player-slide-leave-active { transition: all 0.2s ease-in; }
+.player-slide-enter-active {
+    transition: all 0.3s ease-out;
+}
+.player-slide-leave-active {
+    transition: all 0.2s ease-in;
+}
 .player-slide-enter-from,
-.player-slide-leave-to { opacity: 0; transform: translateY(100%); }
+.player-slide-leave-to {
+    opacity: 0;
+    transform: translateY(100%);
+}
 
 /* ── Theme Switch View Transition ────────────────────────────────────────── */
 ::view-transition-old(root),
@@ -201,11 +208,11 @@ button .lucide-pause {
         width: 8px;
         height: 8px;
     }
-    
+
     ::-webkit-scrollbar-track {
         background: transparent;
     }
-    
+
     ::-webkit-scrollbar-thumb {
         background: hsl(0 0% 89.8%); /* Fallback input/border color */
         background-color: var(--input);
@@ -214,7 +221,7 @@ button .lucide-pause {
         background-clip: padding-box;
         transition: background-color 0.2s ease;
     }
-    
+
     ::-webkit-scrollbar-thumb:hover {
         background: hsl(0 0% 45.1%);
         background-color: var(--muted-foreground);

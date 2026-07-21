@@ -74,6 +74,31 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        {{-- PWA Smart Splash Screen (only visible in standalone/PWA mode) --}}
+        <style>
+            #pwa-splash {
+                display: none !important;
+            }
+            @media (display-mode: standalone) {
+                #pwa-splash {
+                    display: flex !important;
+                }
+            }
+        </style>
+        <div id="pwa-splash" class="fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-300" style="background-color: {{ $pwaBackgroundColor ?? '#0f172a' }};">
+            <div class="relative flex flex-col items-center gap-6">
+                <!-- Center Logo -->
+                @if(!empty($pwaIcon))
+                    <img src="{{ $pwaIcon }}" class="h-20 w-20 animate-pulse rounded-2xl object-cover shadow-xl border border-white/10" alt="Logo" />
+                @else
+                    <!-- Fallback branding logo -->
+                    <svg class="h-20 w-20 animate-pulse" xmlns="http://www.w3.org/2000/svg" viewBox="8320 12680 4340 4340" style="fill: #4f46e5;">
+                        <path d="M9584.73 12786.59h-855.06l1338.61 1981.38v11.8l-1474.24 2134.7h896.34l996.58-1533.21h23.59l1014.28 1533.21h866.86zm1633.46 1627.56 1043.76-1627.56h-843.26l-625.08 1020.18z" />
+                    </svg>
+                @endif
+            </div>
+        </div>
+
         <x-inertia::app />
     </body>
 </html>

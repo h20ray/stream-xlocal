@@ -80,12 +80,15 @@
         "branding": "Branding & Colors",
         "description": "Configure the Progressive Web App (PWA) manifest and behavior",
         "identity": "App Identity",
+        "install_app": "Install App",
+        "install_app_desc": "Install Stream xLocal on your device for a native experience.",
         "modes": {
             "browser": "Browser (Standard browser tab)",
             "fullscreen": "Fullscreen (Takes up entire screen)",
             "minimal-ui": "Minimal UI (Hides most UI, keeps navigation)",
             "standalone": "Standalone (App-like, hides browser UI)"
         },
+        "offline_notice": "You are currently offline. Some features may be unavailable.",
         "orientations": {
             "any": "Any (Auto-rotates)",
             "landscape": "Landscape",
@@ -99,6 +102,8 @@
         "pwa_description_placeholder": "Description of Progressive Web App",
         "pwa_display": "Display Mode",
         "pwa_display_desc": "How the app should be opened (standalone has no browser UI, minimal-ui has back/forward buttons, etc.).",
+        "pwa_icon": "PWA Icon (Logo)",
+        "pwa_icon_desc": "The high-resolution logo (recommended 512x512 PNG) used for PWA installation, splash screens, and launcher icons.",
         "pwa_name": "App Name",
         "pwa_name_desc": "The name of the application displayed to users (e.g. on the splash screen).",
         "pwa_orientation": "Orientation",
@@ -107,6 +112,7 @@
         "pwa_short_name_desc": "A shorter name used on the home screen or launcher when space is limited.",
         "pwa_theme_color": "Theme Color",
         "pwa_theme_color_desc": "Defines the default theme color for the browser's address bar and system chrome.",
+        "remove_pwa_icon": "Restore default icon",
         "save_success": "PWA settings updated successfully.",
         "title": "PWA Settings"
     },

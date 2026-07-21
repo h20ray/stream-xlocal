@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ArrowLeft, FileText, Loader2, Search, Trash2, UploadCloud, AlertTriangle } from '@lucide/vue';
+import {
+    ArrowLeft,
+    FileText,
+    Loader2,
+    Search,
+    Trash2,
+    UploadCloud,
+    AlertTriangle,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
 interface LyricFile {
@@ -57,8 +72,8 @@ const pendingUploadFiles = ref<File[]>([]);
 let searchTimeout: any = null;
 watch(searchQuery, (newVal) => {
     if (searchTimeout) {
-clearTimeout(searchTimeout);
-}
+        clearTimeout(searchTimeout);
+    }
 
     searchTimeout = setTimeout(() => {
         router.get(
@@ -67,17 +82,20 @@ clearTimeout(searchTimeout);
             {
                 preserveState: true,
                 replace: true,
-            }
+            },
         );
     }, 300);
 });
 
 const uploadProgressPercentage = computed(() => {
     if (totalFilesCount.value === 0) {
-return 0;
-}
+        return 0;
+    }
 
-    const completed = uploadedFilesCount.value + failedFilesCount.value + skippedFilesCount.value;
+    const completed =
+        uploadedFilesCount.value +
+        failedFilesCount.value +
+        skippedFilesCount.value;
 
     return Math.round((completed / totalFilesCount.value) * 100);
 });
@@ -116,11 +134,11 @@ function handleFileSelect(e: Event): void {
 
 async function initiateUploadProcess(filesList: File[]): Promise<void> {
     if (filesList.length === 0) {
-return;
-}
+        return;
+    }
 
     // Filter only .lrc files
-    const lrcFiles = filesList.filter(f => f.name.endsWith('.lrc'));
+    const lrcFiles = filesList.filter((f) => f.name.endsWith('.lrc'));
     const nonLrcCount = filesList.length - lrcFiles.length;
 
     if (lrcFiles.length === 0) {
@@ -136,16 +154,24 @@ return;
     try {
         isUploading.value = true;
         // Check for duplicates on server
-        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
-        const response = await fetch('/admin/radio/plugins/lyrics/check-duplicates', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
+        const csrfToken =
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
+        const response = await fetch(
+            '/admin/radio/plugins/lyrics/check-duplicates',
+            {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
             },
-            body: JSON.stringify({ files: lrcFiles.map(f => f.name) }),
-        });
+        );
 
         if (response.ok) {
             const data = await response.json();
@@ -201,7 +227,7 @@ function processQueue(): void {
                 if (fileInput.value) {
                     fileInput.value.value = '';
                 }
-            }
+            },
         });
 
         return;
@@ -212,8 +238,8 @@ function processQueue(): void {
         const file = queue.value.shift();
 
         if (!file) {
-break;
-}
+            break;
+        }
 
         activeCount.value++;
         uploadFileDirectly(file);
@@ -226,12 +252,17 @@ async function uploadFileDirectly(file: File): Promise<void> {
     formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
 
     try {
-        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        const csrfToken =
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
         const response = await fetch('/admin/radio/plugins/lyrics/upload', {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json',
+                Accept: 'application/json',
             },
             body: formData,
         });
@@ -260,12 +291,15 @@ const deletingFile = ref<string | null>(null);
 function deleteFile(filename: string): void {
     if (confirm(`Are you sure you want to delete ${filename}?`)) {
         deletingFile.value = filename;
-        router.delete(`/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`, {
-            preserveUrl: true,
-            onFinish: () => {
-                deletingFile.value = null;
+        router.delete(
+            `/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`,
+            {
+                preserveUrl: true,
+                onFinish: () => {
+                    deletingFile.value = null;
+                },
             },
-        });
+        );
     }
 }
 
@@ -276,14 +310,27 @@ function formatDate(isoString: string): string {
         if (isNaN(d.getTime())) {
             return isoString;
         }
-        
+
         const year = d.getFullYear();
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthNames = [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+        ];
         const month = monthNames[d.getMonth()];
         const day = String(d.getDate()).padStart(2, '0');
         const hours = String(d.getHours()).padStart(2, '0');
         const minutes = String(d.getMinutes()).padStart(2, '0');
-        
+
         return `${day} ${month} ${year}, ${hours}:${minutes}`;
     } catch {
         return isoString;
@@ -297,28 +344,32 @@ function formatDate(isoString: string): string {
     <div class="space-y-6 p-6">
         <!-- Breadcrumbs -->
         <div>
-            <Link 
-                href="/admin/radio/plugins" 
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            <Link
+                href="/admin/radio/plugins"
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-                <ArrowLeft class="size-3" /> 
+                <ArrowLeft class="size-3" />
                 Back to Plugins
             </Link>
         </div>
 
         <!-- Header Row -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-6">
+        <div
+            class="flex flex-col gap-4 border-b border-border/40 pb-6 md:flex-row md:items-center md:justify-between"
+        >
             <div>
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">
                     {{ $t('radio.plugins.lyrics.manager_title') }}
                 </h1>
-                <p class="text-muted-foreground text-sm mt-1.5 leading-relaxed max-w-2xl">
+                <p
+                    class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground"
+                >
                     {{ $t('radio.plugins.lyrics.desc') }}
                 </p>
             </div>
-            <Button 
-                size="sm" 
-                class="h-9 gap-1.5 shadow-xs shrink-0 self-start md:self-auto" 
+            <Button
+                size="sm"
+                class="h-9 shrink-0 gap-1.5 self-start shadow-xs md:self-auto"
                 :disabled="isUploading"
                 @click="fileInput?.click()"
             >
@@ -329,67 +380,97 @@ function formatDate(isoString: string): string {
         </div>
 
         <!-- Bulk Upload Progress Panel -->
-        <div 
-            v-if="isUploading && !showDuplicateModal" 
-            class="border border-primary/20 bg-primary/5 rounded-xl p-5 space-y-3 animate-in slide-in-from-top-4 duration-200"
+        <div
+            v-if="isUploading && !showDuplicateModal"
+            class="animate-in space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-5 duration-200 slide-in-from-top-4"
         >
-            <div class="flex items-center justify-between text-sm font-semibold text-primary">
+            <div
+                class="flex items-center justify-between text-sm font-semibold text-primary"
+            >
                 <span class="flex items-center gap-2">
                     <Loader2 class="size-4 animate-spin" />
                     Uploading Lyric Files...
                 </span>
                 <span>{{ uploadProgressPercentage }}%</span>
             </div>
-            <div class="h-2 w-full bg-primary/10 rounded-full overflow-hidden">
-                <div 
-                    class="h-full bg-primary transition-all duration-300" 
+            <div class="h-2 w-full overflow-hidden rounded-full bg-primary/10">
+                <div
+                    class="h-full bg-primary transition-all duration-300"
                     :style="{ width: `${uploadProgressPercentage}%` }"
                 ></div>
             </div>
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-muted-foreground pt-1 border-t border-primary/15">
-                <span>Completed: {{ uploadedFilesCount + failedFilesCount + skippedFilesCount }} / {{ totalFilesCount }} files</span>
+            <div
+                class="flex flex-col gap-2 border-t border-primary/15 pt-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+            >
+                <span
+                    >Completed:
+                    {{
+                        uploadedFilesCount +
+                        failedFilesCount +
+                        skippedFilesCount
+                    }}
+                    / {{ totalFilesCount }} files</span
+                >
                 <span class="font-mono text-[10px]">
-                    Success: {{ uploadedFilesCount }} | Skipped: {{ skippedFilesCount }} | Failed: {{ failedFilesCount }}
+                    Success: {{ uploadedFilesCount }} | Skipped:
+                    {{ skippedFilesCount }} | Failed: {{ failedFilesCount }}
                 </span>
             </div>
         </div>
 
         <!-- Toolbar area -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div
+            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
             <div class="relative w-full sm:w-72">
-                <Search class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground/75" />
+                <Search
+                    class="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground/75"
+                />
                 <Input
                     v-model="searchQuery"
                     type="text"
                     :placeholder="$t('radio.plugins.lyrics.search_placeholder')"
-                    class="h-9 w-full pl-9 text-xs bg-background border-border shadow-xs focus-visible:ring-1"
+                    class="h-9 w-full border-border bg-background pl-9 text-xs shadow-xs focus-visible:ring-1"
                 />
             </div>
-            <div class="text-xs text-muted-foreground font-medium shrink-0 self-end sm:self-auto">
-                Total Files: <span class="text-foreground font-bold font-mono">{{ props.files.total }}</span>
+            <div
+                class="shrink-0 self-end text-xs font-medium text-muted-foreground sm:self-auto"
+            >
+                Total Files:
+                <span class="font-mono font-bold text-foreground">{{
+                    props.files.total
+                }}</span>
             </div>
         </div>
 
         <!-- File Manager Card -->
-        <Card 
-            class="border-border bg-card shadow-xs relative overflow-hidden min-h-[400px] transition-all duration-200 flex flex-col justify-between"
+        <Card
+            class="relative flex min-h-[400px] flex-col justify-between overflow-hidden border-border bg-card shadow-xs transition-all duration-200"
             @dragenter.prevent="handleDragEnter"
             @dragover.prevent="handleDragOver"
         >
             <!-- Drag & Drop Overlay -->
             <div
                 v-if="isDragging"
-                class="absolute inset-0 bg-background/95 backdrop-blur-xs border-2 border-dashed border-primary rounded-xl z-50 flex flex-col items-center justify-center transition-all duration-200"
+                class="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/95 backdrop-blur-xs transition-all duration-200"
                 @dragleave.prevent="handleDragLeave"
                 @dragover.prevent=""
                 @drop.prevent="handleDrop"
             >
-                <div class="flex flex-col items-center gap-3 p-6 text-center animate-in fade-in zoom-in-95 duration-200 pointer-events-none">
-                    <div class="p-4 bg-primary/10 rounded-full text-primary border border-primary/20">
+                <div
+                    class="pointer-events-none flex animate-in flex-col items-center gap-3 p-6 text-center duration-200 zoom-in-95 fade-in"
+                >
+                    <div
+                        class="rounded-full border border-primary/20 bg-primary/10 p-4 text-primary"
+                    >
                         <UploadCloud class="size-10 animate-bounce" />
                     </div>
-                    <h3 class="text-sm font-semibold">Drop your .lrc files here</h3>
-                    <p class="text-xs text-muted-foreground">Only .lrc files will be uploaded directly to the library</p>
+                    <h3 class="text-sm font-semibold">
+                        Drop your .lrc files here
+                    </h3>
+                    <p class="text-xs text-muted-foreground">
+                        Only .lrc files will be uploaded directly to the library
+                    </p>
                 </div>
             </div>
 
@@ -402,50 +483,105 @@ function formatDate(isoString: string): string {
                 @change="handleFileSelect"
             />
 
-            <CardContent class="p-0 flex-1">
+            <CardContent class="flex-1 p-0">
                 <!-- Table list -->
-                <div v-if="props.files.data.length === 0" class="flex flex-col items-center justify-center py-24 px-8 text-center bg-muted/5 min-h-[400px]">
-                    <div class="p-3 bg-muted rounded-full text-muted-foreground/30 border border-border/50 mb-4">
+                <div
+                    v-if="props.files.data.length === 0"
+                    class="flex min-h-[400px] flex-col items-center justify-center bg-muted/5 px-8 py-24 text-center"
+                >
+                    <div
+                        class="mb-4 rounded-full border border-border/50 bg-muted p-3 text-muted-foreground/30"
+                    >
                         <FileText class="size-8" />
                     </div>
                     <p class="text-sm font-medium text-foreground">
                         {{ $t('radio.plugins.lyrics.no_files') }}
                     </p>
-                    <p class="text-xs text-muted-foreground mt-1.5 max-w-xs leading-relaxed">
-                        Get started by dragging and dropping .lrc files directly into this window, or click upload above.
+                    <p
+                        class="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
+                    >
+                        Get started by dragging and dropping .lrc files directly
+                        into this window, or click upload above.
                     </p>
                 </div>
                 <div v-else class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-xs">
                         <thead>
-                            <tr class="border-b border-border/50 text-muted-foreground font-semibold bg-muted/15 select-none">
-                                <th class="py-3 px-6 h-10 align-middle">{{ $t('radio.plugins.lyrics.table_filename') }}</th>
-                                <th class="py-3 px-6 h-10 align-middle text-right w-28">{{ $t('radio.plugins.lyrics.table_size') }}</th>
-                                <th class="py-3 px-6 h-10 align-middle hidden sm:table-cell w-56">{{ $t('radio.plugins.lyrics.table_uploaded') }}</th>
-                                <th class="py-3 px-6 h-10 align-middle text-right w-20"></th>
+                            <tr
+                                class="border-b border-border/50 bg-muted/15 font-semibold text-muted-foreground select-none"
+                            >
+                                <th class="h-10 px-6 py-3 align-middle">
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_filename',
+                                        )
+                                    }}
+                                </th>
+                                <th
+                                    class="h-10 w-28 px-6 py-3 text-right align-middle"
+                                >
+                                    {{ $t('radio.plugins.lyrics.table_size') }}
+                                </th>
+                                <th
+                                    class="hidden h-10 w-56 px-6 py-3 align-middle sm:table-cell"
+                                >
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_uploaded',
+                                        )
+                                    }}
+                                </th>
+                                <th
+                                    class="h-10 w-20 px-6 py-3 text-right align-middle"
+                                ></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/30">
-                            <tr v-for="file in props.files.data" :key="file.name" class="hover:bg-muted/15 transition-colors group">
-                                <td class="py-3.5 px-6 font-medium text-foreground truncate max-w-xs sm:max-w-md">
+                            <tr
+                                v-for="file in props.files.data"
+                                :key="file.name"
+                                class="group transition-colors hover:bg-muted/15"
+                            >
+                                <td
+                                    class="max-w-xs truncate px-6 py-3.5 font-medium text-foreground sm:max-w-md"
+                                >
                                     <div class="flex items-center gap-3">
-                                        <div class="p-1.5 bg-muted rounded-md border border-border/10 shrink-0">
-                                            <FileText class="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                                        <div
+                                            class="shrink-0 rounded-md border border-border/10 bg-muted p-1.5"
+                                        >
+                                            <FileText
+                                                class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                                            />
                                         </div>
-                                        <span class="truncate font-mono font-medium" :title="file.name">{{ file.name }}</span>
+                                        <span
+                                            class="truncate font-mono font-medium"
+                                            :title="file.name"
+                                            >{{ file.name }}</span
+                                        >
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-6 text-right text-muted-foreground font-mono">{{ file.size }}</td>
-                                <td class="py-3.5 px-6 text-muted-foreground hidden sm:table-cell">{{ formatDate(file.uploaded_at) }}</td>
-                                <td class="py-3.5 px-6 text-right">
+                                <td
+                                    class="px-6 py-3.5 text-right font-mono text-muted-foreground"
+                                >
+                                    {{ file.size }}
+                                </td>
+                                <td
+                                    class="hidden px-6 py-3.5 text-muted-foreground sm:table-cell"
+                                >
+                                    {{ formatDate(file.uploaded_at) }}
+                                </td>
+                                <td class="px-6 py-3.5 text-right">
                                     <Button
                                         size="icon-sm"
                                         variant="ghost"
-                                        class="h-7 w-7 text-destructive hover:bg-destructive/10 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        class="h-7 w-7 shrink-0 text-destructive opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive/10"
                                         :disabled="deletingFile === file.name"
                                         @click="deleteFile(file.name)"
                                     >
-                                        <Loader2 v-if="deletingFile === file.name" class="size-3.5 animate-spin" />
+                                        <Loader2
+                                            v-if="deletingFile === file.name"
+                                            class="size-3.5 animate-spin"
+                                        />
                                         <Trash2 v-else class="size-3.5" />
                                     </Button>
                                 </td>
@@ -459,18 +595,21 @@ function formatDate(isoString: string): string {
         <!-- Centered Pagination (matching Stations.vue style) -->
         <div
             v-if="props.files.links && props.files.last_page > 1"
-            class="flex justify-center gap-2 mt-6 select-none"
+            class="mt-6 flex justify-center gap-2 select-none"
         >
             <Component
                 :is="link.url ? Link : 'span'"
                 v-for="link in props.files.links"
                 :key="link.label"
                 :href="link.url || '#'"
-                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors border border-border/10 select-none shadow-xs"
+                class="rounded-lg border border-border/10 px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors select-none"
                 :class="{
-                    'bg-primary text-primary-foreground font-bold border-primary': link.active,
-                    'text-muted-foreground hover:bg-muted hover:text-foreground bg-card': !link.active && link.url,
-                    'cursor-not-allowed text-muted-foreground/30 bg-card opacity-50': !link.url,
+                    'border-primary bg-primary font-bold text-primary-foreground':
+                        link.active,
+                    'bg-card text-muted-foreground hover:bg-muted hover:text-foreground':
+                        !link.active && link.url,
+                    'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
+                        !link.url,
                 }"
             >
                 <span v-html="link.label" />
@@ -479,36 +618,70 @@ function formatDate(isoString: string): string {
 
         <!-- Duplicate Files Confirmation Dialog -->
         <Dialog :open="showDuplicateModal" @update:open="cancelUpload">
-            <DialogContent class="sm:max-w-md bg-card border-border">
+            <DialogContent class="border-border bg-card sm:max-w-md">
                 <DialogHeader class="space-y-2">
-                    <DialogTitle class="flex items-center gap-2.5 text-warning font-semibold">
-                        <AlertTriangle class="size-5 text-warning shrink-0" />
+                    <DialogTitle
+                        class="text-warning flex items-center gap-2.5 font-semibold"
+                    >
+                        <AlertTriangle class="text-warning size-5 shrink-0" />
                         Duplicate Files Detected
                     </DialogTitle>
-                    <DialogDescription class="text-xs text-muted-foreground leading-relaxed">
-                        We found {{ duplicateFilesList.length }} file(s) that already exist in your library. Choose an action for the duplicate files:
+                    <DialogDescription
+                        class="text-xs leading-relaxed text-muted-foreground"
+                    >
+                        We found {{ duplicateFilesList.length }} file(s) that
+                        already exist in your library. Choose an action for the
+                        duplicate files:
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <!-- List of duplicates (max 5 shown) -->
-                <div class="max-h-40 overflow-y-auto border border-border/50 rounded-lg p-3 bg-muted/15 text-xs font-mono divide-y divide-border/20 my-2">
-                    <div v-for="file in duplicateFilesList.slice(0, 5)" :key="file" class="py-1.5 truncate text-foreground flex items-center gap-2">
-                        <FileText class="size-3.5 text-muted-foreground shrink-0" />
+                <div
+                    class="my-2 max-h-40 divide-y divide-border/20 overflow-y-auto rounded-lg border border-border/50 bg-muted/15 p-3 font-mono text-xs"
+                >
+                    <div
+                        v-for="file in duplicateFilesList.slice(0, 5)"
+                        :key="file"
+                        class="flex items-center gap-2 truncate py-1.5 text-foreground"
+                    >
+                        <FileText
+                            class="size-3.5 shrink-0 text-muted-foreground"
+                        />
                         <span class="truncate">{{ file }}</span>
                     </div>
-                    <div v-if="duplicateFilesList.length > 5" class="py-1.5 text-muted-foreground italic text-[10px]">
+                    <div
+                        v-if="duplicateFilesList.length > 5"
+                        class="py-1.5 text-[10px] text-muted-foreground italic"
+                    >
                         ...and {{ duplicateFilesList.length - 5 }} more file(s).
                     </div>
                 </div>
 
-                <DialogFooter class="flex flex-col sm:flex-row gap-2 sm:justify-end border-t border-border/40 pt-4 mt-2">
-                    <Button variant="outline" size="sm" class="h-9" @click="cancelUpload">
+                <DialogFooter
+                    class="mt-2 flex flex-col gap-2 border-t border-border/40 pt-4 sm:flex-row sm:justify-end"
+                >
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        class="h-9"
+                        @click="cancelUpload"
+                    >
                         Cancel Upload
                     </Button>
-                    <Button variant="secondary" size="sm" class="h-9" @click="startUploadQueue(pendingUploadFiles, false)">
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        class="h-9"
+                        @click="startUploadQueue(pendingUploadFiles, false)"
+                    >
                         Skip Duplicates
                     </Button>
-                    <Button variant="default" size="sm" class="h-9" @click="startUploadQueue(pendingUploadFiles, true)">
+                    <Button
+                        variant="default"
+                        size="sm"
+                        class="h-9"
+                        @click="startUploadQueue(pendingUploadFiles, true)"
+                    >
                         Overwrite All
                     </Button>
                 </DialogFooter>

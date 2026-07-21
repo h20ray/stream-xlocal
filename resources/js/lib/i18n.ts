@@ -54,11 +54,17 @@ export function translate(key: string): string {
     const [namespace, ...rest] = key.split('.');
     const locale = i18n.global.locale.value as string;
     const fallback = i18n.global.fallbackLocale.value as string;
-    const localeMessages = (messages[locale] ?? messages[fallback] ?? {}) as Record<string, unknown>;
+    const localeMessages = (messages[locale] ??
+        messages[fallback] ??
+        {}) as Record<string, unknown>;
     let node: unknown = localeMessages[namespace];
 
     for (const segment of rest) {
-        if (node && typeof node === 'object' && segment in (node as Record<string, unknown>)) {
+        if (
+            node &&
+            typeof node === 'object' &&
+            segment in (node as Record<string, unknown>)
+        ) {
             node = (node as Record<string, unknown>)[segment];
         } else {
             return key; // missing — return the key as a safe fallback

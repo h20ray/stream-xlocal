@@ -1,17 +1,19 @@
 {
     "collapse": "Kecilkan pemutar",
-    "expand": "Perbesar pemutar",
+    "enter_fullscreen": "Layar Penuh",
     "error": "Kesalahan pemutaran. Silakan coba lagi.",
+    "exit_fullscreen": "Keluar Layar Penuh",
+    "expand": "Perbesar pemutar",
     "loading": "Memuat...",
     "mute": "Bisukan",
     "next": "Selanjutnya",
     "now_playing": "Sedang Diputar",
+    "offline": "Jaringan terputus. Menunggu koneksi...",
     "pause": "Jeda",
     "play": "Putar",
     "previous": "Sebelumnya",
+    "reconnecting": "Menghubungkan kembali...",
     "stop": "Berhenti",
     "unmute": "Bunyikan",
-    "volume": "Volume",
-    "enter_fullscreen": "Layar Penuh",
-    "exit_fullscreen": "Keluar Layar Penuh"
+    "volume": "Volume"
 }

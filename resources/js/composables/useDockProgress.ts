@@ -52,7 +52,12 @@ function startTimer(): void {
 
 // Watch for timing data availability
 watch(
-    () => [state.metadata.playedAt, state.metadata.duration, state.isPlaying] as const,
+    () =>
+        [
+            state.metadata.playedAt,
+            state.metadata.duration,
+            state.isPlaying,
+        ] as const,
     ([playedAt, duration, isPlaying]) => {
         if (playedAt && duration && duration > 0) {
             isVisible.value = true;

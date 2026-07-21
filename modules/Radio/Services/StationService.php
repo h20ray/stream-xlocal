@@ -31,7 +31,7 @@ class StationService
             $data['slug'] = $originalSlug.'-'.$count++;
         }
 
-        unset($data['logo'], $data['banner'], $data['cover']);
+        unset($data['logo'], $data['banner'], $data['cover'], $data['pwa_icon'], $data['remove_pwa_icon']);
         $collections = $data['collections'] ?? null;
         $isPremium = isset($data['is_premium']) ? (bool) $data['is_premium'] : false;
         $isVerified = isset($data['is_verified']) ? (bool) $data['is_verified'] : false;
@@ -86,7 +86,7 @@ class StationService
             }
         }
 
-        unset($data['logo'], $data['banner'], $data['cover'], $data['remove_logo'], $data['remove_banner'], $data['remove_cover']);
+        unset($data['logo'], $data['banner'], $data['cover'], $data['remove_logo'], $data['remove_banner'], $data['remove_cover'], $data['pwa_icon'], $data['remove_pwa_icon']);
         $collections = $data['collections'] ?? null;
         unset($data['collections']);
 

@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Compass, Home, LayoutDashboard, LogIn, Radio, UserPlus } from '@lucide/vue';
+import {
+    Compass,
+    Download,
+    Home,
+    LayoutDashboard,
+    LogIn,
+    Radio,
+    UserPlus,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
@@ -15,9 +23,11 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { usePwaInstall } from '@/composables/usePwaInstall';
 
 const page = usePage();
 const { t } = useI18n();
+const { isInstallable, install } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 </script>
@@ -60,7 +70,9 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
             </SidebarGroup>
 
             <SidebarGroup>
-                <SidebarGroupLabel>{{ t('front.browse.title') }}</SidebarGroupLabel>
+                <SidebarGroupLabel>{{
+                    t('front.browse.title')
+                }}</SidebarGroupLabel>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child>
@@ -76,6 +88,13 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
 
         <SidebarFooter>
             <SidebarMenu>
+                <SidebarMenuItem v-if="isInstallable">
+                    <SidebarMenuButton @click="install">
+                        <Download class="size-4" />
+                        <span>{{ t('settings.pwa.install_app') }}</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+
                 <template v-if="isLoggedIn">
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child>

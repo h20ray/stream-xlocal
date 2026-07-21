@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,6 +26,7 @@ class PwaSettingsController extends Controller
                 'pwa_background_color' => Setting::get('pwa_background_color', '#0f172a'),
                 'pwa_display' => Setting::get('pwa_display', 'standalone'),
                 'pwa_orientation' => Setting::get('pwa_orientation', 'any'),
+                'pwa_icon' => Setting::get('pwa_icon'),
             ],
             'displays' => [
                 ['value' => 'standalone', 'label' => 'Standalone'],
@@ -54,10 +56,25 @@ class PwaSettingsController extends Controller
             'pwa_background_color' => ['required', 'string', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'pwa_display' => ['required', 'string', 'in:standalone,minimal-ui,fullscreen,browser'],
             'pwa_orientation' => ['required', 'string', 'in:any,natural,portrait,landscape'],
+            'pwa_icon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:4096'],
+            'remove_pwa_icon' => ['nullable', 'boolean'],
         ]);
 
-        foreach ($validated as $key => $value) {
-            Setting::set($key, $value ?? '');
+        foreach (['pwa_name', 'pwa_short_name', 'pwa_description', 'pwa_theme_color', 'pwa_background_color', 'pwa_display', 'pwa_orientation'] as $key) {
+            Setting::set($key, $validated[$key] ?? '');
+        }
+
+        if ($request->hasFile('pwa_icon')) {
+            $this->deleteOldPwaIcon();
+
+            $path = $request->file('pwa_icon')->storeAs('public', 'pwa_icon.png');
+
+            if ($path !== false) {
+                Setting::set('pwa_icon', Storage::url($path));
+            }
+        } elseif ($request->boolean('remove_pwa_icon')) {
+            $this->deleteOldPwaIcon();
+            Setting::set('pwa_icon', null);
         }
 
         Inertia::flash('toast', [
@@ -66,5 +83,23 @@ class PwaSettingsController extends Controller
         ]);
 
         return to_route('admin.settings.pwa.edit');
+    }
+
+    /**
+     * Delete the old PWA icon file from storage.
+     */
+    private function deleteOldPwaIcon(): void
+    {
+        $oldIcon = Setting::get('pwa_icon');
+
+        if (! $oldIcon) {
+            return;
+        }
+
+        $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+
+        if (Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
     }
 }

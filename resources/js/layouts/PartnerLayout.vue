@@ -11,6 +11,7 @@ import {
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import OfflineBanner from '@/components/OfflineBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
 
 const { t } = useI18n();
@@ -70,10 +71,14 @@ function isActive(href: string): boolean {
 <template>
     <div class="flex min-h-screen bg-gray-950">
         <!-- Sidebar -->
-        <aside class="fixed inset-y-0 left-0 z-30 w-64 border-r border-white/5 bg-gray-950/80 backdrop-blur-xl">
+        <aside
+            class="fixed inset-y-0 left-0 z-30 w-64 border-r border-white/5 bg-gray-950/80 backdrop-blur-xl"
+        >
             <div class="flex h-full flex-col">
                 <!-- Sidebar Header -->
-                <div class="flex h-16 items-center gap-3 border-b border-white/5 px-6">
+                <div
+                    class="flex h-16 items-center gap-3 border-b border-white/5 px-6"
+                >
                     <AppLogoIcon class="size-8 shrink-0" />
                     <span class="truncate text-sm font-semibold text-white">
                         {{ station?.name ?? $t('menu.platform') }}
@@ -102,8 +107,11 @@ function isActive(href: string): boolean {
 
         <!-- Main Content -->
         <div class="flex flex-1 flex-col pl-64">
+            <OfflineBanner />
             <!-- Header -->
-            <header class="sticky top-0 z-20 flex h-16 items-center border-b border-white/5 bg-gray-950/80 px-8 backdrop-blur-xl">
+            <header
+                class="sticky top-0 z-20 flex h-16 items-center border-b border-white/5 bg-gray-950/80 px-8 backdrop-blur-xl"
+            >
                 <h1 class="text-lg font-semibold text-white">
                     {{ station?.name ?? $t('menu.platform') }}
                 </h1>

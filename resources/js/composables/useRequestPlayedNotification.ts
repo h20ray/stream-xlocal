@@ -89,7 +89,11 @@ function normalize(s: string | null | undefined): string {
     return s.trim().toLowerCase();
 }
 
-export function matchTrack(pending: PendingRequest, title: string | null | undefined, artist: string | null | undefined): boolean {
+export function matchTrack(
+    pending: PendingRequest,
+    title: string | null | undefined,
+    artist: string | null | undefined,
+): boolean {
     if (!title && !artist) {
         return false;
     }
@@ -103,13 +107,21 @@ export function matchTrack(pending: PendingRequest, title: string | null | undef
         return false;
     }
 
-    const artistMatch = !a || !ma || a === ma || ma.includes(a) || a.includes(ma);
-    const titleMatch = !t || !mt || t === mt || mt.includes(t) || t.includes(mt);
+    const artistMatch =
+        !a || !ma || a === ma || ma.includes(a) || a.includes(ma);
+    const titleMatch =
+        !t || !mt || t === mt || mt.includes(t) || t.includes(mt);
 
     return artistMatch && titleMatch;
 }
 
-function checkAndSetPlayed(pending: PendingRequest, title: string | null | undefined, artist: string | null | undefined, artworkUrl?: string | null, isPastPlayed?: boolean): boolean {
+function checkAndSetPlayed(
+    pending: PendingRequest,
+    title: string | null | undefined,
+    artist: string | null | undefined,
+    artworkUrl?: string | null,
+    isPastPlayed?: boolean,
+): boolean {
     if (!matchTrack(pending, title, artist)) {
         return false;
     }
@@ -163,7 +175,12 @@ function checkAndSetPlayed(pending: PendingRequest, title: string | null | undef
 const { state: playerState } = usePlayerStore();
 let backgroundTimer: ReturnType<typeof setInterval> | null = null;
 
-function runMatchForStation(title: string | null | undefined, artist: string | null | undefined, artworkUrl?: string | null, isPastPlayed?: boolean): boolean {
+function runMatchForStation(
+    title: string | null | undefined,
+    artist: string | null | undefined,
+    artworkUrl?: string | null,
+    isPastPlayed?: boolean,
+): boolean {
     const pending = pendingRequest.value;
 
     if (!pending) {
@@ -193,7 +210,11 @@ function startBackgroundPoll(): void {
         }
 
         // If the user is currently tuned in to the requested station, active watch handles it.
-        if (playerState.station && String(playerState.station.id) === String(p.stationId) && playerState.isPlaying) {
+        if (
+            playerState.station &&
+            String(playerState.station.id) === String(p.stationId) &&
+            playerState.isPlaying
+        ) {
             return;
         }
 
@@ -206,7 +227,12 @@ function startBackgroundPoll(): void {
                 if (data) {
                     // 1. Check if currently playing matches
                     if (data.song) {
-                        const matched = runMatchForStation(data.song, data.artist, data.artwork_url, false);
+                        const matched = runMatchForStation(
+                            data.song,
+                            data.artist,
+                            data.artwork_url,
+                            false,
+                        );
 
                         if (matched) {
                             return;
@@ -219,7 +245,12 @@ function startBackgroundPoll(): void {
                             const song = hist?.song;
 
                             if (song) {
-                                const matched = runMatchForStation(song.title, song.artist, song.artwork_url || data.artwork_url, true);
+                                const matched = runMatchForStation(
+                                    song.title,
+                                    song.artist,
+                                    song.artwork_url || data.artwork_url,
+                                    true,
+                                );
 
                                 if (matched) {
                                     return;
@@ -229,13 +260,20 @@ function startBackgroundPoll(): void {
                     }
 
                     // 3. Fallback: if not queued, not playing, and not in history, and >20 min has passed
-                    const isQueued = Array.isArray(data.queue) && data.queue.some((qItem: any) => {
-                        const song = qItem?.song;
+                    const isQueued =
+                        Array.isArray(data.queue) &&
+                        data.queue.some((qItem: any) => {
+                            const song = qItem?.song;
 
-                        return song && matchTrack(p, song.title, song.artist);
-                    });
+                            return (
+                                song && matchTrack(p, song.title, song.artist)
+                            );
+                        });
 
-                    if (!isQueued && Date.now() - p.registeredAt > 20 * 60 * 1000) {
+                    if (
+                        !isQueued &&
+                        Date.now() - p.registeredAt > 20 * 60 * 1000
+                    ) {
                         const payload: PlayedRequest = {
                             stationId: p.stationId,
                             stationName: p.stationName,
@@ -291,7 +329,10 @@ watch(
     pendingRequest,
     (next) => {
         const hasPending = next !== null;
-        const onOther = !playerState.station || playerState.station.id !== next?.stationId || !playerState.isPlaying;
+        const onOther =
+            !playerState.station ||
+            playerState.station.id !== next?.stationId ||
+            !playerState.isPlaying;
 
         if (hasPending && onOther) {
             startBackgroundPoll();
@@ -303,11 +344,17 @@ watch(
 );
 
 watch(
-    () => ({ stationId: playerState.station?.id, isPlaying: playerState.isPlaying }),
+    () => ({
+        stationId: playerState.station?.id,
+        isPlaying: playerState.isPlaying,
+    }),
     () => {
         const pending = pendingRequest.value;
         const hasPending = pending !== null;
-        const onOther = !playerState.station || playerState.station.id !== pending?.stationId || !playerState.isPlaying;
+        const onOther =
+            !playerState.station ||
+            playerState.station.id !== pending?.stationId ||
+            !playerState.isPlaying;
 
         if (hasPending && onOther) {
             startBackgroundPoll();
@@ -334,8 +381,17 @@ if (typeof window !== 'undefined') {
                 const data = await res.json();
 
                 if (data) {
-                    if (data.song && matchTrack(pending, data.song, data.artist)) {
-                        checkAndSetPlayed(pending, data.song, data.artist, data.artwork_url, false);
+                    if (
+                        data.song &&
+                        matchTrack(pending, data.song, data.artist)
+                    ) {
+                        checkAndSetPlayed(
+                            pending,
+                            data.song,
+                            data.artist,
+                            data.artwork_url,
+                            false,
+                        );
 
                         return;
                     }
@@ -344,8 +400,17 @@ if (typeof window !== 'undefined') {
                         for (const hist of data.history) {
                             const song = hist?.song;
 
-                            if (song && matchTrack(pending, song.title, song.artist)) {
-                                checkAndSetPlayed(pending, song.title, song.artist, song.artwork_url, true);
+                            if (
+                                song &&
+                                matchTrack(pending, song.title, song.artist)
+                            ) {
+                                checkAndSetPlayed(
+                                    pending,
+                                    song.title,
+                                    song.artist,
+                                    song.artwork_url,
+                                    true,
+                                );
 
                                 return;
                             }

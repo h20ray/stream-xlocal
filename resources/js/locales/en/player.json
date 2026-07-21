@@ -1,17 +1,19 @@
 {
     "collapse": "Collapse player",
-    "expand": "Expand player",
+    "enter_fullscreen": "Enter Fullscreen",
     "error": "Playback error. Please try again.",
+    "exit_fullscreen": "Exit Fullscreen",
+    "expand": "Expand player",
     "loading": "Loading...",
     "mute": "Mute",
     "next": "Next",
     "now_playing": "Now Playing",
+    "offline": "Network offline. Waiting for connection...",
     "pause": "Pause",
     "play": "Play",
     "previous": "Previous",
+    "reconnecting": "Reconnecting...",
     "stop": "Stop",
     "unmute": "Unmute",
-    "volume": "Volume",
-    "enter_fullscreen": "Enter Fullscreen",
-    "exit_fullscreen": "Exit Fullscreen"
+    "volume": "Volume"
 }

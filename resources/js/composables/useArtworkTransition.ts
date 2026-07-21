@@ -22,7 +22,7 @@ export interface ArtworkTransitionState {
  *                   so the accent never leads the image.
  */
 export const CROSS_FADE_MS = 300;
-export const LOGO_TO_ART_MS = 400;   // first real art after logo, feels weightier
+export const LOGO_TO_ART_MS = 400; // first real art after logo, feels weightier
 export const COLOR_DELAY_MS = 100;
 
 export interface UseArtworkTransitionOptions {
@@ -83,7 +83,9 @@ export function useArtworkTransition(
             return null;
         }
 
-        return typeof fallbackUrl === 'function' ? fallbackUrl() : fallbackUrl.value;
+        return typeof fallbackUrl === 'function'
+            ? fallbackUrl()
+            : fallbackUrl.value;
     }
 
     function clearTimers(): void {
@@ -109,7 +111,8 @@ export function useArtworkTransition(
      * longer crossfade so the swap feels intentional, not abrupt.
      */
     function duration(incomingUrl: string | null): number {
-        const wasNull = displayUrl.value === null || displayUrl.value === getFallback();
+        const wasNull =
+            displayUrl.value === null || displayUrl.value === getFallback();
 
         return wasNull && incomingUrl !== null ? LOGO_TO_ART_MS : CROSS_FADE_MS;
     }

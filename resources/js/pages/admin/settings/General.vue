@@ -145,11 +145,15 @@ function removeSiteIcon() {
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">
                     {{ $t('settings.general.title') }}
                 </h1>
-                <p class="text-muted-foreground text-sm">
+                <p class="text-sm text-muted-foreground">
                     {{ $t('settings.general.description') }}
                 </p>
             </div>
-            <Button :disabled="form.processing" @click="submit" class="shadow-sm">
+            <Button
+                :disabled="form.processing"
+                @click="submit"
+                class="shadow-sm"
+            >
                 {{
                     form.processing
                         ? $t('common.states.saving')
@@ -158,24 +162,33 @@ function removeSiteIcon() {
             </Button>
         </div>
 
-        <form @submit.prevent="submit" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <form
+            @submit.prevent="submit"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-2"
+        >
             <!-- Left Column: Site Identity -->
             <div class="space-y-6">
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ $t('settings.general.site_identity') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            $t('settings.general.site_identity')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <!-- Site Title -->
                         <div class="grid gap-2">
-                            <Label for="site_title" class="font-medium text-sm text-foreground/90">{{
-                                $t('settings.general.site_title')
-                            }}</Label>
+                            <Label
+                                for="site_title"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.site_title') }}</Label
+                            >
                             <Input
                                 id="site_title"
                                 v-model="form.site_title"
                                 :placeholder="
-                                    $t('settings.general.site_title_placeholder')
+                                    $t(
+                                        'settings.general.site_title_placeholder',
+                                    )
                                 "
                             />
                             <InputError :message="form.errors.site_title" />
@@ -183,9 +196,11 @@ function removeSiteIcon() {
 
                         <!-- Tagline -->
                         <div class="grid gap-2">
-                            <Label for="tagline" class="font-medium text-sm text-foreground/90">{{
-                                $t('settings.general.tagline')
-                            }}</Label>
+                            <Label
+                                for="tagline"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.tagline') }}</Label
+                            >
                             <Input
                                 id="tagline"
                                 v-model="form.tagline"
@@ -198,9 +213,11 @@ function removeSiteIcon() {
 
                         <!-- Site Icon -->
                         <div class="grid gap-2">
-                            <Label for="site_icon" class="font-medium text-sm text-foreground/90">{{
-                                $t('settings.general.site_icon')
-                            }}</Label>
+                            <Label
+                                for="site_icon"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.site_icon') }}</Label
+                            >
 
                             <!-- Preview of newly cropped icon -->
                             <div
@@ -209,7 +226,9 @@ function removeSiteIcon() {
                             >
                                 <img
                                     :src="croppedPreviewUrl"
-                                    :alt="$t('settings.general.new_icon_preview')"
+                                    :alt="
+                                        $t('settings.general.new_icon_preview')
+                                    "
                                     class="h-10 w-10 rounded border object-cover"
                                 />
                                 <span class="text-sm text-muted-foreground">{{
@@ -231,7 +250,8 @@ function removeSiteIcon() {
                                     <span class="text-muted-foreground">{{
                                         $t('settings.general.current_icon')
                                     }}</span>
-                                    <span class="ml-1 text-xs text-muted-foreground/70"
+                                    <span
+                                        class="ml-1 text-xs text-muted-foreground/70"
                                         >(favicon.png)</span
                                     >
                                 </div>
@@ -263,12 +283,19 @@ function removeSiteIcon() {
                 <!-- Locale & Timezone -->
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ $t('settings.general.locale_time') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            $t('settings.general.locale_time')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <!-- Site Language -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{ $t('settings.general.site_language') }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{
+                                    $t('settings.general.site_language')
+                                }}</Label
+                            >
                             <Select
                                 :default-value="form.site_language"
                                 @update:model-value="
@@ -278,13 +305,17 @@ function removeSiteIcon() {
                                 <SelectTrigger class="w-full">
                                     <SelectValue
                                         :placeholder="
-                                            $t('settings.general.select_language')
+                                            $t(
+                                                'settings.general.select_language',
+                                            )
                                         "
                                     />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem
-                                        v-for="(label, value) in props.supportedLocales"
+                                        v-for="(
+                                            label, value
+                                        ) in props.supportedLocales"
                                         :key="value"
                                         :value="value"
                                     >
@@ -297,15 +328,22 @@ function removeSiteIcon() {
 
                         <!-- Timezone -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{ $t('settings.general.timezone') }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.timezone') }}</Label
+                            >
                             <Select
                                 :default-value="form.timezone"
-                                @update:model-value="form.timezone = $event as string"
+                                @update:model-value="
+                                    form.timezone = $event as string
+                                "
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
                                         :placeholder="
-                                            $t('settings.general.select_timezone')
+                                            $t(
+                                                'settings.general.select_timezone',
+                                            )
                                         "
                                     />
                                 </SelectTrigger>
@@ -324,7 +362,12 @@ function removeSiteIcon() {
 
                         <!-- Week Starts On -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{ $t('settings.general.week_starts_on') }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{
+                                    $t('settings.general.week_starts_on')
+                                }}</Label
+                            >
                             <Select
                                 :default-value="form.week_starts_on"
                                 @update:model-value="
@@ -333,7 +376,9 @@ function removeSiteIcon() {
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
-                                        :placeholder="$t('settings.general.select_day')"
+                                        :placeholder="
+                                            $t('settings.general.select_day')
+                                        "
                                     />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -354,12 +399,17 @@ function removeSiteIcon() {
                 <!-- Formatting & Defaults -->
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ $t('settings.general.formatting_defaults') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            $t('settings.general.formatting_defaults')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <!-- Date Format -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{ $t('settings.general.date_format') }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.date_format') }}</Label
+                            >
                             <Select
                                 :default-value="form.date_format"
                                 @update:model-value="
@@ -388,7 +438,10 @@ function removeSiteIcon() {
 
                         <!-- Time Format -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{ $t('settings.general.time_format') }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('settings.general.time_format') }}</Label
+                            >
                             <Select
                                 :default-value="form.time_format"
                                 @update:model-value="
@@ -417,13 +470,17 @@ function removeSiteIcon() {
 
                         <!-- New User Default Role -->
                         <div class="grid gap-2">
-                            <Label class="font-medium text-sm text-foreground/90">{{
-                                $t('settings.general.new_user_default_role')
-                            }}</Label>
+                            <Label
+                                class="text-sm font-medium text-foreground/90"
+                                >{{
+                                    $t('settings.general.new_user_default_role')
+                                }}</Label
+                            >
                             <Select
                                 :default-value="form.new_user_default_role"
                                 @update:model-value="
-                                    form.new_user_default_role = $event as string
+                                    form.new_user_default_role =
+                                        $event as string
                                 "
                             >
                                 <SelectTrigger class="w-full">
@@ -443,7 +500,9 @@ function removeSiteIcon() {
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
-                            <InputError :message="form.errors.new_user_default_role" />
+                            <InputError
+                                :message="form.errors.new_user_default_role"
+                            />
                         </div>
                     </CardContent>
                 </Card>

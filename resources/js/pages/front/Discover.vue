@@ -29,6 +29,8 @@ interface Station {
         latitude?: string | number | null;
         longitude?: string | number | null;
         radius_meters?: string | number | null;
+        lyrics_sync_offset?: string | number | null;
+        pwa_icon_url?: string | null;
     };
     metadata: {
         title: string;
@@ -71,12 +73,31 @@ function playStation(station: Station): void {
         stationIdentifier: station.station_identifier ?? null,
         supportsRequests: station.supports_requests ?? false,
         lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
-        requestLocationRestrictionEnabled: station.settings_json?.request_location_restriction_enabled ?? false,
-        latitude: station.settings_json?.latitude !== undefined && station.settings_json?.latitude !== null ? Number(station.settings_json.latitude) : null,
-        longitude: station.settings_json?.longitude !== undefined && station.settings_json?.longitude !== null ? Number(station.settings_json.longitude) : null,
-        radiusMeters: station.settings_json?.radius_meters !== undefined && station.settings_json?.radius_meters !== null ? Number(station.settings_json.radius_meters) : null,
+        requestLocationRestrictionEnabled:
+            station.settings_json?.request_location_restriction_enabled ??
+            false,
+        latitude:
+            station.settings_json?.latitude !== undefined &&
+            station.settings_json?.latitude !== null
+                ? Number(station.settings_json.latitude)
+                : null,
+        longitude:
+            station.settings_json?.longitude !== undefined &&
+            station.settings_json?.longitude !== null
+                ? Number(station.settings_json.longitude)
+                : null,
+        radiusMeters:
+            station.settings_json?.radius_meters !== undefined &&
+            station.settings_json?.radius_meters !== null
+                ? Number(station.settings_json.radius_meters)
+                : null,
         isPremium: station.is_premium,
         isVerified: station.is_verified,
+        lyricsSyncOffset:
+            station.settings_json?.lyrics_sync_offset !== undefined &&
+            station.settings_json?.lyrics_sync_offset !== null
+                ? Number(station.settings_json.lyrics_sync_offset)
+                : 2.0,
     };
     play(ps);
 }
@@ -87,42 +108,65 @@ function playStation(station: Station): void {
 
     <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
 
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            <div
-                v-for="station in stations.data"
-                :key="station.id"
-                class="group flex flex-col items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/30"
-            >
-                <!-- Artwork with play button -->
-                <div class="relative size-20 overflow-hidden rounded-lg bg-muted">
-                    <img v-if="station.logo_url" :src="station.logo_url" :alt="station.name" class="size-full object-cover transition-transform group-hover:scale-110" />
-                    <div v-else class="flex size-full items-center justify-center">
-                        <Radio class="size-8 text-muted-foreground/30" />
-                    </div>
-                    <!-- Play button: bottom-right -->
-                    <div
-                        class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
-                        :class="{ 'opacity-100': isStationPlaying(station.id) }"
-                    >
-                        <button
-                            class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
-                            @click.prevent.stop="playStation(station)"
-                        >
-                            <Pause v-if="isStationPlaying(station.id)" class="size-4" />
-                            <Play v-else class="size-4 translate-x-px" />
-                        </button>
-                    </div>
+    <div
+        class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+    >
+        <div
+            v-for="station in stations.data"
+            :key="station.id"
+            class="group flex flex-col items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/30"
+        >
+            <!-- Artwork with play button -->
+            <div class="relative size-20 overflow-hidden rounded-lg bg-muted">
+                <img
+                    v-if="station.logo_url"
+                    :src="station.logo_url"
+                    :alt="station.name"
+                    class="size-full object-cover transition-transform group-hover:scale-110"
+                />
+                <div v-else class="flex size-full items-center justify-center">
+                    <Radio class="size-8 text-muted-foreground/30" />
                 </div>
-                <div class="w-full min-w-0 text-center flex flex-col items-center">
-                    <Link :href="stationUrl(station)" class="inline-flex items-center gap-1 max-w-full text-sm font-medium hover:text-primary transition-colors">
-                        <span class="truncate">{{ station.name }}</span>
-                        <BadgeCheck v-if="station.is_verified" class="size-3.5 text-blue-400 shrink-0" />
-                        <Gem v-else-if="station.is_premium" class="size-3.5 text-purple-400 shrink-0" />
-                    </Link>
-                    <p class="truncate text-xs text-muted-foreground w-full">{{ station.genre || station.country }}</p>
+                <!-- Play button: bottom-right -->
+                <div
+                    class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
+                    :class="{ 'opacity-100': isStationPlaying(station.id) }"
+                >
+                    <button
+                        class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                        @click.prevent.stop="playStation(station)"
+                    >
+                        <Pause
+                            v-if="isStationPlaying(station.id)"
+                            class="size-4"
+                        />
+                        <Play v-else class="size-4 translate-x-px" />
+                    </button>
                 </div>
             </div>
+            <div class="flex w-full min-w-0 flex-col items-center text-center">
+                <Link
+                    :href="stationUrl(station)"
+                    class="inline-flex max-w-full items-center gap-1 text-sm font-medium transition-colors hover:text-primary"
+                >
+                    <span class="truncate">{{ station.name }}</span>
+                    <BadgeCheck
+                        v-if="station.is_verified"
+                        class="size-3.5 shrink-0 text-blue-400"
+                    />
+                    <Gem
+                        v-else-if="station.is_premium"
+                        class="size-3.5 shrink-0 text-purple-400"
+                    />
+                </Link>
+                <p class="w-full truncate text-xs text-muted-foreground">
+                    {{ station.genre || station.country }}
+                </p>
+            </div>
         </div>
+    </div>
 
-        <p v-if="!stations.data.length" class="text-sm text-muted-foreground">{{ $t('front.discovery.no_results') }}</p>
+    <p v-if="!stations.data.length" class="text-sm text-muted-foreground">
+        {{ $t('front.discovery.no_results') }}
+    </p>
 </template>

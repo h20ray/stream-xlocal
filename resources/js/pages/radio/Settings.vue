@@ -165,7 +165,9 @@ function submit() {
                 </CardHeader>
                 <CardContent class="space-y-4">
                     <div class="space-y-2">
-                        <Label for="genius-api-token">{{ $t('radio.settings.genius_api_token') }}</Label>
+                        <Label for="genius-api-token">{{
+                            $t('radio.settings.genius_api_token')
+                        }}</Label>
                         <Input
                             id="genius-api-token"
                             type="text"

@@ -80,12 +80,15 @@
         "branding": "Branding & Warna",
         "description": "Konfigurasi manifest dan perilaku Progressive Web App (PWA)",
         "identity": "Identitas Aplikasi",
+        "install_app": "Pasang Aplikasi",
+        "install_app_desc": "Pasang Stream xLocal di perangkat Anda untuk pengalaman native.",
         "modes": {
             "browser": "Browser (Tab browser standar)",
             "fullscreen": "Layar Penuh",
             "minimal-ui": "Minimal UI (Sembunyikan sebagian besar UI, sisakan navigasi)",
             "standalone": "Standalone (Seperti aplikasi, sembunyikan UI browser)"
         },
+        "offline_notice": "Anda sedang offline. Beberapa fitur mungkin tidak tersedia.",
         "orientations": {
             "any": "Bebas (Putar otomatis)",
             "landscape": "Lanskap",
@@ -99,6 +102,8 @@
         "pwa_description_placeholder": "Deskripsi Progressive Web App",
         "pwa_display": "Mode Tampilan",
         "pwa_display_desc": "Bagaimana aplikasi dibuka (standalone menyembunyikan UI browser, minimal-ui menyisakan tombol navigasi).",
+        "pwa_icon": "Ikon PWA (Logo)",
+        "pwa_icon_desc": "Logo resolusi tinggi (disarankan PNG 512x512) yang digunakan untuk pemasangan PWA, splash screen, dan ikon peluncur.",
         "pwa_name": "Nama Aplikasi",
         "pwa_name_desc": "Nama aplikasi yang ditampilkan kepada pengguna (misal pada splash screen).",
         "pwa_orientation": "Orientasi",
@@ -107,6 +112,7 @@
         "pwa_short_name_desc": "Nama yang lebih pendek untuk layar utama atau peluncur ketika ruang terbatas.",
         "pwa_theme_color": "Warna Tema",
         "pwa_theme_color_desc": "Menentukan warna tema default untuk bilah alamat browser dan sistem.",
+        "remove_pwa_icon": "Kembalikan ikon bawaan",
         "save_success": "Pengaturan PWA berhasil diperbarui.",
         "title": "Pengaturan PWA"
     },

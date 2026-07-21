@@ -17,6 +17,11 @@ class CreateStationRequest extends FormRequest
         if (! isset($settings['lyrics_provider']) || empty($settings['lyrics_provider'])) {
             $settings['lyrics_provider'] = 'auto';
         }
+        if (isset($settings['lyrics_sync_offset']) && ($settings['lyrics_sync_offset'] === '' || $settings['lyrics_sync_offset'] === null)) {
+            $settings['lyrics_sync_offset'] = 2.0;
+        } elseif (isset($settings['lyrics_sync_offset'])) {
+            $settings['lyrics_sync_offset'] = (float) $settings['lyrics_sync_offset'];
+        }
         if (isset($settings['latitude']) && $settings['latitude'] === '') {
             $settings['latitude'] = null;
         }
@@ -48,16 +53,21 @@ class CreateStationRequest extends FormRequest
             'status' => ['required', 'string', 'in:draft,published'],
             'visibility' => ['required', 'string', 'in:public,private'],
 
-            'stream_url' => ['required', 'string', 'url', 'max:255'],
-            'api_base_url' => ['nullable', 'string', 'url', 'max:255'],
+            'stream_url' => ['required', 'string', 'max:2048'],
+            'api_base_url' => ['nullable', 'string', 'max:2048'],
             'station_identifier' => ['nullable', 'string', 'max:255'],
             'mount_name' => ['nullable', 'string', 'max:255'],
-            'codec' => ['nullable', 'string', 'max:50'],
-            'bitrate' => ['nullable', 'integer'],
+            'codec' => ['nullable', 'string', 'max:255'],
+            'bitrate' => ['nullable', 'integer', 'min:8', 'max:320'],
 
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
             'banner' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
             'cover' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
+            'pwa_icon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:5120'],
+            'remove_logo' => ['nullable', 'boolean'],
+            'remove_banner' => ['nullable', 'boolean'],
+            'remove_cover' => ['nullable', 'boolean'],
+            'remove_pwa_icon' => ['nullable', 'boolean'],
 
             'supports_metadata' => ['boolean'],
             'supports_history' => ['boolean'],
@@ -81,6 +91,7 @@ class CreateStationRequest extends FormRequest
             'settings_json.lyrics_enabled' => ['nullable', 'boolean'],
             'settings_json.lyrics_provider' => ['nullable', 'string', 'max:255'],
             'settings_json.lyrics_api_key' => ['nullable', 'string', 'max:255'],
+            'settings_json.lyrics_sync_offset' => ['nullable', 'numeric', 'min:-5', 'max:5'],
             'settings_json.health_check_enabled' => ['nullable', 'boolean'],
             'settings_json.health_check_interval' => ['nullable', 'integer'],
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
@@ -89,6 +100,10 @@ class CreateStationRequest extends FormRequest
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],
+            'settings_json.pwa_name' => ['nullable', 'string', 'max:255'],
+            'settings_json.pwa_short_name' => ['nullable', 'string', 'max:255'],
+            'settings_json.pwa_description' => ['nullable', 'string', 'max:500'],
+            'settings_json.pwa_icon_url' => ['nullable', 'string', 'max:2048'],
 
             'social_links' => ['nullable', 'array'],
             'social_links.*.id' => ['required', 'string', 'max:50'],

@@ -104,11 +104,25 @@ const hasActiveChild = (items: any[]) => {
                                 <CollapsibleTrigger as-child>
                                     <SidebarMenuButton
                                         :is-active="hasActiveChild(items)"
-                                        :tooltip="$te(`${groupKey}.admin.sidebar_button`) ? $t(`${groupKey}.admin.sidebar_button`) : $t(`${groupKey}.admin.title`)"
+                                        :tooltip="
+                                            $te(
+                                                `${groupKey}.admin.sidebar_button`,
+                                            )
+                                                ? $t(
+                                                      `${groupKey}.admin.sidebar_button`,
+                                                  )
+                                                : $t(`${groupKey}.admin.title`)
+                                        "
                                     >
                                         <Radio class="size-4" />
                                         <span>{{
-                                            $te(`${groupKey}.admin.sidebar_button`) ? $t(`${groupKey}.admin.sidebar_button`) : $t(`${groupKey}.admin.title`)
+                                            $te(
+                                                `${groupKey}.admin.sidebar_button`,
+                                            )
+                                                ? $t(
+                                                      `${groupKey}.admin.sidebar_button`,
+                                                  )
+                                                : $t(`${groupKey}.admin.title`)
                                         }}</span>
                                         <ChevronDown
                                             class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"

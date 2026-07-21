@@ -18,7 +18,7 @@
  */
 
 const resolved = new Map<string, string>();
-const pending  = new Map<string, Promise<string>>();
+const pending = new Map<string, Promise<string>>();
 
 /**
  * Strip query string and fragment for cache-key normalisation.
@@ -59,7 +59,9 @@ function isSameOrigin(url: string): boolean {
  *   - The original URL as a fallback when it is already same-origin or
  *     when the proxy endpoint fails.
  */
-export async function proxyArtwork(url: string | null | undefined): Promise<string | null> {
+export async function proxyArtwork(
+    url: string | null | undefined,
+): Promise<string | null> {
     if (!url) {
         return null;
     }
@@ -95,12 +97,19 @@ export async function proxyArtwork(url: string | null | undefined): Promise<stri
     const request = (async (): Promise<string> => {
         try {
             const response = await fetch('/radio/artwork/proxy', {
-                method:  'POST',
+                method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept':       'application/json',
+                    Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': typeof document !== 'undefined' ? (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '' : '',
+                    'X-CSRF-TOKEN':
+                        typeof document !== 'undefined'
+                            ? (
+                                  document.querySelector(
+                                      'meta[name="csrf-token"]',
+                                  ) as HTMLMetaElement
+                              )?.content || ''
+                            : '',
                 },
                 credentials: 'same-origin',
                 body: JSON.stringify({ url }),
@@ -110,7 +119,10 @@ export async function proxyArtwork(url: string | null | undefined): Promise<stri
                 return url; // fallback
             }
 
-            const json = await response.json() as { local_url?: string; proxied?: boolean };
+            const json = (await response.json()) as {
+                local_url?: string;
+                proxied?: boolean;
+            };
             const localUrl = json.local_url ?? url;
 
             resolved.set(key, localUrl);

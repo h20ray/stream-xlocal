@@ -328,7 +328,9 @@ function refreshMetadata(id: number) {
                                     target="_blank"
                                     class="mt-0.5 flex items-center gap-1 text-xs text-primary hover:underline"
                                 >
-                                    <span>{{ $t('radio.stations.website') }}</span>
+                                    <span>{{
+                                        $t('radio.stations.website')
+                                    }}</span>
                                     <ExternalLink class="size-3" />
                                 </a>
                             </div>
@@ -491,7 +493,9 @@ function refreshMetadata(id: number) {
                                             class="flex w-full cursor-pointer items-center gap-2"
                                         >
                                             <Trash2 class="size-4" />
-                                            <span>{{ $t('radio.stations.delete') }}</span>
+                                            <span>{{
+                                                $t('radio.stations.delete')
+                                            }}</span>
                                         </span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>

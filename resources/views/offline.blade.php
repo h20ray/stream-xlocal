@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offline | Stream xLocal</title>
+    <title>{{ __('offline.title') }} | {{ \App\Models\Setting::get('site_title', config('app.name', 'Stream xLocal')) }}</title>
     
     {{-- Dynamically shared theme variables --}}
     <style id="dynamic-theme-vars">
@@ -138,14 +138,14 @@
             <div class="warning-badge">!</div>
         </div>
         
-        <h1>You are offline</h1>
-        <p>It looks like you're not connected to the internet. Please check your network connection and try again to resume streaming.</p>
+        <h1>{{ __('offline.title') }}</h1>
+        <p>{{ __('offline.description') }}</p>
         
         <button class="retry-button" onclick="window.location.reload();">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
             </svg>
-            Retry Connection
+            {{ __('offline.retry') }}
         </button>
     </div>
 </body>
