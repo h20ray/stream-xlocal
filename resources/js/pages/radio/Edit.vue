@@ -753,25 +753,31 @@ function submit() {
                     <ArrowLeft class="size-4" />
                 </Button>
             </Link>
-            <div class="flex items-center gap-3">
-                <div>
+            <div>
+                <div class="flex items-center gap-2">
                     <h1 class="text-3xl font-bold tracking-tight text-foreground">
                         {{ station.data.name }}
                     </h1>
-                    <p class="text-muted-foreground">
-                        {{ $t('radio.stations.edit') }}
-                    </p>
+                    <a
+                        :href="stationPublicUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Button variant="ghost" size="icon" type="button" class="size-8 text-muted-foreground hover:text-foreground">
+                                    <ExternalLink class="size-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {{ $t('radio.stations.view_radio') }}
+                            </TooltipContent>
+                        </Tooltip>
+                    </a>
                 </div>
-                <a
-                    :href="stationPublicUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :title="$t('radio.stations.view_radio')"
-                >
-                    <Button variant="ghost" size="icon" type="button" class="text-muted-foreground hover:text-foreground">
-                        <ExternalLink class="size-4" />
-                    </Button>
-                </a>
+                <p class="text-muted-foreground">
+                    {{ $t('radio.stations.edit') }}
+                </p>
             </div>
         </div>
 
@@ -1313,12 +1319,16 @@ function submit() {
                                         class="text-sm font-medium text-foreground/90"
                                         >{{ $t('radio.stations.premium_pwa_icon') }}</Label
                                     >
-                                    <span
-                                        :title="$t('radio.stations.pwa_icon_transparent_tip')"
-                                        class="cursor-help text-muted-foreground"
-                                    >
-                                        <Info class="size-3.5" />
-                                    </span>
+                                    <Tooltip>
+                                        <TooltipTrigger as-child>
+                                            <Info
+                                                class="size-3.5 cursor-help text-muted-foreground"
+                                            />
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            {{ $t('radio.stations.pwa_icon_transparent_tip') }}
+                                        </TooltipContent>
+                                    </Tooltip>
                                 </div>
 
                                 <div class="flex items-center gap-4">
