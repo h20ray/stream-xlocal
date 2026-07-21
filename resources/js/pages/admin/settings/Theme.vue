@@ -2,7 +2,6 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,97 +78,121 @@ function submit() {
         preserveScroll: true,
     });
 }
+
+function resetToDefault() {
+    form.theme = 'xlocal';
+    form.base_color = 'xlocal';
+    form.radius = '0.5';
+}
 </script>
 
 <template>
     <Head :title="t('settings.theme.title')" />
 
-    <div class="space-y-6">
-        <Heading
-            variant="small"
-            :title="t('settings.theme.title')"
-            :description="t('settings.theme.description')"
-        />
+    <div class="space-y-6 p-6">
+        <div class="flex items-center justify-between border-b pb-4">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    {{ t('settings.theme.title') }}
+                </h1>
+                <p class="text-muted-foreground text-sm">
+                    {{ t('settings.theme.description') }}
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <Button type="button" variant="outline" @click="resetToDefault" :disabled="form.processing" class="shadow-sm">
+                    {{ t('settings.general.restore_default') }}
+                </Button>
+                <Button :disabled="form.processing" @click="submit" class="shadow-sm">
+                    {{
+                        form.processing
+                            ? $t('common.states.saving')
+                            : $t('common.actions.save')
+                    }}
+                </Button>
+            </div>
+        </div>
 
         <div class="grid gap-8 lg:grid-cols-12">
-            <!-- Left Side: Controls -->
+            <!-- Left Side: Controls inside Cards -->
             <div class="space-y-6 lg:col-span-7">
-                <form @submit.prevent="submit" class="space-y-8">
+                <form @submit.prevent="submit" class="space-y-6">
                     <!-- Base Color Selection -->
-                    <div class="space-y-3">
-                        <Label class="text-base font-semibold">{{ t('settings.theme.base_color') }}</Label>
-                        <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                            <button
-                                v-for="color in baseColors"
-                                :key="color.name"
-                                type="button"
-                                @click="form.base_color = color.name"
-                                :class="[
-                                    'flex flex-col items-center justify-between gap-2 rounded-lg border-2 p-3 text-left transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
-                                    form.base_color === color.name
-                                        ? 'border-primary ring-2 ring-primary/20'
-                                        : 'border-muted',
-                                ]"
-                            >
-                                <span class="h-6 w-full rounded-md border" :style="{ backgroundColor: color.bg, borderColor: color.border }"></span>
-                                <span class="text-xs font-medium">{{ t(`settings.theme.presets.${color.name}`) }}</span>
-                            </button>
-                        </div>
-                    </div>
+                    <Card class="border-border bg-card shadow-sm">
+                        <CardHeader class="border-b bg-muted/10">
+                            <CardTitle class="text-lg font-semibold">{{ t('settings.theme.base_color') }}</CardTitle>
+                        </CardHeader>
+                        <CardContent class="space-y-4 pt-6">
+                            <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                                <button
+                                    v-for="color in baseColors"
+                                    :key="color.name"
+                                    type="button"
+                                    @click="form.base_color = color.name"
+                                    :class="[
+                                        'flex flex-col items-center justify-between gap-2 rounded-lg border-2 p-3 text-left transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                        form.base_color === color.name
+                                            ? 'border-primary ring-2 ring-primary/20'
+                                            : 'border-muted',
+                                    ]"
+                                >
+                                    <span class="h-6 w-full rounded-md border" :style="{ backgroundColor: color.bg, borderColor: color.border }"></span>
+                                    <span class="text-xs font-medium">{{ t(`settings.theme.presets.${color.name}`) }}</span>
+                                </button>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <!-- Accent Color Selection -->
-                    <div class="space-y-3">
-                        <Label class="text-base font-semibold">{{ t('settings.theme.accent_color') }}</Label>
-                        <div class="flex flex-wrap gap-2.5">
-                            <button
-                                v-for="color in accentColors"
-                                :key="color.name"
-                                type="button"
-                                @click="form.theme = color.name"
-                                :class="[
-                                    'group relative flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
-                                    form.theme === color.name
-                                        ? 'border-primary ring-2 ring-primary/20 bg-neutral-50 dark:bg-neutral-900'
-                                        : 'border-muted',
-                                ]"
-                            >
-                                <span class="h-4 w-4 rounded-full border border-black/10" :style="{ backgroundColor: color.color }"></span>
-                                <span class="capitalize text-xs">{{ t(`settings.theme.presets.${color.name}`) }}</span>
-                            </button>
-                        </div>
-                    </div>
+                    <Card class="border-border bg-card shadow-sm">
+                        <CardHeader class="border-b bg-muted/10">
+                            <CardTitle class="text-lg font-semibold">{{ t('settings.theme.accent_color') }}</CardTitle>
+                        </CardHeader>
+                        <CardContent class="space-y-4 pt-6">
+                            <div class="flex flex-wrap gap-2.5">
+                                <button
+                                    v-for="color in accentColors"
+                                    :key="color.name"
+                                    type="button"
+                                    @click="form.theme = color.name"
+                                    :class="[
+                                        'group relative flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                        form.theme === color.name
+                                            ? 'border-primary ring-2 ring-primary/20 bg-neutral-50 dark:bg-neutral-900'
+                                            : 'border-muted',
+                                    ]"
+                                >
+                                    <span class="h-4 w-4 rounded-full border border-black/10" :style="{ backgroundColor: color.color }"></span>
+                                    <span class="capitalize text-xs">{{ t(`settings.theme.presets.${color.name}`) }}</span>
+                                </button>
+                            </div>
+                        </CardContent>
+                    </Card>
 
                     <!-- Border Radius Selection -->
-                    <div class="space-y-3">
-                        <Label class="text-base font-semibold">{{ t('settings.theme.radius') }}</Label>
-                        <div class="flex gap-2">
-                            <button
-                                v-for="rad in radiusOptions"
-                                :key="rad.value"
-                                type="button"
-                                @click="form.radius = rad.value"
-                                :class="[
-                                    'flex h-9 w-12 items-center justify-center rounded-md border text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
-                                    form.radius === rad.value
-                                        ? 'border-primary bg-neutral-50 dark:bg-neutral-900 ring-2 ring-primary/20'
-                                        : 'border-muted',
-                                ]"
-                            >
-                                {{ rad.label }}
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Save Actions -->
-                    <div class="flex items-center gap-4 pt-4 border-t">
-                        <Button :disabled="form.processing">
-                            {{
-                                form.processing
-                                    ? $t('common.states.saving')
-                                    : $t('common.actions.save')
-                            }}
-                        </Button>
-                    </div>
+                    <Card class="border-border bg-card shadow-sm">
+                        <CardHeader class="border-b bg-muted/10">
+                            <CardTitle class="text-lg font-semibold">{{ t('settings.theme.radius') }}</CardTitle>
+                        </CardHeader>
+                        <CardContent class="space-y-4 pt-6">
+                            <div class="flex gap-2">
+                                <button
+                                    v-for="rad in radiusOptions"
+                                    :key="rad.value"
+                                    type="button"
+                                    @click="form.radius = rad.value"
+                                    :class="[
+                                        'flex h-9 w-12 items-center justify-center rounded-md border text-sm font-medium transition-all hover:bg-neutral-50 dark:hover:bg-neutral-900',
+                                        form.radius === rad.value
+                                            ? 'border-primary bg-neutral-50 dark:bg-neutral-900 ring-2 ring-primary/20'
+                                            : 'border-muted',
+                                    ]"
+                                >
+                                    {{ rad.label }}
+                                </button>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </form>
             </div>
 

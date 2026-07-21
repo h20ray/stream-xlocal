@@ -30,16 +30,11 @@
             }
         </style>
 
-        {{-- Dynamically shared theme variables to prevent hydration flash --}}
-        <style id="dynamic-theme-vars">
-            {!! App\Services\ThemeService::getThemeCss($theme ?? 'xlocal', $baseColor ?? 'xlocal', $radius ?? '0.5') !!}
-        </style>
-
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.ico' }}" sizes="any">
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.svg' }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="{{ $pwaManifestUrl ?? '/manifest.json' }}">
-        <meta name="theme-color" content="{{ $pwaThemeColor ?? '#4f46e5' }}">
+        <meta name="theme-color" content="{{ $pwaThemeColor ?? \App\Models\Setting::get('pwa_theme_color', '#4f46e5') }}">
 
         <!-- SEO Metadata -->
         <meta name="description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
@@ -68,6 +63,12 @@
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
+
+        {{-- Dynamically shared theme variables to prevent hydration flash --}}
+        <style id="dynamic-theme-vars">
+            {!! App\Services\ThemeService::getThemeCss($theme ?? 'xlocal', $baseColor ?? 'xlocal', $radius ?? '0.5') !!}
+        </style>
+
         <x-inertia::head>
             <title>{{ $seoTitle ?? $siteTitle ?? config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

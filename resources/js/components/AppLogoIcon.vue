@@ -15,18 +15,13 @@ defineProps<Props>();
 <template>
     <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 512 512"
-        fill="none"
+        viewBox="8320 12680 4340 4340"
         :class="className"
         v-bind="$attrs"
     >
-        <g stroke="currentColor" stroke-width="28" stroke-linecap="round">
-            <line x1="156" y1="200" x2="156" y2="312" />
-            <line x1="206" y1="140" x2="206" y2="372" />
-            <line x1="256" y1="80" x2="256" y2="432" />
-            <line x1="306" y1="140" x2="306" y2="372" />
-            <line x1="356" y1="200" x2="356" y2="312" />
-        </g>
-        <circle cx="256" cy="256" r="220" stroke="currentColor" stroke-width="16" stroke-dasharray="24 16" opacity="0.7"/>
+        <path
+            fill="currentColor"
+            d="M9584.73 12786.59h-855.06l1338.61 1981.38v11.8l-1474.24 2134.7h896.34l996.58-1533.21h23.59l1014.28 1533.21h866.86zm1633.46 1627.56 1043.76-1627.56h-843.26l-625.08 1020.18z"
+        />
     </svg>
 </template>

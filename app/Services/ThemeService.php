@@ -385,14 +385,16 @@ class ThemeService
 
         $css = ":root {\n";
         foreach (array_merge($lightBase, $lightAccent) as $var => $val) {
-            $css .= "    {$var}: {$val};\n";
+            $formattedVal = (strpos($val, 'hsl') === false) ? "hsl({$val})" : $val;
+            $css .= "    {$var}: {$formattedVal};\n";
         }
         $css .= "    --radius: {$radius}rem;\n";
         $css .= "}\n\n";
 
         $css .= ".dark {\n";
         foreach (array_merge($darkBase, $darkAccent) as $var => $val) {
-            $css .= "    {$var}: {$val};\n";
+            $formattedVal = (strpos($val, 'hsl') === false) ? "hsl({$val})" : $val;
+            $css .= "    {$var}: {$formattedVal};\n";
         }
         $css .= "    --radius: {$radius}rem;\n";
         $css .= "}\n";

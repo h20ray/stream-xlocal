@@ -215,6 +215,16 @@ Vue components must have a single root element.
 - **Checkbox Reactivity**: External prop definitions for wrapper components (like `Checkbox.vue` importing `CheckboxRootProps` from `reka-ui`) might not compile reactively at runtime. Always explicitly declare props (like `checked` and `modelValue`) inside the wrapper component's `defineProps` and bind them explicitly to the underlying component (e.g., `:checked="props.checked || props.modelValue"`).
 - **V-Model Binding**: Use `v-model` for two-way checkbox bindings. When a checkbox state is loaded asynchronously or from Inertia page props (e.g. `page.props.siteSettings`), apply a reactive `:key` prop (e.g. `:key="isOptionEnabled ? 'enabled' : 'disabled'"`) to force the checkbox component to correctly mount and display the state.
 
+=== layout consistency and shadcn rules ===
+
+# Design, Layout & shadcn/ui Guidelines
+
+- **Consistent Left-Alignment**: Never use `max-w-5xl mx-auto` or other centering wrapper classes on administrative or setting dashboard views. Standardize the outer layout wrapper using `class="space-y-6 p-6"` to keep all sections aligned with `/admin/radio/settings` and `/admin/radio/plugins`.
+- **Card-Based Form Fields**: Group all form items into dedicated, responsive Cards (`<Card>`, `<CardHeader>`, `<CardTitle>`, `<CardContent>`) rather than placing inputs in unstructured divs or long lists.
+- **Top-Right Unified Actions**: Save/Submit and Restore buttons should reside in the top-right header area, adjacent to titles and page descriptions, avoiding floating or bottom-docked save configurations.
+- **Dynamic CSS/Tailwind Color Compatibility**: When rendering raw HSL color variables dynamically (e.g. from custom themes), always wrap the coordinates in `hsl(...)` dynamically (both backend CSS generation and frontend watchers) to prevent Tailwind CSS v4 from discarding them as invalid.
+- **Laravel for Agents Integration**: When setting up or installing Laravel, follow the guidance from `https://laravel.com/for/agents` (prefer SQLite, Vue starter kit since this application is Vue-based, register Laravel Boost via the `--boost` flag).
+
 </laravel-boost-guidelines>
 
 === token optimization ===

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\User;
+use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Radio\Models\RadioStation;
 use Tests\TestCase;
@@ -24,6 +26,55 @@ class PwaTest extends TestCase
         $this->assertEquals('My Custom Radio Platform', $json['name']);
         $this->assertEquals('/', $json['start_url']);
         $this->assertCount(3, $json['icons']);
+    }
+
+    public function test_manifest_returns_configured_pwa_settings(): void
+    {
+        Setting::set('pwa_name', 'Configured PWA Name');
+        Setting::set('pwa_short_name', 'PWA Short');
+        Setting::set('pwa_description', 'My custom PWA description');
+        Setting::set('pwa_theme_color', '#ff0000');
+        Setting::set('pwa_background_color', '#0000ff');
+        Setting::set('pwa_display', 'fullscreen');
+        Setting::set('pwa_orientation', 'portrait');
+
+        $response = $this->get('/manifest.json');
+
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Type', 'application/manifest+json');
+
+        $json = $response->json();
+        $this->assertEquals('Configured PWA Name', $json['name']);
+        $this->assertEquals('PWA Short', $json['short_name']);
+        $this->assertEquals('My custom PWA description', $json['description']);
+        $this->assertEquals('#ff0000', $json['theme_color']);
+        $this->assertEquals('#0000ff', $json['background_color']);
+        $this->assertEquals('fullscreen', $json['display']);
+        $this->assertEquals('portrait', $json['orientation']);
+    }
+
+    public function test_admin_can_update_pwa_settings(): void
+    {
+        $user = User::factory()->create([
+            'role' => UserRole::Admin->value,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->post('/admin/settings/pwa', [
+                'pwa_name' => 'New App Name',
+                'pwa_short_name' => 'Short Name',
+                'pwa_description' => 'Test Desc',
+                'pwa_theme_color' => '#ffffff',
+                'pwa_background_color' => '#000000',
+                'pwa_display' => 'minimal-ui',
+                'pwa_orientation' => 'natural',
+            ]);
+
+        $response->assertRedirect('/admin/settings/pwa');
+        $this->assertEquals('New App Name', Setting::get('pwa_name'));
+        $this->assertEquals('Short Name', Setting::get('pwa_short_name'));
+        $this->assertEquals('#ffffff', Setting::get('pwa_theme_color'));
+        $this->assertEquals('minimal-ui', Setting::get('pwa_display'));
     }
 
     public function test_manifest_returns_station_settings_if_premium(): void

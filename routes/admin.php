@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\GeneralSettingsController;
+use App\Http\Controllers\Admin\PwaSettingsController;
 use App\Http\Controllers\Admin\ThemeSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     Route::get('settings/theme', [ThemeSettingsController::class, 'edit'])->name('settings.theme.edit');
     Route::post('settings/theme', [ThemeSettingsController::class, 'update'])->name('settings.theme.update');
+
+    Route::get('settings/pwa', [PwaSettingsController::class, 'edit'])->name('settings.pwa.edit');
+    Route::post('settings/pwa', [PwaSettingsController::class, 'update'])->name('settings.pwa.update');
 });

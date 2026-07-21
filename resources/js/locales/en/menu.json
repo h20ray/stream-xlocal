@@ -1,10 +1,11 @@
 {
     "brand_alt": "Site logo",
     "dashboard": "Dashboard",
-    "settings": "Settings",
     "general": "General",
-    "theme": "Theme",
     "language": "Language",
+    "platform": "Platform",
+    "pwa": "PWA",
     "repository": "Repository",
-    "platform": "Platform"
+    "settings": "Settings",
+    "theme": "Theme"
 }

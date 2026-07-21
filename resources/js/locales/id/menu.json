@@ -1,10 +1,11 @@
 {
     "brand_alt": "Logo situs",
     "dashboard": "Dasbor",
-    "settings": "Pengaturan",
     "general": "Umum",
-    "theme": "Tema",
     "language": "Bahasa",
+    "platform": "Platform",
+    "pwa": "PWA",
     "repository": "Repositori",
-    "platform": "Platform"
+    "settings": "Pengaturan",
+    "theme": "Tema"
 }

@@ -294,7 +294,7 @@ function formatDate(isoString: string): string {
 <template>
     <Head :title="$t('radio.plugins.lyrics.manager_title')" />
 
-    <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6">
+    <div class="space-y-6 p-6">
         <!-- Breadcrumbs -->
         <div>
             <Link 

@@ -74,7 +74,7 @@ class GeneralSettingsController extends Controller
             Setting::set('site_icon', null);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('General settings updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('settings.general.save_success')]);
 
         return to_route('admin.settings.general.edit');
     }

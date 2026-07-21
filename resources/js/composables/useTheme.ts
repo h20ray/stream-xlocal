@@ -26,26 +26,28 @@ export function useTheme() {
 
     const updateStyle = (t: ThemeColor, b: BaseColor, r: RadiusSize) => {
         if (typeof window === 'undefined') {
-return;
-}
+            return;
+        }
 
         const styleEl = document.getElementById('dynamic-theme-vars');
 
         if (!styleEl) {
-return;
-}
+            return;
+        }
 
         const lightVars = { ...baseColorsData[b].light, ...accentColorsData[t].light };
         const darkVars = { ...baseColorsData[b].dark, ...accentColorsData[t].dark };
 
         let css = `:root {\n`;
         Object.entries(lightVars).forEach(([k, v]) => {
-            css += `    ${k}: ${v};\n`;
+            const formattedVal = (v.includes('%') && !v.includes('hsl')) ? `hsl(${v})` : v;
+            css += `    ${k}: ${formattedVal};\n`;
         });
         css += `    --radius: ${r}rem;\n`;
         css += `}\n\n.dark {\n`;
         Object.entries(darkVars).forEach(([k, v]) => {
-            css += `    ${k}: ${v};\n`;
+            const formattedVal = (v.includes('%') && !v.includes('hsl')) ? `hsl(${v})` : v;
+            css += `    ${k}: ${formattedVal};\n`;
         });
         css += `    --radius: ${r}rem;\n}`;
 

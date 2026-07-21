@@ -26,6 +26,14 @@ class PwaController extends Controller
         $siteTitle = Setting::get('site_title', config('app.name', 'Stream xLocal'));
         $siteIcon = Setting::get('site_icon');
 
+        $pwaName = Setting::get('pwa_name') ?: $siteTitle;
+        $pwaShortName = Setting::get('pwa_short_name') ?: $siteTitle;
+        $pwaDescription = Setting::get('pwa_description') ?: Setting::get('radio_seo_default_description', 'Stream live radio stations local to you.');
+        $pwaThemeColor = Setting::get('pwa_theme_color', '#4f46e5');
+        $pwaBackgroundColor = Setting::get('pwa_background_color', '#0f172a');
+        $pwaDisplay = Setting::get('pwa_display', 'standalone');
+        $pwaOrientation = Setting::get('pwa_orientation', 'any');
+
         $icons = [];
 
         if ($siteIcon) {
@@ -58,14 +66,14 @@ class PwaController extends Controller
         ];
 
         $manifest = [
-            'name' => $siteTitle,
-            'short_name' => $siteTitle,
-            'description' => Setting::get('radio_seo_default_description', 'Stream live radio stations local to you.'),
+            'name' => $pwaName,
+            'short_name' => $pwaShortName,
+            'description' => $pwaDescription,
             'start_url' => '/',
-            'display' => 'standalone',
-            'orientation' => 'any',
-            'background_color' => '#0f172a', // Slate 900
-            'theme_color' => '#4f46e5', // Indigo 600
+            'display' => $pwaDisplay,
+            'orientation' => $pwaOrientation,
+            'background_color' => $pwaBackgroundColor,
+            'theme_color' => $pwaThemeColor,
             'icons' => $icons,
         ];
 

@@ -29,6 +29,7 @@ import {
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
 import { edit } from '@/routes/admin/settings/general';
+import { edit as editPwa } from '@/routes/admin/settings/pwa';
 import { edit as editTheme } from '@/routes/admin/settings/theme';
 import type { NavItem } from '@/types';
 
@@ -58,6 +59,7 @@ const mainNavItems = computed<NavItem[]>(() => [
 
 const generalSettingsUrl = edit.url();
 const themeSettingsUrl = editTheme.url();
+const pwaSettingsUrl = editPwa.url();
 
 const hasActiveChild = (items: any[]) => {
     return items ? items.some((item) => isCurrentOrParentUrl(item.url)) : false;
@@ -146,7 +148,8 @@ const hasActiveChild = (items: any[]) => {
                     <Collapsible
                         :default-open="
                             isCurrentOrParentUrl(generalSettingsUrl) ||
-                            isCurrentOrParentUrl(themeSettingsUrl)
+                            isCurrentOrParentUrl(themeSettingsUrl) ||
+                            isCurrentOrParentUrl(pwaSettingsUrl)
                         "
                         class="group/collapsible"
                     >
@@ -191,6 +194,20 @@ const hasActiveChild = (items: any[]) => {
                                             <Link :href="themeSettingsUrl">
                                                 <span>{{
                                                     $t('menu.theme')
+                                                }}</span>
+                                            </Link>
+                                        </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                    <SidebarMenuSubItem>
+                                        <SidebarMenuSubButton
+                                            as-child
+                                            :is-active="
+                                                isCurrentUrl(pwaSettingsUrl)
+                                            "
+                                        >
+                                            <Link :href="pwaSettingsUrl">
+                                                <span>{{
+                                                    $t('menu.pwa')
                                                 }}</span>
                                             </Link>
                                         </SidebarMenuSubButton>
