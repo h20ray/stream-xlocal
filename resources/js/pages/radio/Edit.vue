@@ -2,6 +2,7 @@
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeft,
+    ExternalLink,
     Image as ImageIcon,
     Info,
     Music,
@@ -216,6 +217,15 @@ function formatDateTime(iso: string): string {
 }
 
 const stationsIndexUrl = radioStationsIndex.url();
+
+const stationPublicUrl = computed(() => {
+    const s = props.station.data;
+    if (s.route_alias) {
+        return '/' + s.route_alias;
+    }
+    const country = (s.country || 'intl').toLowerCase();
+    return '/radio/' + country + '/' + s.slug;
+});
 
 const tabs = [
     { id: 'general', name: t('radio.stations.tab_general') },
@@ -743,13 +753,25 @@ function submit() {
                     <ArrowLeft class="size-4" />
                 </Button>
             </Link>
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ station.data.name }}
-                </h1>
-                <p class="text-muted-foreground">
-                    {{ $t('radio.stations.edit') }}
-                </p>
+            <div class="flex items-center gap-3">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                        {{ station.data.name }}
+                    </h1>
+                    <p class="text-muted-foreground">
+                        {{ $t('radio.stations.edit') }}
+                    </p>
+                </div>
+                <a
+                    :href="stationPublicUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :title="$t('radio.stations.view_radio')"
+                >
+                    <Button variant="ghost" size="icon" type="button" class="text-muted-foreground hover:text-foreground">
+                        <ExternalLink class="size-4" />
+                    </Button>
+                </a>
             </div>
         </div>
 
@@ -1285,13 +1307,19 @@ function submit() {
 
                             <!-- PWA Custom Logo Icon -->
                             <div class="space-y-3 border-t border-border pt-4">
-                                <Label
-                                    for="pwa_icon"
-                                    class="text-sm font-medium text-foreground/90"
-                                    >{{
-                                        $t('radio.stations.premium_pwa_icon')
-                                    }}</Label
-                                >
+                                <div class="flex items-center gap-1.5">
+                                    <Label
+                                        for="pwa_icon"
+                                        class="text-sm font-medium text-foreground/90"
+                                        >{{ $t('radio.stations.premium_pwa_icon') }}</Label
+                                    >
+                                    <span
+                                        :title="$t('radio.stations.pwa_icon_transparent_tip')"
+                                        class="cursor-help text-muted-foreground"
+                                    >
+                                        <Info class="size-3.5" />
+                                    </span>
+                                </div>
 
                                 <div class="flex items-center gap-4">
                                     <div

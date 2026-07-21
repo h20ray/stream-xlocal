@@ -258,6 +258,7 @@
         "published": "Published",
         "publish_settings": "Publish Settings",
         "pwa_icon_placeholder": "PWA icon URL or upload above",
+        "pwa_icon_transparent_tip": "Use a transparent-background PNG for the best result on home screens and OS icon grids.",
         "quick_edit": "Quick Edit",
         "quick_edit_desc": "Quickly update basic fields.",
         "select_category": "Select Category",
@@ -341,6 +342,7 @@
         "verified_starts_at": "Verified Start Date",
         "verified_station": "Verified Status",
         "verified_station_desc": "Display a verified checkmark next to the station name.",
+        "view_radio": "View Radio Page",
         "website": "Website",
         "website_placeholder": "https://example.com",
         "wizard": {

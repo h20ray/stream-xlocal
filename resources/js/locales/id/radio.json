@@ -258,6 +258,7 @@
         "published": "Diterbitkan",
         "publish_settings": "Pengaturan Publikasi",
         "pwa_icon_placeholder": "URL ikon PWA atau unggah di atas",
+        "pwa_icon_transparent_tip": "Gunakan PNG dengan latar belakang transparan agar hasilnya terlihat bagus di layar utama dan grid ikon perangkat.",
         "quick_edit": "Edit Cepat",
         "quick_edit_desc": "Perbarui bidang dasar dengan cepat.",
         "select_category": "Pilih Kategori",
@@ -341,6 +342,7 @@
         "verified_starts_at": "Tanggal Mulai Verifikasi",
         "verified_station": "Status Terverifikasi",
         "verified_station_desc": "Tampilkan tanda centang terverifikasi di samping nama stasiun.",
+        "view_radio": "Lihat Halaman Radio",
         "website": "Situs Web",
         "website_placeholder": "https://example.com",
         "wizard": {
