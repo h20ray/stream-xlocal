@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RouteAlias;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Actions\BuildStationProfileAction;
@@ -44,8 +45,16 @@ class RouteAliasController extends Controller
             abort(404);
         }
 
-        $station->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category']);
+        $station->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'routeAlias']);
         $station->loadCount('followers');
+
+        // Share dynamic PWA settings for premium stations (mirrors StationController)
+        if ($station->isPremium()) {
+            View::share('pwaManifestUrl', route('pwa.manifest', ['station_id' => $station->id]));
+            if ($station->primary_color) {
+                View::share('pwaThemeColor', $station->primary_color);
+            }
+        }
 
         $props = (new BuildStationProfileAction)->handle($station, $request);
 

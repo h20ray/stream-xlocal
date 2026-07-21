@@ -136,13 +136,48 @@ class PwaController extends Controller
         $pwaShortName = $settings['pwa_short_name'] ?? $station->name;
         $pwaDescription = $settings['pwa_description'] ?? ($station->description ?: "Listen to {$station->name} live streaming.");
 
+        // Prefer the custom uploaded PWA icon; fall back to the station logo
+        $customIconPath = $settings['pwa_icon_url'] ?? null;
+        $customIconUrl = null;
+        if ($customIconPath) {
+            $customIconUrl = str_starts_with($customIconPath, 'http://') || str_starts_with($customIconPath, 'https://')
+                ? $customIconPath
+                : url($customIconPath);
+        }
+
         $logo = $station->logo_url;
         if ($logo && ! str_starts_with($logo, 'http://') && ! str_starts_with($logo, 'https://')) {
             $logo = url($logo);
         }
 
         $icons = [];
-        if ($logo) {
+        if ($customIconUrl) {
+            // Custom uploaded square icon — provide multiple sizes
+            $icons[] = [
+                'src' => $customIconUrl,
+                'sizes' => 'any',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.station-icon', ['station' => $station->id, 'size' => 192]),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.station-icon', ['station' => $station->id, 'size' => 512]),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.station-icon-maskable', ['station' => $station->id, 'size' => 512]),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+        } elseif ($logo) {
             $icons[] = [
                 'src' => $logo,
                 'sizes' => 'any',
@@ -184,6 +219,87 @@ class PwaController extends Controller
 
         return response()->json($manifest)
             ->header('Content-Type', 'application/manifest+json');
+    }
+
+    /**
+     * Serve a dynamically resized PNG icon from a premium station's custom PWA icon.
+     */
+    public function stationIcon(RadioStation $station, int $size): Response
+    {
+        return $this->generateStationIconResponse($station, $size, 'any');
+    }
+
+    /**
+     * Serve a maskable resized PNG icon from a premium station's custom PWA icon.
+     */
+    public function stationIconMaskable(RadioStation $station, int $size): Response
+    {
+        return $this->generateStationIconResponse($station, $size, 'maskable');
+    }
+
+    /**
+     * Render a station-specific resized icon using GD.
+     */
+    private function generateStationIconResponse(RadioStation $station, int $size, string $purpose): Response
+    {
+        if ($size < 16 || $size > 1024) {
+            $size = 512;
+        }
+
+        $settings = $station->settings_json ?? [];
+        $iconPath = $settings['pwa_icon_url'] ?? null;
+
+        if ($iconPath && function_exists('imagecreatetruecolor')) {
+            $path = str_replace(Storage::url(''), '', $iconPath);
+            $fileContents = Storage::disk('public')->exists($path) ? Storage::disk('public')->get($path) : null;
+
+            if ($fileContents) {
+                $source = @imagecreatefromstring($fileContents);
+
+                if ($source !== false) {
+                    $im = @imagecreatetruecolor($size, $size);
+
+                    if ($im !== false) {
+                        imagealphablending($im, false);
+                        imagesavealpha($im, true);
+
+                        if ($purpose === 'maskable') {
+                            $bgHex = $station->secondary_color ?: '#0f172a';
+                            $r = hexdec(substr($bgHex, 1, 2));
+                            $g = hexdec(substr($bgHex, 3, 2));
+                            $b = hexdec(substr($bgHex, 5, 2));
+                            $bgColor = (int) imagecolorallocate($im, $r, $g, $b);
+                            imagefill($im, 0, 0, $bgColor);
+                        } else {
+                            $transparent = (int) imagecolorallocatealpha($im, 0, 0, 0, 127);
+                            imagefill($im, 0, 0, $transparent);
+                        }
+
+                        imagealphablending($im, true);
+
+                        if ($purpose === 'maskable') {
+                            $destSize = (int) ($size * 0.6);
+                            $offset = (int) (($size - $destSize) / 2);
+                            imagecopyresampled($im, $source, $offset, $offset, 0, 0, $destSize, $destSize, imagesx($source), imagesy($source));
+                        } else {
+                            imagecopyresampled($im, $source, 0, 0, 0, 0, $size, $size, imagesx($source), imagesy($source));
+                        }
+
+                        ob_start();
+                        imagepng($im);
+                        $data = ob_get_clean();
+                        imagedestroy($im);
+                        imagedestroy($source);
+
+                        return response($data)->header('Content-Type', 'image/png');
+                    }
+                    imagedestroy($source);
+                }
+            }
+        }
+
+        // Fallback to global icon
+        return $this->generateIcon($size, $purpose);
     }
 
     /**

@@ -42,6 +42,8 @@ use App\Http\Controllers\PwaController;
 Route::get('manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('pwa-icon-{size}.png', [PwaController::class, 'icon'])->name('pwa.icon')->where('size', '[0-9]+');
 Route::get('pwa-maskable-icon-{size}.png', [PwaController::class, 'maskableIcon'])->name('pwa.maskable-icon')->where('size', '[0-9]+');
+Route::get('pwa-station-{station}-icon-{size}.png', [PwaController::class, 'stationIcon'])->name('pwa.station-icon')->where(['station' => '[0-9]+', 'size' => '[0-9]+']);
+Route::get('pwa-station-{station}-maskable-icon-{size}.png', [PwaController::class, 'stationIconMaskable'])->name('pwa.station-icon-maskable')->where(['station' => '[0-9]+', 'size' => '[0-9]+']);
 Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
 Route::fallback(RouteAliasController::class);
