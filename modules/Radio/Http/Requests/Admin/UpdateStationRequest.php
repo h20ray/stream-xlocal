@@ -128,6 +128,8 @@ class UpdateStationRequest extends FormRequest
             'settings_json.pwa_short_name' => ['nullable', 'string', 'max:255'],
             'settings_json.pwa_description' => ['nullable', 'string', 'max:500'],
             'settings_json.pwa_icon_url' => ['nullable', 'string', 'max:2048'],
+            'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
             'social_links' => ['nullable', 'array'],
             'social_links.*.id' => ['required', 'string', 'max:50'],

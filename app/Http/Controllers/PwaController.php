@@ -212,8 +212,8 @@ class PwaController extends Controller
             'start_url' => $startUrl,
             'display' => 'standalone',
             'orientation' => 'any',
-            'background_color' => $station->secondary_color ?: '#0f172a',
-            'theme_color' => $station->primary_color ?: '#4f46e5',
+            'background_color' => $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a',
+            'theme_color' => $settings['pwa_theme_color'] ?? $station->primary_color ?? '#4f46e5',
             'icons' => $icons,
         ];
 
@@ -264,7 +264,7 @@ class PwaController extends Controller
                         imagesavealpha($im, true);
 
                         if ($purpose === 'maskable') {
-                            $bgHex = $station->secondary_color ?: '#0f172a';
+                            $bgHex = $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a';
                             $r = hexdec(substr($bgHex, 1, 2));
                             $g = hexdec(substr($bgHex, 3, 2));
                             $b = hexdec(substr($bgHex, 5, 2));

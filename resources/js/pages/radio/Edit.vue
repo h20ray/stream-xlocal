@@ -368,6 +368,10 @@ const form = useForm({
         pwa_description:
             props.station.data.settings_json?.pwa_description || '',
         pwa_icon_url: props.station.data.settings_json?.pwa_icon_url || '',
+        pwa_theme_color:
+            props.station.data.settings_json?.pwa_theme_color || '#4f46e5',
+        pwa_background_color:
+            props.station.data.settings_json?.pwa_background_color || '#0f172a',
         ...(props.station.data.settings_json ?? {}),
     },
 });
@@ -1403,6 +1407,95 @@ function submit() {
                                                     'radio.stations.pwa_icon_placeholder',
                                                 )
                                             "
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PWA Theme & Background Colors -->
+                            <div class="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                                <!-- Theme Color -->
+                                <div class="grid gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <Label
+                                            for="pwa_theme_color"
+                                            class="text-sm font-medium text-foreground/90"
+                                            >{{ $t('radio.stations.pwa_theme_color') }}</Label
+                                        >
+                                        <Tooltip>
+                                            <TooltipTrigger as-child>
+                                                <Info
+                                                    class="size-3.5 cursor-help text-muted-foreground"
+                                                />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                {{ $t('radio.stations.pwa_theme_color_tip') }}
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div
+                                            class="relative size-10 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
+                                        >
+                                            <input
+                                                type="color"
+                                                v-model="form.settings_json.pwa_theme_color"
+                                                class="absolute inset-0 size-full cursor-pointer opacity-0"
+                                            />
+                                            <div
+                                                class="size-full"
+                                                :style="{ backgroundColor: form.settings_json.pwa_theme_color }"
+                                            />
+                                        </div>
+                                        <Input
+                                            id="pwa_theme_color"
+                                            v-model="form.settings_json.pwa_theme_color"
+                                            class="flex-1 font-mono"
+                                            placeholder="#4f46e5"
+                                            maxlength="7"
+                                        />
+                                    </div>
+                                </div>
+
+                                <!-- Background Color -->
+                                <div class="grid gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <Label
+                                            for="pwa_background_color"
+                                            class="text-sm font-medium text-foreground/90"
+                                            >{{ $t('radio.stations.pwa_background_color') }}</Label
+                                        >
+                                        <Tooltip>
+                                            <TooltipTrigger as-child>
+                                                <Info
+                                                    class="size-3.5 cursor-help text-muted-foreground"
+                                                />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                {{ $t('radio.stations.pwa_background_color_tip') }}
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div
+                                            class="relative size-10 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
+                                        >
+                                            <input
+                                                type="color"
+                                                v-model="form.settings_json.pwa_background_color"
+                                                class="absolute inset-0 size-full cursor-pointer opacity-0"
+                                            />
+                                            <div
+                                                class="size-full"
+                                                :style="{ backgroundColor: form.settings_json.pwa_background_color }"
+                                            />
+                                        </div>
+                                        <Input
+                                            id="pwa_background_color"
+                                            v-model="form.settings_json.pwa_background_color"
+                                            class="flex-1 font-mono"
+                                            placeholder="#0f172a"
+                                            maxlength="7"
                                         />
                                     </div>
                                 </div>
