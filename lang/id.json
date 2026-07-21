@@ -1,6 +1,7 @@
 {
     "(and :count more error)": "(dan :count kesalahan lainnya)",
     "(and :count more errors)": "(dan :count kesalahan lainnya)|(dan :count kesalahan lainnya)|(dan :count kesalahan lainnya)",
+    ":song | Live on :station": ":song | Langsung di :station",
     ":inviterName has invited you to join the :teamName team.": ":inviterName has invited you to join the :teamName team.",
     "A decryption key is required.": "Kunci dekripsi diperlukan.",
     "A Timeout Occurred": "Terjadi Timeout",
@@ -47,6 +48,7 @@
     "Delete :name": "Hapus :name",
     "Detach": "Melepaskan",
     "Details": "Detail",
+    "Discover Radio Stations": "Temukan Stasiun Radio",
     "Disable": "Matikan",
     "Discard": "Membuang",
     "Done": "Selesai",

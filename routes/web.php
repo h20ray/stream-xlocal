@@ -36,4 +36,12 @@ Route::withoutMiddleware([
     Route::post('install/proceed', [InstallController::class, 'install'])->name('install.proceed');
 });
 
+use App\Http\Controllers\PwaController;
+
+// PWA routes
+Route::get('manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('pwa-icon-{size}.png', [PwaController::class, 'icon'])->name('pwa.icon')->where('size', '[0-9]+');
+Route::get('pwa-maskable-icon-{size}.png', [PwaController::class, 'maskableIcon'])->name('pwa.maskable-icon')->where('size', '[0-9]+');
+Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
+
 Route::fallback(RouteAliasController::class);

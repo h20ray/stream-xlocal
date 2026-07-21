@@ -23,6 +23,37 @@ class MetadataService
         protected LyricsService $lyricsService
     ) {}
 
+    public function syncIfStale(RadioStation $station, int $seconds = 15): ?RadioMetadataCache
+    {
+        $cache = $station->relationLoaded('metadataCache') ? $station->metadataCache : $station->metadataCache()->first();
+        $lastSync = $cache?->updated_at;
+        $isStale = ! $cache || ! $lastSync || $lastSync->diffInSeconds(now()) > $seconds;
+
+        if (! $isStale) {
+            return $cache;
+        }
+
+        $lockKey = "radio:sync-lock:{$station->id}";
+        if (Cache::get($lockKey)) {
+            return $cache;
+        }
+
+        Cache::put($lockKey, true, 10);
+
+        try {
+            $newCache = $this->sync($station);
+            if ($newCache) {
+                $station->setRelation('metadataCache', $newCache);
+
+                return $newCache;
+            }
+
+            return $cache;
+        } finally {
+            Cache::forget($lockKey);
+        }
+    }
+
     public function sync(RadioStation $station): ?RadioMetadataCache
     {
         $metadata = null;

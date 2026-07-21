@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Radio\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
@@ -69,6 +71,9 @@ class RadioController extends Controller
         }
 
         $stations = $query->orderByDesc('id')->paginate(24);
+
+        $siteTitle = Setting::get('site_title', config('app.name'));
+        View::share('seoTitle', __('Discover Radio Stations').' - '.$siteTitle);
 
         return Inertia::render('front/Discover', [
             'stations' => StationResource::collection($stations),

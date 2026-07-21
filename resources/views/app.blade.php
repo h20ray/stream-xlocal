@@ -38,12 +38,38 @@
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.ico' }}" sizes="any">
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.svg' }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="{{ $pwaManifestUrl ?? '/manifest.json' }}">
+        <meta name="theme-color" content="{{ $pwaThemeColor ?? '#4f46e5' }}">
+
+        <!-- SEO Metadata -->
+        <meta name="description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        @if(!empty($seoKeywords))
+        <meta name="keywords" content="{{ $seoKeywords }}">
+        @endif
+
+        <!-- Open Graph / Facebook -->
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ $seoUrl ?? request()->url() }}">
+        <meta property="og:title" content="{{ $seoTitle ?? $siteTitle ?? config('app.name') }}">
+        <meta property="og:description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        @if(!empty($seoOgImage))
+        <meta property="og:image" content="{{ $seoOgImage }}">
+        @endif
+
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:url" content="{{ $seoUrl ?? request()->url() }}">
+        <meta name="twitter:title" content="{{ $seoTitle ?? $siteTitle ?? config('app.name') }}">
+        <meta name="twitter:description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        @if(!empty($seoOgImage))
+        <meta name="twitter:image" content="{{ $seoOgImage }}">
+        @endif
 
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ $siteTitle ?? config('app.name', 'Laravel') }}</title>
+            <title>{{ $seoTitle ?? $siteTitle ?? config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

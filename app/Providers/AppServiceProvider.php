@@ -38,11 +38,23 @@ class AppServiceProvider extends ServiceProvider
     protected function shareViewSettings(): void
     {
         try {
+            $siteTitle = Setting::get('site_title', config('app.name'));
             View::share('siteIcon', Setting::get('site_icon'));
-            View::share('siteTitle', Setting::get('site_title', config('app.name')));
+            View::share('siteTitle', $siteTitle);
+            View::share('seoTitle', Setting::get('radio_seo_default_title', $siteTitle));
+            View::share('seoDescription', Setting::get('radio_seo_default_description', 'Listen to live radio stations'));
+            View::share('seoOgImage', Setting::get('radio_seo_default_og_image', ''));
+            View::share('seoKeywords', Setting::get('radio_seo_meta_keywords', 'radio, streaming, live'));
+            View::share('seoUrl', request()->url());
         } catch (\Throwable) {
+            $siteTitle = config('app.name');
             View::share('siteIcon', null);
-            View::share('siteTitle', config('app.name'));
+            View::share('siteTitle', $siteTitle);
+            View::share('seoTitle', $siteTitle);
+            View::share('seoDescription', 'Listen to live radio stations');
+            View::share('seoOgImage', '');
+            View::share('seoKeywords', 'radio, streaming, live');
+            View::share('seoUrl', request()->url());
         }
     }
 

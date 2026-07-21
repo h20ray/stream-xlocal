@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\MetadataService;
 
 class MetadataController extends Controller
 {
@@ -26,12 +27,10 @@ class MetadataController extends Controller
             return response()->json(['error' => 'Station not found'], 404);
         }
 
-        $cache = $station->metadataCache;
-        $cachePayload = Cache::get("radio:{$id}:metadata");
+        // On-demand sync if stale
+        $cache = app(MetadataService::class)->syncIfStale($station);
 
-        // Determine data freshness
-        $lastSync = $cache?->updated_at;
-        $isStale = $lastSync && $lastSync->diffInMinutes(now()) > 5;
+        $cachePayload = Cache::get("radio:{$id}:metadata");
 
         $lyrics = null;
         if (($station->settings_json['lyrics_enabled'] ?? false) && $cache?->title && $cache->title !== 'Offline') {

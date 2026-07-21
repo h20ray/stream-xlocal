@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Str;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\MetadataService;
 
 class PublicApiController extends Controller
 {
@@ -106,6 +107,8 @@ class PublicApiController extends Controller
             $station = $query->where('slug', $slug)->firstOrFail();
         }
 
+        $this->syncStationMetadataIfStale($station);
+
         return new StationResource($station);
     }
 
@@ -124,6 +127,8 @@ class PublicApiController extends Controller
             $station = $query->where('slug', $slug)->firstOrFail();
         }
 
+        $this->syncStationMetadataIfStale($station);
+
         // Reuse StationResource mapping for metadata block structure
         $resource = new StationResource($station);
         $data = $resource->toArray(request());
@@ -136,5 +141,10 @@ class PublicApiController extends Controller
             ],
             'now_playing' => $data['metadata'],
         ]);
+    }
+
+    private function syncStationMetadataIfStale(RadioStation $station): void
+    {
+        app(MetadataService::class)->syncIfStale($station);
     }
 }

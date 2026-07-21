@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
@@ -29,6 +29,8 @@ interface StationProfile {
     api_base_url: string | null; station_identifier: string | null;
     metadata: { title: string; artist: string; artwork_url?: string | null } | null;
     supports_requests?: boolean;
+    seo_title?: string | null;
+    seo_description?: string | null;
     settings_json?: {
         lyrics_enabled?: boolean;
         request_location_restriction_enabled?: boolean;
@@ -49,6 +51,9 @@ const props = defineProps<{
 const { state, play, pause, load, isStationPlaying } = usePlayerStore();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
+
+const page = usePage();
+const siteSettings = computed(() => (page.props.siteSettings as any) || {});
 
 const socialLinks = computed<SocialLink[]>(() => {
     const links = props.station.social_links;
@@ -178,7 +183,13 @@ function stationUrl(station: any): string {
 </script>
 
 <template>
-    <Head :title="station.name" />
+    <Head>
+        <title>{{ station.seo_title || station.name }}</title>
+        <meta name="description" :content="station.seo_description || station.description || siteSettings.seo_default_description" />
+        <meta property="og:title" :content="station.seo_title || station.name" />
+        <meta property="og:description" :content="station.seo_description || station.description || siteSettings.seo_default_description" />
+        <meta property="og:image" :content="station.banner_url || station.cover_url || station.logo_url || siteSettings.seo_default_og_image" />
+    </Head>
 
     <!-- Hero -->
         <section class="-mx-6 -mt-6 mb-2">

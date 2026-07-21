@@ -57,6 +57,10 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['base_color'] = Setting::get('base_color', 'xlocal');
             $siteSettings['radius'] = Setting::get('radius', '0.5');
             $siteSettings['lyrics_plugin_enabled'] = Setting::get('lyrics_plugin_enabled', 'false') === 'true';
+            $siteSettings['seo_default_title'] = Setting::get('radio_seo_default_title', $siteSettings['site_title']);
+            $siteSettings['seo_default_description'] = Setting::get('radio_seo_default_description', 'Listen to live radio stations');
+            $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');
+            $siteSettings['seo_meta_keywords'] = Setting::get('radio_seo_meta_keywords', 'radio, streaming, live');
         } catch (\Throwable) {
             // settings table not yet migrated
         }
