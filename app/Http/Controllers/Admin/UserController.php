@@ -64,11 +64,6 @@ class UserController extends Controller
                 'is_current_user' => $request->user()?->id === $user->id,
             ]);
 
-        $roles = array_map(fn (UserRole $r) => [
-            'value' => $r->value,
-            'label' => ucfirst(str_replace('_', ' ', $r->value)),
-        ], UserRole::cases());
-
         return Inertia::render('admin/users/Index', [
             'users' => $users,
             'filters' => [

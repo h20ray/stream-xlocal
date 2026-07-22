@@ -242,13 +242,29 @@ function startBackgroundPoll(): void {
                     // 2. Check if it is in history
                     if (Array.isArray(data.history)) {
                         for (const hist of data.history) {
-                            const song = hist?.song;
+                            if (!hist) {
+                                continue;
+                            }
 
-                            if (song) {
+                            const song = hist.song;
+                            const title =
+                                typeof song === 'string'
+                                    ? song
+                                    : (song?.title ?? hist.title ?? hist.text);
+                            const artist =
+                                typeof song === 'object'
+                                    ? (song?.artist ?? hist.artist)
+                                    : (hist.artist ?? '');
+                            const artwork =
+                                typeof song === 'object'
+                                    ? (song?.art || song?.artwork_url || data.artwork_url)
+                                    : data.artwork_url;
+
+                            if (title || artist) {
                                 const matched = runMatchForStation(
-                                    song.title,
-                                    song.artist,
-                                    song.artwork_url || data.artwork_url,
+                                    title,
+                                    artist,
+                                    artwork,
                                     true,
                                 );
 
