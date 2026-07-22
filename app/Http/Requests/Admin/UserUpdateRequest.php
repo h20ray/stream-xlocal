@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\User;
 use App\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,8 +26,9 @@ class UserUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var User|string|int|null $user */
         $user = $this->route('user');
-        $userId = is_object($user) ? $user->id : $user;
+        $userId = $user instanceof User ? $user->id : $user;
 
         return [
             'name' => ['required', 'string', 'max:255'],
