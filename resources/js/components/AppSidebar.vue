@@ -31,6 +31,7 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
@@ -40,6 +41,7 @@ import { edit as editTheme } from '@/routes/admin/settings/theme';
 import type { NavItem } from '@/types';
 
 const page = usePage();
+const { isMobile, state } = useSidebar();
 const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
 const { t } = useI18n();
 
@@ -88,7 +90,14 @@ const hasActiveChild = (items: any[]) => {
                             </SidebarMenuButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
-                            class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                            class="w-56 rounded-lg"
+                            :side="
+                                isMobile
+                                    ? 'bottom'
+                                    : state === 'collapsed'
+                                      ? 'right'
+                                      : 'bottom'
+                            "
                             align="start"
                             :side-offset="4"
                         >
