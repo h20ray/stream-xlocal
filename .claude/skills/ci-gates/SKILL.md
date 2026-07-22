@@ -22,7 +22,7 @@ Run all seven in order. Do not skip any.
 | 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 5 | `composer validate` | Exit 0 |
 | 6 | `composer audit` | 0 vulnerabilities |
-| 7 | `npm run typecheck` | Exit 0 |
+| 7 | `npm run types:check` | Exit 0 |
 
 ## Rules
 

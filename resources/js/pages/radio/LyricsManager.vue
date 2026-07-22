@@ -9,7 +9,8 @@ import {
     UploadCloud,
     AlertTriangle,
 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -48,6 +49,8 @@ const props = defineProps<{
     filters: { search: string | null };
 }>();
 
+const { t } = useI18n();
+
 const searchQuery = ref(props.filters.search || '');
 const isDragging = ref(false);
 const isUploading = ref(false);
@@ -85,6 +88,12 @@ watch(searchQuery, (newVal) => {
             },
         );
     }, 300);
+});
+
+onBeforeUnmount(() => {
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
 });
 
 const uploadProgressPercentage = computed(() => {
@@ -289,7 +298,7 @@ async function uploadFileDirectly(file: File): Promise<void> {
 const deletingFile = ref<string | null>(null);
 
 function deleteFile(filename: string): void {
-    if (confirm(`Are you sure you want to delete ${filename}?`)) {
+    if (confirm(t('radio.plugins.lyrics.confirm_delete', { filename }))) {
         deletingFile.value = filename;
         router.delete(
             `/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`,
@@ -505,12 +514,12 @@ function formatDate(isoString: string): string {
                     </p>
                 </div>
                 <div v-else class="overflow-x-auto">
-                    <table class="w-full border-collapse text-left text-xs">
+                    <table class="w-full min-w-[500px] border-collapse text-left text-xs">
                         <thead>
                             <tr
                                 class="border-b border-border/50 bg-muted/15 font-semibold text-muted-foreground select-none"
                             >
-                                <th class="h-10 px-6 py-3 align-middle">
+                                <th class="h-10 whitespace-nowrap px-6 py-3 align-middle">
                                     {{
                                         $t(
                                             'radio.plugins.lyrics.table_filename',
@@ -518,12 +527,12 @@ function formatDate(isoString: string): string {
                                     }}
                                 </th>
                                 <th
-                                    class="h-10 w-28 px-6 py-3 text-right align-middle"
+                                    class="h-10 w-28 whitespace-nowrap px-6 py-3 text-right align-middle"
                                 >
                                     {{ $t('radio.plugins.lyrics.table_size') }}
                                 </th>
                                 <th
-                                    class="hidden h-10 w-56 px-6 py-3 align-middle sm:table-cell"
+                                    class="hidden h-10 w-56 whitespace-nowrap px-6 py-3 align-middle sm:table-cell"
                                 >
                                     {{
                                         $t(
@@ -532,7 +541,7 @@ function formatDate(isoString: string): string {
                                     }}
                                 </th>
                                 <th
-                                    class="h-10 w-20 px-6 py-3 text-right align-middle"
+                                    class="h-10 w-20 whitespace-nowrap px-6 py-3 text-right align-middle"
                                 ></th>
                             </tr>
                         </thead>
