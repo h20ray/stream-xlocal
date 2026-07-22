@@ -174,7 +174,7 @@ function removeSiteIcon() {
                             $t('settings.general.site_identity')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- Site Title -->
                         <div class="grid gap-2">
                             <Label
@@ -287,7 +287,7 @@ function removeSiteIcon() {
                             $t('settings.general.locale_time')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- Site Language -->
                         <div class="grid gap-2">
                             <Label
@@ -403,7 +403,7 @@ function removeSiteIcon() {
                             $t('settings.general.formatting_defaults')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- Date Format -->
                         <div class="grid gap-2">
                             <Label

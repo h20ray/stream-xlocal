@@ -3,7 +3,6 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
-    Gem,
     Headphones,
     Heart,
     Pause,

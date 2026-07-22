@@ -111,10 +111,12 @@ class PwaController extends Controller
         }
 
         $manifest = [
+            'id' => '/',
             'name' => $pwaName,
             'short_name' => $pwaShortName,
             'description' => $pwaDescription,
             'start_url' => '/',
+            'scope' => '/',
             'display' => $pwaDisplay,
             'orientation' => $pwaOrientation,
             'background_color' => $pwaBackgroundColor,
@@ -206,10 +208,12 @@ class PwaController extends Controller
         $startUrl = $alias ? '/'.$alias : '/radio/'.strtolower($station->country ?: 'intl').'/'.$station->slug;
 
         $manifest = [
+            'id' => $startUrl,
             'name' => $pwaName,
             'short_name' => $pwaShortName,
             'description' => $pwaDescription,
             'start_url' => $startUrl,
+            'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'any',
             'background_color' => $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a',

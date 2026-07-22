@@ -58,28 +58,44 @@ const baseColors = [
     {
         name: 'xlocal' as const,
         label: 'xLocal',
-        bg: '#f8fafc',
-        border: '#e2e8f0',
+        lightBg: '#e2e8f0',
+        darkBg: '#0f172a',
+        border: '#cbd5e1',
     },
-    { name: 'zinc' as const, label: 'Zinc', bg: '#f4f4f5', border: '#e4e4e7' },
+    {
+        name: 'zinc' as const,
+        label: 'Zinc',
+        lightBg: '#e4e4e7',
+        darkBg: '#18181b',
+        border: '#d4d4d8',
+    },
     {
         name: 'slate' as const,
         label: 'Slate',
-        bg: '#f1f5f9',
-        border: '#e2e8f0',
+        lightBg: '#e2e8f0',
+        darkBg: '#0f172a',
+        border: '#cbd5e1',
     },
     {
         name: 'stone' as const,
         label: 'Stone',
-        bg: '#f5f5f4',
-        border: '#e7e5e4',
+        lightBg: '#e7e5e4',
+        darkBg: '#1c1917',
+        border: '#d6d3d1',
     },
-    { name: 'gray' as const, label: 'Gray', bg: '#f3f4f6', border: '#e5e7eb' },
+    {
+        name: 'gray' as const,
+        label: 'Gray',
+        lightBg: '#e5e7eb',
+        darkBg: '#111827',
+        border: '#d1d5db',
+    },
     {
         name: 'neutral' as const,
         label: 'Neutral',
-        bg: '#f5f5f5',
-        border: '#e5e5e5',
+        lightBg: '#e5e5e5',
+        darkBg: '#171717',
+        border: '#d4d4d8',
     },
 ];
 
@@ -162,14 +178,13 @@ function resetToDefault() {
             <!-- Left Side: Controls inside Cards -->
             <div class="space-y-6 lg:col-span-7">
                 <form @submit.prevent="submit" class="space-y-6">
-                    <!-- Base Color Selection -->
                     <Card class="border-border bg-card shadow-sm">
-                        <CardHeader class="border-b bg-muted/10">
+                        <CardHeader class="border-b">
                             <CardTitle class="text-lg font-semibold">{{
                                 t('settings.theme.base_color')
                             }}</CardTitle>
                         </CardHeader>
-                        <CardContent class="space-y-4 pt-6">
+                        <CardContent class="space-y-4">
                             <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
                                 <button
                                     v-for="color in baseColors"
@@ -184,12 +199,14 @@ function resetToDefault() {
                                     ]"
                                 >
                                     <span
-                                        class="h-6 w-full rounded-md border"
+                                        class="h-6 w-full rounded-md border flex overflow-hidden"
                                         :style="{
-                                            backgroundColor: color.bg,
                                             borderColor: color.border,
                                         }"
-                                    ></span>
+                                    >
+                                        <span class="h-full w-1/2" :style="{ backgroundColor: color.lightBg }"></span>
+                                        <span class="h-full w-1/2" :style="{ backgroundColor: color.darkBg }"></span>
+                                    </span>
                                     <span class="text-xs font-medium">{{
                                         t(
                                             `settings.theme.presets.${color.name}`,
@@ -200,14 +217,13 @@ function resetToDefault() {
                         </CardContent>
                     </Card>
 
-                    <!-- Accent Color Selection -->
                     <Card class="border-border bg-card shadow-sm">
-                        <CardHeader class="border-b bg-muted/10">
+                        <CardHeader class="border-b">
                             <CardTitle class="text-lg font-semibold">{{
                                 t('settings.theme.accent_color')
                             }}</CardTitle>
                         </CardHeader>
-                        <CardContent class="space-y-4 pt-6">
+                        <CardContent class="space-y-4">
                             <div class="flex flex-wrap gap-2.5">
                                 <button
                                     v-for="color in accentColors"
@@ -237,14 +253,13 @@ function resetToDefault() {
                         </CardContent>
                     </Card>
 
-                    <!-- Border Radius Selection -->
                     <Card class="border-border bg-card shadow-sm">
-                        <CardHeader class="border-b bg-muted/10">
+                        <CardHeader class="border-b">
                             <CardTitle class="text-lg font-semibold">{{
                                 t('settings.theme.radius')
                             }}</CardTitle>
                         </CardHeader>
-                        <CardContent class="space-y-4 pt-6">
+                        <CardContent class="space-y-4">
                             <div class="flex gap-2">
                                 <button
                                     v-for="rad in radiusOptions"

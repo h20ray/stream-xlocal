@@ -108,7 +108,7 @@ function submit() {
                             $t('settings.pwa.identity')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- App Name -->
                         <div class="grid gap-2">
                             <Label
@@ -185,7 +185,7 @@ function submit() {
                             $t('settings.pwa.behavior')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- Display Mode -->
                         <div class="grid gap-2">
                             <Label
@@ -277,7 +277,7 @@ function submit() {
                             $t('settings.pwa.branding')
                         }}</CardTitle>
                     </CardHeader>
-                    <CardContent class="space-y-4 pt-6">
+                    <CardContent class="space-y-4">
                         <!-- Theme Color -->
                         <div class="grid gap-2">
                             <Label

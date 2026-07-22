@@ -25,6 +25,8 @@ class PwaTest extends TestCase
         $json = $response->json();
         $this->assertEquals('My Custom Radio Platform', $json['name']);
         $this->assertEquals('/', $json['start_url']);
+        $this->assertEquals('/', $json['id']);
+        $this->assertEquals('/', $json['scope']);
         $this->assertCount(5, $json['icons']);
     }
 
@@ -109,6 +111,8 @@ class PwaTest extends TestCase
         $this->assertEquals('#123456', $json['theme_color']);
         $this->assertEquals('#654321', $json['background_color']);
         $this->assertStringContainsString('premium-station-fm', $json['start_url']);
+        $this->assertEquals($json['start_url'], $json['id']);
+        $this->assertEquals('/', $json['scope']);
         $this->assertEquals('https://example.com/logo.png', $json['icons'][0]['src']);
     }
 

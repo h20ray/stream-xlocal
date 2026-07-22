@@ -114,6 +114,7 @@ if (typeof window !== 'undefined') {
         if (state.station && state.isPlaying) {
             state.isLoading = true;
             state.error = translate('player.offline');
+
             if (audio) {
                 try {
                     audio.pause();

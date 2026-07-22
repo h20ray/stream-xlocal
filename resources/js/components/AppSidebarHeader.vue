@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { Home } from '@lucide/vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
-import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
 
@@ -26,12 +23,5 @@ withDefaults(
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
-
-        <Button variant="ghost" size="icon" as-child>
-            <Link href="/">
-                <Home class="size-4" />
-                <span class="sr-only">{{ $t('front.nav.home') }}</span>
-            </Link>
-        </Button>
     </header>
 </template>

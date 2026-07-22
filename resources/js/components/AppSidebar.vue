@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronDown, LayoutGrid, Radio, Settings } from '@lucide/vue';
+import { ChevronDown, ChevronsUpDown, Home, LayoutGrid, Radio, Settings } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
@@ -12,6 +12,12 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -71,11 +77,35 @@ const hasActiveChild = (items: any[]) => {
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
-                            <AppLogo />
-                        </Link>
-                    </SidebarMenuButton>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <SidebarMenuButton
+                                size="lg"
+                                class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                            >
+                                <AppLogo />
+                                <ChevronsUpDown class="ml-auto size-4 shrink-0 opacity-50" />
+                            </SidebarMenuButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                            align="start"
+                            :side-offset="4"
+                        >
+                            <DropdownMenuItem as-child>
+                                <Link :href="dashboard()" class="flex items-center gap-2 w-full cursor-pointer">
+                                    <LayoutGrid class="size-4 opacity-75" />
+                                    <span>{{ $t('menu.dashboard') }}</span>
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem as-child>
+                                <Link href="/" class="flex items-center gap-2 w-full cursor-pointer">
+                                    <Home class="size-4 opacity-75" />
+                                    <span>{{ $t('menu.visit_home') }}</span>
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>

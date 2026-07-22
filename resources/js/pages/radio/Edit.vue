@@ -220,10 +220,13 @@ const stationsIndexUrl = radioStationsIndex.url();
 
 const stationPublicUrl = computed(() => {
     const s = props.station.data;
+
     if (s.route_alias) {
         return '/' + s.route_alias;
     }
+
     const country = (s.country || 'intl').toLowerCase();
+
     return '/radio/' + country + '/' + s.slug;
 });
 

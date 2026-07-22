@@ -75,8 +75,10 @@ watch(
 
 // Save original theme-color meta tag if present
 let originalThemeColor: string | null = null;
+
 if (typeof document !== 'undefined') {
     const meta = document.querySelector('meta[name="theme-color"]');
+
     if (meta) {
         originalThemeColor = meta.getAttribute('content');
     }
@@ -135,12 +137,15 @@ export function usePlayerTheme() {
             if (typeof document === 'undefined') {
                 return;
             }
+
             let meta = document.querySelector('meta[name="theme-color"]');
+
             if (!meta) {
                 meta = document.createElement('meta');
                 meta.setAttribute('name', 'theme-color');
                 document.head.appendChild(meta);
             }
+
             if (station && color) {
                 meta.setAttribute('content', color);
             } else if (originalThemeColor) {
