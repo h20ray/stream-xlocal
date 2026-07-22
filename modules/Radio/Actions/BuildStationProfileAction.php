@@ -4,6 +4,7 @@ namespace Modules\Radio\Actions;
 
 use App\UserRole;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
 
@@ -68,12 +69,52 @@ class BuildStationProfileAction
             }
         }
 
+        $stationPwa = null;
+        if ($station->isPremium()) {
+            $settings = $station->settings_json ?? [];
+            $icon = $settings['pwa_icon_url'] ?? $station->logo_url;
+            if ($icon && ! str_starts_with($icon, 'http://') && ! str_starts_with($icon, 'https://')) {
+                $icon = url($icon);
+            }
+            $stationPwa = [
+                'manifestUrl' => route('pwa.manifest', ['station_id' => $station->id]),
+                'themeColor' => $settings['pwa_theme_color'] ?? $station->primary_color ?? '#4f46e5',
+                'icon' => $icon ?: asset('apple-touch-icon.png'),
+                'title' => $settings['pwa_name'] ?? $station->name,
+            ];
+        }
+
         return [
             'station' => (new StationResource($station))->resolve(),
             'gallery' => $gallery,
             'related' => $related,
             'isFollowing' => $isFollowing,
             'editUrl' => $editUrl,
+            'stationPwa' => $stationPwa,
         ];
+    }
+
+    /**
+     * Share Blade View variables for PWA metadata if station is premium.
+     */
+    public static function sharePwaView(RadioStation $station): void
+    {
+        if (! $station->isPremium()) {
+            return;
+        }
+
+        View::share('pwaManifestUrl', route('pwa.manifest', ['station_id' => $station->id]));
+        if ($station->primary_color) {
+            View::share('pwaThemeColor', $station->primary_color);
+        }
+        $settings = $station->settings_json ?? [];
+        $icon = $settings['pwa_icon_url'] ?? $station->logo_url;
+        if ($icon) {
+            if (! str_starts_with($icon, 'http://') && ! str_starts_with($icon, 'https://')) {
+                $icon = url($icon);
+            }
+            View::share('pwaIcon', $icon);
+        }
+        View::share('pwaTitle', $settings['pwa_name'] ?? $station->name);
     }
 }

@@ -1,9 +1,17 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const installPromptEvent = ref<any>(null);
 const isInstallable = ref(false);
+const showIosPrompt = ref(false);
+
+const isIos = ref(false);
+const isStandalone = ref(false);
 
 if (typeof window !== 'undefined') {
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    isIos.value = /iphone|ipad|ipod/.test(userAgent) && !/crios|fxios/.test(userAgent);
+    isStandalone.value = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+
     window.addEventListener('beforeinstallprompt', (e) => {
         // Prevent Chrome 67 and earlier from automatically showing the prompt
         e.preventDefault();
@@ -17,12 +25,87 @@ if (typeof window !== 'undefined') {
         // Clear the install prompt
         installPromptEvent.value = null;
         isInstallable.value = false;
+        showIosPrompt.value = false;
         console.log('PWA was installed');
     });
 }
 
+export function syncPwaHead(pwaData?: { manifestUrl?: string; themeColor?: string; icon?: string; title?: string }) {
+    if (typeof document === 'undefined' || !pwaData) {
+return;
+}
+
+    if (pwaData.manifestUrl) {
+        let manifestEl = document.getElementById('pwa-manifest-link') as HTMLLinkElement | null;
+
+        if (!manifestEl) {
+            manifestEl = document.createElement('link');
+            manifestEl.id = 'pwa-manifest-link';
+            manifestEl.rel = 'manifest';
+            document.head.appendChild(manifestEl);
+        }
+
+        if (manifestEl.getAttribute('href') !== pwaData.manifestUrl) {
+            manifestEl.setAttribute('href', pwaData.manifestUrl);
+        }
+    }
+
+    if (pwaData.themeColor) {
+        let themeEl = document.getElementById('pwa-theme-color') as HTMLMetaElement | null;
+
+        if (!themeEl) {
+            themeEl = document.createElement('meta');
+            themeEl.id = 'pwa-theme-color';
+            themeEl.name = 'theme-color';
+            document.head.appendChild(themeEl);
+        }
+
+        themeEl.setAttribute('content', pwaData.themeColor);
+    }
+
+    if (pwaData.icon) {
+        let iconEl = document.getElementById('pwa-apple-touch-icon') as HTMLLinkElement | null;
+
+        if (!iconEl) {
+            iconEl = document.createElement('link');
+            iconEl.id = 'pwa-apple-touch-icon';
+            iconEl.rel = 'apple-touch-icon';
+            document.head.appendChild(iconEl);
+        }
+
+        iconEl.setAttribute('href', pwaData.icon);
+    }
+
+    if (pwaData.title) {
+        let titleEl = document.getElementById('pwa-apple-title') as HTMLMetaElement | null;
+
+        if (!titleEl) {
+            titleEl = document.createElement('meta');
+            titleEl.id = 'pwa-apple-title';
+            titleEl.name = 'apple-mobile-web-app-title';
+            document.head.appendChild(titleEl);
+        }
+
+        titleEl.setAttribute('content', pwaData.title);
+    }
+}
+
+const canInstall = computed(() => {
+    if (isStandalone.value) {
+        return false;
+    }
+
+    return isInstallable.value || (isIos.value && !isStandalone.value);
+});
+
 export function usePwaInstall() {
     const install = async () => {
+        if (isIos.value && !isStandalone.value) {
+            showIosPrompt.value = true;
+
+            return 'ios';
+        }
+
         if (!installPromptEvent.value) {
             return false;
         }
@@ -45,8 +128,16 @@ export function usePwaInstall() {
         }
     };
 
+    const closeIosPrompt = () => {
+        showIosPrompt.value = false;
+    };
+
     return {
-        isInstallable,
+        isInstallable: canInstall,
+        isIos,
+        showIosPrompt,
+        closeIosPrompt,
         install,
+        syncPwaHead,
     };
 }

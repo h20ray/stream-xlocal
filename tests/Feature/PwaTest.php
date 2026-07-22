@@ -112,7 +112,7 @@ class PwaTest extends TestCase
         $this->assertEquals('#654321', $json['background_color']);
         $this->assertStringContainsString('premium-station-fm', $json['start_url']);
         $this->assertEquals($json['start_url'], $json['id']);
-        $this->assertEquals('/', $json['scope']);
+        $this->assertEquals($json['start_url'], $json['scope']);
         $this->assertEquals('https://example.com/logo.png', $json['icons'][0]['src']);
     }
 

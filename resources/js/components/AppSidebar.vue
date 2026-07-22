@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronDown, ChevronsUpDown, Home, LayoutGrid, Radio, Settings } from '@lucide/vue';
+import { ChevronDown, ChevronsUpDown, Home, LayoutGrid, Radio, Settings, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogo from '@/components/AppLogo.vue';
@@ -37,6 +37,7 @@ import { dashboard } from '@/routes';
 import { edit } from '@/routes/admin/settings/general';
 import { edit as editPwa } from '@/routes/admin/settings/pwa';
 import { edit as editTheme } from '@/routes/admin/settings/theme';
+import { index as indexUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -66,6 +67,7 @@ const mainNavItems = computed<NavItem[]>(() => [
 const generalSettingsUrl = edit.url();
 const themeSettingsUrl = editTheme.url();
 const pwaSettingsUrl = editPwa.url();
+const usersUrl = indexUsers.url();
 
 const hasActiveChild = (items: any[]) => {
     return items ? items.some((item) => isCurrentOrParentUrl(item.url)) : false;
@@ -185,6 +187,24 @@ const hasActiveChild = (items: any[]) => {
                     </SidebarMenu>
                 </SidebarGroup>
             </template>
+
+            <SidebarGroup v-if="isAdmin" class="px-2 py-0">
+                <SidebarGroupLabel>{{ $t('menu.administration') }}</SidebarGroupLabel>
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isCurrentOrParentUrl(usersUrl)"
+                            :tooltip="$t('menu.users')"
+                        >
+                            <Link :href="usersUrl">
+                                <Users class="size-4" />
+                                <span>{{ $t('menu.users') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarGroup>
 
             <SidebarGroup class="px-2 py-0">
                 <SidebarGroupLabel>{{ $t('menu.settings') }}</SidebarGroupLabel>

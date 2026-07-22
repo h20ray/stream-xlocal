@@ -287,8 +287,8 @@ function resetToDefault() {
                     t('settings.theme.preview')
                 }}</Label>
 
-                <Card class="overflow-hidden shadow-sm">
-                    <CardHeader class="border-b bg-muted/30">
+                <Card class="border-border bg-card shadow-sm">
+                    <CardHeader class="border-b">
                         <CardTitle class="text-lg">{{
                             t('settings.theme.preview_card')
                         }}</CardTitle>

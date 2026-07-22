@@ -8,6 +8,7 @@ import {
     LogIn,
     Radio,
     UserPlus,
+    X,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -27,7 +28,7 @@ import { usePwaInstall } from '@/composables/usePwaInstall';
 
 const page = usePage();
 const { t } = useI18n();
-const { isInstallable, install } = usePwaInstall();
+const { isInstallable, showIosPrompt, closeIosPrompt, install } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 </script>
@@ -126,4 +127,27 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
             </SidebarMenu>
         </SidebarFooter>
     </Sidebar>
+
+    <div
+        v-if="showIosPrompt"
+        class="fixed inset-x-4 bottom-20 z-50 rounded-xl border border-border bg-background p-4 shadow-xl sm:left-auto sm:right-6 sm:max-w-sm"
+    >
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h4 class="font-semibold text-foreground">
+                    {{ t('settings.pwa.ios_install_title') }}
+                </h4>
+                <p class="mt-1 text-xs text-muted-foreground">
+                    {{ t('settings.pwa.ios_install_desc') }}
+                </p>
+            </div>
+            <button
+                type="button"
+                class="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                @click="closeIosPrompt"
+            >
+                <X class="size-4" />
+            </button>
+        </div>
+    </div>
 </template>

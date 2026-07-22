@@ -8,6 +8,12 @@ use Modules\Radio\Http\Controllers\Front\RadioController;
 use Modules\Radio\Http\Controllers\Front\SongRequestController;
 use Modules\Radio\Http\Controllers\Front\StationController;
 
+Route::middleware('web')->group(function () {
+    Route::get('discover', [RadioController::class, 'discover'])->name('discover');
+    Route::get('radio', [RadioController::class, 'discover'])->name('radio');
+    Route::get('stations', [RadioController::class, 'discover'])->name('stations');
+});
+
 Route::middleware('web')
     ->prefix('radio')
     ->name('radio.')

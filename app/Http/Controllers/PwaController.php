@@ -213,7 +213,7 @@ class PwaController extends Controller
             'short_name' => $pwaShortName,
             'description' => $pwaDescription,
             'start_url' => $startUrl,
-            'scope' => '/',
+            'scope' => $startUrl,
             'display' => 'standalone',
             'orientation' => 'any',
             'background_color' => $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a',
