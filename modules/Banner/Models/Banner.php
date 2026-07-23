@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Banner\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -42,6 +43,30 @@ class Banner extends Model
         'sort_order' => 'integer',
         'click_count' => 'integer',
     ];
+
+    /**
+     * Resolve the image URL dynamically so it always matches the current request host.
+     *
+     * Locally-stored paths (e.g. "banners/abc.jpg") are converted via asset(),
+     * while external URLs (http/https) are returned unchanged.
+     */
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value): ?string {
+                if ($value === null || $value === '') {
+                    return $value;
+                }
+
+                // Already an absolute URL (external or legacy full-URL storage)
+                if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+                    return $value;
+                }
+
+                return asset('storage/'.$value);
+            },
+        );
+    }
 
     /**
      * Click log relationship.

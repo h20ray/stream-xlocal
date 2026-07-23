@@ -83,8 +83,7 @@ class BannerController extends Controller
         $imageUrl = $validated['image_url'] ?? null;
 
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('banners', 'public');
-            $imageUrl = Storage::disk('public')->url($path);
+            $imageUrl = $request->file('image')->store('banners', 'public');
         }
 
         $sortOrder = (int) Banner::max('sort_order') + 1;
@@ -134,8 +133,7 @@ class BannerController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('banners', 'public');
-            $validated['image_url'] = Storage::disk('public')->url($path);
+            $validated['image_url'] = $request->file('image')->store('banners', 'public');
         }
 
         $banner->update([
@@ -191,8 +189,12 @@ class BannerController extends Controller
         $banner = Banner::findOrFail($id);
 
         // Remove local file if it's stored on the public disk
-        if (str_contains($banner->image_url, '/storage/')) {
-            $relativePath = 'banners/'.basename($banner->image_url);
+        $rawUrl = $banner->getRawOriginal('image_url');
+        if ($rawUrl !== null && ! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://')) {
+            Storage::disk('public')->delete($rawUrl);
+        } elseif (str_contains($rawUrl ?? '', '/storage/')) {
+            // Legacy full-URL format: extract the relative path
+            $relativePath = 'banners/'.basename($rawUrl);
             Storage::disk('public')->delete($relativePath);
         }
 
