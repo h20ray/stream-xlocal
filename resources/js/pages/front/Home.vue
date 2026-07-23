@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
-import { Button } from '@/components/ui/button';
+import BannerSlider from '@/components/BannerSlider.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
 
@@ -126,71 +126,14 @@ function stationLocation(station: Station): string {
     return station.genre || '';
 }
 
-const hero = props.featured[0] ?? null;
-const stations = props.featured.slice(1).concat(props.latest);
+const stations = props.featured.concat(props.latest);
 </script>
 
 <template>
     <Head :title="$t('front.nav.home')" />
 
-    <!-- Hero -->
-    <div v-if="hero" class="relative overflow-hidden rounded-xl border bg-card">
-        <div
-            class="absolute inset-0 z-10 bg-gradient-to-r from-background via-background/70 to-transparent"
-        />
-        <img
-            v-if="hero.banner_url || hero.cover_url"
-            :src="hero.banner_url || hero.cover_url || ''"
-            :alt="hero.name"
-            class="absolute inset-0 size-full object-cover"
-        />
-        <div
-            v-else
-            class="absolute inset-0 bg-gradient-to-br from-muted to-muted/50"
-        />
-
-        <div class="relative z-20 flex min-h-[280px] flex-col justify-end p-8">
-            <h1 class="max-w-md text-3xl font-bold tracking-tight">
-                {{ hero.name }}
-            </h1>
-            <p
-                v-if="hero.description"
-                class="mt-2 line-clamp-2 max-w-md text-sm text-muted-foreground"
-            >
-                {{ hero.description }}
-            </p>
-            <div class="mt-4">
-                <Button
-                    @click="
-                        isStationPlaying(hero.id)
-                            ? pause()
-                            : play(toPlayerStation(hero))
-                    "
-                >
-                    <Pause
-                        v-if="isStationPlaying(hero.id)"
-                        class="size-4"
-                        fill="currentColor"
-                    />
-                    <Play v-else class="size-4 translate-x-px" />
-                    {{
-                        isStationPlaying(hero.id)
-                            ? $t('player.now_playing')
-                            : $t('front.hero.listen_now')
-                    }}
-                </Button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Welcome (no hero) -->
-    <div v-else class="flex flex-col items-center justify-center py-16">
-        <Radio class="size-12 text-muted-foreground/40" />
-        <h1 class="mt-4 text-2xl font-bold">{{ $t('front.hero.title') }}</h1>
-        <p class="mt-2 text-sm text-muted-foreground">
-            {{ $t('front.hero.subtitle') }}
-        </p>
-    </div>
+    <!-- Banner Slider (with built-in fallback hero) -->
+    <BannerSlider page="home" />
 
     <!-- Station Grid -->
     <section v-if="stations.length">

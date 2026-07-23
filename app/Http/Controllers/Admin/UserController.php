@@ -10,7 +10,6 @@ use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -104,7 +103,7 @@ class UserController extends Controller
         $user = new User;
         $user->name = $data['name'];
         $user->email = $data['email'];
-        $user->password = Hash::make($data['password']);
+        $user->password = $data['password']; // 'hashed' cast auto-hashes
         $user->role = $targetRole;
 
         if (! empty($data['email_verified'])) {
@@ -165,7 +164,7 @@ class UserController extends Controller
         $user->role = $newRole;
 
         if (! empty($data['password'])) {
-            $user->password = Hash::make($data['password']);
+            $user->password = $data['password']; // 'hashed' cast auto-hashes
             $user->password_changed_at = Carbon::now();
         }
 

@@ -9,8 +9,9 @@ import {
     UploadCloud,
     AlertTriangle,
 } from '@lucide/vue';
-import { computed, ref, watch, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -72,7 +73,7 @@ const duplicateFilesList = ref<string[]>([]);
 const pendingUploadFiles = ref<File[]>([]);
 
 // Watch search query with debounce
-let searchTimeout: any = null;
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 watch(searchQuery, (newVal) => {
     if (searchTimeout) {
         clearTimeout(searchTimeout);
@@ -151,13 +152,13 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
     const nonLrcCount = filesList.length - lrcFiles.length;
 
     if (lrcFiles.length === 0) {
-        alert('Only .lrc files are allowed.');
+        toast.error(t('radio.plugins.lyrics.only_lrc_allowed'));
 
         return;
     }
 
     if (nonLrcCount > 0) {
-        alert(`Skipped ${nonLrcCount} non-.lrc file(s).`);
+        toast.info(t('radio.plugins.lyrics.skipped_non_lrc', { count: nonLrcCount }));
     }
 
     try {
@@ -358,7 +359,7 @@ function formatDate(isoString: string): string {
                 class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
                 <ArrowLeft class="size-3" />
-                Back to Plugins
+                {{ $t('radio.plugins.lyrics.back_to_plugins') }}
             </Link>
         </div>
 
@@ -384,7 +385,7 @@ function formatDate(isoString: string): string {
             >
                 <Loader2 v-if="isUploading" class="size-4 animate-spin" />
                 <UploadCloud v-else class="size-4" />
-                Upload LRC Files
+                {{ $t('radio.plugins.lyrics.upload_files') }}
             </Button>
         </div>
 
@@ -398,7 +399,7 @@ function formatDate(isoString: string): string {
             >
                 <span class="flex items-center gap-2">
                     <Loader2 class="size-4 animate-spin" />
-                    Uploading Lyric Files...
+                    {{ $t('radio.plugins.lyrics.uploading_files') }}
                 </span>
                 <span>{{ uploadProgressPercentage }}%</span>
             </div>
@@ -411,18 +412,9 @@ function formatDate(isoString: string): string {
             <div
                 class="flex flex-col gap-2 border-t border-primary/15 pt-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
             >
-                <span
-                    >Completed:
-                    {{
-                        uploadedFilesCount +
-                        failedFilesCount +
-                        skippedFilesCount
-                    }}
-                    / {{ totalFilesCount }} files</span
-                >
+                <span>{{ $t('radio.plugins.lyrics.upload_completed', { completed: uploadedFilesCount + failedFilesCount + skippedFilesCount, total: totalFilesCount }) }}</span>
                 <span class="font-mono text-[10px]">
-                    Success: {{ uploadedFilesCount }} | Skipped:
-                    {{ skippedFilesCount }} | Failed: {{ failedFilesCount }}
+                    {{ $t('radio.plugins.lyrics.upload_stats', { success: uploadedFilesCount, skipped: skippedFilesCount, failed: failedFilesCount }) }}
                 </span>
             </div>
         </div>
@@ -445,7 +437,7 @@ function formatDate(isoString: string): string {
             <div
                 class="shrink-0 self-end text-xs font-medium text-muted-foreground sm:self-auto"
             >
-                Total Files:
+                {{ $t('radio.plugins.lyrics.total_files') }}:
                 <span class="font-mono font-bold text-foreground">{{
                     props.files.total
                 }}</span>
@@ -475,10 +467,10 @@ function formatDate(isoString: string): string {
                         <UploadCloud class="size-10 animate-bounce" />
                     </div>
                     <h3 class="text-sm font-semibold">
-                        Drop your .lrc files here
+                        {{ $t('radio.plugins.lyrics.drop_files_here') }}
                     </h3>
                     <p class="text-xs text-muted-foreground">
-                        Only .lrc files will be uploaded directly to the library
+                        {{ $t('radio.plugins.lyrics.drop_hint') }}
                     </p>
                 </div>
             </div>
@@ -509,8 +501,7 @@ function formatDate(isoString: string): string {
                     <p
                         class="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
                     >
-                        Get started by dragging and dropping .lrc files directly
-                        into this window, or click upload above.
+                        {{ $t('radio.plugins.lyrics.empty_hint') }}
                     </p>
                 </div>
                 <div v-else class="overflow-x-auto">
@@ -633,14 +624,12 @@ function formatDate(isoString: string): string {
                         class="text-warning flex items-center gap-2.5 font-semibold"
                     >
                         <AlertTriangle class="text-warning size-5 shrink-0" />
-                        Duplicate Files Detected
+                        {{ $t('radio.plugins.lyrics.duplicate_detected') }}
                     </DialogTitle>
                     <DialogDescription
                         class="text-xs leading-relaxed text-muted-foreground"
                     >
-                        We found {{ duplicateFilesList.length }} file(s) that
-                        already exist in your library. Choose an action for the
-                        duplicate files:
+                        {{ $t('radio.plugins.lyrics.duplicate_description', { count: duplicateFilesList.length }) }}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -662,7 +651,7 @@ function formatDate(isoString: string): string {
                         v-if="duplicateFilesList.length > 5"
                         class="py-1.5 text-[10px] text-muted-foreground italic"
                     >
-                        ...and {{ duplicateFilesList.length - 5 }} more file(s).
+                        {{ $t('radio.plugins.lyrics.duplicate_more', { count: duplicateFilesList.length - 5 }) }}
                     </div>
                 </div>
 
@@ -675,7 +664,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="cancelUpload"
                     >
-                        Cancel Upload
+                        {{ $t('radio.plugins.lyrics.cancel_upload') }}
                     </Button>
                     <Button
                         variant="secondary"
@@ -683,7 +672,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="startUploadQueue(pendingUploadFiles, false)"
                     >
-                        Skip Duplicates
+                        {{ $t('radio.plugins.lyrics.skip_duplicates') }}
                     </Button>
                     <Button
                         variant="default"
@@ -691,7 +680,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="startUploadQueue(pendingUploadFiles, true)"
                     >
-                        Overwrite All
+                        {{ $t('radio.plugins.lyrics.overwrite_all') }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

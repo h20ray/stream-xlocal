@@ -88,7 +88,7 @@ const hasActiveChild = (items: any[]) => {
             >
                 <SidebarGroup
                     class="px-2 py-0"
-                    v-if="String(groupKey) === 'radio' ? canAccessRadio : true"
+                    v-if="String(groupKey) === 'radio' || String(groupKey) === 'banner' ? canAccessRadio : true"
                 >
                     <SidebarGroupLabel>{{
                         $t(`${groupKey}.admin.title`)

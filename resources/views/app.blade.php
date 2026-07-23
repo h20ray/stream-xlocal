@@ -35,6 +35,7 @@
         <link id="pwa-apple-touch-icon" rel="apple-touch-icon" href="{{ $pwaIcon ?? '/apple-touch-icon.png' }}">
         <link id="pwa-manifest-link" rel="manifest" href="{{ $pwaManifestUrl ?? '/manifest.json' }}">
         <meta id="pwa-theme-color" name="theme-color" content="{{ $pwaThemeColor ?? \App\Models\Setting::get('pwa_theme_color', '#4f46e5') }}">
+        <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta id="pwa-apple-title" name="apple-mobile-web-app-title" content="{{ $pwaTitle ?? $siteTitle ?? config('app.name', 'Stream xLocal') }}">
