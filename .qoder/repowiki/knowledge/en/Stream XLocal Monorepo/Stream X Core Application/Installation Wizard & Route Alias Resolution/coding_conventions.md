@@ -1,0 +1,4 @@
+- Public-facing controllers return typed union responses (`View|Factory`, `Response|SymfonyResponse`) instead of untyped return values.
+- Long-running operations (`migrate:fresh`, seeding) raise PHP limits explicitly via `set_time_limit(0)` and `ini_set('memory_limit', '512M')` before invoking Artisan.
+- Environment mutation goes through a dedicated `updateEnv(array $data)` helper that line-matches keys and quotes values containing spaces or `$` to prevent dotenv variable expansion.
+- Route registration is compartmentalized per area (`web.php`, `admin.php`, `settings.php`, `console.php`) and composed into `web.php` via `require __DIR__.'/...'` statements.

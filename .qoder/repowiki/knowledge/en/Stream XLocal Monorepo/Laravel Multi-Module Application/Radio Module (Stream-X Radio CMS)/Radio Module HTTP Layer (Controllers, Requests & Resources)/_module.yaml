@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: modules/radio/http_layer
+title: Radio Module HTTP Layer (Controllers, Requests & Resources)
+scope:
+    - modules/Radio/Http/
+    - modules/Radio/Routes/
+source_files: []
+depends_on: []
+related_to: []

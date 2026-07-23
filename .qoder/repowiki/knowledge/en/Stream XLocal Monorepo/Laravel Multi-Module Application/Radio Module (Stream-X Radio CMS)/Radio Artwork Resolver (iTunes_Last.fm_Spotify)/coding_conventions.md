@@ -1,0 +1,5 @@
+- Every resolver class implements `ArtworkResolverContract` and exposes a single `resolve(string $title, string $artist): ?string` method, allowing the manager to swap drivers transparently.
+- Matching helpers (`ArtistMatcher`, `TrackMatcher`) return a typed array `['match' => bool, 'score' => int]` with explicit integer thresholds documented in their class docblocks, rather than throwing exceptions or using sentinel values.
+- All external I/O (HTTP requests, filesystem writes, cache reads/writes) is wrapped in try/catch blocks that log warnings/errors and return null/fallbacks instead of propagating exceptions, keeping the resolve pipeline fail-silent.
+- Cache keys are built deterministically from md5 hashes of the query inputs (e.g. `'itunes_artwork:' . md5($term)`) and empty-string entries are stored to represent 'tried and failed', enabling fast negative caching alongside positive URLs.
+- Configuration-driven behaviour is read via `config('radio.artwork.*')` (spelling variant maps, TTL) rather than constants, so tuning does not require code changes.

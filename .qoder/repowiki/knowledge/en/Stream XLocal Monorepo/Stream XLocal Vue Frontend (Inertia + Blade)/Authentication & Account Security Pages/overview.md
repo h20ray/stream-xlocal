@@ -1,0 +1,1 @@
+Vue 3 Inertia pages implementing user authentication flows (login, register, password reset, two-factor challenge) and account security settings (profile, password management, passkeys, two-factor configuration).

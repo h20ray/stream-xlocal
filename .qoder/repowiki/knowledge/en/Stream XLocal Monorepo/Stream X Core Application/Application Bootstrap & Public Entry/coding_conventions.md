@@ -1,0 +1,3 @@
+- Global behavior is configured in `boot()` by delegating to small private helpers (e.g. `configureDefaults()`, `shareViewSettings()`, `configureActions()`) rather than one large method body.
+- Production-only hardening (strict Eloquent, destructive DB command prohibition, minimum 12-char mixed-case password policy) is gated behind `app()->isProduction()` checks inside `AppServiceProvider`.
+- Service providers are registered as class-name strings in a flat array in `bootstrap/providers.php` instead of being auto-discovered or manually loaded elsewhere.

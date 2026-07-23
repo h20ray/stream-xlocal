@@ -1,0 +1,1 @@
+GitHub Actions (PHP 8.4/8.5 via shivammathur/setup-php, Node 22), Laravel Artisan MCP server (`artisan boost:mcp`), and a token-compression CLI proxy `rtk` (Google Antigravity RTK).

@@ -1,0 +1,1 @@
+Laravel module that provides the complete radio streaming domain — station CRUD, multi-provider discovery, artwork/lyrics enrichment, health monitoring, and public/admin/partner HTTP endpoints wired through a single service provider.

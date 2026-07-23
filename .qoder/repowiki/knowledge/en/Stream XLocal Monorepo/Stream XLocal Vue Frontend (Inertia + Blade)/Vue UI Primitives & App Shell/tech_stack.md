@@ -1,0 +1,1 @@
+Vue 3 `<script setup lang="ts">` + TypeScript; shadcn/ui primitives built on top of `reka-ui` (headless Vue primitives); variant-driven styling via `class-variance-authorance`; responsive/media queries via `@vueuse/core` (`useMediaQuery`, `useVModel`, `useEventListener`).

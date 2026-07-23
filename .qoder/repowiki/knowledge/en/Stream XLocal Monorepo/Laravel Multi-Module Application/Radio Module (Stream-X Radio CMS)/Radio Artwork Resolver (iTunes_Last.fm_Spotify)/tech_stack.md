@@ -1,0 +1,1 @@
+Laravel service manager pattern (`Illuminate\Support\Manager`) with PSR-style contract injection; iTunes Search API (`itunes.apple.com/search`) and Lookup API (`itunes.apple.com/lookup`) accessed via Laravel HTTP client; PHP `iconv` transliteration and `similar_text` for fuzzy matching; Laravel `Storage::disk('public')` for local CDN mirroring.

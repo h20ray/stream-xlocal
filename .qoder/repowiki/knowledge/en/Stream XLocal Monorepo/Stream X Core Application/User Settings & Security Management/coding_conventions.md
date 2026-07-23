@@ -1,0 +1,4 @@
+- Each settings mutation has its own FormRequest class whose `rules()` method composes shared rule methods from `App\Concerns\*` traits rather than declaring inline rules.
+- Controllers stay thin: they never call `validate()` themselves — they rely on type-hinted FormRequest parameters and mutate `$request->user()` directly before returning an Inertia response or redirect.
+- Feature-gated UI data is fetched conditionally via `Laravel\Fortify\Features::canManage*` checks before accessing related relationships (e.g., passkeys list) to avoid errors when features are disabled.
+- Successful mutations flash a localized toast message through `Inertia::flash('toast', [...])` instead of session keys, keeping client-side notification handling uniform.

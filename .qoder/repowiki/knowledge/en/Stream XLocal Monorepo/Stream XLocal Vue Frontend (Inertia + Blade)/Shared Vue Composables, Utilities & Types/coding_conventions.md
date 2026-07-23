@@ -1,0 +1,6 @@
+- Composables export a function whose name starts with `use` and returns a plain object of refs/computed/methods rather than returning a component instance.
+- Browser-only APIs are guarded with `typeof window === 'undefined'` / `typeof document === 'undefined'` checks so the same file can be evaluated during SSR without throwing.
+- Persistent user preferences are stored in both `localStorage` (client-side) and a cookie (SSR hydration) — see `useAppearance` writing `appearance` to both stores.
+- External artwork URLs are always routed through `proxyArtwork` before being assigned to state, ensuring same-origin serving for canvas color extraction.
+- Async operations that may race against state changes guard stale updates by re-checking the current title/artist/id after each `await`.
+- CSS variable injection follows the pattern of targeting a fixed `<style id="...">` element and replacing its `textContent` instead of creating/removing style nodes.

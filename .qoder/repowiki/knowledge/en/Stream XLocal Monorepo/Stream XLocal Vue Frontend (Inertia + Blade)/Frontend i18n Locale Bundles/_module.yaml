@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: frontend/locales
+title: Frontend i18n Locale Bundles
+scope:
+    - resources/js/locales/
+source_files: []
+depends_on: []
+related_to: []

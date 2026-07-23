@@ -1,0 +1,4 @@
+- Each backend implementation lives in its own sub-namespace under `Providers/<Backend>/<Backend>Provider.php` and implements `ProviderContract`, keeping protocol-specific HTTP logic isolated from callers.
+- Queued jobs follow the standard Laravel skeleton: implement `ShouldQueue`, use `Dispatchable|InteractsWithQueue|Queueable|SerializesModels`, and accept scalar or Eloquent model constructors while delegating work to `handle()`.
+- External HTTP calls go through `Illuminate\Support\Facades\Http` with explicit `timeout()`/`connectTimeout()` and are wrapped in try/catch blocks that return safe defaults (empty arrays, `false`, or offline DTOs) rather than propagating exceptions.
+- Service bindings are registered in `RadioServiceProvider::register()` using `$this->app->singleton(...)` for managers and a closure-bound `bind(ProviderContract::class, ...)` that delegates to `ProviderManager::driver()`.

@@ -1,0 +1,5 @@
+- Station payloads are mapped into a `PlayerStation` shape before being passed to `play()` / `load()`, normalising snake_case fields from the server into camelCase properties on the store.
+- All user-visible strings go through the `$t(...)` i18n helper rather than inline literals, with keys namespaced under `front.*`, `player.*`, and `radio.stations.*`.
+- Links to stations use a shared `stationUrl(station)` helper that routes premium stations through `route_alias` and non-premium ones through `/radio/{country}/{slug}`.
+- Play/pause buttons guard against event bubbling with `.prevent.stop` or explicit `event.preventDefault()/stopPropagation()` so clicking a tile does not navigate away while starting playback.
+- Optional nested settings are read defensively via `?.settings_json?.field ?? defaultValue` with numeric coercion (`Number(...)`) and null guards applied consistently across Home, Discover, and Stations/Show.

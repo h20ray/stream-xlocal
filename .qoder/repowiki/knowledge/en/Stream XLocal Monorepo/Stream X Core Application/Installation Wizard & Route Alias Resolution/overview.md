@@ -1,0 +1,1 @@
+Provides the web-based installation wizard that bootstraps .env, migrations and seed data, plus a catch-all route alias resolver for public station profiles.

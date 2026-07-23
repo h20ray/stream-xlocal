@@ -1,0 +1,1 @@
+Inertia-driven Vue 3 pages that render the admin dashboard for user management and site-wide settings, wired to Laravel routes via typed route helpers.

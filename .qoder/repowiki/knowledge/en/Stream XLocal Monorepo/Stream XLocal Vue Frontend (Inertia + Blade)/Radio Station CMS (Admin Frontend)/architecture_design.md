@@ -1,0 +1,6 @@
+Each top-level `.vue` file is an Inertia.js page mounted under `/admin/radio/*`. Stateful pages (`Stations.vue`, `Edit.vue`, `CreateWizard.vue`) own the form via `useForm()` from `@inertiajs/vue3` and delegate UI to small presentational children:
+- `create/steps/Step*.vue` — four sequential wizard panels driven by a local `currentStep` ref; step 2 optionally calls `/admin/radio/discover` to auto-fill codec/bitrate before advancing.
+- `edit/tabs/Tab*.vue` — ten tabs rendered with `v-show` behind a sticky horizontal bar; each tab receives the shared `form` object as a prop and emits events back up.
+- `components/SocialLinksEditor.vue` — a reusable draggable list of social links used inside the edit flow.
+
+Data flows one-way: parent page owns `useForm(state)` and passes it down; child components mutate fields directly on the passed object and emit custom events (e.g. `autoDiscover`, `update:modelValue`) rather than calling backend APIs themselves. Network calls are split between Inertia's `router.post/get/delete` (for CRUD and health probes) and plain `fetch` (for discovery, health logs, and requestable songs). Route helpers come from generated `@/routes/admin/radio*` modules, keeping URL construction centralized. All user-facing strings go through `vue-i18n`'s `$t('radio.*')` keys.

@@ -1,0 +1,3 @@
+- Event classes use the `use Dispatchable, SerializesModels;` trait pair and expose their payload via constructor property promotion, keeping them queue-safe.
+- DTOs are simple value objects with constructor-promoted public properties plus an explicit `toArray()` method that maps camelCase fields to snake_case keys for persistence/API consumption.
+- Domain notifications extend `Illuminate\Notifications\Notification`, implement `via()` returning channel names (currently hard-coded to `['database']`), and render payloads in `toArray()` rather than templates.

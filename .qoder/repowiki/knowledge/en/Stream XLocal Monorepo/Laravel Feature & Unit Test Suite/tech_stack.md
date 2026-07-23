@@ -1,0 +1,1 @@
+PHPUnit + Laravel's built-in testing helpers (`RefreshDatabase`, `assertInertia`, `actingAs`, `assertSoftDeleted`, `assertDatabaseHas`); Fortify features are toggled at runtime via `Laravel\Fortify\Features::enabled()` and `Features::twoFactorAuthentication([...])`.

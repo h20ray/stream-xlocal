@@ -1,0 +1,1 @@
+Vue 3 Composition API (`ref`, `reactive`, `watch`, `computed`, `onMounted`), Inertia.js (`@inertiajs/vue3`), Tailwind CSS with `clsx` + `tailwind-merge` for class merging, native `EventSource` for AzuraCast Centrifugo SSE, `BroadcastChannel` for cross-tab player sync, and `navigator.mediaSession` for OS media controls.

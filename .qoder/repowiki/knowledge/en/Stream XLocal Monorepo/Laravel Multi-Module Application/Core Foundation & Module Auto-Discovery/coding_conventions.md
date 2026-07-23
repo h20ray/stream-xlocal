@@ -1,0 +1,3 @@
+- Module metadata lives in a top-level `module.json` declaring `name`, `version`, `description`, `providers`, and `dependencies` keys consumed by the auto-discovery loop.
+- Each module exposes its bootstrap logic through a class extending `Illuminate\Support\ServiceProvider`, registered by fully-qualified class name in the manifest's `providers` array.
+- Shared services are bound to the container as singletons inside the provider's `register()` method rather than constructed inline at call sites.

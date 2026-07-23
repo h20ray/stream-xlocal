@@ -1,0 +1,1 @@
+Top-level page layouts that wrap route content with app chrome (header/sidebar), authentication cards/splits, and the settings sidebar navigation.

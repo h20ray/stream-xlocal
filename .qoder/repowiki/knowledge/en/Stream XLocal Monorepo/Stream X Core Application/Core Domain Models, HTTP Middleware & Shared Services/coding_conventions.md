@@ -1,0 +1,6 @@
+- Eloquent models declare writable fields via the `#[Fillable([...])]` attribute rather than a `$fillable` property, and hide sensitive columns with `#[Hidden([...])]`.
+- Model properties are documented through `@property` annotations in a docblock above the class so IDE autocompletion works without magic `__get`.
+- Each factory-backed model uses the `HasFactory` trait together with a `/** @use HasFactory<XxxFactory> */` generic annotation.
+- Role checks inside middleware compare `$user->role` directly against `UserRole` enum constants and short-circuit with `abort(403)` instead of using policies.
+- Middleware classes follow the `Closure(Request): (Response)` PHPDoc signature and return early with redirects or `abort()` before reaching `$next($request)`.
+- Static configuration lookups go through `Setting::get($key, $default)` which wraps `updateOrCreate`, keeping key/value persistence behind a simple API.

@@ -1,0 +1,1 @@
+Flat JSON locale bundles for the frontend, providing English and Indonesian translations grouped by feature domain.

@@ -1,0 +1,1 @@
+Built on Laravel's event/notification subsystem: `Illuminate\Foundation\Events\Dispatchable`, `Illuminate\Queue\SerializesModels`, `Illuminate\Notifications\Notification`, and `Illuminate\Bus\Queueable`.

@@ -1,0 +1,1 @@
+Vue 3 `<script setup lang="ts">` + TypeScript interfaces for props, Inertia.js (`@inertiajs/vue3`) for server-driven rendering and form submissions, `vue-i18n` for internationalization, `@lucide/vue` for icons, and Tailwind utility classes for styling.

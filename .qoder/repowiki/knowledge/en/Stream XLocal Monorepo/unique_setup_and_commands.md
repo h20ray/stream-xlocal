@@ -1,0 +1,1 @@
+`composer setup` provisions env/key/migrations then runs `npm install && npm run build`; `composer dev` concurrently boots `php artisan serve`, `php artisan queue:listen --tries=1`, and `npm run dev` via `concurrently`. `composer ci:check` runs the full lint/format/type/test pipeline used by CI.

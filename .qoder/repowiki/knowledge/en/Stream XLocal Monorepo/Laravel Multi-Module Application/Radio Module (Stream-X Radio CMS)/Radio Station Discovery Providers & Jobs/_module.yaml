@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: modules/radio/discovery_providers
+title: Radio Station Discovery Providers & Jobs
+scope:
+    - modules/Radio/Providers/
+    - modules/Radio/Jobs/
+    - modules/Radio/Contracts/
+source_files: []
+depends_on: []
+related_to: []

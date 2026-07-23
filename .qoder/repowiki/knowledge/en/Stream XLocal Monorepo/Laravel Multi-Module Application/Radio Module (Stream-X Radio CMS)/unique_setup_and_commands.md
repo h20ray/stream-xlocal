@@ -1,0 +1,1 @@
+Module registration is declared in `module.json` pointing to `Modules\Radio\Providers\RadioServiceProvider`; migrations are auto-loaded from `Database/Migrations`, config is publishable via `php artisan vendor:publish --tag=radio-config`, and optional feature plugins can be dropped into `Plugins/*` and enabled through `config('radio.plugins.*')` flags.

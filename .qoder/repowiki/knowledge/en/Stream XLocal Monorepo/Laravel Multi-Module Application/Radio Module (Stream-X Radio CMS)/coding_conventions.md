@@ -1,0 +1,5 @@
+- Each external integration implements a contract interface (`ProviderContract`, `ArtworkResolverContract`, `LyricsProviderContract`) and is selected at runtime through a corresponding `*Manager` class using a driver pattern.
+- HTTP controllers are thin delegators that validate input via `Requests/*`, call a service or action, and return responses through `Resources/*` DTOs.
+- Domain mutations go through an Action class per operation (Create/Update/Delete/Discover/Validate/RefreshMetadata) rather than inline controller logic.
+- Long-running or external calls are offloaded to queued Jobs (`FetchMetadataJob`, `HealthCheckJob`, `DiscoverStationJob`, etc.) dispatched from services.
+- State changes broadcast Laravel events from `Events/` (e.g., `StationCreated`, `MetadataUpdated`, `TrackChanged`) instead of direct callbacks between layers.

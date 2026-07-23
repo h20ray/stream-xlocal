@@ -1,0 +1,5 @@
+- Each `ui/<feature>/` package ships a sibling `index.ts` barrel that re-exports all `.vue` defaults and publishes a `cva`-derived `*Variants` type alongside the components.
+- Components declare typed props through a local `type Props = {...}` object passed to `withDefaults(defineProps<Props>(), ...)`, rather than inline `defineProps<{...}>()` calls.
+- Primitive components accept a `class?: string` prop and merge it with internal classes via the `cn(...)` utility from `@/lib/utils`, never hard-coding the full class list.
+- Shared state across a feature tree is communicated through `reka-ui`'s `createContext` provider/consumer pattern (see `sidebar/utils.ts`) instead of prop drilling.
+- Navigation items are driven by data (`NavItem[]`) consumed via props and matched against the current route using the `useCurrentUrl` composable rather than template-side URL comparison.

@@ -1,0 +1,1 @@
+Pluggable provider implementations and queued jobs that auto-discover, validate, poll metadata/health/listeners, and handle song requests for external radio backends such as AzuraCast, Icecast, Shoutcast, and manual stations.

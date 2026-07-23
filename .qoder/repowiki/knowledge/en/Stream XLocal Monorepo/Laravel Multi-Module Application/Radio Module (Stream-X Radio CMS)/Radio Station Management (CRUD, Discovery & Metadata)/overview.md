@@ -1,0 +1,1 @@
+Manages radio station lifecycle — creation, updates, deletion, discovery, metadata/artwork/lyrics enrichment, and profile rendering — via a thin Action layer over Eloquent models and pluggable provider services.

@@ -1,0 +1,5 @@
+Pure schema layer with no application logic — organized under `modules/Radio/Database/` following Laravel conventions:
+- `Migrations/`: timestamp-prefixed files that build the schema incrementally. The initial migration (`2026_07_15_150000_create_radio_tables.php`) creates the core entities (`radio_taxonomies`, `radio_stations`, `radio_station_taxonomy` pivot, `radio_station_health_logs`, `radio_metadata_cache`). Subsequent migrations add features in order: collections, song history, lyrics cache, latency logging, station analytics, audit logs, revisions, phase-3 tables, a demo-station seed, city column, and datetime fixes.
+- `Seeders/RadioReferenceDataSeeder.php`: populates `radio_taxonomies` with default categories and genres via `insertOrIgnore` keyed by type.
+- `Seeds/assets/`: bundled PNG assets (banner + logo) consumed by the demo station seed.
+Dependency direction is one-way: migrations depend only on `Illuminate\Database\Schema\Blueprint`; seeders depend on `DB` facade and `Str::slug`. No models or controllers live here.

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: modules/radio/database_schema
+title: Radio Module Database Schema & Seed Data
+scope:
+    - modules/Radio/Database/
+source_files: []
+depends_on: []
+related_to: []

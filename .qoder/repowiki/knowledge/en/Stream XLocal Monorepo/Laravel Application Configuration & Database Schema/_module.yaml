@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: config_and_database
+title: Laravel Application Configuration & Database Schema
+scope:
+    - config/
+    - database/
+source_files: []
+depends_on: []
+related_to: []
