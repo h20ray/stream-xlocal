@@ -1,0 +1,1 @@
+Foundation module that bootstraps the application by auto-discovering other modules and providing shared services like the menu registry.

@@ -1,0 +1,1 @@
+Vue 3 component library of shadcn/ui primitives and application shell/navigation building blocks that compose them into the admin and front-end page layouts.

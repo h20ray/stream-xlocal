@@ -1,0 +1,5 @@
+- Each page declares a local `StationProps` interface describing the shape of the `station` prop instead of reusing a shared type.
+- User-facing text goes through `t('partner.<section>.<key>')` keys with a fallback English string provided inline via `|| '...'`.
+- Cards follow a fixed visual pattern: `border-white/5 bg-white/5 text-white backdrop-blur-md` header rows with small uppercase titles and a colored Lucide icon on the right.
+- Pages wrap their content in a top-level `<Head :title="..." />` plus a `space-y-6` container with a heading/subtitle pair pulled from i18n.
+- Action buttons use the gradient style `bg-gradient-to-r from-purple-600 to-blue-600` with rounded-full corners and hover transitions.

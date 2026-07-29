@@ -1,0 +1,1 @@
+Vue 3 `<script setup lang="ts">` with TypeScript props; UI primitives from shadcn-vue (`Card`, `Button`, `Separator`, `Toaster`/Sonner); navigation via Inertia.js Vue 3 (`<Link>`, `usePage`, `@/routes`).

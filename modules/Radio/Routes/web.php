@@ -2,6 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
+use Modules\Radio\Http\Controllers\Admin\RadioSettingsController;
+use Modules\Radio\Http\Controllers\Admin\StationCategoryController;
+use Modules\Radio\Http\Controllers\Admin\StationDiscoveryController;
+use Modules\Radio\Http\Controllers\Admin\StationImportExportController;
+use Modules\Radio\Http\Controllers\Admin\StationLyricsController;
+use Modules\Radio\Http\Controllers\Admin\StationMonitoringController;
 
 Route::middleware(['web', 'auth', 'verified', 'staff'])
     ->prefix('admin/radio')
@@ -10,8 +16,8 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         // Stations CRUD
         Route::get('stations', [RadioController::class, 'index'])->name('stations.index');
         Route::get('stations/create', [RadioController::class, 'create'])->name('stations.create');
-        Route::get('stations/export', [RadioController::class, 'export'])->name('stations.export');
-        Route::post('stations/import', [RadioController::class, 'import'])->name('stations.import');
+        Route::get('stations/export', [StationImportExportController::class, 'export'])->name('stations.export');
+        Route::post('stations/import', [StationImportExportController::class, 'import'])->name('stations.import');
         Route::get('stations/{id}/edit', [RadioController::class, 'edit'])->name('stations.edit');
         Route::post('stations', [RadioController::class, 'store'])->name('stations.store');
         Route::put('stations/{id}', [RadioController::class, 'update'])->name('stations.update');
@@ -19,20 +25,20 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::post('stations/{id}/duplicate', [RadioController::class, 'duplicate'])->name('stations.duplicate');
 
         // Categories CRUD
-        Route::get('categories', [RadioController::class, 'indexCategories'])->name('categories.index');
-        Route::post('categories', [RadioController::class, 'storeCategory'])->name('categories.store');
-        Route::put('categories/{id}', [RadioController::class, 'updateCategory'])->name('categories.update');
-        Route::delete('categories/{id}', [RadioController::class, 'destroyCategory'])->name('categories.destroy');
+        Route::get('categories', [StationCategoryController::class, 'index'])->name('categories.index');
+        Route::post('categories', [StationCategoryController::class, 'store'])->name('categories.store');
+        Route::put('categories/{id}', [StationCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('categories/{id}', [StationCategoryController::class, 'destroy'])->name('categories.destroy');
 
         // Discovery & Validation
-        Route::post('discover', [RadioController::class, 'discover'])->name('discover');
-        Route::get('discover/{token}', [RadioController::class, 'checkDiscoveryStatus'])->name('discover.status');
-        Route::post('validate', [RadioController::class, 'validateStation'])->name('validate');
-        Route::get('validate/{token}', [RadioController::class, 'checkValidationStatus'])->name('validate.status');
+        Route::post('discover', [StationDiscoveryController::class, 'discover'])->name('discover');
+        Route::get('discover/{token}', [StationDiscoveryController::class, 'checkDiscoveryStatus'])->name('discover.status');
+        Route::post('validate', [StationDiscoveryController::class, 'validateStation'])->name('validate');
+        Route::get('validate/{token}', [StationDiscoveryController::class, 'checkValidationStatus'])->name('validate.status');
 
         // Manual triggers
-        Route::post('{id}/refresh', [RadioController::class, 'refreshMetadata'])->name('refresh');
-        Route::post('{id}/health', [RadioController::class, 'triggerHealthCheck'])->name('health');
+        Route::post('{id}/refresh', [StationMonitoringController::class, 'refreshMetadata'])->name('refresh');
+        Route::post('{id}/health', [StationMonitoringController::class, 'triggerHealthCheck'])->name('health');
 
         // Song Request lists inside Admin
         Route::get('stations/{id}/requests', [RadioController::class, 'requestableSongs'])->name('stations.requests');
@@ -40,24 +46,23 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::get('stations/{id}/history', [RadioController::class, 'songHistory'])->name('stations.history');
 
         // Monitoring
-        Route::get('monitoring', [RadioController::class, 'monitoring'])->name('monitoring');
-        Route::post('monitoring/sync', [RadioController::class, 'syncMonitoring'])->name('monitoring.sync');
-        Route::get('monitoring/metadata', [RadioController::class, 'batchMetadata'])->name('monitoring.metadata');
-        Route::get('stations/{id}/health-logs', [RadioController::class, 'healthLogs'])->name('stations.health-logs');
+        Route::get('monitoring', [StationMonitoringController::class, 'monitoring'])->name('monitoring');
+        Route::post('monitoring/sync', [StationMonitoringController::class, 'syncMonitoring'])->name('monitoring.sync');
+        Route::get('monitoring/metadata', [StationMonitoringController::class, 'batchMetadata'])->name('monitoring.metadata');
+        Route::get('stations/{id}/health-logs', [StationMonitoringController::class, 'healthLogs'])->name('stations.health-logs');
 
         // Module Settings
-        Route::get('settings', [RadioController::class, 'settings'])->name('settings.edit');
-        Route::post('settings', [RadioController::class, 'updateSettings'])->name('settings.update');
+        Route::get('settings', [RadioSettingsController::class, 'settings'])->name('settings.edit');
+        Route::post('settings', [RadioSettingsController::class, 'updateSettings'])->name('settings.update');
 
-        // New Phase 2 Routes
-        Route::get('analytics', [RadioController::class, 'analytics'])->name('analytics');
-        Route::get('integrations', [RadioController::class, 'integrations'])->name('integrations');
-        // Let's use name 'plugins' for the plugins index
-        Route::get('plugins', [RadioController::class, 'plugins'])->name('plugins');
-        Route::post('plugins/toggle', [RadioController::class, 'togglePlugin'])->name('plugins.toggle');
-        Route::get('plugins/lyrics', [RadioController::class, 'lyricsManager'])->name('plugins.lyrics');
-        Route::post('plugins/lyrics/check-duplicates', [RadioController::class, 'checkLyricDuplicates'])->name('plugins.lyrics.check_duplicates');
-        Route::post('plugins/lyrics/upload', [RadioController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
-        Route::delete('plugins/lyrics/{filename}', [RadioController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');
-        Route::get('imports', [RadioController::class, 'imports'])->name('imports');
+        // Phase 2 Routes
+        Route::get('analytics', [RadioSettingsController::class, 'analytics'])->name('analytics');
+        Route::get('integrations', [RadioSettingsController::class, 'integrations'])->name('integrations');
+        Route::get('plugins', [RadioSettingsController::class, 'plugins'])->name('plugins');
+        Route::post('plugins/toggle', [RadioSettingsController::class, 'togglePlugin'])->name('plugins.toggle');
+        Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');
+        Route::post('plugins/lyrics/check-duplicates', [StationLyricsController::class, 'checkLyricDuplicates'])->name('plugins.lyrics.check_duplicates');
+        Route::post('plugins/lyrics/upload', [StationLyricsController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
+        Route::delete('plugins/lyrics/{filename}', [StationLyricsController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');
+        Route::get('imports', [StationImportExportController::class, 'imports'])->name('imports');
     });

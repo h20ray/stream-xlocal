@@ -1,0 +1,1 @@
+Laravel + Vue monorepo that wires a multi-module Laravel backend (Core + Banner + Radio) to an Inertia-driven Vue SPA through shared configuration, autoload, and build tooling.

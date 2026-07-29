@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
+import BannerSlider from '@/components/BannerSlider.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
 
@@ -105,6 +106,9 @@ function playStation(station: Station): void {
 
 <template>
     <Head :title="$t('front.discovery.title')" />
+
+    <!-- Banner Slider -->
+    <BannerSlider page="discover" />
 
     <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
 

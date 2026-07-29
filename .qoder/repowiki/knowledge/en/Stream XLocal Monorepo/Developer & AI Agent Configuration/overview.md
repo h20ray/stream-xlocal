@@ -1,0 +1,1 @@
+Repository-wide configuration for CI/CD, Dependabot, and multiple AI coding assistants (Claude, Kiro, Codex, agents) plus shared development skills and rules.

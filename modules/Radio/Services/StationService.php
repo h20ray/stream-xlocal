@@ -12,7 +12,8 @@ class StationService
 {
     public function __construct(
         protected ProviderContract $provider,
-        protected StationRevisionService $revisionService
+        protected StationRevisionService $revisionService,
+        protected UrlNormalizationService $urlNormalizer
     ) {}
 
     /**
@@ -20,6 +21,10 @@ class StationService
      */
     public function create(array $data): RadioStation
     {
+        if (! empty($data['stream_url'])) {
+            $data['stream_url'] = $this->urlNormalizer->normalizeStreamUrl($data['stream_url']);
+        }
+
         if (empty($data['slug'])) {
             $data['slug'] = Str::slug($data['name']);
         }
@@ -74,6 +79,10 @@ class StationService
      */
     public function update(RadioStation $station, array $data): bool
     {
+        if (! empty($data['stream_url'])) {
+            $data['stream_url'] = $this->urlNormalizer->normalizeStreamUrl($data['stream_url']);
+        }
+
         if (isset($data['name']) && (! isset($data['slug']) || empty($data['slug']))) {
             $data['slug'] = Str::slug($data['name']);
         }

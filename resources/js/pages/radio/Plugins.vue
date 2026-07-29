@@ -96,7 +96,7 @@ function toggleLyricsPlugin(checked: boolean): void {
                     </CardContent>
                 </div>
                 <CardContent
-                    class="flex items-center justify-between rounded-b-xl border-t border-border/40 bg-muted/5 py-3 pt-0"
+                    class="flex items-center justify-between rounded-b-xl border-t border-border/40 bg-muted/5 p-4"
                 >
                     <span
                         class="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"

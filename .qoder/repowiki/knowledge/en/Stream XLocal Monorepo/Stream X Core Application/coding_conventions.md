@@ -1,0 +1,5 @@
+- Controllers are organized by domain under `app/Http/Controllers/{Domain}/` mirroring route groupings in `routes/*.php`.
+- Form validation uses dedicated `FormRequest` classes grouped under `app/Http/Requests/{Domain}/` rather than inline validation.
+- Role-based access control is enforced through dedicated middleware classes prefixed with `EnsureUserIs*` rather than inline checks.
+- Shared business logic is extracted into `app/Services/` classes instead of being placed in controllers or models.
+- Fortify customization follows the action pattern with classes under `app/Actions/Fortify/` extending Fortify's base actions.

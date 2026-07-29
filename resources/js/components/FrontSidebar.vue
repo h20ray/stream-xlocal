@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import {
-    Compass,
-    Download,
-    Home,
-    LayoutDashboard,
-    LogIn,
-    Radio,
-    UserPlus,
-    X,
-} from '@lucide/vue';
+import { Compass, Home, LogIn, Radio, UserPlus, X } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AppLogo from '@/components/AppLogo.vue';
+import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
+import NavUser from '@/components/NavUser.vue';
+import SidebarTools from '@/components/SidebarTools.vue';
 import {
     Sidebar,
     SidebarContent,
@@ -28,7 +21,7 @@ import { usePwaInstall } from '@/composables/usePwaInstall';
 
 const page = usePage();
 const { t } = useI18n();
-const { isInstallable, showIosPrompt, closeIosPrompt, install } = usePwaInstall();
+const { showIosPrompt, closeIosPrompt } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 </script>
@@ -38,11 +31,7 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link href="/">
-                            <AppLogo />
-                        </Link>
-                    </SidebarMenuButton>
+                    <NavLogoDropdown />
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>
@@ -88,27 +77,14 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
         </SidebarContent>
 
         <SidebarFooter>
-            <SidebarMenu>
-                <SidebarMenuItem v-if="isInstallable">
-                    <SidebarMenuButton @click="install">
-                        <Download class="size-4" />
-                        <span>{{ t('settings.pwa.install_app') }}</span>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-
-                <template v-if="isLoggedIn">
+            <SidebarTools />
+            <template v-if="isLoggedIn">
+                <NavUser />
+            </template>
+            <template v-else>
+                <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
-                            <Link href="/dashboard">
-                                <LayoutDashboard class="size-4" />
-                                <span>{{ t('menu.dashboard') }}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </template>
-                <template v-else>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton as-child :tooltip="t('front.nav.login')">
                             <Link href="/login">
                                 <LogIn class="size-4" />
                                 <span>{{ t('front.nav.login') }}</span>
@@ -116,15 +92,15 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton as-child :tooltip="t('front.nav.register')">
                             <Link href="/register">
                                 <UserPlus class="size-4" />
                                 <span>{{ t('front.nav.register') }}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                </template>
-            </SidebarMenu>
+                </SidebarMenu>
+            </template>
         </SidebarFooter>
     </Sidebar>
 

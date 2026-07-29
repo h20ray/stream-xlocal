@@ -1,0 +1,1 @@
+Vue 3 `<script setup lang="ts">` + Inertia.js (`@inertiajs/vue3`) for server-rendered page transitions, `vue-i18n` for internationalization, `@lucide/vue` icons, `vue-sonner` toast notifications, and a shadcn-inspired `@/components/ui/*` primitive set (Button, Card, Dialog, Select, Input, Label, Tooltip, Badge).

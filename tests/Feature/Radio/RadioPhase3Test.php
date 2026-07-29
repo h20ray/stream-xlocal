@@ -164,6 +164,10 @@ class RadioPhase3Test extends TestCase
         $this->assertFalse($this->station->isPremium());
         $this->assertFalse($this->station->isVerified());
 
+        $startsAt = now()->subDay()->format('Y-m-d');
+        $premiumEndsAt = now()->addDays(7)->format('Y-m-d');
+        $verifiedEndsAt = now()->addDays(10)->format('Y-m-d');
+
         // 1. Set verified and premium to true
         $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
             'provider' => 'manual',
@@ -172,11 +176,11 @@ class RadioPhase3Test extends TestCase
             'status' => 'published',
             'visibility' => 'public',
             'is_premium' => true,
-            'premium_starts_at' => '2026-07-19',
-            'premium_ends_at' => '2026-07-25',
+            'premium_starts_at' => $startsAt,
+            'premium_ends_at' => $premiumEndsAt,
             'is_verified' => true,
-            'verified_starts_at' => '2026-07-19',
-            'verified_ends_at' => '2026-07-26',
+            'verified_starts_at' => $startsAt,
+            'verified_ends_at' => $verifiedEndsAt,
         ]);
         $response->assertRedirect();
 
@@ -186,13 +190,13 @@ class RadioPhase3Test extends TestCase
 
         $premiumPromo = $this->station->promotions()->where('type', 'premium')->first();
         $this->assertNotNull($premiumPromo);
-        $this->assertEquals('2026-07-19 00:00:00', $premiumPromo->starts_at->toDateTimeString());
-        $this->assertEquals('2026-07-25 23:59:59', $premiumPromo->ends_at->toDateTimeString());
+        $this->assertEquals("{$startsAt} 00:00:00", $premiumPromo->starts_at->toDateTimeString());
+        $this->assertEquals("{$premiumEndsAt} 23:59:59", $premiumPromo->ends_at->toDateTimeString());
 
         $verifiedPromo = $this->station->promotions()->where('type', 'verified')->first();
         $this->assertNotNull($verifiedPromo);
-        $this->assertEquals('2026-07-19 00:00:00', $verifiedPromo->starts_at->toDateTimeString());
-        $this->assertEquals('2026-07-26 23:59:59', $verifiedPromo->ends_at->toDateTimeString());
+        $this->assertEquals("{$startsAt} 00:00:00", $verifiedPromo->starts_at->toDateTimeString());
+        $this->assertEquals("{$verifiedEndsAt} 23:59:59", $verifiedPromo->ends_at->toDateTimeString());
 
         // 2. Toggling verified and premium to false
         $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [

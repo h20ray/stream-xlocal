@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronDown, ChevronsUpDown, Home, LayoutGrid, Radio, Settings, Users } from '@lucide/vue';
+import { ChevronDown, LayoutGrid, Radio, Settings } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AppLogo from '@/components/AppLogo.vue';
+import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import SidebarTools from '@/components/SidebarTools.vue';
@@ -12,12 +12,6 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -79,35 +73,7 @@ const hasActiveChild = (items: any[]) => {
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger as-child>
-                            <SidebarMenuButton
-                                size="lg"
-                                class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                            >
-                                <AppLogo />
-                                <ChevronsUpDown class="ml-auto size-4 shrink-0 opacity-50" />
-                            </SidebarMenuButton>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                            align="start"
-                            :side-offset="4"
-                        >
-                            <DropdownMenuItem as-child>
-                                <Link :href="dashboard()" class="flex items-center gap-2 w-full cursor-pointer">
-                                    <LayoutGrid class="size-4 opacity-75" />
-                                    <span>{{ $t('menu.dashboard') }}</span>
-                                </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem as-child>
-                                <Link href="/" class="flex items-center gap-2 w-full cursor-pointer">
-                                    <Home class="size-4 opacity-75" />
-                                    <span>{{ $t('menu.visit_home') }}</span>
-                                </Link>
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <NavLogoDropdown />
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>
@@ -122,7 +88,7 @@ const hasActiveChild = (items: any[]) => {
             >
                 <SidebarGroup
                     class="px-2 py-0"
-                    v-if="String(groupKey) === 'radio' ? canAccessRadio : true"
+                    v-if="String(groupKey) === 'radio' || String(groupKey) === 'banner' ? canAccessRadio : true"
                 >
                     <SidebarGroupLabel>{{
                         $t(`${groupKey}.admin.title`)
@@ -188,24 +154,6 @@ const hasActiveChild = (items: any[]) => {
                 </SidebarGroup>
             </template>
 
-            <SidebarGroup v-if="isAdmin" class="px-2 py-0">
-                <SidebarGroupLabel>{{ $t('menu.administration') }}</SidebarGroupLabel>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            as-child
-                            :is-active="isCurrentOrParentUrl(usersUrl)"
-                            :tooltip="$t('menu.users')"
-                        >
-                            <Link :href="usersUrl">
-                                <Users class="size-4" />
-                                <span>{{ $t('menu.users') }}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarGroup>
-
             <SidebarGroup class="px-2 py-0">
                 <SidebarGroupLabel>{{ $t('menu.settings') }}</SidebarGroupLabel>
                 <SidebarMenu v-if="isAdmin">
@@ -213,7 +161,8 @@ const hasActiveChild = (items: any[]) => {
                         :default-open="
                             isCurrentOrParentUrl(generalSettingsUrl) ||
                             isCurrentOrParentUrl(themeSettingsUrl) ||
-                            isCurrentOrParentUrl(pwaSettingsUrl)
+                            isCurrentOrParentUrl(pwaSettingsUrl) ||
+                            isCurrentOrParentUrl(usersUrl)
                         "
                         class="group/collapsible"
                     >
@@ -221,7 +170,10 @@ const hasActiveChild = (items: any[]) => {
                             <CollapsibleTrigger as-child>
                                 <SidebarMenuButton
                                     :is-active="
-                                        isCurrentOrParentUrl(generalSettingsUrl)
+                                        isCurrentOrParentUrl(generalSettingsUrl) ||
+                                        isCurrentOrParentUrl(themeSettingsUrl) ||
+                                        isCurrentOrParentUrl(pwaSettingsUrl) ||
+                                        isCurrentOrParentUrl(usersUrl)
                                     "
                                     :tooltip="$t('menu.settings')"
                                 >
@@ -272,6 +224,20 @@ const hasActiveChild = (items: any[]) => {
                                             <Link :href="pwaSettingsUrl">
                                                 <span>{{
                                                     $t('menu.pwa')
+                                                }}</span>
+                                            </Link>
+                                        </SidebarMenuSubButton>
+                                    </SidebarMenuSubItem>
+                                    <SidebarMenuSubItem>
+                                        <SidebarMenuSubButton
+                                            as-child
+                                            :is-active="
+                                                isCurrentOrParentUrl(usersUrl)
+                                            "
+                                        >
+                                            <Link :href="usersUrl">
+                                                <span>{{
+                                                    $t('menu.users')
                                                 }}</span>
                                             </Link>
                                         </SidebarMenuSubButton>

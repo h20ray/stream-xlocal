@@ -1,0 +1,1 @@
+Vue 3 with `<script setup>` and TypeScript, Inertia.js (`@inertiajs/vue3`) for server-side rendering of form state and navigation, shadcn-style UI primitives from `@/components/ui/*`, Lucide icons (`@lucide/vue`), and a global i18n system accessed via `$t()` keys.

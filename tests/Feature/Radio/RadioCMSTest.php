@@ -1122,4 +1122,29 @@ class RadioCMSTest extends TestCase
             ],
         ]);
     }
+
+    public function test_admin_can_batch_upload_lyrics_files(): void
+    {
+        Setting::set('lyrics_plugin_enabled', 'true');
+        Storage::fake('local');
+
+        $file1 = UploadedFile::fake()->create('song1.lrc', 10, 'text/plain');
+        $file2 = UploadedFile::fake()->create('song2.lrc', 15, 'text/plain');
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.plugins.lyrics.upload'), [
+            'files' => [$file1, $file2],
+            'overwrite' => 'true',
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk();
+        $response->assertJson([
+            'status' => 'success',
+            'uploaded' => 2,
+            'skipped' => 0,
+            'failed' => 0,
+        ]);
+
+        Storage::disk('local')->assertExists('lyrics/lrc/song1.lrc');
+        Storage::disk('local')->assertExists('lyrics/lrc/song2.lrc');
+    }
 }

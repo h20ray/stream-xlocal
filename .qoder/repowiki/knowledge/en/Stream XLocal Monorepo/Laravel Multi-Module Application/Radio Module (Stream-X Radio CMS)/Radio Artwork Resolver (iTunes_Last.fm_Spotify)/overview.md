@@ -1,0 +1,1 @@
+Resolves album artwork for radio tracks by querying iTunes, Last.fm and Spotify via a pluggable driver architecture with fuzzy artist/track matching and local image caching.

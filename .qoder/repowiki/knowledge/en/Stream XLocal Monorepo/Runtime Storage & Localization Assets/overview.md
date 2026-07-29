@@ -1,0 +1,1 @@
+Writable runtime storage (app files, framework cache/sessions/views/logs) and application locale bundles for English and Indonesian.

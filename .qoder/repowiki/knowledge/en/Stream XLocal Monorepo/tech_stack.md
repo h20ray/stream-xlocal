@@ -1,0 +1,1 @@
+PHP 8.3 + Laravel 13 with Fortify, Inertia.js 3, Vue 3, Tailwind CSS 4, Vite 8, pnpm workspaces; PHP toolchain uses Pint, Larastan, PHPUnit, and Laravel Boost.

@@ -1,0 +1,1 @@
+Laravel framework configuration files and database layer (migrations, factories, seeders) defining the app's runtime settings, authentication, persistence schema, and test data.

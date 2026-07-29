@@ -227,6 +227,10 @@ onBeforeUnmount(() => {
     if (pollInterval) {
         clearInterval(pollInterval);
     }
+
+    if (searchTimeout.value) {
+        clearTimeout(searchTimeout.value);
+    }
 });
 
 function triggerHealthCheck(id: number) {
@@ -350,29 +354,29 @@ function healthDot(status: string) {
 
         <div
             v-else
-            class="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+            class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm"
         >
             <table
-                class="w-full border-collapse text-left text-sm text-foreground"
+                class="w-full min-w-[700px] border-collapse text-left text-sm text-foreground"
             >
                 <thead
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-12 px-6 py-3"></th>
-                        <th class="px-6 py-3">
+                        <th class="w-12 whitespace-nowrap px-6 py-3"></th>
+                        <th class="whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.name') }}
                         </th>
-                        <th class="px-6 py-3">
+                        <th class="whitespace-nowrap px-6 py-3">
                             {{ $t('radio.monitoring.health_status') }}
                         </th>
-                        <th class="w-20 px-6 py-3 text-right">
+                        <th class="w-20 whitespace-nowrap px-6 py-3 text-right">
                             {{ $t('radio.stations.listeners') }}
                         </th>
-                        <th class="hidden px-6 py-3 text-right lg:table-cell">
+                        <th class="hidden whitespace-nowrap px-6 py-3 text-right lg:table-cell">
                             {{ $t('radio.monitoring.time') }}
                         </th>
-                        <th class="w-28 px-6 py-3 text-right">
+                        <th class="w-28 whitespace-nowrap px-6 py-3 text-right">
                             {{ $t('radio.stations.actions') }}
                         </th>
                     </tr>

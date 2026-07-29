@@ -1,0 +1,1 @@
+No build or setup commands are specific to this module; pages are consumed by the application's Inertia router which maps each `.vue` file to a route. Controllers referenced via `@/actions/App/Http/Controllers/Settings/*` must be available on the backend for form submissions.

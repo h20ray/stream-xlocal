@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: frontend/layouts_and_routes
+title: Application, Auth & Settings Layouts
+scope:
+    - resources/js/layouts/app/
+    - resources/js/layouts/auth/
+    - resources/js/layouts/settings/
+source_files: []
+depends_on: []
+related_to: []

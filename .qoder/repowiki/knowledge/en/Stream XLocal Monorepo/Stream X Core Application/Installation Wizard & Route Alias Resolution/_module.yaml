@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: core_app/installation_and_routes
+title: Installation Wizard & Route Alias Resolution
+scope:
+    - app/Http/Controllers/InstallController.php
+    - app/Http/Controllers/RouteAliasController.php
+    - routes/
+source_files: []
+depends_on: []
+related_to: []

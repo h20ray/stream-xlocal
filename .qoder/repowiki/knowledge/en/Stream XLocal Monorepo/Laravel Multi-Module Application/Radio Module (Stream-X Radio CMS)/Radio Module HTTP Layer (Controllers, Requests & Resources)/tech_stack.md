@@ -1,0 +1,1 @@
+Laravel controllers + Inertia.js for server-side rendered admin/front pages; Symfony `StreamedResponse` for Server-Sent Events; Laravel `FormRequest` for validation; `JsonResource` (+ `AnonymousResourceCollection`) for all JSON serialization.

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: frontend/partner_portal
+title: Partner Portal Dashboard Pages
+scope:
+    - resources/js/pages/partner/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,4 @@
+- Config entries are sourced through `env('KEY', 'default')` so deployment values live exclusively in `.env` rather than code.
+- Migrations use timestamp-prefixed filenames and implement both `up()` and `down()` methods on classes extending `Illuminate\Database\Migrations\Migration`.
+- Factories extend `Illuminate\Database\Eloquent\Factories\Factory` with a generic `@extends Factory<Model>` docblock and expose modifier methods returning `$this->state(...)` instead of separate factory classes.
+- Sensitive or computed fields in factories (e.g. password, two-factor secrets) are hashed/encrypted via `Hash::make()` / `encrypt()` rather than stored as plaintext.

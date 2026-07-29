@@ -1,0 +1,1 @@
+Laravel application entry point, service provider registration, middleware pipeline, and public asset root for the Stream X app.

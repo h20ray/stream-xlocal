@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: core_app/bootstrap_and_public
+title: Application Bootstrap & Public Entry
+scope:
+    - bootstrap/
+    - public/
+    - app/Providers/
+source_files: []
+depends_on: []
+related_to: []

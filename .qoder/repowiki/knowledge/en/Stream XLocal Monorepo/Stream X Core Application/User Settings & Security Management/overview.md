@@ -1,0 +1,1 @@
+Laravel controllers and FormRequest validators that let authenticated users edit their profile, change passwords, delete accounts, and manage two-factor authentication and passkeys.

@@ -11,7 +11,7 @@ import {
     Copy,
     ExternalLink,
 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -139,6 +139,12 @@ watch([searchQuery, selectedCategory], () => {
     triggerSearch();
 });
 
+onBeforeUnmount(() => {
+    if (searchTimeout.value) {
+        clearTimeout(searchTimeout.value);
+    }
+});
+
 // Quick Edit Modal
 const isQuickEditOpen = ref(false);
 const quickEditStation = ref<Station | null>(null);
@@ -250,37 +256,37 @@ function refreshMetadata(id: number) {
 
         <!-- Stations Table -->
         <div
-            class="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+            class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm"
         >
             <table
-                class="w-full border-collapse text-left text-sm text-foreground"
+                class="w-full min-w-[800px] border-collapse text-left text-sm text-foreground"
             >
                 <thead
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-16 px-6 py-3">
+                        <th class="w-16 whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.logo') }}
                         </th>
-                        <th class="px-6 py-3">
+                        <th class="whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.name') }}
                         </th>
-                        <th class="px-6 py-3">
+                        <th class="whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.category') }}
                         </th>
-                        <th class="w-28 px-6 py-3">
+                        <th class="w-28 whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.status') }}
                         </th>
-                        <th class="w-28 px-6 py-3">
+                        <th class="w-28 whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.health') }}
                         </th>
-                        <th class="w-24 px-6 py-3 text-right">
+                        <th class="w-24 whitespace-nowrap px-6 py-3 text-right">
                             {{ $t('radio.stations.listeners') }}
                         </th>
-                        <th class="max-w-xs px-6 py-3">
+                        <th class="max-w-[220px] whitespace-nowrap px-6 py-3">
                             {{ $t('radio.stations.current_song') }}
                         </th>
-                        <th class="w-12 px-6 py-3"></th>
+                        <th class="w-12 whitespace-nowrap px-6 py-3 text-right"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -390,10 +396,11 @@ function refreshMetadata(id: number) {
                         >
                             {{ station.metadata?.listeners ?? 0 }}
                         </td>
-                        <td class="max-w-xs truncate px-6 py-4">
+                        <td class="max-w-[220px] px-6 py-4">
                             <div
                                 v-if="station.metadata?.title"
-                                class="flex max-w-full flex-col"
+                                class="flex max-w-full flex-col overflow-hidden"
+                                :title="station.metadata.artist ? `${station.metadata.title} — ${station.metadata.artist}` : station.metadata.title"
                             >
                                 <span
                                     class="truncate font-medium text-foreground"
@@ -411,7 +418,7 @@ function refreshMetadata(id: number) {
                                 $t('radio.stations.offline')
                             }}</span>
                         </td>
-                        <td class="px-6 py-4 text-right">
+                        <td class="w-12 whitespace-nowrap px-6 py-4 text-right">
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
                                     <Button

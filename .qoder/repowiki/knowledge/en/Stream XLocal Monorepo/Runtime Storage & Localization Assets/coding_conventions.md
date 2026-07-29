@@ -1,0 +1,3 @@
+- Each writable `storage/` subdirectory ships its own `.gitignore` to keep generated artifacts out of version control while allowing selective commits (e.g. `storage/installed`).
+- Compiled Blade views in `storage/framework/views/` are stored as hashed-PHP files named by their content hash, never edited directly.
+- Language files follow Laravel conventions: one PHP array per concern (auth, validation, pagination, etc.) under a language folder, with a parallel `id.json` used for bulk key-value translations.
