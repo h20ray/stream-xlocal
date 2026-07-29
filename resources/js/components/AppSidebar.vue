@@ -25,7 +25,6 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
-    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard } from '@/routes';
@@ -36,7 +35,6 @@ import { index as indexUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
 const page = usePage();
-const { isMobile, state } = useSidebar();
 const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
 const { t } = useI18n();
 
