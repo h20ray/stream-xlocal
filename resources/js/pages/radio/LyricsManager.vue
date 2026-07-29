@@ -11,7 +11,7 @@ import {
     UploadCloud,
     Zap,
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
@@ -91,6 +91,7 @@ function onWindowDragOver(e: DragEvent): void {
 function onWindowDragLeave(e: DragEvent): void {
     e.preventDefault();
     dragCounter--;
+
     if (dragCounter <= 0) {
         dragCounter = 0;
         isDraggingGlobal.value = false;
@@ -103,6 +104,7 @@ async function onWindowDrop(e: DragEvent): Promise<void> {
     isDraggingGlobal.value = false;
 
     const files = await extractFilesFromDropEvent(e);
+
     if (files.length > 0) {
         initiateUploadProcess(files);
     }
@@ -139,6 +141,7 @@ onUnmounted(() => {
     window.removeEventListener('dragover', onWindowDragOver);
     window.removeEventListener('dragleave', onWindowDragLeave);
     window.removeEventListener('drop', onWindowDrop);
+
     if (searchTimeout) {
         clearTimeout(searchTimeout);
     }
@@ -153,18 +156,22 @@ async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
 
     if (items && items.length > 0) {
         const promises: Promise<void>[] = [];
+
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
             const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+
             if (entry) {
                 promises.push(readEntryRecursively(entry, extractedFiles));
             } else {
                 const file = item.getAsFile();
+
                 if (file) {
                     extractedFiles.push(file);
                 }
             }
         }
+
         await Promise.all(promises);
     } else if (e.dataTransfer?.files) {
         extractedFiles.push(...Array.from(e.dataTransfer.files));
@@ -193,10 +200,12 @@ async function readEntryRecursively(entry: any, fileList: File[]): Promise<void>
                     () => resolve([]),
                 );
             });
+
             if (entries.length > 0) {
                 for (const childEntry of entries) {
                     await readEntryRecursively(childEntry, fileList);
                 }
+
                 await readEntries();
             }
         };
@@ -297,6 +306,7 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
 
     // Split files into chunks of BATCH_SIZE (50 files per payload) for maximum throughput
     const chunks: File[][] = [];
+
     for (let i = 0; i < files.length; i += BATCH_SIZE) {
         chunks.push(files.slice(i, i + BATCH_SIZE));
     }
@@ -342,9 +352,11 @@ function processBatchQueue(): void {
 
 async function uploadBatchDirectly(batch: File[]): Promise<void> {
     const formData = new FormData();
+
     for (const file of batch) {
         formData.append('files[]', file);
     }
+
     formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
 
     try {
@@ -558,16 +570,11 @@ function formatDate(isoString: string): string {
         <!-- File Manager Card -->
         <Card
             class="relative flex min-h-[400px] flex-col justify-between overflow-hidden border-border bg-card shadow-xs transition-all duration-200"
-            @dragenter.prevent="handleDragEnter"
-            @dragover.prevent="handleDragOver"
         >
             <!-- Drag & Drop Overlay -->
             <div
-                v-if="isDragging"
+                v-if="isDraggingGlobal"
                 class="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/95 backdrop-blur-xs transition-all duration-200"
-                @dragleave.prevent="handleDragLeave"
-                @dragover.prevent=""
-                @drop.prevent="handleDrop"
             >
                 <div
                     class="pointer-events-none flex animate-in flex-col items-center gap-3 p-6 text-center duration-200 zoom-in-95 fade-in"

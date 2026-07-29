@@ -330,7 +330,7 @@ class RadioStation extends Model
         if (preg_match('#/?storage/(.+)$#', $url, $matches)) {
             $path = $matches[1];
             $localFilePath = storage_path('app/public/'.ltrim($path, '/'));
-            $prodUrl = env('PRODUCTION_STORAGE_URL');
+            $prodUrl = config('filesystems.production_storage_url');
 
             if (! file_exists($localFilePath) && ! empty($prodUrl)) {
                 return rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
