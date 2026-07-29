@@ -88,6 +88,7 @@ class StationLyricsController extends Controller
             'filters' => [
                 'search' => $search,
             ],
+            'max_file_uploads' => max((int) ini_get('max_file_uploads'), 1),
         ]);
     }
 
@@ -120,14 +121,14 @@ class StationLyricsController extends Controller
         }
 
         foreach ($filenames as $filename) {
-            $baseName = basename($filename);
+            $baseName = $this->sanitizeFilename($filename);
             if (isset($existingFilesMap[$baseName])) {
                 $duplicates[] = $baseName;
             }
         }
 
         return response()->json([
-            'duplicates' => $duplicates,
+            'duplicates' => array_values(array_unique($duplicates)),
         ]);
     }
 
@@ -178,14 +179,13 @@ class StationLyricsController extends Controller
         $failedCount = 0;
 
         foreach ($uploadedFiles as $file) {
-            if ($file->getClientOriginalExtension() !== 'lrc') {
+            if (strtolower($file->getClientOriginalExtension()) !== 'lrc') {
                 $failedCount++;
 
                 continue;
             }
 
-            $filename = basename($file->getClientOriginalName());
-            $filename = preg_replace('/[^a-zA-Z0-9\-_ .]/', '_', $filename);
+            $filename = $this->sanitizeFilename($file->getClientOriginalName());
             $filePath = 'lyrics/lrc/'.$filename;
 
             if (! $overwrite && isset($existingFilesMap[$filename])) {
@@ -251,6 +251,20 @@ class StationLyricsController extends Controller
         }
 
         return redirect()->back();
+    }
+
+    protected function sanitizeFilename(string $name): string
+    {
+        $basename = basename($name);
+        // Strip control characters (\x00-\x1F, \x7F) and path traversal separators (/ and \)
+        $sanitized = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', $basename);
+        $sanitized = trim($sanitized ?? '');
+
+        if (empty($sanitized)) {
+            return 'unnamed_lyric.lrc';
+        }
+
+        return $sanitized;
     }
 
     protected function formatBytes(int $bytes, int $precision = 2): string

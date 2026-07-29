@@ -50,6 +50,7 @@ interface PaginatedFiles {
 const props = defineProps<{
     files: PaginatedFiles;
     filters: { search: string | null };
+    max_file_uploads?: number;
 }>();
 
 const { t } = useI18n();
@@ -60,7 +61,12 @@ const isUploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 // Queue-based batch uploader states
-const BATCH_SIZE = 50;
+const BATCH_SIZE = computed(() => {
+    const serverLimit = props.max_file_uploads || 20;
+
+    // Keep batch size under PHP max_file_uploads limit (max 15) to prevent payload truncation
+    return Math.min(15, Math.max(1, serverLimit - 2));
+});
 const batchQueue = ref<File[][]>([]);
 const maxConcurrent = 3;
 const activeCount = ref(0);
@@ -304,11 +310,12 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
     failedFilesCount.value = 0;
     skippedFilesCount.value = 0;
 
-    // Split files into chunks of BATCH_SIZE (50 files per payload) for maximum throughput
+    // Split files into chunks of BATCH_SIZE for maximum throughput without hitting PHP max_file_uploads
+    const chunkSize = BATCH_SIZE.value;
     const chunks: File[][] = [];
 
-    for (let i = 0; i < files.length; i += BATCH_SIZE) {
-        chunks.push(files.slice(i, i + BATCH_SIZE));
+    for (let i = 0; i < files.length; i += chunkSize) {
+        chunks.push(files.slice(i, i + chunkSize));
     }
 
     batchQueue.value = chunks;
@@ -377,9 +384,17 @@ async function uploadBatchDirectly(batch: File[]): Promise<void> {
 
         if (response.ok) {
             const data = await response.json();
-            uploadedFilesCount.value += (data.uploaded || 0);
-            skippedFilesCount.value += (data.skipped || 0);
-            failedFilesCount.value += (data.failed || 0);
+            const uploaded = data.uploaded || 0;
+            const skipped = data.skipped || 0;
+            const failed = data.failed || 0;
+            const processedTotal = uploaded + skipped + failed;
+
+            uploadedFilesCount.value += uploaded;
+            skippedFilesCount.value += skipped;
+
+            // Account for any files dropped at PHP level (e.g. max_file_uploads limit)
+            const missingFiles = Math.max(0, batch.length - processedTotal);
+            failedFilesCount.value += (failed + missingFiles);
         } else {
             failedFilesCount.value += batch.length;
         }
