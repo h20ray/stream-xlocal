@@ -30,6 +30,8 @@
             "delete_success": "Lyric file deleted successfully.",
             "desc": "Manage and upload synced lyric files (.lrc) for local matching and display Spotify/Apple Music style animated lyrics on the player.",
             "drop_files_here": "Drop your .lrc files here",
+            "drop_global_hint": "Drop your .lrc files or folders containing lyrics to bulk upload",
+            "drop_global_title": "Drop files or folders anywhere",
             "drop_hint": "Only .lrc files will be uploaded directly to the library",
             "duplicate_detected": "Duplicate Files Detected",
             "duplicate_description": "We found {count} file(s) that already exist in your library. Choose an action for the duplicate files:",

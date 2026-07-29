@@ -30,6 +30,8 @@
             "delete_success": "File lirik berhasil dihapus.",
             "desc": "Kelola dan unggah file lirik sinkronisasi (.lrc) untuk pencocokan lokal dan tampilkan lirik animasi gaya Spotify/Apple Music pada pemutar.",
             "drop_files_here": "Letakkan file .lrc Anda di sini",
+            "drop_global_hint": "Letakkan file .lrc atau folder yang berisi lirik untuk mengunggah secara massal",
+            "drop_global_title": "Lepaskan file atau folder di mana saja",
             "drop_hint": "Hanya file .lrc yang akan diunggah langsung ke perpustakaan",
             "duplicate_detected": "File Duplikat Terdeteksi",
             "duplicate_description": "Kami menemukan {count} file yang sudah ada di perpustakaan Anda. Pilih tindakan untuk file duplikat:",

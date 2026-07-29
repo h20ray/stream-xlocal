@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    AlertTriangle,
     ArrowLeft,
     FileText,
+    FolderUp,
     Loader2,
     Search,
     Trash2,
     UploadCloud,
-    AlertTriangle,
+    Zap,
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
@@ -53,13 +55,14 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const searchQuery = ref(props.filters.search || '');
-const isDragging = ref(false);
+const isDraggingGlobal = ref(false);
 const isUploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 // Queue-based batch uploader states
-const queue = ref<File[]>([]);
-const maxConcurrent = 5;
+const BATCH_SIZE = 50;
+const batchQueue = ref<File[][]>([]);
+const maxConcurrent = 3;
 const activeCount = ref(0);
 const totalFilesCount = ref(0);
 const uploadedFilesCount = ref(0);
@@ -71,6 +74,46 @@ const overwritePolicy = ref(true);
 const showDuplicateModal = ref(false);
 const duplicateFilesList = ref<string[]>([]);
 const pendingUploadFiles = ref<File[]>([]);
+
+// Global window drag counter
+let dragCounter = 0;
+
+function onWindowDragEnter(e: DragEvent): void {
+    e.preventDefault();
+    dragCounter++;
+    isDraggingGlobal.value = true;
+}
+
+function onWindowDragOver(e: DragEvent): void {
+    e.preventDefault();
+}
+
+function onWindowDragLeave(e: DragEvent): void {
+    e.preventDefault();
+    dragCounter--;
+    if (dragCounter <= 0) {
+        dragCounter = 0;
+        isDraggingGlobal.value = false;
+    }
+}
+
+async function onWindowDrop(e: DragEvent): Promise<void> {
+    e.preventDefault();
+    dragCounter = 0;
+    isDraggingGlobal.value = false;
+
+    const files = await extractFilesFromDropEvent(e);
+    if (files.length > 0) {
+        initiateUploadProcess(files);
+    }
+}
+
+onMounted(() => {
+    window.addEventListener('dragenter', onWindowDragEnter);
+    window.addEventListener('dragover', onWindowDragOver);
+    window.addEventListener('dragleave', onWindowDragLeave);
+    window.addEventListener('drop', onWindowDrop);
+});
 
 // Watch search query with debounce
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -91,11 +134,75 @@ watch(searchQuery, (newVal) => {
     }, 300);
 });
 
-onBeforeUnmount(() => {
+onUnmounted(() => {
+    window.removeEventListener('dragenter', onWindowDragEnter);
+    window.removeEventListener('dragover', onWindowDragOver);
+    window.removeEventListener('dragleave', onWindowDragLeave);
+    window.removeEventListener('drop', onWindowDrop);
     if (searchTimeout) {
         clearTimeout(searchTimeout);
     }
 });
+
+/**
+ * Recursively extract files from DragEvent including nested directory traversal
+ */
+async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
+    const extractedFiles: File[] = [];
+    const items = e.dataTransfer?.items;
+
+    if (items && items.length > 0) {
+        const promises: Promise<void>[] = [];
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+            if (entry) {
+                promises.push(readEntryRecursively(entry, extractedFiles));
+            } else {
+                const file = item.getAsFile();
+                if (file) {
+                    extractedFiles.push(file);
+                }
+            }
+        }
+        await Promise.all(promises);
+    } else if (e.dataTransfer?.files) {
+        extractedFiles.push(...Array.from(e.dataTransfer.files));
+    }
+
+    return extractedFiles;
+}
+
+async function readEntryRecursively(entry: any, fileList: File[]): Promise<void> {
+    if (entry.isFile) {
+        await new Promise<void>((resolve) => {
+            entry.file(
+                (file: File) => {
+                    fileList.push(file);
+                    resolve();
+                },
+                () => resolve(),
+            );
+        });
+    } else if (entry.isDirectory) {
+        const dirReader = entry.createReader();
+        const readEntries = async (): Promise<void> => {
+            const entries: any[] = await new Promise((resolve) => {
+                dirReader.readEntries(
+                    (results: any[]) => resolve(results || []),
+                    () => resolve([]),
+                );
+            });
+            if (entries.length > 0) {
+                for (const childEntry of entries) {
+                    await readEntryRecursively(childEntry, fileList);
+                }
+                await readEntries();
+            }
+        };
+        await readEntries();
+    }
+}
 
 const uploadProgressPercentage = computed(() => {
     if (totalFilesCount.value === 0) {
@@ -109,29 +216,6 @@ const uploadProgressPercentage = computed(() => {
 
     return Math.round((completed / totalFilesCount.value) * 100);
 });
-
-function handleDragEnter(e: DragEvent): void {
-    e.preventDefault();
-    isDragging.value = true;
-}
-
-function handleDragOver(e: DragEvent): void {
-    e.preventDefault();
-}
-
-function handleDragLeave(e: DragEvent): void {
-    e.preventDefault();
-    isDragging.value = false;
-}
-
-function handleDrop(e: DragEvent): void {
-    isDragging.value = false;
-    const droppedFiles = e.dataTransfer?.files;
-
-    if (droppedFiles && droppedFiles.length > 0) {
-        initiateUploadProcess(Array.from(droppedFiles));
-    }
-}
 
 function handleFileSelect(e: Event): void {
     const target = e.target as HTMLInputElement;
@@ -148,7 +232,7 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
     }
 
     // Filter only .lrc files
-    const lrcFiles = filesList.filter((f) => f.name.endsWith('.lrc'));
+    const lrcFiles = filesList.filter((f) => f.name.toLowerCase().endsWith('.lrc'));
     const nonLrcCount = filesList.length - lrcFiles.length;
 
     if (lrcFiles.length === 0) {
@@ -163,7 +247,7 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
 
     try {
         isUploading.value = true;
-        // Check for duplicates on server
+        // High-speed duplicate check for large file lists
         const csrfToken =
             (
                 document.querySelector(
@@ -188,20 +272,16 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
             const duplicates = data.duplicates || [];
 
             if (duplicates.length > 0) {
-                // Duplicates found, show confirmation modal
                 duplicateFilesList.value = duplicates;
                 pendingUploadFiles.value = lrcFiles;
                 showDuplicateModal.value = true;
             } else {
-                // No duplicates, proceed to upload all immediately
                 startUploadQueue(lrcFiles, true);
             }
         } else {
-            // Server error, fallback to safe upload (overwrite = true)
             startUploadQueue(lrcFiles, true);
         }
     } catch {
-        // Network error, fallback
         startUploadQueue(lrcFiles, true);
     }
 }
@@ -210,14 +290,19 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
     showDuplicateModal.value = false;
     overwritePolicy.value = overwrite;
 
-    // Set queue states
     totalFilesCount.value = files.length;
     uploadedFilesCount.value = 0;
     failedFilesCount.value = 0;
     skippedFilesCount.value = 0;
-    queue.value.push(...files);
 
-    processQueue();
+    // Split files into chunks of BATCH_SIZE (50 files per payload) for maximum throughput
+    const chunks: File[][] = [];
+    for (let i = 0; i < files.length; i += BATCH_SIZE) {
+        chunks.push(files.slice(i, i + BATCH_SIZE));
+    }
+
+    batchQueue.value = chunks;
+    processBatchQueue();
 }
 
 function cancelUpload(): void {
@@ -227,8 +312,8 @@ function cancelUpload(): void {
     duplicateFilesList.value = [];
 }
 
-function processQueue(): void {
-    if (queue.value.length === 0 && activeCount.value === 0) {
+function processBatchQueue(): void {
+    if (batchQueue.value.length === 0 && activeCount.value === 0) {
         // Complete! Reload list from server
         isUploading.value = false;
         router.reload({
@@ -243,22 +328,23 @@ function processQueue(): void {
         return;
     }
 
-    // Spawn uploads up to concurrency limit
-    while (activeCount.value < maxConcurrent && queue.value.length > 0) {
-        const file = queue.value.shift();
+    while (activeCount.value < maxConcurrent && batchQueue.value.length > 0) {
+        const batch = batchQueue.value.shift();
 
-        if (!file) {
+        if (!batch) {
             break;
         }
 
         activeCount.value++;
-        uploadFileDirectly(file);
+        uploadBatchDirectly(batch);
     }
 }
 
-async function uploadFileDirectly(file: File): Promise<void> {
+async function uploadBatchDirectly(batch: File[]): Promise<void> {
     const formData = new FormData();
-    formData.append('file', file);
+    for (const file of batch) {
+        formData.append('files[]', file);
+    }
     formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
 
     try {
@@ -279,20 +365,17 @@ async function uploadFileDirectly(file: File): Promise<void> {
 
         if (response.ok) {
             const data = await response.json();
-
-            if (data.status === 'skipped') {
-                skippedFilesCount.value++;
-            } else {
-                uploadedFilesCount.value++;
-            }
+            uploadedFilesCount.value += (data.uploaded || 0);
+            skippedFilesCount.value += (data.skipped || 0);
+            failedFilesCount.value += (data.failed || 0);
         } else {
-            failedFilesCount.value++;
+            failedFilesCount.value += batch.length;
         }
     } catch {
-        failedFilesCount.value++;
+        failedFilesCount.value += batch.length;
     } finally {
         activeCount.value--;
-        processQueue();
+        processBatchQueue();
     }
 }
 
@@ -350,6 +433,34 @@ function formatDate(isoString: string): string {
 
 <template>
     <Head :title="$t('radio.plugins.lyrics.manager_title')" />
+
+    <!-- Global Full-Screen Drag & Drop Overlay -->
+    <Teleport to="body">
+        <div
+            v-if="isDraggingGlobal"
+            class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/85 p-6 backdrop-blur-md transition-all duration-300 select-none pointer-events-none"
+        >
+            <div
+                class="flex animate-in flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-primary bg-card/95 p-10 text-center shadow-2xl duration-200 zoom-in-95"
+            >
+                <div class="rounded-full border border-primary/30 bg-primary/10 p-5 text-primary shadow-xs">
+                    <FolderUp class="size-12 animate-bounce" />
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-lg font-bold tracking-tight text-foreground">
+                        {{ $t('radio.plugins.lyrics.drop_global_title') }}
+                    </h3>
+                    <p class="max-w-xs text-xs leading-relaxed text-muted-foreground">
+                        {{ $t('radio.plugins.lyrics.drop_global_hint') }}
+                    </p>
+                </div>
+                <div class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 font-mono text-[11px] font-medium text-primary">
+                    <Zap class="size-3.5" />
+                    <span>Supports 2,000+ files &amp; folder drop</span>
+                </div>
+            </div>
+        </div>
+    </Teleport>
 
     <div class="space-y-6 p-6">
         <!-- Breadcrumbs -->

@@ -108,11 +108,21 @@ class StationLyricsController extends Controller
         $filenames = $request->input('files');
         $duplicates = [];
 
+        // Build set of existing filenames for O(1) high-speed duplicate checking
+        $existingFilesMap = [];
+        try {
+            $storageFiles = Storage::disk('local')->files('lyrics/lrc');
+            foreach ($storageFiles as $file) {
+                $existingFilesMap[pathinfo($file, PATHINFO_BASENAME)] = true;
+            }
+        } catch (\Throwable) {
+            // disk empty
+        }
+
         foreach ($filenames as $filename) {
-            $filename = basename($filename);
-            $filePath = 'lyrics/lrc/'.$filename;
-            if (Storage::disk('local')->exists($filePath)) {
-                $duplicates[] = $filename;
+            $baseName = basename($filename);
+            if (isset($existingFilesMap[$baseName])) {
+                $duplicates[] = $baseName;
             }
         }
 
@@ -122,7 +132,7 @@ class StationLyricsController extends Controller
     }
 
     /**
-     * Upload a .lrc file.
+     * Upload one or more .lrc files in batch.
      */
     public function uploadLyricFile(Request $request): SymfonyResponse
     {
@@ -131,64 +141,85 @@ class StationLyricsController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|max:1024', // max 1MB
+            'file' => 'nullable|file|max:1024',
+            'files' => 'nullable|array',
+            'files.*' => 'file|max:1024',
         ]);
 
-        $file = $request->file('file');
-
-        // Ensure extension is .lrc
-        if ($file->getClientOriginalExtension() !== 'lrc') {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => __('Only .lrc files are allowed.'),
-                ], 422);
-            }
-
-            Inertia::flash('toast', [
-                'type' => 'error',
-                'message' => __('Only .lrc files are allowed.'),
-            ]);
-
-            return redirect()->back();
+        $uploadedFiles = [];
+        if ($request->hasFile('files')) {
+            $uploadedFiles = $request->file('files');
+        } elseif ($request->hasFile('file')) {
+            $uploadedFiles = [$request->file('file')];
         }
 
-        $filename = basename($file->getClientOriginalName());
-        // Sanitize: strip characters outside alphanumeric, dash, underscore, dot, space
-        $filename = preg_replace('/[^a-zA-Z0-9\-_ .]/', '_', $filename);
-        $filePath = 'lyrics/lrc/'.$filename;
+        if (empty($uploadedFiles)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('No valid files provided for upload.'),
+            ], 422);
+        }
 
-        // Check overwrite policy
         $overwrite = filter_var($request->input('overwrite', 'true'), FILTER_VALIDATE_BOOLEAN);
-        if (! $overwrite && Storage::disk('local')->exists($filePath)) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'status' => 'skipped',
-                    'message' => __('File already exists and overwrite is disabled.'),
-                ]);
+
+        // Pre-build set of existing filenames for O(1) checks
+        $existingFilesMap = [];
+        try {
+            $storageFiles = Storage::disk('local')->files('lyrics/lrc');
+            foreach ($storageFiles as $f) {
+                $existingFilesMap[pathinfo($f, PATHINFO_BASENAME)] = true;
             }
-
-            Inertia::flash('toast', [
-                'type' => 'info',
-                'message' => __('File already exists and overwrite is disabled.'),
-            ]);
-
-            return redirect()->back();
+        } catch (\Throwable) {
+            // empty
         }
 
-        // Store on local disk under lyrics/lrc
-        $file->storeAs('lyrics/lrc', $filename, 'local');
+        $uploadedCount = 0;
+        $skippedCount = 0;
+        $failedCount = 0;
+
+        foreach ($uploadedFiles as $file) {
+            if ($file->getClientOriginalExtension() !== 'lrc') {
+                $failedCount++;
+
+                continue;
+            }
+
+            $filename = basename($file->getClientOriginalName());
+            $filename = preg_replace('/[^a-zA-Z0-9\-_ .]/', '_', $filename);
+            $filePath = 'lyrics/lrc/'.$filename;
+
+            if (! $overwrite && isset($existingFilesMap[$filename])) {
+                $skippedCount++;
+
+                continue;
+            }
+
+            try {
+                $file->storeAs('lyrics/lrc', $filename, 'local');
+                $existingFilesMap[$filename] = true;
+                $uploadedCount++;
+            } catch (\Throwable) {
+                $failedCount++;
+            }
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
                 'status' => 'success',
-                'message' => __('File uploaded successfully.'),
+                'uploaded' => $uploadedCount,
+                'skipped' => $skippedCount,
+                'failed' => $failedCount,
+                'message' => __('Uploaded :uploaded files, skipped :skipped, failed :failed.', [
+                    'uploaded' => $uploadedCount,
+                    'skipped' => $skippedCount,
+                    'failed' => $failedCount,
+                ]),
             ]);
         }
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('File uploaded successfully.'),
+            'message' => __('Files uploaded successfully.'),
         ]);
 
         return redirect()->back();
