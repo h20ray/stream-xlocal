@@ -1,0 +1,3 @@
+- Dynamic theme CSS is injected via a `<style id="dynamic-theme-vars">` block that calls `App\Services\ThemeService::getThemeCss()` with values sourced from `App\Models\Setting::get(...)` or view props, keeping theme rendering consistent across all pages.
+- Dark mode is applied by toggling a `dark` class on `<html>` based on the `$appearance` prop (defaulting to `system`) plus a matching media query, and Tailwind utilities are used throughout rather than custom color classes.
+- Standalone pages (install, offline) load their own CSS directly — reading `public/hot` in dev and `public/build/manifest.json` in production — instead of relying on `@vite`, avoiding HMR reloads during long-running requests.

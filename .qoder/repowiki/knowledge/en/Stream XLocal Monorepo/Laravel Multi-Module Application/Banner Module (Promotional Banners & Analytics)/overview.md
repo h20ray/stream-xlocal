@@ -1,0 +1,1 @@
+Laravel module that manages promotional banners for the Home and Discover pages, providing admin CRUD, a public JSON API with click tracking, and Inertia-driven admin UI.

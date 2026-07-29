@@ -1,0 +1,10 @@
+Two-tier structure inside `resources/js/components/`:
+
+- `ui/<feature>/` — headless, theme-agnostic primitive sub-packages (alert, avatar, badge, breadcrumb, button, card, checkbox, collapsible, dialog, dropdown-menu, input, label, navigation-menu, popover, select, separator, sheet, sidebar, skeleton, sonner, spinner, tooltip, plus date-picker/date-time-picker/input-otp). Each sub-package follows a uniform layout: one or more `.vue` files plus an `index.ts` barrel that re-exports components and exposes a `cva`-based `*Variants` type for Tailwind class-variance composition.
+- Top-level loose `.vue` files — application-specific composites (`AppShell`, `AppContent`, `AppHeader`, `AppSidebar`, `NavMain`, `NavUser`, `FrontHeader`, `FrontSidebar`, `Breadcrumbs`, `Heading`, `TextLink`, `AppearanceTabs`, `ImageCropper`, `SongRequestPanel`, `StationNowPlaying`, `BannerSlider`, `UserInfo`, passkey/2FA helpers, etc.) that wire primitives together with Inertia `<Link>` and domain data.
+
+Internal boundaries:
+- `ui/sidebar/utils.ts` defines the sidebar state via `reka-ui`'s `createContext` (`provideSidebarContext` / `useSidebar`) so every `Sidebar*` descendant reads/writes open/collapsed/mobile state without props drilling; `SidebarProvider.vue` persists the toggle in a cookie and registers a `Cmd/Ctrl+B` keyboard shortcut.
+- `AppShell.vue` is the single entry that chooses between a header-only layout and a `SidebarProvider`-wrapped layout based on an `AppVariant` prop, delegating content rendering to `SidebarInset` vs plain `<main>`.
+- Navigation primitives (`NavMain`, `NavUser`, `NavLogoDropdown`) consume the sidebar context and pair `SidebarMenuButton` with Inertia's `<Link>` and the `useCurrentUrl` composables for active-state highlighting.
+- Domain panels (`SongRequestPanel`, `StationNowPlaying`, `ImageCropper`, passkey/2FA) are leaf views that import only from `@/components/ui/*` and never from each other, keeping business logic out of the primitive layer.

@@ -5,9 +5,14 @@ namespace Modules\Radio\Actions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Modules\Radio\Jobs\DiscoverStationJob;
+use Modules\Radio\Services\UrlNormalizationService;
 
 class DiscoverStationAction
 {
+    public function __construct(
+        protected UrlNormalizationService $urlNormalizer
+    ) {}
+
     /**
      * Start background station discovery.
      *
@@ -15,6 +20,7 @@ class DiscoverStationAction
      */
     public function handle(string $url, ?string $provider = null): string
     {
+        $url = $this->urlNormalizer->normalizeStreamUrl($url);
         $token = (string) Str::uuid();
 
         Cache::put("radio:discovery:{$token}", [

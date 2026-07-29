@@ -3,6 +3,7 @@
 namespace Modules\Radio\Jobs;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -10,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\MetadataService;
 
-class FetchStationMetadataJob implements ShouldQueue
+class FetchStationMetadataJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -20,6 +21,14 @@ class FetchStationMetadataJob implements ShouldQueue
     public function __construct(
         public RadioStation $station
     ) {}
+
+    /**
+     * The unique ID of the job.
+     */
+    public function uniqueId(): string
+    {
+        return (string) $this->station->id;
+    }
 
     /**
      * Execute the job.

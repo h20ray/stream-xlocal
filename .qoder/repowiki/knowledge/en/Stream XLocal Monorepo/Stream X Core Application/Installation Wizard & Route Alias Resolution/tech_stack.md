@@ -1,0 +1,1 @@
+Laravel routing with Inertia.js server-side rendering; installation writes `.env` manually (no external dotenv library); seeding uses raw query builder inserts into `radio_taxonomies` rather than Laravel seeders to avoid booting the console application inside the HTTP lifecycle.

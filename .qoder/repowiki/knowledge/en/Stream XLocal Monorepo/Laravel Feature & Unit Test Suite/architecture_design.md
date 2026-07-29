@@ -1,0 +1,6 @@
+PHPUnit / Laravel Dusk-style test suite organized under `tests/` with the standard split:
+- `tests/TestCase.php` — abstract base extending `Illuminate\Foundation\Testing\TestCase`; bootstraps a `storage_path()` directory and an `installed` marker file so the app's installer is skipped, and exposes `skipUnlessFortifyHas()` to conditionally skip Fortify-dependent tests.
+- `tests/Feature/` — HTTP-level integration tests grouped by domain (`Auth`, `Admin`, `Radio`, `Settings`, `Banner`, plus `DashboardTest`, `InstallationTest`, `PwaTest`). Each feature class uses `RefreshDatabase` and drives routes through `$this->get/post/put/delete(route(...))`, asserting redirects, JSON fragments, Inertia pages, and database state.
+- `tests/Unit/` — isolated unit tests (currently `ExampleTest.php`).
+
+Tests depend on the application's route definitions, Eloquent factories (`User::factory()`, `RadioStation::create(...)`, etc.), and module classes under `Modules\Radio\*`. External I/O is neutralized via Laravel fakes: `Event::fake()`, `Storage::fake('public'|'local')`, `Http::fake([...])`, `Notification::fake()`, `RateLimiter::increment(...)`, and PHPUnit mocks (`$this->getMockBuilder(...)`) for service methods like `MetadataService::extractFromIcyStream`.

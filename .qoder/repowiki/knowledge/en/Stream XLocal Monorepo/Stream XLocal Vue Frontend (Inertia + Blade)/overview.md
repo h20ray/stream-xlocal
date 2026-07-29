@@ -1,0 +1,1 @@
+Single Inertia-driven Vue 3 SPA that renders admin, partner, public and auth pages through a shared shadcn/ui component library, composables, and typed route helpers generated from Laravel routes.

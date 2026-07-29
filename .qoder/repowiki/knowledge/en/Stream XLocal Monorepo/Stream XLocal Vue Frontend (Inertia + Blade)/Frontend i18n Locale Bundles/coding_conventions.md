@@ -1,0 +1,3 @@
+- Each feature domain gets its own JSON file named after the domain (e.g. `auth.json`, `dashboard.json`) and is duplicated under both `en/` and `id/` with identical key shapes.
+- Keys use nested dot-notation grouping (e.g. `actions.back`, `pagination.page_of`, `login.title`) rather than flat keys.
+- Interpolatable strings embed curly-brace tokens like `{page}` and `{total}` that are filled at render time.

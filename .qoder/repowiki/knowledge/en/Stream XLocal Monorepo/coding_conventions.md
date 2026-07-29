@@ -1,0 +1,3 @@
+- Feature domains are implemented as independent Laravel packages under `modules/<Name>` with their own `ServiceProvider`, `routes/`, `config/`, `database/`, and `resources/views`, auto-discovered via Composer autoload rather than registered manually.
+- Frontend pages are Inertia Blade views that render Vue components; route helpers are consumed from Wayfinder-generated TypeScript types instead of hand-written URL strings.
+- All code is formatted with Pint on the PHP side and Prettier + ESLint on the JS/Vue side, both invoked through Composer scripts (`composer lint`, `composer format`) so CI stays uniform.

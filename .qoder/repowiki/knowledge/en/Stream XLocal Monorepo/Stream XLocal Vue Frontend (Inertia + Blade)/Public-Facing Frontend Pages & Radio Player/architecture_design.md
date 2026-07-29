@@ -1,0 +1,5 @@
+Two sibling sub-folders under `resources/js/` form the public-facing client layer:
+- `pages/front/` — three Inertia page components (`Home.vue`, `Discover.vue`, `Stations/Show.vue`) rendered by the backend. Each page is a single-file component using `<script setup lang="ts">`, receives station data via typed `defineProps`, and delegates playback to the shared `usePlayerStore` composable from `@/composables/usePlayerStore`. Routing uses `/radio/{country}/{slug}` with an optional premium `route_alias` shortcut.
+- `layouts/front/RadioPlayer.vue` — a layout-level component mounted once per session; it owns the HTML5 audio element, volume/mute state, expanded panel (Lyrics / Requests tabs), fullscreen mode, and cross-fade artwork transitions via `useArtworkTransition`. It reads/writes `state` from `usePlayerStore` and hosts `SongRequestPanel` as a child tab.
+
+Dependency direction: pages → composables (`usePlayerStore`, `usePlayerTheme`, `useArtworkTransition`, `useDockProgress`, `useRequestPlayedNotification`) → shared UI primitives in `@/components/ui/*`; the player never imports page components, keeping the store as the single source of truth across the app.

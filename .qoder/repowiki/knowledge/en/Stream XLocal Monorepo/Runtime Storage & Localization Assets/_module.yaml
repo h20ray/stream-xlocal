@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: build_tooling
+title: Runtime Storage & Localization Assets
+scope:
+    - storage/
+    - lang/
+source_files: []
+depends_on: []
+related_to: []

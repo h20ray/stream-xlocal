@@ -1,0 +1,1 @@
+Laravel Inertia.js for server-rendered admin forms; PHP GD (`imagecreatefromstring`, `imagecopyresampled`, `imagepng`) for on-the-fly icon resizing; `application/manifest+json` responses for the PWA manifest.

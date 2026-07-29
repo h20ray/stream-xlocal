@@ -1,0 +1,5 @@
+- All navigation uses typed route helpers imported from `@/routes/admin/<feature>/<action>` (e.g. `index.url()`, `destroy.url({ user })`) instead of raw URL strings.
+- Every visible string goes through `t('...')` / `$t('...')` from vue-i18n; there are no hardcoded English literals in templates.
+- Server-provided data arrives as strongly-typed `Props` interfaces declared at the top of each SFC and consumed via `defineProps<Props>()`.
+- Forms use Inertia's `useForm()` helper and submit via `form.post(update.url())`, with validation errors displayed through the shared `InputError` component bound to `form.errors.<field>`.
+- Filter/search inputs trigger `router.get(...)` with `{ preserveState: true, preserveScroll: true, replace: true }` so pagination state survives client-side navigations.

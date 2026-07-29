@@ -39,7 +39,8 @@ class PwaController extends Controller
         $icons = [];
 
         // Add scalable SVG vector icon
-        if ($pwaIcon && str_ends_with(strtolower(parse_url($pwaIcon, PHP_URL_PATH) ?? ''), '.svg')) {
+        $iconPath = (string) (parse_url($pwaIcon ?? '', PHP_URL_PATH) ?? '');
+        if ($pwaIcon && str_ends_with(strtolower($iconPath), '.svg')) {
             $icons[] = [
                 'src' => $pwaIcon,
                 'sizes' => 'any',
@@ -213,7 +214,7 @@ class PwaController extends Controller
             'short_name' => $pwaShortName,
             'description' => $pwaDescription,
             'start_url' => $startUrl,
-            'scope' => '/',
+            'scope' => $startUrl,
             'display' => 'standalone',
             'orientation' => 'any',
             'background_color' => $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a',
@@ -269,9 +270,9 @@ class PwaController extends Controller
 
                         if ($purpose === 'maskable') {
                             $bgHex = $settings['pwa_background_color'] ?? $station->secondary_color ?? '#0f172a';
-                            $r = hexdec(substr($bgHex, 1, 2));
-                            $g = hexdec(substr($bgHex, 3, 2));
-                            $b = hexdec(substr($bgHex, 5, 2));
+                            $r = min(255, max(0, (int) hexdec(substr($bgHex, 1, 2))));
+                            $g = min(255, max(0, (int) hexdec(substr($bgHex, 3, 2))));
+                            $b = min(255, max(0, (int) hexdec(substr($bgHex, 5, 2))));
                             $bgColor = (int) imagecolorallocate($im, $r, $g, $b);
                             imagefill($im, 0, 0, $bgColor);
                         } else {
@@ -368,9 +369,9 @@ class PwaController extends Controller
 
                         if ($purpose === 'maskable') {
                             $bgHex = Setting::get('pwa_background_color', '#0f172a');
-                            $r = hexdec(substr($bgHex, 1, 2));
-                            $g = hexdec(substr($bgHex, 3, 2));
-                            $b = hexdec(substr($bgHex, 5, 2));
+                            $r = min(255, max(0, (int) hexdec(substr($bgHex, 1, 2))));
+                            $g = min(255, max(0, (int) hexdec(substr($bgHex, 3, 2))));
+                            $b = min(255, max(0, (int) hexdec(substr($bgHex, 5, 2))));
                             $bgColor = (int) imagecolorallocate($im, $r, $g, $b);
                             imagefill($im, 0, 0, $bgColor);
                         } else {

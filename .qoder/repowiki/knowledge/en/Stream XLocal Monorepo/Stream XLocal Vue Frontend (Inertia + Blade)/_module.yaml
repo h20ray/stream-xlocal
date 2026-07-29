@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: frontend
+title: Stream XLocal Vue Frontend (Inertia + Blade)
+scope:
+    - resources/js/
+    - resources/views/
+source_files: []
+depends_on: []
+related_to: []

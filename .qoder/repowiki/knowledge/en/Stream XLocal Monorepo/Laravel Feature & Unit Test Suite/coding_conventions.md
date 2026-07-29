@@ -1,0 +1,6 @@
+- Feature tests extend `Tests\TestCase` and use the `RefreshDatabase` trait to keep each test in its own transactional database snapshot.
+- External side effects are stubbed before assertions using Laravel fakes (`Event::fake()`, `Storage::fake(...)`, `Http::fake([...])`, `Notification::fake()`) rather than real services.
+- Fortify-dependent scenarios are guarded with `skipUnlessFortifyHas(Features::twoFactorAuthentication())` instead of being disabled globally, keeping optional-feature coverage opt-in.
+- Role-based authorization is verified by creating users via `User::factory()->create(['role' => UserRole::Editor|Admin|User])` and asserting `assertForbidden()` or `assertRedirect()` against admin-only routes.
+- Assertions chain response expectations (`assertOk()` / `assertRedirect()`) with database checks (`assertDatabaseHas`, `assertSoftDeleted`) and event dispatches (`Event::assertDispatched(...)`) in a single test method.
+- HTTP interactions with third-party providers (AzuraCast, iTunes, Chartlyrics) are expressed as `Http::fake(['https://host/*' => Http::response(...)])` keyed by URL glob patterns.

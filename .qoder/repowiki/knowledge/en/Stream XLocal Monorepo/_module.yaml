@@ -1,0 +1,34 @@
+schema_version: 1
+module_path: ""
+title: Stream XLocal Monorepo
+scope:
+    - CLAUDE.md
+    - AGENTS.md
+    - boost.json
+    - components.json
+    - composer.json
+    - composer.lock
+    - eslint.config.js
+    - package.json
+    - package-lock.json
+    - phpstan.neon
+    - phpunit.xml
+    - pint.json
+    - pnpm-workspace.yaml
+    - tsconfig.json
+    - vite.config.ts
+    - .editorconfig
+    - .env.example
+    - .gitattributes
+    - .gitignore
+    - .mcp.json
+    - .node-version
+    - .npmrc
+    - .nvmrc
+    - .prettierignore
+    - .prettierrc
+    - README.md
+    - artisan
+source_files: []
+depends_on: []
+related_to: []

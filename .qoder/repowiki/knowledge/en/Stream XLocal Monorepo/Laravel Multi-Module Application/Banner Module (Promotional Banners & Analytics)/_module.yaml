@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: modules/banner
+title: Banner Module (Promotional Banners & Analytics)
+scope:
+    - modules/Banner/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,5 @@
+- Every mutating controller action begins with `Gate::authorize('banner.manage')` to enforce role-based access before touching state.
+- After any banner mutation (store/update/toggle/delete/reorder) the module invalidates both `banners.home` and `banners.discover` cache keys to keep the frontend API consistent.
+- Public-facing endpoints validate the `page` parameter against the whitelist `['home', 'discover']` and return empty arrays for unknown placements rather than throwing.
+- Model attributes are declared with typed `$fillable` lists and explicit `$casts` (e.g. `placement => array`, `starts_at/ends_at => datetime`, `is_active => boolean`).
+- Route definitions group admin routes under `admin/banner` with `auth|verified|staff` middleware and namespaced `admin.banner.*` prefixes, while public routes sit under `api/v1` with a global throttle of 60 req/min.

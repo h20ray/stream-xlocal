@@ -82,6 +82,8 @@
         "identity": "Identitas Aplikasi",
         "install_app": "Pasang Aplikasi",
         "install_app_desc": "Pasang Stream xLocal di perangkat Anda untuk pengalaman native.",
+        "ios_install_desc": "Untuk memasang di iOS: ketuk tombol Bagikan di Safari, lalu pilih 'Tambah ke Layar Utama'.",
+        "ios_install_title": "Pasang di iOS",
         "modes": {
             "browser": "Browser (Tab browser standar)",
             "fullscreen": "Layar Penuh",

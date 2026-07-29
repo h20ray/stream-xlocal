@@ -1,0 +1,309 @@
+<script setup lang="ts">
+import { Image as ImageIcon, Info } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+defineProps<{
+    form: any;
+    categories: any[];
+    genres?: string[];
+    rawTagsString: string;
+    logoPreview: string | null;
+    bannerPreview: string | null;
+}>();
+
+const emit = defineEmits<{
+    (e: 'update:rawTagsString', val: string): void;
+    (e: 'fileSelect', event: Event, field: string): void;
+}>();
+</script>
+
+<template>
+    <div class="space-y-6">
+        <div class="space-y-2 text-center">
+            <h2 class="text-xl font-semibold">
+                {{ $t('radio.stations.wizard.step_4') }}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('radio.stations.wizard.step_4_desc') }}
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 pt-4 md:grid-cols-2">
+            <div class="space-y-4">
+                <div class="space-y-2">
+                    <Label for="name">{{ $t('radio.stations.name') }}</Label>
+                    <Input id="name" v-model="form.name" required />
+                    <InputError :message="form.errors.name" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <Label for="genre">{{
+                            $t('radio.stations.genre')
+                        }}</Label>
+                        <Select v-model="form.genre">
+                            <SelectTrigger class="w-full">
+                                <SelectValue
+                                    :placeholder="$t('radio.stations.genre')"
+                                />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    v-for="g in genres ?? []"
+                                    :key="g"
+                                    :value="g"
+                                >
+                                    {{ g }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <InputError :message="form.errors.genre" />
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="category">{{
+                            $t('radio.stations.category')
+                        }}</Label>
+                        <Select v-model="form.category_id">
+                            <SelectTrigger class="w-full">
+                                <SelectValue
+                                    :placeholder="
+                                        $t('radio.stations.category')
+                                    "
+                                />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    v-for="cat in categories"
+                                    :key="cat.id"
+                                    :value="cat.id.toString()"
+                                >
+                                    {{ cat.name }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <InputError :message="form.errors.category_id" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="space-y-2">
+                        <Label for="country">{{
+                            $t('radio.stations.country')
+                        }}</Label>
+                        <Input
+                            id="country"
+                            v-model="form.country"
+                            :placeholder="
+                                $t('radio.stations.country_placeholder')
+                            "
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="city">{{
+                            $t('radio.stations.city')
+                        }}</Label>
+                        <Input
+                            id="city"
+                            v-model="form.city"
+                            :placeholder="
+                                $t('radio.stations.city_placeholder')
+                            "
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="language">{{
+                            $t('radio.stations.language')
+                        }}</Label>
+                        <Input
+                            id="language"
+                            v-model="form.language"
+                            :placeholder="
+                                $t('radio.stations.language_placeholder')
+                            "
+                        />
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <Label for="website">{{
+                        $t('radio.stations.website')
+                    }}</Label>
+                    <Input
+                        id="website"
+                        v-model="form.website"
+                        :placeholder="
+                            $t('radio.stations.website_placeholder')
+                        "
+                    />
+                </div>
+
+                <div class="space-y-2">
+                    <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
+                    <Input
+                        id="tags"
+                        :model-value="rawTagsString"
+                        :placeholder="$t('radio.stations.tags_placeholder')"
+                        @update:model-value="
+                            emit('update:rawTagsString', $event as string)
+                        "
+                    />
+                </div>
+
+                <div class="space-y-2">
+                    <Label for="desc">{{
+                        $t('radio.stations.description')
+                    }}</Label>
+                    <textarea
+                        id="desc"
+                        v-model="form.description"
+                        rows="3"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Logo and cover banner uploads with cropping -->
+            <div class="space-y-6">
+                <!-- Logo upload -->
+                <div class="space-y-2">
+                    <div class="flex items-center gap-1.5">
+                        <Label>{{ $t('radio.stations.logo') }}</Label>
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Info
+                                    class="size-3.5 cursor-help text-muted-foreground"
+                                />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {{ $t('radio.stations.logo_hint') }}
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-muted shadow-inner"
+                        >
+                            <img
+                                v-if="logoPreview"
+                                :src="logoPreview"
+                                class="size-full object-cover"
+                                :alt="$t('radio.stations.logo')"
+                            />
+                            <ImageIcon
+                                v-else
+                                class="size-6 text-muted-foreground"
+                            />
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                class="cursor-pointer"
+                                @change="emit('fileSelect', $event, 'logo')"
+                            />
+                            <InputError :message="form.errors.logo" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banner upload -->
+                <div class="space-y-2">
+                    <div class="flex items-center gap-1.5">
+                        <Label>{{ $t('radio.stations.banner') }}</Label>
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Info
+                                    class="size-3.5 cursor-help text-muted-foreground"
+                                />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {{ $t('radio.stations.banner_hint') }}
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                    <div class="flex flex-col gap-3">
+                        <div
+                            class="flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted shadow-inner"
+                        >
+                            <img
+                                v-if="bannerPreview"
+                                :src="bannerPreview"
+                                class="h-full w-full object-cover"
+                                :alt="$t('radio.stations.banner')"
+                            />
+                            <ImageIcon
+                                v-else
+                                class="size-8 text-muted-foreground"
+                            />
+                        </div>
+                        <div class="space-y-1.5">
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                class="cursor-pointer"
+                                @change="emit('fileSelect', $event, 'banner')"
+                            />
+                            <InputError :message="form.errors.banner" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meta / Status -->
+                <div
+                    class="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/20 p-4"
+                >
+                    <div class="space-y-2">
+                        <Label for="status">{{
+                            $t('radio.stations.status')
+                        }}</Label>
+                        <Select v-model="form.status">
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="draft">{{
+                                    $t('radio.stations.draft')
+                                }}</SelectItem>
+                                <SelectItem value="published">{{
+                                    $t('radio.stations.published')
+                                }}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="visibility">{{
+                            $t('radio.stations.visibility')
+                        }}</Label>
+                        <Select v-model="form.visibility">
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="public">{{
+                                    $t('radio.stations.public')
+                                }}</SelectItem>
+                                <SelectItem value="private">{{
+                                    $t('radio.stations.private')
+                                }}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,4 +1,6 @@
 {
+    "administration": "Administration",
+    "banner": "Banners",
     "brand_alt": "Site logo",
     "dashboard": "Dashboard",
     "general": "General",
@@ -8,5 +10,6 @@
     "repository": "Repository",
     "settings": "Settings",
     "theme": "Theme",
+    "users": "Users",
     "visit_home": "Visit Home"
 }

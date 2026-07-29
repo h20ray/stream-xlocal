@@ -28,6 +28,7 @@ class MetadataController extends Controller
         }
 
         // On-demand sync if stale
+        $isStale = ! $station->metadataCache || ! $station->metadataCache->updated_at || $station->metadataCache->updated_at->diffInSeconds(now()) > 15;
         $cache = app(MetadataService::class)->syncIfStale($station);
 
         $cachePayload = Cache::get("radio:{$id}:metadata");

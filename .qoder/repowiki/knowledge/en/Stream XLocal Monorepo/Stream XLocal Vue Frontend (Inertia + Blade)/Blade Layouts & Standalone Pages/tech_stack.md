@@ -1,0 +1,1 @@
+Laravel Blade + Inertia.js (`@vite` + `<x-inertia::app>`) for the main shell; Tailwind CSS v4 (with shadcn-style CSS variables); Google Fonts (Instrument Sans for install); PWA manifest/theme-color injection; inline JS for the installer (no separate frontend framework).

@@ -1,0 +1,1 @@
+Laravel Eloquent + Inertia.js for the admin panel; images stored on the `public` disk under `storage/app/public/banners`; response caching via Laravel Cache with configurable TTL (`banner.cache_ttl`).

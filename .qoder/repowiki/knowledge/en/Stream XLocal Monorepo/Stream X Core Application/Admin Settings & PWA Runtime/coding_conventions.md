@@ -1,0 +1,5 @@
+- Admin setting pages follow an edit/update pair where `edit()` reads keys via `Setting::get($key, $default)` and `update()` persists them back through `Setting::set($key, $value)`.
+- Uploaded icon fields are handled by first deleting the old file via a private `deleteOld*Icon()` helper, then storing the new one under a fixed filename in `public` storage and saving its URL via `Storage::url()`.
+- GD-based image rendering uses a transparent-fill path for `purpose === 'any'` and a hex-parsed background-fill path for `purpose === 'maskable'`, both guarded by `function_exists('imagecreatetruecolor')` with an SVG fallback.
+- Validation of the user role field consistently uses `Rule::enum(UserRole::class)` across all FormRequest classes.
+- Post-update success feedback is delivered through `Inertia::flash('toast', ['type' => 'success', 'message' => __('settings.*.save_success')])` followed by a redirect to the corresponding `to_route('admin.settings.*.edit')` route.

@@ -1,0 +1,6 @@
+- Controllers extend `App\Http\Controllers\Controller` and resolve services (e.g. `StationService`, `HealthService`, `ProviderContract`, `MetadataService`) via constructor property promotion rather than `app()` calls.
+- Domain mutations go through dedicated `Modules\Radio\Actions\*` classes (`CreateStationAction`, `UpdateStationAction`, `DeleteStationAction`) invoked from controllers instead of writing Eloquent mutation logic inline.
+- All user input enters through `Modules\Radio\Http\Requests\Admin\*` FormRequest subclasses; controllers type-hint them and call `$request->validated()` without inline validation rules.
+- JSON payloads are always wrapped in `Modules\Radio\Http\Resources\*` JsonResource classes (especially `StationResource`), never returned as raw model arrays.
+- Route registration is grouped by audience in separate files (`web.php`, `front.php`, `api.php`, `partner.php`) using `prefix` + `name` prefixes and shared middleware stacks (`auth|verified|staff`, `radio-manager`, `throttle:*`).
+- File uploads are stored under `storage/app/public/radio/{logos,banners,covers,pwa_icons}` via `Storage::disk('public')->store(...)` and URLs are persisted through `Storage::url()`, with matching cleanup on update/delete.

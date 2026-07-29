@@ -5,8 +5,14 @@
         "close": "Tutup",
         "confirm": "Konfirmasi",
         "delete": "Hapus",
+        "done": "Selesai",
         "edit": "Edit",
         "save": "Simpan"
+    },
+    "date_time": {
+        "now": "Sekarang",
+        "placeholder": "Pilih tanggal & waktu",
+        "time": "Waktu"
     },
     "pagination": {
         "next": "Berikutnya",

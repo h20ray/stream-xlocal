@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
+import { syncPwaHead } from '@/composables/usePwaInstall';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
+const page = usePage();
 const { state: playerState } = usePlayerStore();
+
+watchEffect(() => {
+    const props = page.props as any;
+    const pwaData = props.stationPwa || props.pwa;
+
+    if (pwaData) {
+        syncPwaHead(pwaData);
+    }
+});
 </script>
 
 <template>

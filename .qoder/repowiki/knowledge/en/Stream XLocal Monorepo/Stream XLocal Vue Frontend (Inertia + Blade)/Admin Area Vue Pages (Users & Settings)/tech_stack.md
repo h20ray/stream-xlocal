@@ -1,0 +1,1 @@
+Vue 3 with `<script setup lang="ts">`, Inertia.js for Vue 3 (`@inertiajs/vue3`) as the SPA bridge, vue-i18n for translations, @lucide/vue icons, and Tailwind CSS classes styled against a shadcn/ui component set.

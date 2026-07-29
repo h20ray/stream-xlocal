@@ -1,0 +1,1 @@
+Laravel event/notification contracts and value objects that carry Radio domain state changes (station lifecycle, health, listeners, track metadata) across module boundaries.

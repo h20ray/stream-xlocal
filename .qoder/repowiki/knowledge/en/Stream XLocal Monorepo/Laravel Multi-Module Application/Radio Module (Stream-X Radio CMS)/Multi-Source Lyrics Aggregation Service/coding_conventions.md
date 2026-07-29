@@ -1,0 +1,5 @@
+- Each upstream driver implements `LyricsProviderContract` and exposes a single `fetch(string $title, string $artist, ?string $apiKey = null): ?string` method returning `null` on any failure.
+- Drivers swallow all exceptions inside `try { ... } catch (\Throwable)` blocks and return `null` rather than propagating errors, letting the manager/service chain fall through to the next provider.
+- HTTP requests use explicit `->timeout(N)` and `->successful()` checks before parsing response bodies; empty or non-string results are treated as misses.
+- Text matching across providers is normalized via lowercase + whitespace collapsing (`mb_strtolower` + `preg_replace('/\s+/', ' ', ...)`) before comparison or filename hashing.
+- Cached payloads written to disk are JSON objects containing a `lyrics` string plus a `cached_at` ISO timestamp, stored under `lyrics/<provider>/<md5>|<title>|<artist>_<safeTitle>_<safeArtist>.json`.

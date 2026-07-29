@@ -1,0 +1,1 @@
+Vue 3 Inertia pages (Home, Discover, Station detail) and the persistent bottom radio player bar that drives live streaming, synced lyrics, and song requests for public visitors.

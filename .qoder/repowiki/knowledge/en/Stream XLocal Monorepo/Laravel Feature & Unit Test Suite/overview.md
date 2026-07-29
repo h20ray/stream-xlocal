@@ -1,0 +1,1 @@
+Feature and unit tests for the Laravel application, covering authentication via Fortify, admin radio CMS CRUD, public API endpoints, settings, banners, PWA, and installation flows.

@@ -1,0 +1,1 @@
+Vue 3 + Inertia.js (server-side rendered pages resolved from `./pages/**/*.vue`), shadcn-vui primitives, Vite build, Wayfinder for type-safe Laravel route generation, vue-i18n for en/id locales, and a registered `/sw.js` Service Worker for PWA support.

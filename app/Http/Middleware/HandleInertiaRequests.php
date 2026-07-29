@@ -82,6 +82,12 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'siteSettings' => $siteSettings,
+            'pwa' => [
+                'manifestUrl' => route('pwa.manifest'),
+                'themeColor' => Setting::get('pwa_theme_color', '#4f46e5'),
+                'icon' => Setting::get('pwa_icon') ?: Setting::get('site_icon') ?: asset('apple-touch-icon.png'),
+                'title' => Setting::get('pwa_name') ?: Setting::get('site_title', config('app.name', 'Stream xLocal')),
+            ],
         ];
     }
 }

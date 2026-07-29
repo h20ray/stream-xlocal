@@ -1,0 +1,1 @@
+Laravel Eloquent with PHP 8 attributes (`#[Fillable]`, `#[Hidden]`) and typed property casts; Laravel Fortify passkey + two-factor traits on `User`; Inertia.js server-side props via `Inertia\Middleware`.

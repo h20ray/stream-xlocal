@@ -1,0 +1,1 @@
+Laravel module pattern with Eloquent models, queued jobs, event/listener domain events, service providers, and a pluggable driver architecture (ProviderContract + Manager classes) for both station backends and third-party metadata sources.

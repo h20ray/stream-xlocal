@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: core_app/user_auth_and_profile
+title: User Settings & Security Management
+scope:
+    - app/Http/Controllers/Settings/
+    - app/Http/Requests/Settings/
+    - app/Concerns/
+source_files: []
+depends_on: []
+related_to: []

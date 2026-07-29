@@ -1,0 +1,7 @@
+This leaf module is a flat collection of per-tool dotfile configurations with no cross-cutting code — each subdirectory targets one consumer:
+- `.github/workflows/` — GitHub Actions: `lint.yml` runs Pint + npm format/lint on PHP 8.4; `tests.yml` matrix-tests against PHP 8.4/8.5 with Xdebug coverage, Node 22, TypeScript checks, translation audit, Composer validate/audit, and `php artisan test`.
+- `.github/dependabot.yml` — weekly grouped updates for `github-actions` only.
+- `.agents/`, `.claude/skills/`, `.kiro/skills/` — skill packs consumed by their respective LLM clients; the Laravel best-practices pack (`laravel-best-practices/SKILL.md` plus its `rules/*.md`) is duplicated across all three directories so each client can load it independently. A single global rule lives at `.agents/rules/antigravity-rtk-rules.md` instructing shell commands to be prefixed with `rtk`.
+- `.kiro/settings/mcp.json` — MCP server registration for `laravel-boost` (`php artisan boost:mcp`) with an auto-approve allowlist.
+- `.codex/config.toml` — parallel MCP server definition for the same `laravel-boost` command.
+Dependency direction is strictly outward: these files are read-only inputs to external tools and do not import each other.

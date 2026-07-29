@@ -59,13 +59,7 @@ class StationController extends Controller
         View::share('seoOgImage', $seoOgImage);
         View::share('seoKeywords', $seoKeywords);
 
-        // 3. Dynamic PWA settings for premium stations
-        if ($station->isPremium()) {
-            View::share('pwaManifestUrl', route('pwa.manifest', ['station_id' => $station->id]));
-            if ($station->primary_color) {
-                View::share('pwaThemeColor', $station->primary_color);
-            }
-        }
+        BuildStationProfileAction::sharePwaView($station);
 
         $props = (new BuildStationProfileAction)->handle($station, $request);
 

@@ -1,0 +1,6 @@
+- Pages declare their data shape with a local TypeScript interface (e.g. `Station`, `WizardFormState`, `EditFormState`) and pass a single `form` object created via `useForm<T>()` down to every child component as a prop.
+- Child components are stateless presentational pieces that only read/write the incoming `form` object and communicate upward through `defineEmits` (e.g. `autoDiscover`, `update:raw-tags-string`, `file-select`) instead of making network requests themselves.
+- All user-visible text goes through `vue-i18n` using namespaced keys under the `radio.stations.*` domain; no hardcoded English strings appear in templates.
+- Navigation uses the generated route helpers from `@/routes/admin/radio*` (e.g. `radioStationsIndex.url()`, `radioHealth({ id }).url()`) rather than hard-coded paths.
+- CRUD and action endpoints are invoked via Inertia's `router.post/get/delete/put` with `{ preserveScroll: true }`; non-CRUD polling endpoints (discovery, health logs, song requests) use native `fetch`.
+- Image uploads follow a two-phase pattern: a local `File` preview is stored in a separate `ref` (e.g. `logoPreview`) while the actual `File` stays on `form.logo`, both fed into a shared `ImageCropper` dialog.

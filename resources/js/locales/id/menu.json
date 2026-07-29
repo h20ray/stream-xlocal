@@ -1,4 +1,6 @@
 {
+    "administration": "Administrasi",
+    "banner": "Spanduk",
     "brand_alt": "Logo situs",
     "dashboard": "Dasbor",
     "general": "Umum",
@@ -8,5 +10,6 @@
     "repository": "Repositori",
     "settings": "Pengaturan",
     "theme": "Tema",
+    "users": "Pengguna",
     "visit_home": "Kunjungi Beranda"
 }

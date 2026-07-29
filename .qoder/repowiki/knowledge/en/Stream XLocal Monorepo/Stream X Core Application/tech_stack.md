@@ -1,0 +1,1 @@
+Laravel framework with Laravel Fortify for authentication, Inertia.js for server-side rendered SPA requests (`HandleInertiaRequests`), and Eloquent ORM for data persistence.

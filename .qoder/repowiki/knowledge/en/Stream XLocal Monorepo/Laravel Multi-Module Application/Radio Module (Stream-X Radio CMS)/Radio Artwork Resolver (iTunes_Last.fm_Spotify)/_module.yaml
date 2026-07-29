@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: modules/radio/artwork_resolver
+title: Radio Artwork Resolver (iTunes/Last.fm/Spotify)
+scope:
+    - modules/Radio/Services/Artwork/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,6 @@
+- Each CRUD operation is exposed as an Action class with a single `handle()` method that delegates persistence to a Service and emits a domain event afterward.
+- External data sources (artwork resolvers, lyrics providers, stream providers) are registered through classes extending `Illuminate\Support\Manager` with a `getDefaultDriver()` and explicit `createXxxDriver()` factory methods returning a contract implementation.
+- Mutable request payloads are whitelisted by unsetting unwanted keys (e.g. `logo`, `banner`, `cover`, `pwa_icon`, boolean flags) before passing them to `$model->update()`, keeping the model's fillable list narrow.
+- Slug uniqueness is enforced defensively by looping with `withTrashed()->where('slug', $slug)->exists()` and appending `-N` suffixes until a free slug is found.
+- Every mutation path calls `StationRevisionService::saveRevision()` followed by `logAction()` with a typed action name (`station.created`, `station.updated`, `station.deleted`) and a snapshot of changed fields.
+- Polymorphic and many-to-many relations on `RadioStation` are filtered into named scopes/relations (e.g. `genres()`, `countries()`, `languages()`, `tagsTaxonomy()`, `activePromotions()`) rather than raw where clauses at call sites.

@@ -1,0 +1,1 @@
+Laravel with Inertia.js for server-rendered props + Fortify for two-factor authentication and passkey management; password policy comes from `Illuminate\Validation\Rules\Password::default()`.

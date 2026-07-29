@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: core_app/core_models_and_middleware
+title: Core Domain Models, HTTP Middleware & Shared Services
+scope:
+    - app/Models/
+    - app/Http/Middleware/
+    - app/Services/
+source_files: []
+depends_on: []
+related_to: []

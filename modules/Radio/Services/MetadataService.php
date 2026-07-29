@@ -33,12 +33,11 @@ class MetadataService
             return $cache;
         }
 
-        $lockKey = "radio:sync-lock:{$station->id}";
-        if (Cache::get($lockKey)) {
+        $lock = Cache::lock("radio:sync-lock:{$station->id}", 10);
+
+        if (! $lock->get()) {
             return $cache;
         }
-
-        Cache::put($lockKey, true, 10);
 
         try {
             $newCache = $this->sync($station);
@@ -50,7 +49,7 @@ class MetadataService
 
             return $cache;
         } finally {
-            Cache::forget($lockKey);
+            $lock->release();
         }
     }
 

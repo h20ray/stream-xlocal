@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: modules/core
+title: Core Foundation & Module Auto-Discovery
+scope:
+    - modules/Core/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,5 @@
+- Layouts are thin composition shells that declare only props via `defineProps`/`withDefaults` and render child content through a single `<slot />`.
+- Authenticated-app layouts accept an optional `breadcrumbs?: BreadcrumbItem[]` prop defaulting to `[]` and pass it down to header components rather than reading breadcrumbs directly.
+- Auth layouts share a uniform prop contract of optional `title?: string` and `description?: string` rendered in a header area above the slot.
+- Settings navigation items are declared as a local `NavItem[]` array using typed route helpers (`edit as ...`) instead of hard-coded strings, with `toUrl` used for stable `key` values.
+- Active navigation highlighting uses the `useCurrentUrl` composable's `isCurrentOrParentUrl` helper rather than manual URL comparison.

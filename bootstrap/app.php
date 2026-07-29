@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Public banner API endpoints are called via fetch() without CSRF tokens
+        $middleware->validateCsrfTokens(except: ['api/v1/banners/*']);
+
         $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'staff' => EnsureUserIsStaff::class, 'radio-manager' => EnsureUserIsRadioManager::class]);
 
         $middleware->web(prepend: [
