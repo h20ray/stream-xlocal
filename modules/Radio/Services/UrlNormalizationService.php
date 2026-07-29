@@ -5,6 +5,26 @@ namespace Modules\Radio\Services;
 class UrlNormalizationService
 {
     /**
+     * Known dynamic/ephemeral parameters attached to CDN streams (Revma, Icecast, Shoutcast, Triton, etc.).
+     *
+     * @var array<int, string>
+     */
+    protected array $ephemeralParams = [
+        'rj-tok',
+        'rj-ttl',
+        'token',
+        'tokens',
+        'expires',
+        'expire',
+        'ttl',
+        'cb',
+        'cachebuster',
+        'session',
+        'session_id',
+        '_',
+    ];
+
+    /**
      * Clean and normalize a station/API URL.
      */
     public function normalize(string $url): string
@@ -23,6 +43,47 @@ class UrlNormalizationService
 
         // Handle trailing slashes
         return rtrim($scheme.'://'.$host.$port, '/');
+    }
+
+    /**
+     * Clean and normalize a stream URL, stripping ephemeral session/security tokens.
+     */
+    public function normalizeStreamUrl(string $url): string
+    {
+        $url = trim($url);
+
+        if (! preg_match('~^(?:f|ht)tps?://~i', $url)) {
+            $url = 'http://'.$url;
+        }
+
+        $parsed = parse_url($url);
+        if (! $parsed || empty($parsed['host'])) {
+            return $url;
+        }
+
+        $scheme = $parsed['scheme'] ?? 'http';
+        $host = $parsed['host'];
+        $port = isset($parsed['port']) ? ':'.$parsed['port'] : '';
+        $path = $parsed['path'] ?? '';
+
+        $cleanUrl = $scheme.'://'.$host.$port.$path;
+
+        if (! empty($parsed['query'])) {
+            parse_str($parsed['query'], $queryParams);
+
+            $filteredParams = [];
+            foreach ($queryParams as $key => $value) {
+                if (! in_array(strtolower((string) $key), $this->ephemeralParams, true)) {
+                    $filteredParams[$key] = $value;
+                }
+            }
+
+            if (! empty($filteredParams)) {
+                $cleanUrl .= '?'.http_build_query($filteredParams);
+            }
+        }
+
+        return $cleanUrl;
     }
 
     /**

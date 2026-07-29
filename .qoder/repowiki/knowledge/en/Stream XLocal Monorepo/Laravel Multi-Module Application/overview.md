@@ -1,0 +1,1 @@
+Top-level modules directory that groups feature domains (Core, Banner, Radio) as independent Laravel packages auto-discovered by the Core foundation module.

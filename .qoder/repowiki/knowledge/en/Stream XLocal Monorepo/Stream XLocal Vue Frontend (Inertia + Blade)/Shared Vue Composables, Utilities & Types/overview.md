@@ -1,0 +1,1 @@
+Cross-cutting Vue 3 composables, shared utility libraries and TypeScript type definitions used throughout the Stream X frontend.

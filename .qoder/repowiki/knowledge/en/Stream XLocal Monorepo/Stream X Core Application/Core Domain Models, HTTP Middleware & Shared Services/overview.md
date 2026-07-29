@@ -1,0 +1,1 @@
+Defines the application's core Eloquent models (User, Setting, RouteAlias), request middleware for install gating and role-based access, and a theme CSS generator service.

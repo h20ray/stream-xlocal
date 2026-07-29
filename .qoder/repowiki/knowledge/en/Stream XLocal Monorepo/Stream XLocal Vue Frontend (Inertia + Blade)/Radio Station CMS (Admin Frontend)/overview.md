@@ -1,0 +1,1 @@
+Vue 3 admin frontend for managing radio stations — listing, multi-step creation wizard, and a tabbed editor covering streaming, metadata, branding, lyrics, SEO, automation, monitoring, and advanced settings.

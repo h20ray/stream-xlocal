@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: frontend/admin_area
+title: Admin Area Vue Pages (Users & Settings)
+scope:
+    - resources/js/pages/admin/
+source_files: []
+depends_on: []
+related_to: []

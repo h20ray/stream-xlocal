@@ -1,0 +1,41 @@
+schema_version: 1
+module_path: frontend/ui_components
+title: Vue UI Primitives & App Shell
+scope:
+    - resources/js/components/ui/
+    - resources/js/components/AppContent.vue
+    - resources/js/components/AppShell.vue
+    - resources/js/components/AppSidebar.vue
+    - resources/js/components/AppHeader.vue
+    - resources/js/components/Breadcrumbs.vue
+    - resources/js/components/Heading.vue
+    - resources/js/components/TextLink.vue
+    - resources/js/components/PlaceholderPattern.vue
+    - resources/js/components/AppearanceTabs.vue
+    - resources/js/components/ImageCropper.vue
+    - resources/js/components/SongRequestPanel.vue
+    - resources/js/components/StationNowPlaying.vue
+    - resources/js/components/BannerSlider.vue
+    - resources/js/components/FrontHeader.vue
+    - resources/js/components/FrontSidebar.vue
+    - resources/js/components/NavLogoDropdown.vue
+    - resources/js/components/NavMain.vue
+    - resources/js/components/NavUser.vue
+    - resources/js/components/UserInfo.vue
+    - resources/js/components/UserMenuContent.vue
+    - resources/js/components/SidebarTools.vue
+    - resources/js/components/OfflineBanner.vue
+    - resources/js/components/InputError.vue
+    - resources/js/components/AlertError.vue
+    - resources/js/components/DeleteUser.vue
+    - resources/js/components/ManagePasskeys.vue
+    - resources/js/components/ManageTwoFactor.vue
+    - resources/js/components/PasskeyItem.vue
+    - resources/js/components/PasskeyRegister.vue
+    - resources/js/components/PasskeyVerify.vue
+    - resources/js/components/PasswordInput.vue
+    - resources/js/components/TwoFactorRecoveryCodes.vue
+    - resources/js/components/TwoFactorSetupModal.vue
+source_files: []
+depends_on: []
+related_to: []

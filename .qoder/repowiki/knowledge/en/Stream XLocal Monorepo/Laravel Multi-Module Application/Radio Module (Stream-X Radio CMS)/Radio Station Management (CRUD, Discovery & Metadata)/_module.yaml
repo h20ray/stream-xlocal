@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: modules/radio/station_management
+title: Radio Station Management (CRUD, Discovery & Metadata)
+scope:
+    - modules/Radio/Actions/
+    - modules/Radio/Services/
+    - modules/Radio/Models/
+source_files: []
+depends_on: []
+related_to: []

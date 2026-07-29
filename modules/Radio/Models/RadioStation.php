@@ -318,7 +318,7 @@ class RadioStation extends Model
     }
 
     /**
-     * Resolve a saved storage URL to be relative or match the current host and scheme.
+     * Resolve a saved storage URL to be relative or match the current host, scheme, and production fallback.
      */
     protected function resolveStorageUrl(?string $url): ?string
     {
@@ -329,6 +329,12 @@ class RadioStation extends Model
         // If the URL contains "storage/", let's resolve it dynamically.
         if (preg_match('#/?storage/(.+)$#', $url, $matches)) {
             $path = $matches[1];
+            $localFilePath = storage_path('app/public/'.ltrim($path, '/'));
+            $prodUrl = config('filesystems.production_storage_url');
+
+            if (! file_exists($localFilePath) && ! empty($prodUrl)) {
+                return rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
+            }
 
             return asset('storage/'.$path);
         }

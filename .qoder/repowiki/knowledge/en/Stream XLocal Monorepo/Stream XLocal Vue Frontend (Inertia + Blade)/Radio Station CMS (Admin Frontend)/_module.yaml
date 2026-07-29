@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: frontend/radio_cms
+title: Radio Station CMS (Admin Frontend)
+scope:
+    - resources/js/pages/radio/
+source_files: []
+depends_on: []
+related_to: []

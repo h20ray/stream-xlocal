@@ -1,0 +1,1 @@
+Laravel Blade templates providing the Inertia app shell, a multi-step installation wizard, and an offline fallback page for the Stream xLocal application.

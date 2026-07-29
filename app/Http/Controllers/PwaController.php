@@ -6,6 +6,7 @@ use App\Models\RouteAlias;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioStation;
 
@@ -143,9 +144,21 @@ class PwaController extends Controller
         $customIconPath = $settings['pwa_icon_url'] ?? null;
         $customIconUrl = null;
         if ($customIconPath) {
-            $customIconUrl = str_starts_with($customIconPath, 'http://') || str_starts_with($customIconPath, 'https://')
-                ? $customIconPath
-                : url($customIconPath);
+            if (preg_match('#/?storage/(.+)$#', $customIconPath, $matches)) {
+                $path = $matches[1];
+                $localFilePath = storage_path('app/public/'.ltrim($path, '/'));
+                $prodUrl = config('filesystems.production_storage_url');
+
+                if (! file_exists($localFilePath) && ! empty($prodUrl)) {
+                    $customIconUrl = rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
+                } else {
+                    $customIconUrl = asset('storage/'.$path);
+                }
+            } else {
+                $customIconUrl = str_starts_with($customIconPath, 'http://') || str_starts_with($customIconPath, 'https://')
+                    ? $customIconPath
+                    : url($customIconPath);
+            }
         }
 
         $logo = $station->logo_url;
@@ -256,7 +269,27 @@ class PwaController extends Controller
 
         if ($iconPath && function_exists('imagecreatetruecolor')) {
             $path = str_replace(Storage::url(''), '', $iconPath);
+            if (preg_match('#/?storage/(.+)$#', $iconPath, $matches)) {
+                $path = $matches[1];
+            }
             $fileContents = Storage::disk('public')->exists($path) ? Storage::disk('public')->get($path) : null;
+
+            if (! $fileContents) {
+                try {
+                    if (str_starts_with($iconPath, 'http://') || str_starts_with($iconPath, 'https://')) {
+                        $prodFileUrl = $iconPath;
+                    } else {
+                        $prodUrl = config('filesystems.production_storage_url');
+                        $prodFileUrl = rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
+                    }
+                    $response = Http::timeout(4)->get($prodFileUrl);
+                    if ($response->successful()) {
+                        $fileContents = $response->body();
+                    }
+                } catch (\Throwable) {
+                    // ignore
+                }
+            }
 
             if ($fileContents) {
                 $source = @imagecreatefromstring($fileContents);

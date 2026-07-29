@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: frontend/blade_views
+title: Blade Layouts & Standalone Pages
+scope:
+    - resources/views/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,1 @@
+Admin-side CRUD for general, theme and PWA site settings plus the runtime endpoints that serve the dynamic PWA manifest and on-the-fly resized icons.

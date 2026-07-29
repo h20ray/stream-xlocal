@@ -1,0 +1,1 @@
+Aggregates lyrics for radio tracks by chaining a configurable set of upstream providers (Musixmatch proxy, Chartlyrics, Genius) and local .lrc files with file + database caching.

@@ -1,0 +1,5 @@
+- Pages are placed under `resources/js/pages/<area>/` and selected by Inertia's `layout(name)` prefix switch; new areas must add a matching case and layout wrapper.
+- All server endpoints are invoked through auto-generated Wayfinder helpers in `routes/` rather than hard-coded URLs or direct fetch calls.
+- Cross-cutting behavior (appearance, network status, player state, two-factor, radio SSE) is implemented as Vue 3 composables in `composables/` and reused across pages/layouts instead of duplicated inside components.
+- UI primitives follow the shadcn-vue pattern: each feature folder contains a `.vue` file plus an `index.ts` barrel export.
+- Locale strings are grouped per feature domain in flat JSON files under `locales/<lang>/` and consumed via the shared i18n instance initialized in `app.ts`.

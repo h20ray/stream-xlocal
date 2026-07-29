@@ -1,0 +1,1 @@
+Vue 3 + TypeScript SFCs with `<script setup>`, Inertia.js (`@inertiajs/vue3`) for server-rendered page props, Tailwind CSS utility classes for styling, Lucide icons (`@lucide/vue`), VueUse (`onClickOutside`), and a custom LRC lyric parser with time-synced scrolling inside the player bar.

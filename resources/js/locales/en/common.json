@@ -5,8 +5,14 @@
         "close": "Close",
         "confirm": "Confirm",
         "delete": "Delete",
+        "done": "Done",
         "edit": "Edit",
         "save": "Save"
+    },
+    "date_time": {
+        "now": "Now",
+        "placeholder": "Pick date & time",
+        "time": "Time"
     },
     "pagination": {
         "next": "Next",

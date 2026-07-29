@@ -236,6 +236,16 @@ Meta Commands:
 - `rtk discover` — Find missed RTK opportunities.
 - `rtk proxy <cmd>` — Run raw (no filtering, for debugging).
 
+=== modularity rules ===
+
+# Modular Architecture & Anti-Monolith Guidelines
+
+- **No Monolithic Files**: Never create or allow single-file monoliths. Vue components, composables, layouts, and PHP classes should be modular and single-responsibility (~300-400 lines max).
+- **Tab Panel Componentization**: Views with tabbed UI (such as station editing or dashboard settings) MUST split each tab panel into a dedicated Vue sub-component file under a subfolder (e.g. `resources/js/pages/radio/edit/tabs/TabGeneral.vue`). The parent view must remain a lightweight orchestrator (~100-150 lines).
+- **Single-Domain Controllers**: Avoid "God Controllers". Split multi-domain controllers into focused sub-controllers (e.g., `StationCategoryController`, `StationLyricsController`, `StationMonitoringController`).
+- **Composable Decomposition**: Large composables/stores (e.g., audio player store) must be split into dedicated sub-composables (`useAudioPlayback`, `useAudioEqualizer`, `useLyricsDrawer`).
+- **Modular Component Directory Structure**: Co-locate sub-components in subfolders named after the feature (e.g., `resources/js/pages/radio/edit/tabs/`, `resources/js/layouts/front/player/`, `resources/js/pages/radio/create/steps/`).
+
 === ci gates ===
 
 # CI Gates
@@ -250,7 +260,7 @@ Before merging `ongoing` → `main`, run every check from `.github/workflows/tes
 | 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 5 | `composer validate` | Exit 0 |
 | 6 | `composer audit` | 0 vulnerabilities |
-| 7 | `npm run typecheck` | Exit 0 |
+| 7 | `npm run types:check` | Exit 0 |
 
 **Strong requirement:** Do not run a subset. Do not dismiss failures as pre-existing unless the file is confirmed untouched by the PR and the CI was already failing on that exact check before your changes. When in doubt, fix it.
 

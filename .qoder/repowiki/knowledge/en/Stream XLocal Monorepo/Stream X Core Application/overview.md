@@ -1,0 +1,1 @@
+Laravel application core that wires user authentication, admin settings, installation wizard, and PWA runtime through shared models, middleware, and service providers.

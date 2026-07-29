@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    AlertTriangle,
     ArrowLeft,
     FileText,
+    FolderUp,
     Loader2,
     Search,
     Trash2,
     UploadCloud,
-    AlertTriangle,
+    Zap,
 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -48,14 +52,17 @@ const props = defineProps<{
     filters: { search: string | null };
 }>();
 
+const { t } = useI18n();
+
 const searchQuery = ref(props.filters.search || '');
-const isDragging = ref(false);
+const isDraggingGlobal = ref(false);
 const isUploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 // Queue-based batch uploader states
-const queue = ref<File[]>([]);
-const maxConcurrent = 5;
+const BATCH_SIZE = 50;
+const batchQueue = ref<File[][]>([]);
+const maxConcurrent = 3;
 const activeCount = ref(0);
 const totalFilesCount = ref(0);
 const uploadedFilesCount = ref(0);
@@ -68,8 +75,50 @@ const showDuplicateModal = ref(false);
 const duplicateFilesList = ref<string[]>([]);
 const pendingUploadFiles = ref<File[]>([]);
 
+// Global window drag counter
+let dragCounter = 0;
+
+function onWindowDragEnter(e: DragEvent): void {
+    e.preventDefault();
+    dragCounter++;
+    isDraggingGlobal.value = true;
+}
+
+function onWindowDragOver(e: DragEvent): void {
+    e.preventDefault();
+}
+
+function onWindowDragLeave(e: DragEvent): void {
+    e.preventDefault();
+    dragCounter--;
+
+    if (dragCounter <= 0) {
+        dragCounter = 0;
+        isDraggingGlobal.value = false;
+    }
+}
+
+async function onWindowDrop(e: DragEvent): Promise<void> {
+    e.preventDefault();
+    dragCounter = 0;
+    isDraggingGlobal.value = false;
+
+    const files = await extractFilesFromDropEvent(e);
+
+    if (files.length > 0) {
+        initiateUploadProcess(files);
+    }
+}
+
+onMounted(() => {
+    window.addEventListener('dragenter', onWindowDragEnter);
+    window.addEventListener('dragover', onWindowDragOver);
+    window.addEventListener('dragleave', onWindowDragLeave);
+    window.addEventListener('drop', onWindowDrop);
+});
+
 // Watch search query with debounce
-let searchTimeout: any = null;
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 watch(searchQuery, (newVal) => {
     if (searchTimeout) {
         clearTimeout(searchTimeout);
@@ -87,6 +136,83 @@ watch(searchQuery, (newVal) => {
     }, 300);
 });
 
+onUnmounted(() => {
+    window.removeEventListener('dragenter', onWindowDragEnter);
+    window.removeEventListener('dragover', onWindowDragOver);
+    window.removeEventListener('dragleave', onWindowDragLeave);
+    window.removeEventListener('drop', onWindowDrop);
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+});
+
+/**
+ * Recursively extract files from DragEvent including nested directory traversal
+ */
+async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
+    const extractedFiles: File[] = [];
+    const items = e.dataTransfer?.items;
+
+    if (items && items.length > 0) {
+        const promises: Promise<void>[] = [];
+
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+
+            if (entry) {
+                promises.push(readEntryRecursively(entry, extractedFiles));
+            } else {
+                const file = item.getAsFile();
+
+                if (file) {
+                    extractedFiles.push(file);
+                }
+            }
+        }
+
+        await Promise.all(promises);
+    } else if (e.dataTransfer?.files) {
+        extractedFiles.push(...Array.from(e.dataTransfer.files));
+    }
+
+    return extractedFiles;
+}
+
+async function readEntryRecursively(entry: any, fileList: File[]): Promise<void> {
+    if (entry.isFile) {
+        await new Promise<void>((resolve) => {
+            entry.file(
+                (file: File) => {
+                    fileList.push(file);
+                    resolve();
+                },
+                () => resolve(),
+            );
+        });
+    } else if (entry.isDirectory) {
+        const dirReader = entry.createReader();
+        const readEntries = async (): Promise<void> => {
+            const entries: any[] = await new Promise((resolve) => {
+                dirReader.readEntries(
+                    (results: any[]) => resolve(results || []),
+                    () => resolve([]),
+                );
+            });
+
+            if (entries.length > 0) {
+                for (const childEntry of entries) {
+                    await readEntryRecursively(childEntry, fileList);
+                }
+
+                await readEntries();
+            }
+        };
+        await readEntries();
+    }
+}
+
 const uploadProgressPercentage = computed(() => {
     if (totalFilesCount.value === 0) {
         return 0;
@@ -99,29 +225,6 @@ const uploadProgressPercentage = computed(() => {
 
     return Math.round((completed / totalFilesCount.value) * 100);
 });
-
-function handleDragEnter(e: DragEvent): void {
-    e.preventDefault();
-    isDragging.value = true;
-}
-
-function handleDragOver(e: DragEvent): void {
-    e.preventDefault();
-}
-
-function handleDragLeave(e: DragEvent): void {
-    e.preventDefault();
-    isDragging.value = false;
-}
-
-function handleDrop(e: DragEvent): void {
-    isDragging.value = false;
-    const droppedFiles = e.dataTransfer?.files;
-
-    if (droppedFiles && droppedFiles.length > 0) {
-        initiateUploadProcess(Array.from(droppedFiles));
-    }
-}
 
 function handleFileSelect(e: Event): void {
     const target = e.target as HTMLInputElement;
@@ -138,22 +241,22 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
     }
 
     // Filter only .lrc files
-    const lrcFiles = filesList.filter((f) => f.name.endsWith('.lrc'));
+    const lrcFiles = filesList.filter((f) => f.name.toLowerCase().endsWith('.lrc'));
     const nonLrcCount = filesList.length - lrcFiles.length;
 
     if (lrcFiles.length === 0) {
-        alert('Only .lrc files are allowed.');
+        toast.error(t('radio.plugins.lyrics.only_lrc_allowed'));
 
         return;
     }
 
     if (nonLrcCount > 0) {
-        alert(`Skipped ${nonLrcCount} non-.lrc file(s).`);
+        toast.info(t('radio.plugins.lyrics.skipped_non_lrc', { count: nonLrcCount }));
     }
 
     try {
         isUploading.value = true;
-        // Check for duplicates on server
+        // High-speed duplicate check for large file lists
         const csrfToken =
             (
                 document.querySelector(
@@ -178,20 +281,16 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
             const duplicates = data.duplicates || [];
 
             if (duplicates.length > 0) {
-                // Duplicates found, show confirmation modal
                 duplicateFilesList.value = duplicates;
                 pendingUploadFiles.value = lrcFiles;
                 showDuplicateModal.value = true;
             } else {
-                // No duplicates, proceed to upload all immediately
                 startUploadQueue(lrcFiles, true);
             }
         } else {
-            // Server error, fallback to safe upload (overwrite = true)
             startUploadQueue(lrcFiles, true);
         }
     } catch {
-        // Network error, fallback
         startUploadQueue(lrcFiles, true);
     }
 }
@@ -200,14 +299,20 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
     showDuplicateModal.value = false;
     overwritePolicy.value = overwrite;
 
-    // Set queue states
     totalFilesCount.value = files.length;
     uploadedFilesCount.value = 0;
     failedFilesCount.value = 0;
     skippedFilesCount.value = 0;
-    queue.value.push(...files);
 
-    processQueue();
+    // Split files into chunks of BATCH_SIZE (50 files per payload) for maximum throughput
+    const chunks: File[][] = [];
+
+    for (let i = 0; i < files.length; i += BATCH_SIZE) {
+        chunks.push(files.slice(i, i + BATCH_SIZE));
+    }
+
+    batchQueue.value = chunks;
+    processBatchQueue();
 }
 
 function cancelUpload(): void {
@@ -217,8 +322,8 @@ function cancelUpload(): void {
     duplicateFilesList.value = [];
 }
 
-function processQueue(): void {
-    if (queue.value.length === 0 && activeCount.value === 0) {
+function processBatchQueue(): void {
+    if (batchQueue.value.length === 0 && activeCount.value === 0) {
         // Complete! Reload list from server
         isUploading.value = false;
         router.reload({
@@ -233,22 +338,25 @@ function processQueue(): void {
         return;
     }
 
-    // Spawn uploads up to concurrency limit
-    while (activeCount.value < maxConcurrent && queue.value.length > 0) {
-        const file = queue.value.shift();
+    while (activeCount.value < maxConcurrent && batchQueue.value.length > 0) {
+        const batch = batchQueue.value.shift();
 
-        if (!file) {
+        if (!batch) {
             break;
         }
 
         activeCount.value++;
-        uploadFileDirectly(file);
+        uploadBatchDirectly(batch);
     }
 }
 
-async function uploadFileDirectly(file: File): Promise<void> {
+async function uploadBatchDirectly(batch: File[]): Promise<void> {
     const formData = new FormData();
-    formData.append('file', file);
+
+    for (const file of batch) {
+        formData.append('files[]', file);
+    }
+
     formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
 
     try {
@@ -269,27 +377,24 @@ async function uploadFileDirectly(file: File): Promise<void> {
 
         if (response.ok) {
             const data = await response.json();
-
-            if (data.status === 'skipped') {
-                skippedFilesCount.value++;
-            } else {
-                uploadedFilesCount.value++;
-            }
+            uploadedFilesCount.value += (data.uploaded || 0);
+            skippedFilesCount.value += (data.skipped || 0);
+            failedFilesCount.value += (data.failed || 0);
         } else {
-            failedFilesCount.value++;
+            failedFilesCount.value += batch.length;
         }
     } catch {
-        failedFilesCount.value++;
+        failedFilesCount.value += batch.length;
     } finally {
         activeCount.value--;
-        processQueue();
+        processBatchQueue();
     }
 }
 
 const deletingFile = ref<string | null>(null);
 
 function deleteFile(filename: string): void {
-    if (confirm(`Are you sure you want to delete ${filename}?`)) {
+    if (confirm(t('radio.plugins.lyrics.confirm_delete', { filename }))) {
         deletingFile.value = filename;
         router.delete(
             `/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`,
@@ -341,6 +446,34 @@ function formatDate(isoString: string): string {
 <template>
     <Head :title="$t('radio.plugins.lyrics.manager_title')" />
 
+    <!-- Global Full-Screen Drag & Drop Overlay -->
+    <Teleport to="body">
+        <div
+            v-if="isDraggingGlobal"
+            class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/85 p-6 backdrop-blur-md transition-all duration-300 select-none pointer-events-none"
+        >
+            <div
+                class="flex animate-in flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-primary bg-card/95 p-10 text-center shadow-2xl duration-200 zoom-in-95"
+            >
+                <div class="rounded-full border border-primary/30 bg-primary/10 p-5 text-primary shadow-xs">
+                    <FolderUp class="size-12 animate-bounce" />
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-lg font-bold tracking-tight text-foreground">
+                        {{ $t('radio.plugins.lyrics.drop_global_title') }}
+                    </h3>
+                    <p class="max-w-xs text-xs leading-relaxed text-muted-foreground">
+                        {{ $t('radio.plugins.lyrics.drop_global_hint') }}
+                    </p>
+                </div>
+                <div class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 font-mono text-[11px] font-medium text-primary">
+                    <Zap class="size-3.5" />
+                    <span>Supports 2,000+ files &amp; folder drop</span>
+                </div>
+            </div>
+        </div>
+    </Teleport>
+
     <div class="space-y-6 p-6">
         <!-- Breadcrumbs -->
         <div>
@@ -349,7 +482,7 @@ function formatDate(isoString: string): string {
                 class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
                 <ArrowLeft class="size-3" />
-                Back to Plugins
+                {{ $t('radio.plugins.lyrics.back_to_plugins') }}
             </Link>
         </div>
 
@@ -375,7 +508,7 @@ function formatDate(isoString: string): string {
             >
                 <Loader2 v-if="isUploading" class="size-4 animate-spin" />
                 <UploadCloud v-else class="size-4" />
-                Upload LRC Files
+                {{ $t('radio.plugins.lyrics.upload_files') }}
             </Button>
         </div>
 
@@ -389,7 +522,7 @@ function formatDate(isoString: string): string {
             >
                 <span class="flex items-center gap-2">
                     <Loader2 class="size-4 animate-spin" />
-                    Uploading Lyric Files...
+                    {{ $t('radio.plugins.lyrics.uploading_files') }}
                 </span>
                 <span>{{ uploadProgressPercentage }}%</span>
             </div>
@@ -402,18 +535,9 @@ function formatDate(isoString: string): string {
             <div
                 class="flex flex-col gap-2 border-t border-primary/15 pt-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
             >
-                <span
-                    >Completed:
-                    {{
-                        uploadedFilesCount +
-                        failedFilesCount +
-                        skippedFilesCount
-                    }}
-                    / {{ totalFilesCount }} files</span
-                >
+                <span>{{ $t('radio.plugins.lyrics.upload_completed', { completed: uploadedFilesCount + failedFilesCount + skippedFilesCount, total: totalFilesCount }) }}</span>
                 <span class="font-mono text-[10px]">
-                    Success: {{ uploadedFilesCount }} | Skipped:
-                    {{ skippedFilesCount }} | Failed: {{ failedFilesCount }}
+                    {{ $t('radio.plugins.lyrics.upload_stats', { success: uploadedFilesCount, skipped: skippedFilesCount, failed: failedFilesCount }) }}
                 </span>
             </div>
         </div>
@@ -436,7 +560,7 @@ function formatDate(isoString: string): string {
             <div
                 class="shrink-0 self-end text-xs font-medium text-muted-foreground sm:self-auto"
             >
-                Total Files:
+                {{ $t('radio.plugins.lyrics.total_files') }}:
                 <span class="font-mono font-bold text-foreground">{{
                     props.files.total
                 }}</span>
@@ -446,16 +570,11 @@ function formatDate(isoString: string): string {
         <!-- File Manager Card -->
         <Card
             class="relative flex min-h-[400px] flex-col justify-between overflow-hidden border-border bg-card shadow-xs transition-all duration-200"
-            @dragenter.prevent="handleDragEnter"
-            @dragover.prevent="handleDragOver"
         >
             <!-- Drag & Drop Overlay -->
             <div
-                v-if="isDragging"
+                v-if="isDraggingGlobal"
                 class="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/95 backdrop-blur-xs transition-all duration-200"
-                @dragleave.prevent="handleDragLeave"
-                @dragover.prevent=""
-                @drop.prevent="handleDrop"
             >
                 <div
                     class="pointer-events-none flex animate-in flex-col items-center gap-3 p-6 text-center duration-200 zoom-in-95 fade-in"
@@ -466,10 +585,10 @@ function formatDate(isoString: string): string {
                         <UploadCloud class="size-10 animate-bounce" />
                     </div>
                     <h3 class="text-sm font-semibold">
-                        Drop your .lrc files here
+                        {{ $t('radio.plugins.lyrics.drop_files_here') }}
                     </h3>
                     <p class="text-xs text-muted-foreground">
-                        Only .lrc files will be uploaded directly to the library
+                        {{ $t('radio.plugins.lyrics.drop_hint') }}
                     </p>
                 </div>
             </div>
@@ -500,17 +619,16 @@ function formatDate(isoString: string): string {
                     <p
                         class="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
                     >
-                        Get started by dragging and dropping .lrc files directly
-                        into this window, or click upload above.
+                        {{ $t('radio.plugins.lyrics.empty_hint') }}
                     </p>
                 </div>
                 <div v-else class="overflow-x-auto">
-                    <table class="w-full border-collapse text-left text-xs">
+                    <table class="w-full min-w-[500px] border-collapse text-left text-xs">
                         <thead>
                             <tr
                                 class="border-b border-border/50 bg-muted/15 font-semibold text-muted-foreground select-none"
                             >
-                                <th class="h-10 px-6 py-3 align-middle">
+                                <th class="h-10 whitespace-nowrap px-6 py-3 align-middle">
                                     {{
                                         $t(
                                             'radio.plugins.lyrics.table_filename',
@@ -518,12 +636,12 @@ function formatDate(isoString: string): string {
                                     }}
                                 </th>
                                 <th
-                                    class="h-10 w-28 px-6 py-3 text-right align-middle"
+                                    class="h-10 w-28 whitespace-nowrap px-6 py-3 text-right align-middle"
                                 >
                                     {{ $t('radio.plugins.lyrics.table_size') }}
                                 </th>
                                 <th
-                                    class="hidden h-10 w-56 px-6 py-3 align-middle sm:table-cell"
+                                    class="hidden h-10 w-56 whitespace-nowrap px-6 py-3 align-middle sm:table-cell"
                                 >
                                     {{
                                         $t(
@@ -532,7 +650,7 @@ function formatDate(isoString: string): string {
                                     }}
                                 </th>
                                 <th
-                                    class="h-10 w-20 px-6 py-3 text-right align-middle"
+                                    class="h-10 w-20 whitespace-nowrap px-6 py-3 text-right align-middle"
                                 ></th>
                             </tr>
                         </thead>
@@ -624,14 +742,12 @@ function formatDate(isoString: string): string {
                         class="text-warning flex items-center gap-2.5 font-semibold"
                     >
                         <AlertTriangle class="text-warning size-5 shrink-0" />
-                        Duplicate Files Detected
+                        {{ $t('radio.plugins.lyrics.duplicate_detected') }}
                     </DialogTitle>
                     <DialogDescription
                         class="text-xs leading-relaxed text-muted-foreground"
                     >
-                        We found {{ duplicateFilesList.length }} file(s) that
-                        already exist in your library. Choose an action for the
-                        duplicate files:
+                        {{ $t('radio.plugins.lyrics.duplicate_description', { count: duplicateFilesList.length }) }}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -653,7 +769,7 @@ function formatDate(isoString: string): string {
                         v-if="duplicateFilesList.length > 5"
                         class="py-1.5 text-[10px] text-muted-foreground italic"
                     >
-                        ...and {{ duplicateFilesList.length - 5 }} more file(s).
+                        {{ $t('radio.plugins.lyrics.duplicate_more', { count: duplicateFilesList.length - 5 }) }}
                     </div>
                 </div>
 
@@ -666,7 +782,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="cancelUpload"
                     >
-                        Cancel Upload
+                        {{ $t('radio.plugins.lyrics.cancel_upload') }}
                     </Button>
                     <Button
                         variant="secondary"
@@ -674,7 +790,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="startUploadQueue(pendingUploadFiles, false)"
                     >
-                        Skip Duplicates
+                        {{ $t('radio.plugins.lyrics.skip_duplicates') }}
                     </Button>
                     <Button
                         variant="default"
@@ -682,7 +798,7 @@ function formatDate(isoString: string): string {
                         class="h-9"
                         @click="startUploadQueue(pendingUploadFiles, true)"
                     >
-                        Overwrite All
+                        {{ $t('radio.plugins.lyrics.overwrite_all') }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

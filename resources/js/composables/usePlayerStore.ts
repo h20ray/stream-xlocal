@@ -454,6 +454,8 @@ function applyMetadata(data: SSEMetadata): void {
             state.metadata.artworkUrl = toRelativeUrl(localUrl);
             updateMediaSession();
         }
+    }).catch(() => {
+        // Artwork proxying is non-critical — silently ignore failures
     });
 }
 
@@ -613,6 +615,8 @@ async function fetchMetadata(stationId: number): Promise<void> {
                 state.metadata.artworkUrl = toRelativeUrl(localUrl);
                 updateMediaSession();
             }
+        }).catch(() => {
+            // Artwork proxying is non-critical — silently ignore failures
         });
     } catch {
         // Silently ignore poll failures — next interval will retry

@@ -1,0 +1,1 @@
+Laravel HTTP client (`Illuminate\Support\Facades\Http`) with optional bearer token auth for Genius; Laravel Storage disk `local` for both cached JSON payloads and raw `.lrc` files; Eloquent `RadioLyricsCache` model for DB-backed deduplication.

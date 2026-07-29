@@ -1,0 +1,1 @@
+Application bootstrap is configured through `bootstrap/app.php` and `bootstrap/providers.php`; the public entry point is `public/index.php` which serves both API/web responses and PWA assets from the same document root.

@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: core_app/admin_settings_and_pwa
+title: Admin Settings & PWA Runtime
+scope:
+    - app/Http/Controllers/Admin/
+    - app/Http/Requests/Admin/
+    - app/Http/Controllers/PwaController.php
+source_files: []
+depends_on: []
+related_to: []

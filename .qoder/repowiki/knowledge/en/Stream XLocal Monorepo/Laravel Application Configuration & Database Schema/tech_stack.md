@@ -1,0 +1,1 @@
+Laravel 11+ configuration convention with Fortify (passwordless/passkeys auth), Inertia.js bridge, and SQLite as the default development database (`database/database.sqlite`).

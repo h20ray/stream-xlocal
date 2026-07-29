@@ -1,0 +1,6 @@
+- Page-level layout metadata is declared through `defineOptions({ layout: { title, description, breadcrumbs } })` rather than inline props.
+- Form state is managed by binding `v-bind="controllerStore.form()"` from a dedicated store under `@/routes/<feature>/`, keeping validation and submission logic in the controller layer.
+- Every form field is paired with an `InputError :message="errors.<field>"` component immediately after the input to display server-side validation errors.
+- Submit buttons are disabled based on `processing` state from the form slot and include a `Spinner` child when processing is true.
+- User-facing strings use the `$t()` i18n helper with namespaced keys (e.g. `settings.profile.name_label`) instead of hardcoded text.
+- Conditional UI sections (e.g. email verification notice, super-admin-only delete button) are gated by flags read from `page.props` via `usePage()`.
