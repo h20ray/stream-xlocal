@@ -2,10 +2,10 @@
 import { Link } from '@inertiajs/vue3';
 import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { usePlayerStore } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
-const { state, pause, resume, stop } = usePlayerStore();
+const { state, pause, resume, stop } = useXlocalPlayer();
 
 function handleTogglePlay() {
     if (state.isPlaying) {
@@ -94,7 +94,7 @@ function handleClose() {
                 </p>
                 <p v-else class="truncate text-[11px] text-muted-foreground/70">
                     {{ $t('radio.monitoring.status') }}:
-                    {{ state.isPlaying ? 'Live' : 'Paused' }}
+                    {{ state.isPlaying ? $t('player.live') : $t('player.paused') }}
                 </p>
             </div>
         </Link>

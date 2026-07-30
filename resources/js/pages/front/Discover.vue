@@ -2,8 +2,8 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
-import { usePlayerStore } from '@/composables/usePlayerStore';
-import type { PlayerStation } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import type { PlayerStation } from '@/composables/useXlocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
@@ -49,7 +49,7 @@ defineProps<{
     filters: Record<string, string>;
 }>();
 
-const { play, isStationPlaying, isStationLoading } = usePlayerStore();
+const { play, isStationPlaying, isStationLoading } = useXlocalPlayer();
 
 function stationUrl(station: Station): string {
     return getPublicStationUrl(station);

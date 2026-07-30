@@ -59,7 +59,7 @@ function normalizeStation(station: PlayerStation): PlayerStation {
     };
 }
 
-export function usePlayerStore() {
+export function useXlocalPlayer() {
     crossTab.registerHandler(() => {
         if (state.isPlaying) {
             pause();
@@ -254,3 +254,5 @@ export function usePlayerStore() {
         retryLyrics,
     };
 }
+
+export { useXlocalPlayer as usePlayerStore };

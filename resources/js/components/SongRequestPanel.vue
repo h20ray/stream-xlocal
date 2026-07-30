@@ -18,11 +18,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { usePlayerStore } from '@/composables/usePlayerStore';
 import {
     useRequestPlayedNotification,
     matchTrack,
 } from '@/composables/useRequestPlayedNotification';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 
 interface RequestableSong {
     request_id: string;
@@ -44,7 +44,7 @@ const props = defineProps<{
 const { pendingRequest, registerRequest, requestNotificationPermission } =
     useRequestPlayedNotification();
 
-const { state: playerState } = usePlayerStore();
+const { state: playerState } = useXlocalPlayer();
 
 // Geofencing / Location validation state
 const locationState = ref<'idle' | 'prompt' | 'loading' | 'ready' | 'failed'>(
@@ -654,7 +654,7 @@ watch(
                 {{ $t('front.station.pending_request_on') }}
                 <span
                     class="mx-1 inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40"
-                    aria-label="{{ $t('front.station.pending_request_station_aria', { station: pendingRequest.stationName }) }}"
+                    :aria-label="$t('front.station.pending_request_station_aria', { station: pendingRequest.stationName })"
                 >{{ pendingRequest.stationName }}</span>.
                 {{ $t('front.station.pending_request_desc') }}
             </AlertDescription>
@@ -706,7 +706,7 @@ watch(
             class="flex flex-col items-center justify-center py-12 text-muted-foreground"
         >
             <Spinner class="h-6 w-6 text-primary" />
-            <p class="mt-2 text-xs">Loading track list...</p>
+            <p class="mt-2 text-xs">{{ $t('front.station.requests_loading') }}</p>
         </div>
 
         <div
@@ -772,7 +772,7 @@ watch(
                         @click="handleRequest(item)"
                     >
                         <Send class="h-3.5 w-3.5" />
-                        <span>Request</span>
+                        <span>{{ $t('front.station.request_button') }}</span>
                     </Button>
                 </div>
             </div>
@@ -793,10 +793,10 @@ watch(
                     :disabled="page === 1 || isLoading"
                     @click="onPageChange(page - 1)"
                 >
-                    Previous
+                    {{ $t('front.station.previous') }}
                 </Button>
                 <span class="px-2 text-xs text-muted-foreground">
-                    Page {{ page }} of {{ totalPages }}
+                    {{ $t('front.station.page_x_of_y', { page, totalPages }) }}
                 </span>
                 <Button
                     variant="outline"
@@ -804,7 +804,7 @@ watch(
                     :disabled="page === totalPages || isLoading || !hasMore"
                     @click="onPageChange(page + 1)"
                 >
-                    Next
+                    {{ $t('front.station.next') }}
                 </Button>
             </div>
         </div>

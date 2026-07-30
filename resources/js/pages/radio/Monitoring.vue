@@ -22,8 +22,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useDateFormatter } from '@/composables/useDateFormatter';
-import { usePlayerStore } from '@/composables/usePlayerStore';
-import type { PlayerStation } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import type { PlayerStation } from '@/composables/useXlocalPlayer';
 import {
     health as radioHealth,
     monitoring as radioMonitoring,
@@ -66,7 +66,7 @@ const props = defineProps<{
 }>();
 
 const isMounted = ref(false);
-const { play, stop, state: playerState } = usePlayerStore();
+const { play, stop, state: playerState } = useXlocalPlayer();
 const playingStationId = ref<number | null>(playerState.station?.id ?? null);
 
 function refreshPage(): void {

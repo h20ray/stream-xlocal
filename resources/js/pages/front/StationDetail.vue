@@ -2,7 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 import { Card } from '@/components/ui/card';
-import { usePlayerStore } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import type { SocialLink } from '@/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
@@ -18,7 +18,7 @@ const props = defineProps<{
     editUrl: string | null;
 }>();
 
-const { state, play, pause, load, isStationPlaying, isStationLoading } = usePlayerStore();
+const { state, play, pause, load, isStationPlaying, isStationLoading } = useXlocalPlayer();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));
