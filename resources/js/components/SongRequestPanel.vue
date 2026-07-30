@@ -627,19 +627,20 @@ watch(
             <Music class="h-4 w-4 text-blue-500" />
             <AlertTitle>{{ $t('front.station.now_playing') }}</AlertTitle>
             <AlertDescription class="text-xs">
-                {{ $t('front.station.requests_limit') }}
-                <div class="mt-1 text-xs font-semibold opacity-90">
-                    Requested: {{ pendingRequest.artist }} –
-                    {{ pendingRequest.title }}
+                <div class="mb-1 text-xs font-semibold opacity-90">
+                    {{ $t('front.station.requested_track', { artist: pendingRequest.artist, title: pendingRequest.title }) }}
                 </div>
+                {{ $t('front.station.requests_limit') }}
                 <div
                     v-if="estimateMessage"
                     class="mt-2 flex items-center gap-1.5 border-t border-blue-500/20 pt-1.5 text-xs font-medium opacity-95"
                 >
                     <span
                         class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500"
+                        aria-hidden="true"
                     ></span>
-                    Status: <span class="font-bold">{{ estimateMessage }}</span>
+                    {{ $t('front.station.request_status') }}
+                    <span class="font-bold">{{ estimateMessage }}</span>
                 </div>
             </AlertDescription>
         </Alert>
@@ -648,12 +649,14 @@ watch(
             class="mb-2 border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
         >
             <AlertCircle class="h-4 w-4 text-amber-500" />
-            <AlertTitle>Pending Request</AlertTitle>
+            <AlertTitle>{{ $t('front.station.pending_request_title') }}</AlertTitle>
             <AlertDescription class="text-xs">
-                You have a pending request on **{{
-                    pendingRequest.stationName
-                }}**. You can't request on this station until that request plays
-                or expires.
+                {{ $t('front.station.pending_request_on') }}
+                <span
+                    class="mx-1 inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40"
+                    aria-label="{{ $t('front.station.pending_request_station_aria', { station: pendingRequest.stationName }) }}"
+                >{{ pendingRequest.stationName }}</span>.
+                {{ $t('front.station.pending_request_desc') }}
             </AlertDescription>
         </Alert>
 
