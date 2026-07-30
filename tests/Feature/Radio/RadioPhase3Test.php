@@ -83,7 +83,7 @@ class RadioPhase3Test extends TestCase
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
-            ->component('front/Stations/Show')
+            ->component('front/StationDetail')
             ->has('station')
         );
     }

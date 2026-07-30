@@ -1,0 +1,331 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import {
+    BadgeCheck,
+    Edit,
+    Headphones,
+    Heart,
+    Loader2,
+    Music,
+    Pause,
+    Play,
+    Users,
+} from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+import type { StationProfile } from '../types';
+
+defineProps<{
+    station: StationProfile;
+    isFollowed: boolean;
+    isCurrentPlaying: boolean;
+    isCurrentLoading: boolean;
+    activeListeners: number;
+    editUrl: string | null;
+}>();
+
+const emit = defineEmits<{
+    (e: 'toggle-play'): void;
+    (e: 'toggle-follow'): void;
+    (e: 'request-click'): void;
+}>();
+</script>
+
+<template>
+    <header class="w-full">
+        <!-- Hero Section -->
+        <section class="-mx-6 -mt-6 mb-2">
+            <div
+                class="relative w-full"
+                style="aspect-ratio: 16/9; max-height: 480px"
+            >
+                <!-- Banner image -->
+                <img
+                    v-if="station.banner_url || station.cover_url"
+                    :src="station.banner_url ?? station.cover_url ?? ''"
+                    :alt="station.name"
+                    class="size-full object-cover"
+                />
+                <div
+                    v-else
+                    class="size-full bg-gradient-to-br from-muted to-muted/50"
+                />
+
+                <!-- Gradient overlay -->
+                <div
+                    class="absolute inset-x-0 top-0 -bottom-4 bg-gradient-to-t from-background from-20% via-background/60 to-transparent"
+                />
+
+                <!-- Content anchored to bottom of banner (DESKTOP ONLY) -->
+                <div
+                    class="absolute inset-x-0 bottom-0 mx-auto hidden max-w-5xl px-4 pb-5 sm:block sm:px-6"
+                >
+                    <!-- Logo + name row -->
+                    <div class="mb-4 flex items-end gap-4">
+                        <div
+                            class="size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
+                        >
+                            <img
+                                v-if="station.logo_url"
+                                :src="station.logo_url"
+                                :alt="station.name"
+                                class="size-full object-cover"
+                            />
+                            <div
+                                v-else
+                                class="flex size-full items-center justify-center"
+                            >
+                                <Headphones
+                                    class="size-10 text-muted-foreground/30"
+                                />
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex-1 pb-1">
+                            <div class="mb-0.5 flex items-center gap-2.5">
+                                <div
+                                    v-if="station.is_verified"
+                                    class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
+                                >
+                                    <BadgeCheck class="size-3.5" />
+                                    <span>{{ $t('front.station.verified') }}</span>
+                                </div>
+                            </div>
+                            <h1
+                                class="truncate text-xl font-bold text-foreground sm:text-3xl"
+                            >
+                                {{ station.name }}
+                            </h1>
+                            <p
+                                v-if="station.genre"
+                                class="truncate text-sm text-muted-foreground"
+                            >
+                                {{ station.genre }}<span
+                                    v-if="station.country"
+                                    class="ml-1.5"
+                                >· {{ station.country }}</span>
+                            </p>
+                            <div
+                                v-if="station.listeners > 0"
+                                class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"
+                            >
+                                <Headphones class="size-3.5" />
+                                {{
+                                    $t('front.station.listeners', {
+                                        count: station.listeners,
+                                    })
+                                }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-3">
+                        <Button
+                            variant="default"
+                            size="lg"
+                            class="gap-2"
+                            :disabled="isCurrentLoading"
+                            @click="emit('toggle-play')"
+                        >
+                            <Loader2
+                                v-if="isCurrentLoading"
+                                class="size-5 animate-spin"
+                            />
+                            <Pause
+                                v-else-if="isCurrentPlaying"
+                                class="size-5"
+                                fill="currentColor"
+                            />
+                            <Play
+                                v-else
+                                class="size-5 translate-x-px"
+                                fill="currentColor"
+                            />
+                            {{
+                                isCurrentLoading
+                                    ? $t('player.reconnecting')
+                                    : isCurrentPlaying
+                                      ? $t('player.pause')
+                                      : $t('player.play')
+                            }}
+                        </Button>
+                        <Button
+                            v-if="station.supports_requests"
+                            variant="outline"
+                            size="lg"
+                            class="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            @click.stop="emit('request-click')"
+                        >
+                            <Music class="size-4" />
+                            {{ $t('front.station.requests') }}
+                        </Button>
+                        <Button
+                            :variant="isFollowed ? 'default' : 'outline'"
+                            size="lg"
+                            class="gap-2"
+                            :class="!isFollowed ? 'border-white/20 bg-white/10 text-white hover:bg-white/20' : ''"
+                            @click="emit('toggle-follow')"
+                        >
+                            <Heart
+                                class="size-4"
+                                :class="{ 'fill-current': isFollowed }"
+                            />
+                            {{
+                                isFollowed
+                                    ? $t('front.station.following')
+                                    : $t('front.station.follow')
+                            }}
+                        </Button>
+                        <div
+                            v-if="activeListeners > 0"
+                            class="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-md"
+                        >
+                            <Users class="size-3.5 text-white/80" />
+                            <span class="font-bold text-white">{{ activeListeners }}</span>
+                            <span class="text-white/80">{{ $t('front.station.listeners_unit') }}</span>
+                        </div>
+                        <Button
+                            v-if="editUrl"
+                            as-child
+                            variant="secondary"
+                            size="lg"
+                            class="gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
+                        >
+                            <Link :href="editUrl" class="flex items-center gap-2">
+                                <Edit class="size-4" />
+                                <span>{{ $t('common.actions.edit') }}</span>
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MOBILE ONLY LAYOUT (Facebook overflow style) -->
+        <div class="block px-4 sm:hidden">
+            <!-- Logo container overlapping the cover above -->
+            <div
+                class="relative z-10 mx-auto -mt-24 size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg"
+            >
+                <img
+                    v-if="station.logo_url"
+                    :src="station.logo_url"
+                    :alt="station.name"
+                    class="size-full object-cover"
+                />
+                <div v-else class="flex size-full items-center justify-center">
+                    <Headphones class="size-10 text-muted-foreground/30" />
+                </div>
+            </div>
+
+            <!-- Details and badges centered -->
+            <div class="mt-3 text-center">
+                <div class="mb-1.5 flex items-center justify-center gap-2">
+                    <div
+                        v-if="station.is_verified"
+                        class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500 dark:text-blue-400"
+                    >
+                        <BadgeCheck class="size-3.5" />
+                        <span>{{ $t('front.station.verified') }}</span>
+                    </div>
+                </div>
+                <h1 class="truncate text-xl font-bold text-foreground">
+                    {{ station.name }}
+                </h1>
+                <p
+                    v-if="station.genre"
+                    class="mt-1 truncate text-sm text-muted-foreground"
+                >
+                    {{ station.genre }}<span
+                        v-if="station.country"
+                        class="ml-1.5"
+                    >· {{ station.country }}</span>
+                </p>
+                <div
+                    v-if="station.listeners > 0"
+                    class="mt-1.5 flex items-center justify-center gap-1 text-xs text-muted-foreground"
+                >
+                    <Headphones class="size-3.5" />
+                    <span>{{
+                        $t('front.station.listeners', { count: station.listeners })
+                    }}</span>
+                </div>
+            </div>
+
+            <!-- Actions centered -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                    variant="default"
+                    size="lg"
+                    class="min-w-[120px] flex-1 gap-2"
+                    :disabled="isCurrentLoading"
+                    @click="emit('toggle-play')"
+                >
+                    <Loader2 v-if="isCurrentLoading" class="size-5 animate-spin" />
+                    <Pause
+                        v-else-if="isCurrentPlaying"
+                        class="size-5"
+                        fill="currentColor"
+                    />
+                    <Play
+                        v-else
+                        class="size-5 translate-x-px"
+                        fill="currentColor"
+                    />
+                    {{
+                        isCurrentLoading
+                            ? $t('player.reconnecting')
+                            : isCurrentPlaying
+                              ? $t('player.pause')
+                              : $t('player.play')
+                    }}
+                </Button>
+                <Button
+                    v-if="station.supports_requests"
+                    variant="outline"
+                    size="lg"
+                    class="min-w-[120px] flex-1 gap-2"
+                    @click.stop="emit('request-click')"
+                >
+                    <Music class="size-4" />
+                    {{ $t('front.station.requests') }}
+                </Button>
+                <Button
+                    :variant="isFollowed ? 'default' : 'outline'"
+                    size="lg"
+                    class="min-w-[120px] flex-1 gap-2"
+                    @click="emit('toggle-follow')"
+                >
+                    <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
+                    {{
+                        isFollowed
+                            ? $t('front.station.following')
+                            : $t('front.station.follow')
+                    }}
+                </Button>
+                <div
+                    v-if="activeListeners > 0"
+                    class="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border/60 bg-muted/60 px-3.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-md"
+                >
+                    <Users class="size-3.5 text-muted-foreground" />
+                    <span class="font-bold text-foreground">{{ activeListeners }}</span>
+                    <span class="text-muted-foreground">{{ $t('front.station.listeners_unit') }}</span>
+                </div>
+                <Button
+                    v-if="editUrl"
+                    as-child
+                    variant="secondary"
+                    size="lg"
+                    class="min-w-[120px] flex-1 gap-2"
+                >
+                    <Link
+                        :href="editUrl"
+                        class="flex items-center justify-center gap-2"
+                    >
+                        <Edit class="size-4" />
+                        <span>{{ $t('common.actions.edit') }}</span>
+                    </Link>
+                </Button>
+            </div>
+        </div>
+    </header>
+</template>

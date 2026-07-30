@@ -149,6 +149,7 @@ class UpdateStationRequest extends FormRequest
             'settings_json.health_check_interval' => ['nullable', 'integer'],
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
+            'settings_json.metadata_method' => ['nullable', 'string', 'in:auto,websocket,sse,polling'],
             'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],

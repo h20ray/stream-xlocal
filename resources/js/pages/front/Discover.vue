@@ -34,6 +34,7 @@ interface Station {
         radius_meters?: string | number | null;
         lyrics_sync_offset?: string | number | null;
         pwa_icon_url?: string | null;
+        metadata_method?: string | null;
     };
     metadata: {
         title: string;
@@ -104,6 +105,8 @@ function playStation(station: Station): void {
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
                 : 2.0,
+        metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
+
     };
     play(ps);
 }

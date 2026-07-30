@@ -27,6 +27,7 @@ interface Category {
 const props = defineProps<{
     categories?: { data: Category[] };
     genres?: string[];
+    availableProviders?: Record<string, boolean>;
 }>();
 
 const categories = computed(() => props.categories?.data ?? []);
@@ -331,7 +332,11 @@ function submit() {
         <!-- Step content -->
         <Card class="border-border bg-card shadow-md">
             <CardContent class="p-6">
-                <StepProvider v-if="currentStep === 1" :form="form" />
+                <StepProvider
+                    v-if="currentStep === 1"
+                    :form="form"
+                    :available-providers="availableProviders"
+                />
 
                 <StepConnectionUrl
                     v-if="currentStep === 2"

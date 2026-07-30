@@ -59,6 +59,7 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         // Phase 2 Routes
         Route::get('analytics', [RadioSettingsController::class, 'analytics'])->name('analytics');
         Route::get('integrations', [RadioSettingsController::class, 'integrations'])->name('integrations');
+        Route::post('integrations', [RadioSettingsController::class, 'updateIntegrations'])->name('integrations.update');
         Route::get('plugins', [RadioSettingsController::class, 'plugins'])->name('plugins');
         Route::post('plugins/toggle', [RadioSettingsController::class, 'togglePlugin'])->name('plugins.toggle');
         Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');

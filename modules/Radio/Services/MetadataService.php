@@ -24,7 +24,7 @@ class MetadataService
         protected LyricsService $lyricsService
     ) {}
 
-    public function syncIfStale(RadioStation $station, int $seconds = 15): ?RadioMetadataCache
+    public function syncIfStale(RadioStation $station, int $seconds = 3): ?RadioMetadataCache
     {
         $cache = $station->relationLoaded('metadataCache') ? $station->metadataCache : $station->metadataCache()->first();
         $lastSync = $cache?->updated_at;
@@ -34,7 +34,7 @@ class MetadataService
             return $cache;
         }
 
-        $lock = Cache::lock("radio:sync-lock:{$station->id}", 10);
+        $lock = Cache::lock("radio:sync-lock:{$station->id}", 3);
 
         if (! $lock->get()) {
             return $cache;
@@ -143,10 +143,23 @@ class MetadataService
             $cache->artist = $artist;
             $cache->listeners = $listeners;
             $cache->artwork_url = $artworkUrl; // null clears stale artwork when provider stops sending it
+            if ($metadata->playedAt !== null) {
+                $cache->played_at = $metadata->playedAt;
+            }
+            if ($metadata->duration !== null) {
+                $cache->duration = $metadata->duration;
+            }
             if (! empty($metadata->historyJson)) {
                 $cache->history_json = $metadata->historyJson;
             }
             $cache->save();
+
+            // Touch station last_metadata_sync
+            try {
+                $station->forceFill(['last_metadata_sync' => now()])->saveQuietly();
+            } catch (\Throwable $e) {
+                // Ignore silent save error
+            }
 
             // Put in fast cache for SSE stream
             Cache::put(
@@ -158,8 +171,8 @@ class MetadataService
                     'artwork_url' => $artworkUrl ?? $cache->artwork_url,
                     'health' => $station->health_status,
                     'updated_at' => $cache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
-                    'played_at' => $metadata->playedAt,
-                    'duration' => $metadata->duration,
+                    'played_at' => $cache->played_at,
+                    'duration' => $cache->duration,
                 ],
                 config('radio.cache_ttl', 3)
             );

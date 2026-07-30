@@ -49,6 +49,7 @@
     "station": {
         "about": "Tentang",
         "broadcast_since": "Mengudara sejak {year}",
+        "copy_stream": "Salin URL Streaming",
         "distance_info": "Jarak: {distance}m (Diizinkan: {allowed}m)",
         "follow": "Ikuti",
         "following": "Mengikuti",
@@ -88,6 +89,7 @@
         "requests_total": "Total lagu yang dapat diminta: {count}",
         "share_location": "Bagikan Lokasi",
         "social_links": "Terhubung",
+        "stream_copied": "URL Streaming Disalin!",
         "try_again": "Coba Lagi",
         "verified": "Stasiun Terverifikasi"
     },

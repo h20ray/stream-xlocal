@@ -66,7 +66,7 @@ const emit = defineEmits<{
                 </div>
 
                 <div class="divide-y divide-border">
-                    <div class="flex items-center justify-between py-4">
+                    <div class="flex items-start justify-between gap-4 py-4">
                         <div>
                             <label class="text-sm font-semibold text-foreground">{{
                                 $t('radio.stations.realtime_metadata')
@@ -75,10 +75,28 @@ const emit = defineEmits<{
                                 {{ $t('radio.stations.realtime_metadata_desc') }}
                             </p>
                         </div>
-                        <Checkbox
-                            v-model:checked="form.supports_metadata"
-                            :key="form.supports_metadata ? 'enabled' : 'disabled'"
-                        />
+                        <Select
+                            :model-value="form.settings_json.metadata_method || 'auto'"
+                            @update:model-value="(v) => (form.settings_json.metadata_method = v)"
+                        >
+                            <SelectTrigger class="w-40 shrink-0">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="auto">{{
+                                    $t('radio.stations.metadata_method_auto')
+                                }}</SelectItem>
+                                <SelectItem value="websocket">{{
+                                    $t('radio.stations.metadata_method_websocket')
+                                }}</SelectItem>
+                                <SelectItem value="sse">{{
+                                    $t('radio.stations.metadata_method_sse')
+                                }}</SelectItem>
+                                <SelectItem value="polling">{{
+                                    $t('radio.stations.metadata_method_polling')
+                                }}</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div class="flex items-center justify-between py-4">
