@@ -11,7 +11,10 @@ export function connectRadioLiveMetadata(
 ): () => void {
     const cleanups: Array<() => void> = [];
 
-    // 1. Try Laravel Echo WebSocket connection first
+    // 1. Try Laravel Echo WebSocket connection first.
+    // If Echo connects successfully we skip SSE entirely — running both
+    // simultaneously caused duplicate / racing metadata updates that left
+    // the player "stuck" on the previous track.
     const echo = createEchoInstance();
 
     if (echo) {
@@ -45,6 +48,8 @@ export function connectRadioLiveMetadata(
                         artworkUrl: e.track.artwork_url || null,
                         listeners: e.track.listeners_count || 0,
                         playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
+                        // duration is intentionally omitted — TrackChanged does not carry it.
+                        // applyMetadata guards against overwriting with undefined.
                     });
                 }
             });
@@ -64,12 +69,18 @@ export function connectRadioLiveMetadata(
                     // ignore
                 }
             });
+
+            // Echo is live — return now so SSE is never started alongside it.
+            return () => {
+                cleanups.forEach((fn) => fn());
+            };
         } catch {
-            // Echo connection failed — failover to SSE below
+            // Echo setup threw synchronously — fall through to SSE below.
         }
     }
 
-    // 2. If Direct provider SSE is available, also register provider fallback
+    // 2. SSE fallback — only reached when Reverb credentials are absent or
+    //    Echo threw during channel setup.
     if (apiBaseUrl && stationIdentifier) {
         const sseCleanup = connectRadioSSE(
             apiBaseUrl,

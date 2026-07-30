@@ -232,7 +232,6 @@ function initAudio(station: PlayerStation): void {
         retryCount = 0;
         isReconnecting = false;
         startLivenessCheck(station);
-        startMetadata(station);
     };
     const onWaiting = (): void => {
         state.isLoading = true;
@@ -431,14 +430,18 @@ watch(
 // SSE connection handle
 let closeSSE: (() => void) | null = null;
 
-function applyMetadata(data: SSEMetadata): void {
-    const isTrackChanged =
-        state.metadata.title !== data.title ||
-        state.metadata.artist !== data.artist;
+function applyMetadata(data: Partial<SSEMetadata>): void {
+    // Only consider a track change when this update actually carries identity fields.
+    // A listeners-only update (e.g. .ListenersUpdated) must not reset title/artist.
+    const hasIdentity = data.title !== undefined || data.artist !== undefined;
+    const isTrackChanged = hasIdentity && (
+        state.metadata.title !== (data.title ?? state.metadata.title) ||
+        state.metadata.artist !== (data.artist ?? state.metadata.artist)
+    );
 
-    state.metadata.title = data.title;
-    state.metadata.artist = data.artist;
-    state.metadata.listeners = data.listeners;
+    if (data.title !== undefined) { state.metadata.title = data.title; }
+    if (data.artist !== undefined) { state.metadata.artist = data.artist; }
+    if (data.listeners !== undefined) { state.metadata.listeners = data.listeners; }
 
     // Provide a local playedAt fallback if the provider did not supply one
     if (data.playedAt) {
@@ -447,12 +450,29 @@ function applyMetadata(data: SSEMetadata): void {
         state.metadata.playedAt = Math.floor(Date.now() / 1000);
     }
 
-    state.metadata.duration = data.duration;
+    // Only overwrite duration when the incoming data actually includes it.
+    // Echo .TrackChanged events don't carry duration, so we must not clobber
+    // the value that the initial fetchMetadata / SSE already set.
+    if (data.duration !== undefined) {
+        state.metadata.duration = data.duration;
+    }
+
+    // Skip artwork when this update doesn't carry an artworkUrl at all
+    // (e.g. listeners-only updates). artworkUrl: null is valid and means
+    // the provider explicitly cleared artwork — that should still be applied.
+    if (!('artworkUrl' in data)) {
+        return;
+    }
+
+    // Snapshot the identity at the time of this call so the async guard
+    // uses the values we intend, not whatever state might be at resolve-time.
+    const expectedArtist = data.artist ?? state.metadata.artist;
+    const expectedTitle = data.title ?? state.metadata.title;
 
     proxyArtwork(data.artworkUrl).then((localUrl) => {
         if (
-            state.metadata.artist === data.artist &&
-            state.metadata.title === data.title
+            state.metadata.artist === expectedArtist &&
+            state.metadata.title === expectedTitle
         ) {
             state.metadata.artworkUrl = toRelativeUrl(localUrl);
             updateMediaSession();
@@ -485,7 +505,7 @@ function startMetadata(station: PlayerStation): void {
         station.id,
         station.provider === 'azuracast' ? (station.apiBaseUrl ?? undefined) : undefined,
         station.provider === 'azuracast' ? (station.stationIdentifier ?? undefined) : undefined,
-        (data: Partial<SSEMetadata>) => applyMetadata(data as SSEMetadata),
+        (data: Partial<SSEMetadata>) => applyMetadata(data),
         () => {
             closeSSE = null;
             startPolling(station.id);
