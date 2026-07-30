@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
@@ -21,6 +21,7 @@ interface Station {
     secondary_color: string | null;
     api_base_url: string | null;
     station_identifier: string | null;
+    provider?: string | null;
     followers_count: number;
     supports_requests?: boolean;
     is_premium?: boolean;
@@ -48,7 +49,7 @@ const props = defineProps<{
     latest: Station[];
 }>();
 
-const { play, pause, isStationPlaying } = usePlayerStore();
+const { play, pause, isStationPlaying, isStationLoading } = usePlayerStore();
 
 function toPlayerStation(station: Station): PlayerStation {
     return {
@@ -64,6 +65,7 @@ function toPlayerStation(station: Station): PlayerStation {
         secondaryColor: station.secondary_color ?? null,
         apiBaseUrl: station.api_base_url ?? null,
         stationIdentifier: station.station_identifier ?? null,
+        provider: station.provider ?? null,
         supportsRequests: station.supports_requests ?? false,
         lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
         requestLocationRestrictionEnabled:
@@ -171,16 +173,21 @@ const stations = props.featured.concat(props.latest);
                         :class="{
                             'translate-y-0 opacity-100': isStationPlaying(
                                 station.id,
-                            ),
+                            ) || isStationLoading(station.id),
                         }"
                     >
                         <button
                             type="button"
                             class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                            :disabled="isStationLoading(station.id)"
                             @click="handlePlayClick($event, station)"
                         >
+                            <Loader2
+                                v-if="isStationLoading(station.id)"
+                                class="size-4 animate-spin"
+                            />
                             <Pause
-                                v-if="isStationPlaying(station.id)"
+                                v-else-if="isStationPlaying(station.id)"
                                 class="size-4"
                             />
                             <Play v-else class="size-4 translate-x-px" />

@@ -17,7 +17,10 @@ class DiscoveryResult
         public bool $supportsListeners = true,
         public bool $supportsArtwork = true,
         public bool $supportsRequests = false,
-        public array $availableStations = []
+        public array $availableStations = [],
+        public ?string $genre = null,
+        public ?string $description = null,
+        public ?string $website = null,
     ) {}
 
     /**
@@ -39,6 +42,9 @@ class DiscoveryResult
             'supports_artwork' => $this->supportsArtwork,
             'supports_requests' => $this->supportsRequests,
             'available_stations' => $this->availableStations,
+            'genre' => $this->genre,
+            'description' => $this->description,
+            'website' => $this->website,
         ];
     }
 }

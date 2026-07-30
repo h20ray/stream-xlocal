@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    Loader2,
     Music,
     Pause,
     Play,
@@ -407,9 +408,15 @@ function healthDot(status: string) {
                                             class="size-full object-cover"
                                             alt=""
                                         />
-                                        <Pause
+                                        <Loader2
                                             v-if="
-                                                playingStationId === station.id
+                                                playerState.station?.id === station.id && playerState.isLoading
+                                            "
+                                            class="absolute size-4 text-white animate-spin drop-shadow"
+                                        />
+                                        <Pause
+                                            v-else-if="
+                                                playerState.station?.id === station.id && playerState.isPlaying
                                             "
                                             class="absolute size-4 text-white drop-shadow"
                                         />

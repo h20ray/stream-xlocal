@@ -47,6 +47,7 @@ export interface PlayerStation {
     secondaryColor: string | null;
     apiBaseUrl: string | null;
     stationIdentifier: string | null;
+    provider?: string | null;
     supportsRequests?: boolean;
     lyricsEnabled?: boolean;
     requestLocationRestrictionEnabled?: boolean;
@@ -444,7 +445,6 @@ function applyMetadata(data: SSEMetadata): void {
     }
 
     state.metadata.duration = data.duration;
-    state.isLoading = false;
 
     proxyArtwork(data.artworkUrl).then((localUrl) => {
         if (
@@ -474,8 +474,10 @@ function stopMetadata(): void {
 function startMetadata(station: PlayerStation): void {
     stopMetadata();
 
-    // Try direct AzuraCast SSE if we have the connection details
-    if (station.apiBaseUrl && station.stationIdentifier) {
+    // Try direct AzuraCast SSE ONLY if provider is explicitly AzuraCast and we have the connection details
+    const isAzuraCast = station.provider === 'azuracast';
+
+    if (isAzuraCast && station.apiBaseUrl && station.stationIdentifier) {
         closeSSE = connectRadioSSE(
             station.apiBaseUrl,
             station.stationIdentifier,
@@ -490,7 +492,7 @@ function startMetadata(station: PlayerStation): void {
         return;
     }
 
-    // No SSE config — use polling
+    // Non-AzuraCast or no SSE config — use polling
     startPolling(station.id);
 }
 
@@ -543,13 +545,10 @@ function updateMediaSession(): void {
             state.isLoading = true;
             audio
                 .play()
-                .then(() => {
-                    state.isPlaying = true;
-                    state.isLoading = false;
-                })
                 .catch(() => {
-                    state.isPlaying = false;
-                    state.isLoading = false;
+                    if (state.station) {
+                        handleStreamFailure(state.station);
+                    }
                 });
         }
     });
@@ -607,7 +606,6 @@ async function fetchMetadata(stationId: number): Promise<void> {
         }
 
         state.metadata.duration = data.duration ?? null;
-        state.isLoading = false;
 
         // Same proxy treatment for polling responses.
         proxyArtwork(data.artwork_url || null).then((localUrl) => {
@@ -753,17 +751,11 @@ export function usePlayerStore() {
             audio
                 .play()
                 .then(() => {
-                    state.isPlaying = true;
-                    state.isLoading = false;
-
                     if (state.station) {
                         startMetadata(state.station);
                     }
                 })
                 .catch(() => {
-                    state.isPlaying = false;
-                    state.isLoading = false;
-
                     if (state.station) {
                         handleStreamFailure(state.station);
                     }
@@ -830,8 +822,12 @@ export function usePlayerStore() {
         state.isFullscreen = !state.isFullscreen;
     }
 
-    function isStationPlaying(id: number): boolean {
-        return state.station?.id === id && state.isPlaying;
+    function isStationPlaying(id: number | string): boolean {
+        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isPlaying;
+    }
+
+    function isStationLoading(id: number | string): boolean {
+        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isLoading;
     }
 
     async function retryLyrics(): Promise<void> {
@@ -890,6 +886,7 @@ export function usePlayerStore() {
         toggleExpanded,
         toggleFullscreen,
         isStationPlaying,
+        isStationLoading,
         retryLyrics,
     };
 }

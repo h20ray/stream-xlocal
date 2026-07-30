@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, useHttp } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Check } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+    checkDiscoveryStatus,
+    discover as discoverAction,
+} from '@/actions/Modules/Radio/Http/Controllers/Admin/StationDiscoveryController';
 import ImageCropper from '@/components/ImageCropper.vue';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
     index as radioStationsIndex,
     store as radioStationsStore,
@@ -28,7 +33,6 @@ const categories = computed(() => props.categories?.data ?? []);
 
 const { t } = useI18n();
 
-const discoverUrl = '/admin/radio/discover';
 const stationsIndexUrl = radioStationsIndex.url();
 const storeStationUrl = radioStationsStore.url();
 
@@ -110,6 +114,11 @@ const isDiscovering = ref(false);
 const discoveryError = ref<string | null>(null);
 const rawTagsString = ref('');
 
+const discoverHttp = useHttp({
+    url: '',
+    provider: '' as string | null,
+});
+
 // Image Cropper State
 const showCropper = ref(false);
 const cropSrc = ref<string | null>(null);
@@ -152,41 +161,87 @@ async function startDiscovery() {
     discoveryError.value = null;
 
     try {
-        const response = await fetch(
-            `${discoverUrl}?url=${encodeURIComponent(form.stream_url)}`,
+        // Step 1: POST to start discovery (returns a token)
+        discoverHttp.url = form.stream_url;
+        discoverHttp.provider = form.provider || null;
+
+        const startResponse = (await discoverHttp.submit(
+            discoverAction(),
+        )) as { token: string; status: string };
+
+        const token = startResponse.token;
+
+        // Step 2: Poll discovery status (runs sync, so usually ready immediately)
+        const statusResponse = await fetch(
+            checkDiscoveryStatus.url(token),
         );
-        const data = await response.json();
+        const data = await statusResponse.json();
 
-        if (response.ok && data.success) {
-            if (data.title && !form.name) {
-                form.name = data.title;
+        if (data.status === 'success' && data.result) {
+            const result = data.result;
+
+            if (result.provider) {
+                form.provider = result.provider;
             }
 
-            if (data.genre && !form.genre) {
-                form.genre = data.genre;
+            // Auto-fill basic info
+            if (result.name && !form.name) {
+                form.name = result.name;
             }
 
-            if (data.bitrate) {
-                form.bitrate = data.bitrate;
+            if (result.genre && !form.genre) {
+                form.genre = result.genre;
             }
 
-            if (data.codec) {
-                form.codec = data.codec;
+            if (result.description && !form.description) {
+                form.description = result.description;
             }
 
-            if (data.server_type) {
-                if (
-                    data.server_type.includes('azuracast') ||
-                    data.server_type.includes('icecast')
-                ) {
-                    form.provider = 'azuracast';
-                }
+            if (result.website && !form.website) {
+                form.website = result.website;
             }
+
+            // Auto-fill technical config
+            if (result.stream_url) {
+                form.stream_url = result.stream_url;
+            }
+
+            if (result.api_base_url) {
+                form.api_base_url = result.api_base_url;
+            }
+
+            if (result.station_identifier) {
+                form.station_identifier = result.station_identifier;
+            }
+
+            if (result.mount_name) {
+                form.mount_name = result.mount_name;
+            }
+
+            if (result.codec) {
+                form.codec = result.codec;
+            }
+
+            if (result.bitrate) {
+                form.bitrate = result.bitrate;
+            }
+
+            // Auto-fill feature flags
+            form.supports_metadata =
+                result.supports_metadata ?? form.supports_metadata;
+            form.supports_history =
+                result.supports_history ?? form.supports_history;
+            form.supports_listeners =
+                result.supports_listeners ?? form.supports_listeners;
+            form.supports_artwork =
+                result.supports_artwork ?? form.supports_artwork;
+            form.supports_requests =
+                result.supports_requests ?? form.supports_requests;
 
             currentStep.value = 3;
         } else {
             discoveryError.value =
-                data.message || t('radio.stations.wizard.auto_discovery_failed');
+                data.error || t('radio.stations.wizard.auto_discovery_failed');
         }
     } catch (e: any) {
         discoveryError.value =
@@ -197,7 +252,7 @@ async function startDiscovery() {
 }
 
 function nextStep() {
-    if (currentStep.value === 2 && form.provider !== 'manual') {
+    if (currentStep.value === 2 && form.stream_url) {
         startDiscovery();
     } else {
         currentStep.value++;

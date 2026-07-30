@@ -226,8 +226,8 @@ class MetadataService
         $opts = [
             'http' => [
                 'method' => 'GET',
-                'header' => 'Icy-MetaData: 1',
-                'timeout' => 3,
+                'header' => "Icy-MetaData: 1\r\nUser-Agent: xLocal/1.0",
+                'timeout' => 1,
             ],
         ];
 

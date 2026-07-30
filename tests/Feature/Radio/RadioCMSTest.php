@@ -753,6 +753,23 @@ class RadioCMSTest extends TestCase
         );
     }
 
+    public function test_can_trigger_health_check_endpoint(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Probe Endpoint Station',
+            'slug' => 'probe-endpoint-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'health_status' => 'healthy',
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.health', ['id' => $station->id]));
+
+        $response->assertRedirect();
+    }
+
     public function test_analytics_dashboard_renders_with_top_song_history(): void
     {
         $station = RadioStation::create([

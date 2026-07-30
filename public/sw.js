@@ -89,10 +89,26 @@ self.addEventListener('fetch', (event) => {
                         return cachedResponse;
                     }
 
-                    // For page navigation requests, return the offline page
+                    // For page navigation requests, return the offline page or fallback HTML response
                     if (event.request.mode === 'navigate' || event.request.headers.get('accept')?.includes('text/html')) {
-                        return caches.match(OFFLINE_URL);
+                        return caches.match(OFFLINE_URL).then((offlineResponse) => {
+                            return (
+                                offlineResponse ||
+                                new Response(
+                                    '<!DOCTYPE html><html><head><title>Offline</title></head><body><h1>Offline</h1><p>You are currently offline.</p></body></html>',
+                                    {
+                                        status: 503,
+                                        headers: { 'Content-Type': 'text/html' },
+                                    }
+                                )
+                            );
+                        });
                     }
+
+                    return new Response('Service Unavailable', {
+                        status: 503,
+                        statusText: 'Service Unavailable',
+                    });
                 });
             })
     );

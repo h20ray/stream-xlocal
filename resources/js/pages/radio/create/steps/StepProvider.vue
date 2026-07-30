@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Globe, Radio as RadioIcon, Server, Wifi } from '@lucide/vue';
+import { Activity, Globe, Radio as RadioIcon, Server, Wifi } from '@lucide/vue';
 
 defineProps<{
     form: any;
@@ -17,7 +17,7 @@ defineProps<{
             </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 pt-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 pt-4 md:grid-cols-2 lg:grid-cols-3">
             <!-- AzuraCast -->
             <div
                 class="flex cursor-pointer flex-col items-center gap-4 rounded-xl border-2 p-5 transition-all hover:border-primary/50"
@@ -89,6 +89,31 @@ defineProps<{
                     </h3>
                     <p class="mt-1 text-xs text-muted-foreground">
                         {{ $t('radio.stations.wizard.shoutcast_desc') }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- RCS Revma -->
+            <div
+                class="flex cursor-pointer flex-col items-center gap-4 rounded-xl border-2 p-5 transition-all hover:border-primary/50"
+                :class="
+                    form.provider === 'revma'
+                        ? 'border-primary bg-primary/5 shadow-sm'
+                        : 'border-border bg-card'
+                "
+                @click="form.provider = 'revma'"
+            >
+                <div
+                    class="flex size-12 items-center justify-center rounded-lg bg-sky-500/10 text-sky-500"
+                >
+                    <Activity class="size-6" />
+                </div>
+                <div class="text-center">
+                    <h3 class="text-lg font-bold text-foreground">
+                        {{ $t('radio.stations.wizard.revma_name') }}
+                    </h3>
+                    <p class="mt-1 text-xs text-muted-foreground">
+                        {{ $t('radio.stations.wizard.revma_desc') }}
                     </p>
                 </div>
             </div>
