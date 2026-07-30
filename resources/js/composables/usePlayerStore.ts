@@ -471,29 +471,21 @@ function stopMetadata(): void {
     }
 }
 
+import { connectRadioLiveMetadata } from './useRadioLiveMetadata';
+
 function startMetadata(station: PlayerStation): void {
     stopMetadata();
 
-    // Try direct AzuraCast SSE ONLY if provider is explicitly AzuraCast and we have the connection details
-    const isAzuraCast = station.provider === 'azuracast';
-
-    if (isAzuraCast && station.apiBaseUrl && station.stationIdentifier) {
-        closeSSE = connectRadioSSE(
-            station.apiBaseUrl,
-            station.stationIdentifier,
-            (data) => applyMetadata(data),
-            () => {
-                // SSE failed — fall back to polling
-                closeSSE = null;
-                startPolling(station.id);
-            },
-        );
-
-        return;
-    }
-
-    // Non-AzuraCast or no SSE config — use polling
-    startPolling(station.id);
+    closeSSE = connectRadioLiveMetadata(
+        station.id,
+        station.provider === 'azuracast' ? station.apiBaseUrl : undefined,
+        station.provider === 'azuracast' ? station.stationIdentifier : undefined,
+        (data) => applyMetadata(data),
+        () => {
+            closeSSE = null;
+            startPolling(station.id);
+        },
+    );
 }
 
 let mediaSessionHandlersRegistered = false;

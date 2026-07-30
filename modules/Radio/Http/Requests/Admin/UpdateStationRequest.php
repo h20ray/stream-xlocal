@@ -38,9 +38,24 @@ class UpdateStationRequest extends FormRequest
             $settings['radius_meters'] = null;
         }
 
-        // Normalize empty date strings to null so after_or_equal rules don't fail
+        // Normalize empty date strings and optional fields to null so validation rules don't fail
         $this->merge([
             'settings_json' => $settings,
+            'category_id' => $this->input('category_id') ?: null,
+            'bitrate' => $this->input('bitrate') !== '' && $this->input('bitrate') !== null ? (int) $this->input('bitrate') : null,
+            'custom_slug' => $this->input('custom_slug') ?: null,
+            'website' => $this->input('website') ?: null,
+            'api_base_url' => $this->input('api_base_url') ?: null,
+            'station_identifier' => $this->input('station_identifier') ?: null,
+            'mount_name' => $this->input('mount_name') ?: null,
+            'codec' => $this->input('codec') ?: null,
+            'genre' => $this->input('genre') ?: null,
+            'country' => $this->input('country') ?: null,
+            'city' => $this->input('city') ?: null,
+            'language' => $this->input('language') ?: null,
+            'description' => $this->input('description') ?: null,
+            'seo_title' => $this->input('seo_title') ?: null,
+            'seo_description' => $this->input('seo_description') ?: null,
             'premium_starts_at' => $this->input('premium_starts_at') ?: null,
             'premium_ends_at' => $this->input('premium_ends_at') ?: null,
             'verified_starts_at' => $this->input('verified_starts_at') ?: null,

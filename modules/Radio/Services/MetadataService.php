@@ -156,7 +156,7 @@ class MetadataService
                     'played_at' => $metadata->playedAt,
                     'duration' => $metadata->duration,
                 ],
-                config('radio.cache_ttl', 5)
+                config('radio.cache_ttl', 3)
             );
 
             // Write song history if track changed
@@ -211,6 +211,11 @@ class MetadataService
      */
     protected function extractFallbackMetadata(RadioStation $station): ?MetadataInfo
     {
+        // Avoid blocking live audio stream fopen reads during synchronous front web page requests
+        if (request()->hasHeader('X-Inertia') || (request()->acceptsHtml() && ! app()->runningInConsole())) {
+            return null;
+        }
+
         try {
             return $this->extractFromIcyStream($station->stream_url);
         } catch (Exception $e) {

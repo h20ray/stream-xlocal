@@ -1,0 +1,67 @@
+import { createEchoInstance } from '@/echo';
+import { connectRadioSSE, type SSEMetadata } from './useRadioSSE';
+
+export function connectRadioLiveMetadata(
+    stationId: number,
+    apiBaseUrl?: string,
+    stationIdentifier?: string,
+    onMetadata?: (data: Partial<SSEMetadata>) => void,
+    onError?: () => void,
+): () => void {
+    const cleanups: Array<() => void> = [];
+
+    // 1. Try Laravel Echo WebSocket connection first
+    const echo = createEchoInstance();
+
+    if (echo) {
+        try {
+            const channelName = `stream-xlocal.radio.station.${stationId}`;
+            const channel = echo.channel(channelName);
+
+            channel.listen('.TrackChanged', (e: any) => {
+                if (onMetadata && e.track) {
+                    onMetadata({
+                        title: e.track.title || '',
+                        artist: e.track.artist || '',
+                        artworkUrl: e.track.artwork_url || null,
+                        listeners: e.track.listeners_count || 0,
+                        playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
+                    });
+                }
+            });
+
+            channel.listen('.ListenersUpdated', (e: any) => {
+                if (onMetadata) {
+                    onMetadata({
+                        listeners: e.listenersCount || 0,
+                    });
+                }
+            });
+
+            cleanups.push(() => {
+                echo.leave(channelName);
+            });
+        } catch {
+            // Echo connection failed — failover to SSE below
+        }
+    }
+
+    // 2. If Direct provider SSE is available, also register provider fallback
+    if (apiBaseUrl && stationIdentifier) {
+        const sseCleanup = connectRadioSSE(
+            apiBaseUrl,
+            stationIdentifier,
+            (data) => {
+                if (onMetadata) {
+                    onMetadata(data);
+                }
+            },
+            onError,
+        );
+        cleanups.push(sseCleanup);
+    }
+
+    return () => {
+        cleanups.forEach((fn) => fn());
+    };
+}

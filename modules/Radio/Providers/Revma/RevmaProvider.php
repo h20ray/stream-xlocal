@@ -84,8 +84,8 @@ class RevmaProvider implements ProviderContract
 
             foreach ($endpoints as $endpoint) {
                 try {
-                    $response = Http::connectTimeout(1)
-                        ->timeout(1.5)
+                    $response = Http::connectTimeout(0.3)
+                        ->timeout(0.5)
                         ->withHeaders(['Accept' => 'application/json'])
                         ->get($endpoint);
 
@@ -117,9 +117,13 @@ class RevmaProvider implements ProviderContract
                                 break;
                             }
                         }
+                    } else {
+                        // If host returns 404 or client error, API is not supported on this domain — break early
+                        break;
                     }
                 } catch (\Throwable) {
-                    // Fail silent, try next endpoint
+                    // Fail silent, break early on network failure
+                    break;
                 }
             }
 
@@ -132,8 +136,8 @@ class RevmaProvider implements ProviderContract
                 ]);
 
                 foreach ($listenerEndpoints as $endpoint) {
-                    $response = Http::connectTimeout(1)
-                        ->timeout(1.5)
+                    $response = Http::connectTimeout(0.3)
+                        ->timeout(0.5)
                         ->withHeaders(['Accept' => 'application/json'])
                         ->get($endpoint);
 
@@ -143,6 +147,8 @@ class RevmaProvider implements ProviderContract
                             $listeners = (int) $data['listeners'];
                             break;
                         }
+                    } else {
+                        break;
                     }
                 }
             } catch (\Throwable) {
