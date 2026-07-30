@@ -37,6 +37,11 @@ class RadioSettingsController extends Controller
         ]);
     }
 
+    public function update(Request $request): RedirectResponse
+    {
+        return $this->updateSettings($request);
+    }
+
     /**
      * Update Settings.
      */

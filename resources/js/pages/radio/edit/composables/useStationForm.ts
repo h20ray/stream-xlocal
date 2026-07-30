@@ -294,33 +294,54 @@ export function useStationForm(station: { data: StationData }) {
                     Accept: 'application/json',
                 },
                 body: JSON.stringify({
-                    stream_url: form.stream_url,
+                    url: form.stream_url,
                     provider: form.provider,
                 }),
             });
 
-            const data = await response.json();
+            const startData = await response.json();
 
-            if (data.success) {
-                if (data.bitrate) {
-                    form.bitrate = data.bitrate;
+            if (startData.token) {
+                const statusResponse = await fetch(`/admin/radio/stations/discover/${startData.token}`);
+                const data = await statusResponse.json();
+
+                if (data.status === 'success' && data.result) {
+                    const res = data.result;
+
+                    if (res.bitrate) {
+form.bitrate = res.bitrate;
+}
+
+                    if (res.codec) {
+form.codec = res.codec;
+}
+
+                    if (res.mount_name || res.mountName) {
+form.mount_name = res.mount_name || res.mountName;
+}
+
+                    if (res.name && !form.name) {
+form.name = res.name;
+}
+
+                    if (res.provider && res.provider !== 'unknown') {
+form.provider = res.provider;
+}
+
+                    if (res.api_base_url) {
+form.api_base_url = res.api_base_url;
+}
+
+                    if (res.station_identifier) {
+form.station_identifier = res.station_identifier;
+}
+
+                    toast.success(t('radio.stations.discovery_success'));
+                } else {
+                    toast.error(data.error || t('radio.stations.discovery_failed'));
                 }
-
-                if (data.codec) {
-                    form.codec = data.codec;
-                }
-
-                if (data.title && !form.name) {
-                    form.name = data.title;
-                }
-
-                if (data.server_type && data.server_type !== 'unknown') {
-                    form.provider = data.server_type;
-                }
-
-                toast.success(t('radio.stations.discovery_success'));
             } else {
-                toast.error(data.message || t('radio.stations.discovery_failed'));
+                toast.error(t('radio.stations.discovery_failed'));
             }
         } catch {
             toast.error(t('radio.stations.discovery_failed'));

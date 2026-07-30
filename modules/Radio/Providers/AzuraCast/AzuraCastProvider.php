@@ -113,7 +113,7 @@ class AzuraCastProvider implements ProviderContract
             }
 
             $streamUrl = $selectedMount['url'] ?? ($station['listen_url'] ?? $url);
-            $mountName = $selectedMount['name'] ?? null;
+            $mountName = $selectedMount['path'] ?? ($selectedMount['name'] ?? null);
             $codec = $selectedMount['format'] ?? 'mp3';
             $bitrate = $selectedMount['bitrate'] ?? 128;
 

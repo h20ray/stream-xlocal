@@ -253,6 +253,11 @@ class StationLyricsController extends Controller
         return redirect()->back();
     }
 
+    public function deleteLocalLyric(string $filename): RedirectResponse
+    {
+        return $this->deleteLyricFile($filename);
+    }
+
     /**
      * Get raw content and metadata of a specific .lrc file.
      */

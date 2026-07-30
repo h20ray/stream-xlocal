@@ -11,6 +11,15 @@ class DiscoverRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('url') && $this->has('stream_url')) {
+            $this->merge([
+                'url' => $this->input('stream_url'),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
