@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import {
-    health as radioHealth,
-    refresh as radioRefresh,
-} from '@/routes/admin/radio';
+    checkDiscoveryStatus,
+    discover as discoverAction,
+} from '@/actions/Modules/Radio/Http/Controllers/Admin/StationDiscoveryController';
+import { health as radioHealth, refresh as radioRefresh } from '@/routes/admin/radio';
 
 export interface StationData {
     id: number;
@@ -286,7 +287,7 @@ export function useStationForm(station: { data: StationData }) {
             const csrfToken =
                 (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
                 '';
-            const response = await fetch('/admin/radio/stations/discover', {
+            const response = await fetch(discoverAction.url(), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -302,7 +303,9 @@ export function useStationForm(station: { data: StationData }) {
             const startData = await response.json();
 
             if (startData.token) {
-                const statusResponse = await fetch(`/admin/radio/stations/discover/${startData.token}`);
+                const statusResponse = await fetch(
+                    checkDiscoveryStatus.url(startData.token),
+                );
                 const data = await statusResponse.json();
 
                 if (data.status === 'success' && data.result) {
