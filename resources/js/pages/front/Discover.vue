@@ -104,7 +104,7 @@ function playStation(station: Station): void {
             station.settings_json?.lyrics_sync_offset !== undefined &&
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
-                : 2.0,
+                : 0,
         metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
 
     };

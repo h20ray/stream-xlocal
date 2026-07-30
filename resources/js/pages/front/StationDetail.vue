@@ -65,7 +65,7 @@ function getStationPayload() {
         lyricsEnabled: sj?.lyrics_enabled ?? false, requestLocationRestrictionEnabled: sj?.request_location_restriction_enabled ?? false,
         latitude: sj?.latitude != null ? Number(sj.latitude) : null, longitude: sj?.longitude != null ? Number(sj.longitude) : null,
         radiusMeters: sj?.radius_meters != null ? Number(sj.radius_meters) : null, isPremium: s.is_premium, isVerified: s.is_verified,
-        lyricsSyncOffset: sj?.lyrics_sync_offset != null ? Number(sj.lyrics_sync_offset) : 2.0,
+        lyricsSyncOffset: sj?.lyrics_sync_offset != null ? Number(sj.lyrics_sync_offset) : 0,
         metadataMethod: (sj?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
     };
 }

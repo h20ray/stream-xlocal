@@ -286,7 +286,7 @@
         "lyrics_settings": "Pengaturan Lirik",
         "lyrics_settings_desc": "Konfigurasi pengambilan lirik untuk lagu yang sedang diputar.",
         "lyrics_sync_offset": "Offset Sinkronisasi Lirik (detik)",
-        "lyrics_sync_offset_desc": "Sesuaikan offset waktu (contoh: 2 untuk penundaan 2 detik, -1 untuk memajukan 1 detik). Default adalah 2 detik.",
+        "lyrics_sync_offset_desc": "Sesuaikan offset waktu (contoh: 2 untuk penundaan 2 detik, -1 untuk memajukan 1 detik). Default adalah 0 detik.",
         "metadata_sync": "Sinkronisasi Metadata",
         "metadata_sync_desc": "Konfigurasi opsi metadata nowplaying.",
         "monitoring_panel": "Pemantauan",

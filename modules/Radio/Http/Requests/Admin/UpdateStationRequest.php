@@ -23,7 +23,7 @@ class UpdateStationRequest extends FormRequest
         }
 
         if (isset($settings['lyrics_sync_offset']) && ($settings['lyrics_sync_offset'] === '' || $settings['lyrics_sync_offset'] === null)) {
-            $settings['lyrics_sync_offset'] = 2.0;
+            $settings['lyrics_sync_offset'] = 0.0;
         } elseif (isset($settings['lyrics_sync_offset'])) {
             $settings['lyrics_sync_offset'] = (float) $settings['lyrics_sync_offset'];
         }
