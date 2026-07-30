@@ -46,7 +46,7 @@ const emit = defineEmits<{
                     <Label for="server-provider">{{
                         $t('radio.stations.server_provider')
                     }}</Label>
-                    <Select v-model="form.provider">
+                    <Select v-model="form.provider" @update:model-value="emit('autoDiscover')">
                         <SelectTrigger id="server-provider" class="w-full">
                             <SelectValue :placeholder="$t('radio.stations.server_provider')" />
                         </SelectTrigger>

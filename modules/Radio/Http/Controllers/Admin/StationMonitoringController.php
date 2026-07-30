@@ -25,6 +25,11 @@ class StationMonitoringController extends Controller
         protected MetadataService $metadataService,
     ) {}
 
+    public function index(Request $request): Response
+    {
+        return $this->monitoring($request);
+    }
+
     public function monitoring(Request $request): Response
     {
         // Sync metadata on first load (skip during tests — they seed their own data)

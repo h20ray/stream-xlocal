@@ -1,13 +1,13 @@
 import { translate } from '@/lib/i18n';
 import { state, toRelativeUrl } from './player/types';
-import type { PlayerMetadata, PlayerStation } from './player/types';
+import type { PlayerMetadata, PlayerStation, PlayerState } from './player/types';
 import { useAudioLiveness } from './player/useAudioLiveness';
 import { useAudioPlayback } from './player/useAudioPlayback';
 import { useCrossTabSync } from './player/useCrossTabSync';
 import { usePlayerMetadata } from './player/usePlayerMetadata';
 
 export { state, toRelativeUrl };
-export type { PlayerStation, PlayerMetadata };
+export type { PlayerStation, PlayerMetadata, PlayerState };
 
 const playback = useAudioPlayback();
 const liveness = useAudioLiveness();
