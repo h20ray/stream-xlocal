@@ -37,12 +37,12 @@ Route::middleware(['web'])->group(function () {
         // Discovery & Validation
         Route::post('discover', [StationDiscoveryController::class, 'discover'])->name('discover');
         Route::get('discover/{token}', [StationDiscoveryController::class, 'checkDiscoveryStatus'])->name('discover.status');
-        Route::match(['get', 'post'], 'stations/discover/{token?}', function (Request $request, ?string $token = null) {
+        Route::match(['get', 'post'], 'stations/discover/{token?}', function (?string $token = null) {
             if ($token !== null) {
-                return app(StationDiscoveryController::class)->checkDiscoveryStatus($token);
+                return app()->call(StationDiscoveryController::class.'@checkDiscoveryStatus', ['token' => $token]);
             }
 
-            return app(StationDiscoveryController::class)->discover($request);
+            return app()->call(StationDiscoveryController::class.'@discover');
         });
         Route::post('validate', [StationDiscoveryController::class, 'validateStation'])->name('validate');
         Route::get('validate/{token}', [StationDiscoveryController::class, 'checkValidationStatus'])->name('validate.status');
