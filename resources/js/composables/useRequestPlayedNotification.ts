@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue';
-import { usePlayerStore } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 
 export interface PendingRequest {
     stationId: number;
@@ -160,7 +161,9 @@ function checkAndSetPlayed(
                     n.close();
 
                     if (payload.stationSlug) {
-                        window.location.href = `/radio/intl/${payload.stationSlug}`;
+                        window.location.href = getPublicStationUrl({
+                            slug: payload.stationSlug,
+                        });
                     }
                 };
             } catch {
@@ -172,7 +175,7 @@ function checkAndSetPlayed(
     return true;
 }
 
-const { state: playerState } = usePlayerStore();
+const { state: playerState } = useXlocalPlayer();
 let backgroundTimer: ReturnType<typeof setInterval> | null = null;
 
 function runMatchForStation(

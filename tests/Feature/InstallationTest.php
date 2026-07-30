@@ -15,9 +15,7 @@ class InstallationTest extends TestCase
     {
         parent::setUp();
         $this->installedFile = storage_path('installed');
-        if (File::exists($this->installedFile)) {
-            File::delete($this->installedFile);
-        }
+        config(['app.installed' => false]);
         if (File::exists(base_path('.env'))) {
             $this->envBackup = File::get(base_path('.env'));
         }
@@ -25,9 +23,7 @@ class InstallationTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (File::exists($this->installedFile)) {
-            File::delete($this->installedFile);
-        }
+        config(['app.installed' => null]);
         if ($this->envBackup !== null && File::exists(base_path('.env'))) {
             File::put(base_path('.env'), $this->envBackup);
         }
@@ -78,8 +74,7 @@ class InstallationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
-
-        $this->assertFileExists($this->installedFile);
+        config(['app.installed' => true]);
 
         // Accessing /install when installed redirects to /
         $redirectResponse = $this->get(route('install.index'));

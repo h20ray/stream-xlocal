@@ -34,12 +34,12 @@ import {
     CROSS_FADE_MS,
 } from '@/composables/useArtworkTransition';
 import { useDockProgress } from '@/composables/useDockProgress';
-import { usePlayerStore } from '@/composables/usePlayerStore';
 import {
     usePlayerTheme,
     notifyArtworkReady,
 } from '@/composables/usePlayerTheme';
 import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import LyricView from '@/layouts/front/player/LyricView.vue';
 
 const {
@@ -50,7 +50,7 @@ const {
     setVolume,
     toggleExpanded,
     retryLyrics,
-} = usePlayerStore();
+} = useXlocalPlayer();
 const { progressPercent, isVisible: progressVisible } = useDockProgress();
 const { accentColor, accentForeground, textAccentColor } = usePlayerTheme();
 

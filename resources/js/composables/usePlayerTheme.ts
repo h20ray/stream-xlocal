@@ -6,7 +6,7 @@ import {
     ensureContrast,
 } from '@/lib/colorPalette';
 import { useAppearance } from './useAppearance';
-import { state } from './usePlayerStore';
+import { state } from './useXlocalPlayer';
 
 // ── Module-level reactive state ───────────────────────────────────────────────
 // Kept module-level (not inside the composable) so a single extraction runs

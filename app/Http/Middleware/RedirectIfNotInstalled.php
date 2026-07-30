@@ -15,7 +15,7 @@ class RedirectIfNotInstalled
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $isInstalled = file_exists(storage_path('installed'));
+        $isInstalled = config('app.installed') ?? file_exists(storage_path('installed'));
         $isInstallRoute = $request->is('install') || $request->is('install/*');
 
         if (! $isInstalled && ! $isInstallRoute) {
