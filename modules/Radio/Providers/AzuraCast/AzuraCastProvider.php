@@ -162,8 +162,8 @@ class AzuraCastProvider implements ProviderContract
     {
         try {
             $url = sprintf('%s/api/nowplaying/%s', rtrim($apiBaseUrl, '/'), urlencode($stationIdentifier));
-            $response = Http::timeout(config('radio.request_timeout', 5))
-                ->connectTimeout(3)
+            $response = Http::connectTimeout(1)
+                ->timeout(2)
                 ->get($url)
                 ->throw();
 

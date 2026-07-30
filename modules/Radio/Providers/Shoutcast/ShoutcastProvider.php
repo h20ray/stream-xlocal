@@ -59,7 +59,7 @@ class ShoutcastProvider implements ProviderContract
         try {
             $sid = empty($stationIdentifier) ? 1 : $stationIdentifier;
             $url = rtrim($apiBaseUrl, '/')."/stats?sid={$sid}&json=1";
-            $response = Http::timeout(config('radio.request_timeout', 5))->get($url);
+            $response = Http::connectTimeout(1)->timeout(1.5)->get($url);
 
             if ($response->successful()) {
                 $data = $response->json();

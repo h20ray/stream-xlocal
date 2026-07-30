@@ -5,9 +5,11 @@ import {
     Edit,
     Headphones,
     Heart,
+    Loader2,
+    Music,
     Pause,
     Play,
-    Music,
+    Users,
 } from '@lucide/vue';
 import { computed, ref, onMounted } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -55,10 +57,12 @@ interface StationProfile {
     secondary_color: string | null;
     api_base_url: string | null;
     station_identifier: string | null;
+    provider?: string | null;
     metadata: {
         title: string;
         artist: string;
         artwork_url?: string | null;
+        listeners?: number;
     } | null;
     supports_requests?: boolean;
     seo_title?: string | null;
@@ -82,9 +86,17 @@ const props = defineProps<{
     editUrl: string | null;
 }>();
 
-const { state, play, pause, load, isStationPlaying } = usePlayerStore();
+const { state, play, pause, load, isStationPlaying, isStationLoading } = usePlayerStore();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
+const isCurrentLoading = computed(() => isStationLoading(props.station.id));
+const activeListeners = computed(() => {
+    if (isCurrentPlaying.value && state.metadata.listeners > 0) {
+        return state.metadata.listeners;
+    }
+
+    return props.station.metadata?.listeners ?? props.station.listeners ?? 0;
+});
 
 const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
@@ -119,6 +131,7 @@ onMounted(() => {
             secondaryColor: props.station.secondary_color ?? null,
             apiBaseUrl: props.station.api_base_url ?? null,
             stationIdentifier: props.station.station_identifier ?? null,
+            provider: props.station.provider ?? null,
             supportsRequests: props.station.supports_requests ?? false,
             lyricsEnabled: props.station.settings_json?.lyrics_enabled ?? false,
             requestLocationRestrictionEnabled:
@@ -410,38 +423,46 @@ function stationUrl(station: any): string {
                         variant="default"
                         size="lg"
                         class="gap-2"
+                        :disabled="isCurrentLoading"
                         @click="togglePlay"
                     >
+                        <Loader2
+                            v-if="isCurrentLoading"
+                            class="size-5 animate-spin"
+                        />
                         <Pause
-                            v-if="isCurrentPlaying"
+                            v-else-if="isCurrentPlaying"
                             class="size-5"
                             fill="currentColor"
-                        /><Play
+                        />
+                        <Play
                             v-else
                             class="size-5 translate-x-px"
                             fill="currentColor"
                         />
                         {{
-                            isCurrentPlaying
-                                ? $t('player.pause')
-                                : $t('player.play')
+                            isCurrentLoading
+                                ? $t('player.reconnecting')
+                                : isCurrentPlaying
+                                  ? $t('player.pause')
+                                  : $t('player.play')
                         }}
                     </Button>
                     <Button
                         v-if="station.supports_requests"
                         variant="outline"
                         size="lg"
-                        class="gap-2"
+                        class="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/20"
                         @click.stop="handleRequestClick"
                     >
                         <Music class="size-4" />
                         {{ $t('front.station.requests') }}
                     </Button>
                     <Button
-                        v-else
                         :variant="isFollowed ? 'default' : 'outline'"
                         size="lg"
                         class="gap-2"
+                        :class="!isFollowed ? 'border-white/20 bg-white/10 text-white hover:bg-white/20' : ''"
                         @click="toggleFollow"
                     >
                         <Heart
@@ -454,6 +475,14 @@ function stationUrl(station: any): string {
                                 : $t('front.station.follow')
                         }}
                     </Button>
+                    <div
+                        v-if="activeListeners > 0"
+                        class="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-md"
+                    >
+                        <Users class="size-3.5 text-white/80" />
+                        <span class="font-bold text-white">{{ activeListeners }}</span>
+                        <span class="text-white/80">{{ $t('front.station.listeners_unit') }}</span>
+                    </div>
                     <Button
                         v-if="editUrl"
                         as-child
@@ -528,10 +557,12 @@ function stationUrl(station: any): string {
                 variant="default"
                 size="lg"
                 class="min-w-[120px] flex-1 gap-2"
+                :disabled="isCurrentLoading"
                 @click="togglePlay"
             >
+                <Loader2 v-if="isCurrentLoading" class="size-5 animate-spin" />
                 <Pause
-                    v-if="isCurrentPlaying"
+                    v-else-if="isCurrentPlaying"
                     class="size-5"
                     fill="currentColor"
                 />
@@ -540,7 +571,13 @@ function stationUrl(station: any): string {
                     class="size-5 translate-x-px"
                     fill="currentColor"
                 />
-                {{ isCurrentPlaying ? $t('player.pause') : $t('player.play') }}
+                {{
+                    isCurrentLoading
+                        ? $t('player.reconnecting')
+                        : isCurrentPlaying
+                          ? $t('player.pause')
+                          : $t('player.play')
+                }}
             </Button>
             <Button
                 v-if="station.supports_requests"
@@ -553,7 +590,6 @@ function stationUrl(station: any): string {
                 {{ $t('front.station.requests') }}
             </Button>
             <Button
-                v-else
                 :variant="isFollowed ? 'default' : 'outline'"
                 size="lg"
                 class="min-w-[120px] flex-1 gap-2"
@@ -566,6 +602,14 @@ function stationUrl(station: any): string {
                         : $t('front.station.follow')
                 }}
             </Button>
+            <div
+                v-if="activeListeners > 0"
+                class="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border/60 bg-muted/60 px-3.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-md"
+            >
+                <Users class="size-3.5 text-muted-foreground" />
+                <span class="font-bold text-foreground">{{ activeListeners }}</span>
+                <span class="text-muted-foreground">{{ $t('front.station.listeners_unit') }}</span>
+            </div>
             <Button
                 v-if="editUrl"
                 as-child

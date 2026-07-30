@@ -39,7 +39,7 @@ class CreateStationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,manual'],
+            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

@@ -25,26 +25,47 @@ class DiscoverStationJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * Tries the selected provider first, then falls back to others.
      */
     public function handle(ProviderManager $providerManager): void
     {
-        try {
-            $provider = $providerManager->driver($this->provider);
-            $result = $provider->discover($this->url);
+        $fallbackOrder = ['azuracast', 'icecast', 'shoutcast', 'revma'];
 
-            Cache::put("radio:discovery:{$this->token}", [
-                'status' => 'success',
-                'url' => $this->url,
-                'result' => $result->toArray(),
-                'error' => null,
-            ], 600);
-        } catch (\Throwable $e) {
-            Cache::put("radio:discovery:{$this->token}", [
-                'status' => 'failed',
-                'url' => $this->url,
-                'result' => null,
-                'error' => $e->getMessage(),
-            ], 600);
+        // Put the selected provider first, then add remaining providers
+        $providersToTry = $this->provider
+            ? array_unique(array_merge([$this->provider], $fallbackOrder))
+            : $fallbackOrder;
+
+        $lastError = null;
+
+        foreach ($providersToTry as $providerName) {
+            if ($providerName === 'manual') {
+                continue;
+            }
+
+            try {
+                $provider = $providerManager->driver($providerName);
+                $result = $provider->discover($this->url);
+
+                Cache::put("radio:discovery:{$this->token}", [
+                    'status' => 'success',
+                    'url' => $this->url,
+                    'result' => array_merge($result->toArray(), ['provider' => $providerName]),
+                    'error' => null,
+                ], 600);
+
+                return;
+            } catch (\Throwable $e) {
+                $lastError = $e;
+            }
         }
+
+        Cache::put("radio:discovery:{$this->token}", [
+            'status' => 'failed',
+            'url' => $this->url,
+            'result' => null,
+            'error' => $lastError?->getMessage() ?? 'All providers failed to discover this stream.',
+        ], 600);
     }
 }

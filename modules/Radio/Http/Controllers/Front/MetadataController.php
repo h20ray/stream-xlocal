@@ -43,7 +43,7 @@ class MetadataController extends Controller
 
         $queue = [];
         $history = [];
-        if ($station->supports_requests && $station->api_base_url && $station->station_identifier) {
+        if ($station->provider === 'azuracast' && $station->supports_requests && $station->api_base_url && $station->station_identifier) {
             $queueCacheKey = "radio:station:{$id}:queue";
             $queue = Cache::remember($queueCacheKey, 15, function () use ($station) {
                 try {

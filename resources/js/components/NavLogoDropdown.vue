@@ -15,6 +15,28 @@ import { dashboard } from '@/routes';
 const page = usePage();
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 const dashboardUrl = dashboard();
+
+const currentUrl = computed(() => page.url);
+
+const isOnHome = computed(() => {
+    return currentUrl.value === '/' || currentUrl.value.startsWith('/?');
+});
+
+const isOnDashboard = computed(() => {
+    return (
+        currentUrl.value.startsWith('/dashboard') ||
+        currentUrl.value.startsWith('/admin') ||
+        currentUrl.value.startsWith('/partner')
+    );
+});
+
+const isOnDiscover = computed(() => {
+    return currentUrl.value.startsWith('/discover');
+});
+
+const isOnRadio = computed(() => {
+    return currentUrl.value.startsWith('/radio');
+});
 </script>
 
 <template>
@@ -33,7 +55,7 @@ const dashboardUrl = dashboard();
             align="start"
             :side-offset="4"
         >
-            <DropdownMenuItem v-if="isLoggedIn" as-child>
+            <DropdownMenuItem v-if="isLoggedIn && !isOnDashboard" as-child>
                 <Link
                     :href="dashboardUrl"
                     class="flex w-full cursor-pointer items-center gap-2"
@@ -42,7 +64,7 @@ const dashboardUrl = dashboard();
                     <span>{{ $t('menu.dashboard') }}</span>
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem as-child>
+            <DropdownMenuItem v-if="!isOnHome" as-child>
                 <Link
                     href="/"
                     class="flex w-full cursor-pointer items-center gap-2"
@@ -51,7 +73,7 @@ const dashboardUrl = dashboard();
                     <span>{{ $t('menu.visit_home') }}</span>
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem as-child>
+            <DropdownMenuItem v-if="!isOnDiscover" as-child>
                 <Link
                     href="/discover"
                     class="flex w-full cursor-pointer items-center gap-2"
@@ -60,7 +82,7 @@ const dashboardUrl = dashboard();
                     <span>{{ $t('front.nav.discover') }}</span>
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem as-child>
+            <DropdownMenuItem v-if="!isOnRadio" as-child>
                 <Link
                     href="/radio"
                     class="flex w-full cursor-pointer items-center gap-2"

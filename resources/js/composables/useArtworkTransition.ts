@@ -194,8 +194,21 @@ export function useArtworkTransition(
             isLoading.value = false;
             const fb = getFallback();
 
-            if (fb && fb !== displayUrl.value) {
-                commitTransition(fb, CROSS_FADE_MS);
+            if (fb && fb !== url && fb !== displayUrl.value) {
+                const fbImg = new Image();
+                fbImg.onload = () => {
+                    if (id === requestId) {
+                        commitTransition(fb, CROSS_FADE_MS);
+                    }
+                };
+                fbImg.onerror = () => {
+                    if (id === requestId) {
+                        commitTransition(null, CROSS_FADE_MS);
+                    }
+                };
+                fbImg.src = fb;
+            } else {
+                commitTransition(null, CROSS_FADE_MS);
             }
         };
 

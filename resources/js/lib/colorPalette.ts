@@ -121,26 +121,41 @@ export function colorToRgb(
 
     const cleanStr = colorStr.trim();
 
-    if (cleanStr.toLowerCase().startsWith('hsl')) {
+    if (cleanStr.toLowerCase().startsWith('rgb')) {
         const match = cleanStr.match(
-            /hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?/i,
+            /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i,
         );
 
         if (match) {
-            const h = parseFloat(match[1]) / 360;
-            const s = parseFloat(match[2]) / 100;
-            const l = parseFloat(match[3]) / 100;
-
-            const a = s * Math.min(l, 1 - l);
-            const f = (n: number): number => {
-                const k = (n + h * 12) % 12;
-                const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-
-                return Math.round(255 * c);
+            return {
+                r: Math.min(255, Math.max(0, Math.round(parseFloat(match[1])))),
+                g: Math.min(255, Math.max(0, Math.round(parseFloat(match[2])))),
+                b: Math.min(255, Math.max(0, Math.round(parseFloat(match[3])))),
             };
-
-            return { r: f(0), g: f(8), b: f(4) };
         }
+    }
+
+    const hslMatch = cleanStr.match(
+        /^(?:hsla?\(\s*)?([\d.]+)[,\s]+([\d.]+)%?[,\s]+([\d.]+)%?\)?$/i,
+    );
+
+    if (
+        hslMatch &&
+        (cleanStr.toLowerCase().startsWith('hsl') || cleanStr.includes('%'))
+    ) {
+        const h = parseFloat(hslMatch[1]) / 360;
+        const s = parseFloat(hslMatch[2]) / 100;
+        const l = parseFloat(hslMatch[3]) / 100;
+
+        const a = s * Math.min(l, 1 - l);
+        const f = (n: number): number => {
+            const k = (n + h * 12) % 12;
+            const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+
+            return Math.round(255 * c);
+        };
+
+        return { r: f(0), g: f(8), b: f(4) };
     }
 
     return hexToRgb(cleanStr);
@@ -405,11 +420,11 @@ function relativeLuminance(r: number, g: number, b: number): number {
 }
 
 /**
- * Returns the contrast ratio between two hex colours (WCAG 2.1).
+ * Returns the contrast ratio between two hex/HSL/RGB colours (WCAG 2.1).
  */
-export function contrastRatio(hex1: string, hex2: string): number {
-    const c1 = hexToRgb(hex1);
-    const c2 = hexToRgb(hex2);
+export function contrastRatio(color1: string, color2: string): number {
+    const c1 = colorToRgb(color1);
+    const c2 = colorToRgb(color2);
 
     if (!c1 || !c2) {
         return 1;
@@ -447,7 +462,7 @@ export function ensureContrast(
     backgroundHex: string,
     minRatio = 3.0,
 ): string {
-    const fg = hexToRgb(foregroundHex);
+    const fg = colorToRgb(foregroundHex);
 
     if (!fg) {
         return foregroundHex;
