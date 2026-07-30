@@ -7,6 +7,7 @@ use Modules\Radio\Http\Controllers\Front\MetadataController;
 use Modules\Radio\Http\Controllers\Front\RadioController;
 use Modules\Radio\Http\Controllers\Front\SongRequestController;
 use Modules\Radio\Http\Controllers\Front\StationController;
+use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 
 Route::middleware('web')->group(function () {
     Route::get('discover', [RadioController::class, 'discover'])->name('discover');
@@ -19,6 +20,7 @@ Route::middleware('web')
     ->name('radio.')
     ->group(function () {
         Route::get('discover', [RadioController::class, 'discover'])->name('discover');
+        Route::get('{station}/live-stream', [StreamProxyController::class, 'stream'])->name('stream.proxy');
         Route::get('{id}/metadata', [MetadataController::class, 'metadata'])->name('metadata');
         Route::get('{id}/lyrics', [LyricsController::class, 'lyrics'])->name('lyrics');
         Route::get('{id}/requests', [SongRequestController::class, 'requestableSongs'])->name('requests');

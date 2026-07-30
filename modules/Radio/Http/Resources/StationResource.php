@@ -4,6 +4,7 @@ namespace Modules\Radio\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 
 class StationResource extends JsonResource
 {
@@ -33,7 +34,9 @@ class StationResource extends JsonResource
             'status' => $this->status,
             'visibility' => $this->visibility,
 
-            'stream_url' => $this->stream_url,
+            'stream_url' => $request->is('admin/*')
+                ? $this->stream_url
+                : StreamProxyController::getCloakedStreamUrl($this->resource),
             'api_base_url' => $this->api_base_url,
             'station_identifier' => $this->station_identifier,
             'mount_name' => $this->mount_name,

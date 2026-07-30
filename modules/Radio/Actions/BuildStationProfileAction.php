@@ -5,6 +5,7 @@ namespace Modules\Radio\Actions;
 use App\UserRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
 
@@ -41,7 +42,7 @@ class BuildStationProfileAction
                 'country_code' => $s->country,
                 'genre' => $s->genre,
                 'logo_url' => $s->logo_url,
-                'stream_url' => $s->stream_url,
+                'stream_url' => StreamProxyController::getCloakedStreamUrl($s),
                 'cover_url' => $s->cover_url,
                 'listeners' => $s->metadataCache?->listeners ?? 0,
                 'is_premium' => $s->isPremium(),
