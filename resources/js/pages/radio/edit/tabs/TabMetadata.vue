@@ -33,7 +33,10 @@ defineProps<{
                             {{ $t('radio.stations.realtime_metadata_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_metadata" />
+                    <Checkbox
+                        v-model:checked="form.supports_metadata"
+                        :key="form.supports_metadata ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div class="flex items-center justify-between py-4">
@@ -45,7 +48,10 @@ defineProps<{
                             {{ $t('radio.stations.history_tracking_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_history" />
+                    <Checkbox
+                        v-model:checked="form.supports_history"
+                        :key="form.supports_history ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div class="flex items-center justify-between py-4">
@@ -57,7 +63,10 @@ defineProps<{
                             {{ $t('radio.stations.listeners_count_sync_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_listeners" />
+                    <Checkbox
+                        v-model:checked="form.supports_listeners"
+                        :key="form.supports_listeners ? 'enabled' : 'disabled'"
+                    />
                 </div>
             </CardContent>
         </Card>

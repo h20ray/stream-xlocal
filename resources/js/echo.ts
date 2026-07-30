@@ -4,13 +4,13 @@ import Pusher from 'pusher-js';
 declare global {
     interface Window {
         Pusher: typeof Pusher;
-        Echo: Echo;
+        Echo: Echo<any>;
     }
 }
 
 window.Pusher = Pusher;
 
-export const createEchoInstance = (): Echo | null => {
+export const createEchoInstance = (): Echo<any> | null => {
     const key = import.meta.env.VITE_REVERB_APP_KEY;
     const host = import.meta.env.VITE_REVERB_HOST;
 

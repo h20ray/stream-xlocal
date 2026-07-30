@@ -44,6 +44,11 @@ defineProps<{
                         v-model:checked="
                             form.settings_json.health_check_enabled
                         "
+                        :key="
+                            form.settings_json.health_check_enabled
+                                ? 'enabled'
+                                : 'disabled'
+                        "
                     />
                 </div>
 
@@ -78,6 +83,11 @@ defineProps<{
                     <Checkbox
                         v-model:checked="
                             form.settings_json.metadata_sync_enabled
+                        "
+                        :key="
+                            form.settings_json.metadata_sync_enabled
+                                ? 'enabled'
+                                : 'disabled'
                         "
                     />
                 </div>

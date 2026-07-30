@@ -338,6 +338,7 @@ function submit() {
                     <Checkbox
                         id="banner-active"
                         :checked="form.is_active"
+                        :key="form.is_active ? 'active' : 'inactive'"
                         @update:checked="(val) => (form.is_active = !!val)"
                     />
                     <Label for="banner-active" class="cursor-pointer text-sm font-medium text-foreground/90">{{

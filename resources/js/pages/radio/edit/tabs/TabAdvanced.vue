@@ -57,6 +57,7 @@ const emit = defineEmits<{
                     <Checkbox
                         :id="'col-' + col.id"
                         :checked="form.collections.includes(col.id)"
+                        :key="'col-' + col.id + '-' + (form.collections.includes(col.id) ? 'checked' : 'unchecked')"
                         @update:checked="
                             (checked: boolean | 'indeterminate') => {
                                 if (checked === true) {

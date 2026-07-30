@@ -211,9 +211,9 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 # Inertia + Vue
 
 Vue components must have a single root element.
-- IMPORTANT: Activate `inertia-vue-development` when working with Inertia Vue client-side patterns.
-- **Checkbox Reactivity**: External prop definitions for wrapper components (like `Checkbox.vue` importing `CheckboxRootProps` from `reka-ui`) might not compile reactively at runtime. Always explicitly declare props (like `checked` and `modelValue`) inside the wrapper component's `defineProps` and bind them explicitly to the underlying component (e.g., `:checked="props.checked || props.modelValue"`).
-- **V-Model Binding**: Use `v-model` for two-way checkbox bindings. When a checkbox state is loaded asynchronously or from Inertia page props (e.g. `page.props.siteSettings`), apply a reactive `:key` prop (e.g. `:key="isOptionEnabled ? 'enabled' : 'disabled'"`) to force the checkbox component to correctly mount and display the state.
+- **shadcn-vue Checkbox Implementation**: Standard `shadcn-vue` components wrap Reka UI (`reka-ui` / `radix-vue`) primitives using `const props = defineProps<CheckboxRootProps & { class?: HTMLAttributes['class'] }>()`, `const emits = defineEmits<CheckboxRootEmits>()`, and `const forwarded = useForwardPropsEmits(delegatedProps, emits)`. In Vue views, bind checkboxes using `v-model:checked="form.some_bool"` (or `:checked="form.some_bool"`).
+- **V-Model Binding & Reactive Keys**: When binding checkboxes in Vue templates (`v-model:checked`, `v-model`, or `:checked`), ALWAYS append a reactive `:key` prop (e.g. `:key="form.supports_listeners ? 'enabled' : 'disabled'"`) to ensure Vue's virtual DOM reconciliation re-mounts and updates the component instance when Inertia props, async state, or form values update.
+- **Multipart/Form-Data Request Normalization**: Inertia forms containing file properties (even when null) submit as `multipart/form-data`, which stringifies JS booleans to `"true"` and `"false"`. Laravel request classes (`FormRequest`) MUST convert string booleans in `prepareForValidation()` using `$this->boolean('field_name')` so Laravel's `'boolean'` validation rule passes cleanly.
 
 === layout consistency and shadcn rules ===
 

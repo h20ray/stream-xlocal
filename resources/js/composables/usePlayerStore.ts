@@ -2,7 +2,7 @@ import { reactive, watch } from 'vue';
 import { proxyArtwork } from '@/lib/artworkProxy';
 import { translate } from '@/lib/i18n';
 import { lyrics as lyricsRoute } from '@/routes/radio';
-import { connectRadioSSE } from './useRadioSSE';
+import { connectRadioLiveMetadata } from './useRadioLiveMetadata';
 import type { SSEMetadata } from './useRadioSSE';
 
 export function toRelativeUrl(url: string | null): string | null {
@@ -471,16 +471,15 @@ function stopMetadata(): void {
     }
 }
 
-import { connectRadioLiveMetadata } from './useRadioLiveMetadata';
 
 function startMetadata(station: PlayerStation): void {
     stopMetadata();
 
     closeSSE = connectRadioLiveMetadata(
         station.id,
-        station.provider === 'azuracast' ? station.apiBaseUrl : undefined,
-        station.provider === 'azuracast' ? station.stationIdentifier : undefined,
-        (data) => applyMetadata(data),
+        station.provider === 'azuracast' ? (station.apiBaseUrl ?? undefined) : undefined,
+        station.provider === 'azuracast' ? (station.stationIdentifier ?? undefined) : undefined,
+        (data: Partial<SSEMetadata>) => applyMetadata(data as SSEMetadata),
         () => {
             closeSSE = null;
             startPolling(station.id);

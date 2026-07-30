@@ -19,6 +19,15 @@ class UserUpdateRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email_verified')) {
+            $this->merge([
+                'email_verified' => $this->boolean('email_verified'),
+            ]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
