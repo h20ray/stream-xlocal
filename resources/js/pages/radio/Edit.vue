@@ -12,6 +12,7 @@ import { computed, ref, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import ImageCropper from '@/components/ImageCropper.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -216,6 +217,24 @@ interface EditFormState {
     settings_json: Record<string, any>;
 }
 
+const formattedProvider = computed(() => {
+    const raw = props.station.data.provider;
+
+    if (!raw) {
+return '';
+}
+
+    const map: Record<string, string> = {
+        azuracast: 'AzuraCast',
+        icecast: 'Icecast',
+        shoutcast: 'Shoutcast',
+        revma: 'Revma',
+        manual: 'Manual',
+    };
+
+    return map[raw.toLowerCase()] || raw.charAt(0).toUpperCase() + raw.slice(1);
+});
+
 // Form
 const form = useForm<EditFormState>({
     _method: 'PUT',
@@ -287,6 +306,8 @@ const form = useForm<EditFormState>({
             props.station.data.settings_json?.metadata_sync_enabled ?? true,
         metadata_sync_interval:
             props.station.data.settings_json?.metadata_sync_interval || 5,
+        metadata_method:
+            props.station.data.settings_json?.metadata_method || 'auto',
         request_location_restriction_enabled:
             props.station.data.settings_json?.request_location_restriction_enabled ?? false,
         latitude: props.station.data.settings_json?.latitude ?? null,
@@ -633,9 +654,18 @@ function submit() {
                     <ArrowLeft class="size-4" />
                 </Link>
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight">
-                        Edit Station: {{ station.data.name }}
-                    </h1>
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="text-2xl font-bold tracking-tight">
+                            Edit Station: {{ station.data.name }}
+                        </h1>
+                        <Badge
+                            v-if="station.data.provider"
+                            variant="secondary"
+                            class="font-medium"
+                        >
+                            {{ formattedProvider }}
+                        </Badge>
+                    </div>
                     <p class="text-sm text-muted-foreground">
                         Manage configuration, stream metadata, lyrics, and
                         settings.

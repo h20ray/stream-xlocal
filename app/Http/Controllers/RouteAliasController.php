@@ -51,6 +51,6 @@ class RouteAliasController extends Controller
 
         $props = (new BuildStationProfileAction)->handle($station, $request);
 
-        return Inertia::render('front/Stations/Show', $props);
+        return Inertia::render('front/StationDetail', $props);
     }
 }

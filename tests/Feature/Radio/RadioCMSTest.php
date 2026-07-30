@@ -1248,4 +1248,29 @@ class RadioCMSTest extends TestCase
         $response->assertOk();
         $this->assertLessThan(2.0, $duration, 'Revma station page render took too long: '.$duration.'s');
     }
+
+    public function test_admin_can_view_and_update_integrations(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.integrations'));
+        $response->assertOk();
+
+        $updateResponse = $this->actingAs($this->admin)->post(route('admin.radio.integrations.update'), [
+            'provider_azuracast_enabled' => true,
+            'provider_icecast_enabled' => true,
+            'provider_shoutcast_enabled' => false,
+            'provider_revma_enabled' => true,
+            'provider_manual_enabled' => true,
+            'provider_genius_enabled' => true,
+            'genius_api_token' => 'test_genius_token',
+            'provider_musixmatch_enabled' => false,
+            'musixmatch_api_key' => '',
+            'provider_chartlyrics_enabled' => true,
+            'provider_xlocal_enabled' => true,
+        ]);
+
+        $updateResponse->assertRedirect();
+        $this->assertEquals('true', Setting::get('provider_azuracast_enabled'));
+        $this->assertEquals('false', Setting::get('provider_shoutcast_enabled'));
+        $this->assertEquals('test_genius_token', Setting::get('genius_api_token'));
+    }
 }

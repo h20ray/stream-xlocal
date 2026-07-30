@@ -8,8 +8,82 @@ export function connectRadioLiveMetadata(
     stationIdentifier?: string,
     onMetadata?: (data: Partial<SSEMetadata>) => void,
     onError?: () => void,
+    metadataMethod: 'auto' | 'websocket' | 'sse' | 'polling' = 'auto',
 ): () => void {
     const cleanups: Array<() => void> = [];
+
+    // Forced SSE-only mode (skip Echo)
+    if (metadataMethod === 'sse') {
+        if (apiBaseUrl && stationIdentifier) {
+            const sseCleanup = connectRadioSSE(
+                apiBaseUrl,
+                stationIdentifier,
+                (data) => {
+ onMetadata?.(data); 
+},
+                onError,
+            );
+            cleanups.push(sseCleanup);
+        }
+
+        return () => {
+ cleanups.forEach((fn) => fn()); 
+};
+    }
+
+    // Forced WebSocket-only mode (skip SSE fallback, error = report only)
+    if (metadataMethod === 'websocket') {
+        const echo = createEchoInstance();
+
+        if (echo) {
+            try {
+                const channel = echo.channel(`stream-xlocal.radio.station.${stationId}`);
+                const pusher = (echo.connector as any)?.pusher;
+
+                if (pusher?.connection) {
+                    const handleFailure = () => {
+ try {
+ echo.disconnect(); 
+} catch {}
+
+ onError?.(); 
+};
+                    pusher.connection.bind('unavailable', handleFailure);
+                    pusher.connection.bind('failed', handleFailure);
+                }
+
+                channel.listen('.TrackChanged', (e: any) => {
+                    if (onMetadata && e.track) {
+                        onMetadata({
+                            title: e.track.title || '',
+                            artist: e.track.artist || '',
+                            artworkUrl: e.track.artwork_url || null,
+                            listeners: e.track.listeners_count || 0,
+                            playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
+                        });
+                    }
+                });
+                channel.listen('.ListenersUpdated', (e: any) => {
+                    onMetadata?.({ listeners: e.listenersCount || 0 });
+                });
+                cleanups.push(() => {
+ try {
+ echo.disconnect(); 
+} catch {} 
+});
+            } catch {
+                onError?.();
+            }
+        } else {
+            onError?.();
+        }
+
+        return () => {
+ cleanups.forEach((fn) => fn()); 
+};
+    }
+
+    // 'auto' mode continues below (existing Echo → SSE logic)
 
     // 1. Try Laravel Echo WebSocket connection first.
     // If Echo connects successfully we skip SSE entirely — running both

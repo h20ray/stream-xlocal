@@ -50,6 +50,10 @@ const pagesPath = resolve(rootPath, 'resources/js/pages');
 const pages = getPageFiles(pagesPath, rootPath);
 
 export default defineConfig({
+    server: {
+        host: 'localhost',
+        cors: true,
+    },
     plugins: [
         laravel({
             input: [

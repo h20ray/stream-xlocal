@@ -49,6 +49,7 @@
     "station": {
         "about": "About",
         "broadcast_since": "Broadcasting since {year}",
+        "copy_stream": "Copy Stream URL",
         "distance_info": "Distance: {distance}m (Allowed: {allowed}m)",
         "follow": "Follow",
         "following": "Following",
@@ -88,6 +89,7 @@
         "requests_total": "Total requestable tracks: {count}",
         "share_location": "Share Location",
         "social_links": "Connect",
+        "stream_copied": "Stream URL Copied!",
         "try_again": "Try Again",
         "verified": "Verified Station"
     },

@@ -76,12 +76,13 @@ class MetadataController extends Controller
         }
 
         return response()->json([
+            'title' => $cache?->title,
             'song' => $cache?->title,
             'artist' => $cache?->artist,
             'artwork_url' => $cache?->artwork_url,
             'listeners' => $cache?->listeners ?? 0,
-            'played_at' => $cachePayload['played_at'] ?? null,
-            'duration' => $cachePayload['duration'] ?? null,
+            'played_at' => $cachePayload['played_at'] ?? $cache?->played_at,
+            'duration' => $cachePayload['duration'] ?? $cache?->duration,
             'health' => $station->health_status,
             'is_stale' => $isStale,
             'lyrics' => $lyrics,
