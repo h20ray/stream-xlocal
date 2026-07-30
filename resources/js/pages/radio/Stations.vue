@@ -46,7 +46,6 @@ import {
     create as radioStationsCreate,
     edit as radioStationsEdit,
     index as radioStationsIndex,
-    update as radioStationsUpdate,
     quickUpdate as radioStationsQuickUpdate,
 } from '@/routes/admin/radio/stations';
 import { duplicate as radioStationsDuplicate } from '@/routes/admin/radio/stations';

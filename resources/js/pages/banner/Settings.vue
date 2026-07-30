@@ -87,6 +87,7 @@ function submit() {
                             <Checkbox
                                 id="banner-enabled"
                                 :checked="form.banner_enabled"
+                                :key="form.banner_enabled ? 'enabled' : 'disabled'"
                                 class="mt-0.5"
                                 @update:checked="(val) => (form.banner_enabled = !!val)"
                             />
@@ -156,6 +157,7 @@ function submit() {
                             <Checkbox
                                 id="banner-indicators"
                                 :checked="form.banner_show_indicators"
+                                :key="form.banner_show_indicators ? 'enabled' : 'disabled'"
                                 class="mt-0.5"
                                 @update:checked="(val) => (form.banner_show_indicators = !!val)"
                             />
@@ -174,6 +176,7 @@ function submit() {
                             <Checkbox
                                 id="banner-arrows"
                                 :checked="form.banner_show_arrows"
+                                :key="form.banner_show_arrows ? 'enabled' : 'disabled'"
                                 class="mt-0.5"
                                 @update:checked="(val) => (form.banner_show_arrows = !!val)"
                             />

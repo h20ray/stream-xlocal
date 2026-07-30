@@ -38,8 +38,14 @@ class UpdateStationRequest extends FormRequest
             $settings['radius_meters'] = null;
         }
 
+        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled'] as $boolKey) {
+            if (isset($settings[$boolKey])) {
+                $settings[$boolKey] = filter_var($settings[$boolKey], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
         // Normalize empty date strings and optional fields to null so validation rules don't fail
-        $this->merge([
+        $merged = [
             'settings_json' => $settings,
             'category_id' => $this->input('category_id') ?: null,
             'bitrate' => $this->input('bitrate') !== '' && $this->input('bitrate') !== null ? (int) $this->input('bitrate') : null,
@@ -60,7 +66,15 @@ class UpdateStationRequest extends FormRequest
             'premium_ends_at' => $this->input('premium_ends_at') ?: null,
             'verified_starts_at' => $this->input('verified_starts_at') ?: null,
             'verified_ends_at' => $this->input('verified_ends_at') ?: null,
-        ]);
+        ];
+
+        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
+            if ($this->has($boolField)) {
+                $merged[$boolField] = $this->boolean($boolField);
+            }
+        }
+
+        $this->merge($merged);
     }
 
     public function rules(): array

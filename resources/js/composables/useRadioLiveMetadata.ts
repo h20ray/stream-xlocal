@@ -1,5 +1,6 @@
 import { createEchoInstance } from '@/echo';
-import { connectRadioSSE, type SSEMetadata } from './useRadioSSE';
+import { connectRadioSSE  } from './useRadioSSE';
+import type {SSEMetadata} from './useRadioSSE';
 
 export function connectRadioLiveMetadata(
     stationId: number,
@@ -20,6 +21,7 @@ export function connectRadioLiveMetadata(
 
             // Bind connection state failure handler to disconnect cleanly if Reverb is unreachable
             const pusher = (echo.connector as any)?.pusher;
+
             if (pusher?.connection) {
                 const handleFailure = () => {
                     try {
@@ -27,6 +29,7 @@ export function connectRadioLiveMetadata(
                     } catch {
                         // ignore
                     }
+
                     onError?.();
                 };
 

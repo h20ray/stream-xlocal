@@ -31,9 +31,23 @@ class CreateStationRequest extends FormRequest
         if (isset($settings['radius_meters']) && $settings['radius_meters'] === '') {
             $settings['radius_meters'] = null;
         }
-        $this->merge([
+        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled'] as $boolKey) {
+            if (isset($settings[$boolKey])) {
+                $settings[$boolKey] = filter_var($settings[$boolKey], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
+        $merged = [
             'settings_json' => $settings,
-        ]);
+        ];
+
+        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
+            if ($this->has($boolField)) {
+                $merged[$boolField] = $this->boolean($boolField);
+            }
+        }
+
+        $this->merge($merged);
     }
 
     public function rules(): array

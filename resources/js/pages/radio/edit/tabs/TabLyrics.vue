@@ -44,6 +44,7 @@ defineProps<{
                     </div>
                     <Checkbox
                         v-model:checked="form.settings_json.lyrics_enabled"
+                        :key="form.settings_json.lyrics_enabled ? 'enabled' : 'disabled'"
                     />
                 </div>
 

@@ -51,7 +51,10 @@ const emit = defineEmits<{
                             {{ $t('radio.stations.supports_artwork_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_artwork" />
+                    <Checkbox
+                        v-model:checked="form.supports_artwork"
+                        :key="form.supports_artwork ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div class="space-y-2">
