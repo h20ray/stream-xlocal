@@ -87,4 +87,24 @@ class StreamProxyTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_stream_proxy_returns_direct_stream_url_when_proxy_disabled_on_station(): void
+    {
+        $this->station->settings_json = ['stream_proxy_enabled' => false];
+        $this->station->save();
+
+        $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
+        $this->assertEquals($this->station->stream_url, $streamUrl);
+    }
+
+    public function test_stream_proxy_endpoint_rejects_when_proxy_disabled_on_station(): void
+    {
+        $this->station->settings_json = ['stream_proxy_enabled' => false];
+        $this->station->save();
+
+        $response = $this->getJson("/radio/{$this->station->slug}/live-stream");
+
+        $response->assertStatus(403);
+        $response->assertJson(['error' => 'Stream proxy is disabled for this station.']);
+    }
 }

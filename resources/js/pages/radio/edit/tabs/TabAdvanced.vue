@@ -17,6 +17,48 @@ defineProps<{
 
 <template>
     <div class="space-y-4">
+        <!-- Stream Proxy Configuration -->
+        <Card class="border-border bg-card">
+            <CardHeader class="border-b border-border">
+                <CardTitle>{{
+                    $t('radio.stations.stream_proxy_config')
+                }}</CardTitle>
+                <CardDescription>{{
+                    $t('radio.stations.stream_proxy_config_desc')
+                }}</CardDescription>
+            </CardHeader>
+            <CardContent class="pt-6">
+                <div class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10">
+                    <Checkbox
+                        id="stream_proxy_enabled"
+                        :checked="form.settings_json.stream_proxy_enabled"
+                        :key="
+                            form.settings_json.stream_proxy_enabled
+                                ? 'enabled'
+                                : 'disabled'
+                        "
+                        @update:checked="
+                            (checked: boolean | 'indeterminate') => {
+                                form.settings_json.stream_proxy_enabled =
+                                    checked === true;
+                            }
+                        "
+                    />
+                    <div class="space-y-1">
+                        <Label
+                            for="stream_proxy_enabled"
+                            class="cursor-pointer text-sm font-semibold"
+                        >
+                            {{ $t('radio.stations.enable_stream_proxy') }}
+                        </Label>
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.stations.enable_stream_proxy_desc') }}
+                        </p>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
         <!-- Collections Management -->
         <Card class="border-border bg-card">
             <CardHeader class="border-b border-border">

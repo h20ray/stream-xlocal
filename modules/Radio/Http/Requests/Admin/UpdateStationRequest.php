@@ -38,7 +38,7 @@ class UpdateStationRequest extends FormRequest
             $settings['radius_meters'] = null;
         }
 
-        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled'] as $boolKey) {
+        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled', 'stream_proxy_enabled'] as $boolKey) {
             if (isset($settings[$boolKey])) {
                 $settings[$boolKey] = filter_var($settings[$boolKey], FILTER_VALIDATE_BOOLEAN);
             }
@@ -151,6 +151,7 @@ class UpdateStationRequest extends FormRequest
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
             'settings_json.metadata_method' => ['nullable', 'string', 'in:auto,websocket,sse,polling'],
             'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
+            'settings_json.stream_proxy_enabled' => ['nullable', 'boolean'],
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],

@@ -52,6 +52,12 @@ class StreamProxyController extends Controller
      */
     public static function getCloakedStreamUrl(RadioStation $station): string
     {
+        $stationProxyEnabled = filter_var($station->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
+
+        if (! $stationProxyEnabled) {
+            return $station->stream_url;
+        }
+
         $protectionEnabled = filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN);
         $identifier = $station->slug ?: (string) $station->id;
 
@@ -72,6 +78,14 @@ class StreamProxyController extends Controller
         $stationModel = RadioStation::where('slug', $station)
             ->orWhere('id', is_numeric($station) ? (int) $station : 0)
             ->firstOrFail();
+
+        $stationProxyEnabled = filter_var($stationModel->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
+
+        if (! $stationProxyEnabled) {
+            return response()->json([
+                'error' => 'Stream proxy is disabled for this station.',
+            ], 403);
+        }
 
         $protectionEnabled = filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN);
 
@@ -105,11 +119,17 @@ class StreamProxyController extends Controller
             set_time_limit(0);
             ignore_user_abort(true);
 
+            while (ob_get_level() > 0) {
+                @ob_end_clean();
+            }
+
             $context = stream_context_create([
                 'http' => [
                     'method' => 'GET',
-                    'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\n",
+                    'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\nIcy-MetaData: 0\r\nConnection: keep-alive\r\n",
                     'timeout' => 15,
+                    'follow_location' => 1,
+                    'max_redirects' => 5,
                 ],
                 'ssl' => [
                     'verify_peer' => false,
@@ -124,6 +144,12 @@ class StreamProxyController extends Controller
                 return;
             }
 
+            stream_set_timeout($fp, 15);
+            stream_set_chunk_size($fp, 8192);
+
+            $initialBurstBytes = 32768;
+            $bytesSent = 0;
+
             while (! feof($fp) && ! connection_aborted()) {
                 $buffer = fread($fp, 8192);
                 if ($buffer === false) {
@@ -135,19 +161,27 @@ class StreamProxyController extends Controller
                     continue;
                 }
                 echo $buffer;
+                $bytesSent += strlen($buffer);
+
                 if (ob_get_level() > 0) {
-                    ob_flush();
+                    @ob_flush();
                 }
                 flush();
+
+                if ($bytesSent < $initialBurstBytes) {
+                    continue;
+                }
             }
 
             fclose($fp);
         }, 200, [
             'Content-Type' => $contentType,
-            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate, private',
             'Pragma' => 'no-cache',
             'Expires' => '0',
             'X-Content-Type-Options' => 'nosniff',
+            'X-Accel-Buffering' => 'no',
+            'Accept-Ranges' => 'none',
             'Access-Control-Allow-Origin' => '*',
         ]);
     }

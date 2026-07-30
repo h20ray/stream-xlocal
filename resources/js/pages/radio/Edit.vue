@@ -310,6 +310,8 @@ const form = useForm<EditFormState>({
             props.station.data.settings_json?.metadata_method || 'auto',
         request_location_restriction_enabled:
             props.station.data.settings_json?.request_location_restriction_enabled ?? false,
+        stream_proxy_enabled:
+            props.station.data.settings_json?.stream_proxy_enabled ?? true,
         latitude: props.station.data.settings_json?.latitude ?? null,
         longitude: props.station.data.settings_json?.longitude ?? null,
         radius_meters: props.station.data.settings_json?.radius_meters ?? 10000,
