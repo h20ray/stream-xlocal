@@ -108,6 +108,7 @@ const form = useForm<WizardFormState>({
 
     settings_json: {
         artwork_source: 'auto',
+        stream_proxy_enabled: true,
     },
 });
 
