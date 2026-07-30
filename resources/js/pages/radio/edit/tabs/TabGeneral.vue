@@ -32,7 +32,7 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{ $t('radio.stations.general_info') }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.general_info_desc')

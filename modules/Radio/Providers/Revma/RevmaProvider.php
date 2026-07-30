@@ -164,10 +164,10 @@ class RevmaProvider implements ProviderContract
             );
         }
 
-        // Generic fallback when no API endpoint responds
+        // Generic fallback when no API endpoint responds — return empty string to trigger stream ICY extraction
         return new MetadataInfo(
-            title: 'Station Stream',
-            artist: 'Live Feed',
+            title: '',
+            artist: '',
             listeners: $listeners
         );
     }
@@ -179,10 +179,15 @@ class RevmaProvider implements ProviderContract
     {
         $isStreamUp = false;
         try {
-            $response = Http::connectTimeout(2)->timeout(3)->get($streamUrl);
-            $isStreamUp = $response->successful();
+            $response = Http::connectTimeout(2)->timeout(3)->head($streamUrl);
+            $isStreamUp = $response->successful() || $response->redirect();
         } catch (\Throwable) {
-            $isStreamUp = false;
+            try {
+                $response = Http::connectTimeout(2)->timeout(3)->withHeaders(['Range' => 'bytes=0-100'])->get($streamUrl);
+                $isStreamUp = $response->successful() || $response->redirect();
+            } catch (\Throwable) {
+                $isStreamUp = false;
+            }
         }
 
         return new HealthInfo(

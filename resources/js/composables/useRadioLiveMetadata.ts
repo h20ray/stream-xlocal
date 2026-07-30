@@ -59,7 +59,6 @@ export function connectRadioLiveMetadata(
 
             cleanups.push(() => {
                 try {
-                    echo.leave(channelName);
                     echo.disconnect();
                 } catch {
                     // ignore

@@ -43,6 +43,8 @@ export interface PlayerStation {
      *  artworkUrl so there's no logo→art flash on stations where the backend
      *  already resolved artwork before the user pressed play. */
     cachedArtworkUrl: string | null;
+    initialTitle?: string | null;
+    initialArtist?: string | null;
     primaryColor: string | null;
     secondaryColor: string | null;
     apiBaseUrl: string | null;
@@ -97,6 +99,7 @@ let isReconnecting = false;
 
 // BroadcastChannel for cross-tab playback synchronization (only 1 tab plays at a time)
 let playerChannel: BroadcastChannel | null = null;
+let channelHandlerRegistered = false;
 
 if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
     playerChannel = new BroadcastChannel('radio_player_channel');
@@ -475,6 +478,9 @@ function stopMetadata(): void {
 function startMetadata(station: PlayerStation): void {
     stopMetadata();
 
+    // Immediately fetch now-playing metadata so title & artist populate without waiting for WebSocket events
+    fetchMetadata(station.id);
+
     closeSSE = connectRadioLiveMetadata(
         station.id,
         station.provider === 'azuracast' ? (station.apiBaseUrl ?? undefined) : undefined,
@@ -618,10 +624,36 @@ function startPolling(stationId: number): void {
     pollTimer = setInterval(() => fetchMetadata(stationId), POLL_INTERVAL);
 }
 
+// ── Helpers ──────────────────────────────────────────────────────
+
+/**
+ * Normalizes raw PlayerStation input into a consistent shape.
+ * Deduplicates the identical transformation required by play() and load().
+ */
+function normalizeStation(station: PlayerStation): PlayerStation {
+    return {
+        ...station,
+        logoUrl: toRelativeUrl(station.logoUrl),
+        coverUrl: toRelativeUrl(station.coverUrl),
+        cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
+        supportsRequests: station.supportsRequests ?? false,
+        lyricsEnabled: station.lyricsEnabled ?? false,
+        requestLocationRestrictionEnabled:
+            station.requestLocationRestrictionEnabled ?? false,
+        latitude: station.latitude ?? null,
+        longitude: station.longitude ?? null,
+        radiusMeters: station.radiusMeters ?? null,
+    };
+}
+
 // ── Public API ──────────────────────────────────────────────────
 
 export function usePlayerStore() {
-    if (playerChannel) {
+    // Wire the cross-tab broadcast handler exactly once.
+    // Previously this was set on every call, so whichever component mounted last
+    // would silently overwrite all previous listeners (race condition).
+    if (playerChannel && !channelHandlerRegistered) {
+        channelHandlerRegistered = true;
         playerChannel.onmessage = (event) => {
             if (event.data?.action === 'stop_playback') {
                 if (state.isPlaying) {
@@ -641,40 +673,31 @@ export function usePlayerStore() {
 
         stop();
 
-        const normalizedStation = {
-            ...station,
-            logoUrl: toRelativeUrl(station.logoUrl),
-            coverUrl: toRelativeUrl(station.coverUrl),
-            cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
-            supportsRequests: station.supportsRequests ?? false,
-            lyricsEnabled: station.lyricsEnabled ?? false,
-            requestLocationRestrictionEnabled:
-                station.requestLocationRestrictionEnabled ?? false,
-            latitude: station.latitude ?? null,
-            longitude: station.longitude ?? null,
-            radiusMeters: station.radiusMeters ?? null,
-        };
+        const normalized = normalizeStation(station);
 
-        state.station = normalizedStation;
+        state.station = normalized;
         state.isLoading = true;
         state.error = null;
+        const initTitle = station.initialTitle ?? '';
+        const initArtist = station.initialArtist ?? '';
+
         state.metadata =
             isSameStation && oldMetadata.title
                 ? oldMetadata
                 : {
-                      title: '',
-                      artist: '',
+                      title: initTitle,
+                      artist: initArtist,
                       artworkUrl:
-                          normalizedStation.cachedArtworkUrl ??
-                          normalizedStation.logoUrl,
+                          normalized.cachedArtworkUrl ??
+                          normalized.logoUrl,
                       listeners: 0,
                       playedAt: null,
                       duration: null,
                       lyrics: null,
                   };
 
-        initAudio(normalizedStation);
-        startMetadata(normalizedStation);
+        initAudio(normalized);
+        startMetadata(normalized);
     }
 
     function load(station: PlayerStation): void {
@@ -682,36 +705,26 @@ export function usePlayerStore() {
             return;
         }
 
-        const normalizedStation = {
-            ...station,
-            logoUrl: toRelativeUrl(station.logoUrl),
-            coverUrl: toRelativeUrl(station.coverUrl),
-            cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),
-            supportsRequests: station.supportsRequests ?? false,
-            lyricsEnabled: station.lyricsEnabled ?? false,
-            requestLocationRestrictionEnabled:
-                station.requestLocationRestrictionEnabled ?? false,
-            latitude: station.latitude ?? null,
-            longitude: station.longitude ?? null,
-            radiusMeters: station.radiusMeters ?? null,
-        };
+        const normalized = normalizeStation(station);
 
-        state.station = normalizedStation;
+        state.station = normalized;
         state.isPlaying = false;
         state.isLoading = false;
         state.error = null;
+        const initTitle = station.initialTitle ?? '';
+        const initArtist = station.initialArtist ?? '';
+
         state.metadata = {
-            title: '',
-            artist: '',
-            artworkUrl:
-                normalizedStation.cachedArtworkUrl ?? normalizedStation.logoUrl,
+            title: initTitle,
+            artist: initArtist,
+            artworkUrl: normalized.cachedArtworkUrl ?? normalized.logoUrl,
             listeners: 0,
             playedAt: null,
             duration: null,
             lyrics: null,
         };
 
-        startMetadata(normalizedStation);
+        startMetadata(normalized);
     }
 
     function pause(): void {

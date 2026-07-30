@@ -28,7 +28,7 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between">
+            <CardHeader class="flex flex-row items-center justify-between border-b border-border">
                 <div>
                     <CardTitle>{{
                         $t('radio.stations.logs_live_probe_state')

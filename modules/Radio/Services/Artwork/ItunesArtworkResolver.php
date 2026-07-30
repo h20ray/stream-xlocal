@@ -146,10 +146,6 @@ class ItunesArtworkResolver implements ArtworkResolverContract
 
                     if ($url) {
                         Cache::put($cacheKey, $url, $ttl);
-                        Log::debug('[ItunesArtworkResolver] Found via song search', [
-                            'term' => $term,
-                            'matched' => ($best['artistName'] ?? '').' – '.($best['trackName'] ?? ''),
-                        ]);
 
                         return $url;
                     }
@@ -315,11 +311,6 @@ class ItunesArtworkResolver implements ArtworkResolverContract
                             }
 
                             Cache::put($cacheKey, $url, $ttl);
-                            Log::debug('[ItunesArtworkResolver] Found via artist lookup', [
-                                'artist' => $originalArtist,
-                                'track' => $originalTrack,
-                                'matched' => ($song['artistName'] ?? '').' – '.$resultTrack,
-                            ]);
 
                             return $url;
                         }

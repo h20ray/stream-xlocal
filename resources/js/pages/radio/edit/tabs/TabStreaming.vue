@@ -24,7 +24,7 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.streaming_params')
                 }}</CardTitle>
@@ -51,13 +51,6 @@ const emit = defineEmits<{
                         <span>{{ $t('radio.stations.auto_detecting') }}</span>
                     </p>
                     <InputError :message="form.errors.stream_url" />
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="api-base-url">{{
-                        $t('radio.stations.api_base_url')
-                    }}</Label>
-                    <Input id="api-base-url" v-model="form.api_base_url" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">

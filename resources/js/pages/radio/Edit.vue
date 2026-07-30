@@ -32,12 +32,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDateFormatter } from '@/composables/useDateFormatter';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 import {
     health as radioHealth,
     refresh as radioRefresh,
 } from '@/routes/admin/radio';
 import TabAdvanced from './edit/tabs/TabAdvanced.vue';
-import TabArtwork from './edit/tabs/TabArtwork.vue';
 import TabAutomation from './edit/tabs/TabAutomation.vue';
 import TabGeneral from './edit/tabs/TabGeneral.vue';
 import TabLyrics from './edit/tabs/TabLyrics.vue';
@@ -116,7 +117,7 @@ const props = defineProps<{
     collections: { data: Collection[] };
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const isMounted = ref(false);
 
 onMounted(() => {
@@ -132,13 +133,12 @@ const tabs = [
     { id: 'general', name: t('radio.stations.tab_general') },
     { id: 'streaming', name: t('radio.stations.tab_streaming') },
     { id: 'metadata', name: t('radio.stations.tab_metadata') },
-    { id: 'premium', name: t('radio.stations.tab_premium') },
-    { id: 'artwork', name: t('radio.stations.tab_artwork') },
     { id: 'lyrics', name: t('radio.stations.tab_lyrics') },
     { id: 'seo', name: t('radio.stations.tab_seo') },
     { id: 'automation', name: t('radio.stations.automation_settings') },
     { id: 'monitoring', name: t('radio.stations.monitoring_panel') },
     { id: 'advanced', name: t('radio.stations.tab_advanced') },
+    { id: 'premium', name: t('radio.stations.tab_premium') },
 ];
 
 const activeTab = ref('general');
@@ -431,6 +431,9 @@ function triggerHealthProbe() {
         {},
         {
             preserveScroll: true,
+            onSuccess: () => {
+                fetchLogs();
+            },
             onFinish: () => {
                 isProbing.value = false;
             },
@@ -445,6 +448,9 @@ function triggerMetadataSync() {
         {},
         {
             preserveScroll: true,
+            onSuccess: () => {
+                fetchLogs();
+            },
             onFinish: () => {
                 isSyncing.value = false;
             },
@@ -484,21 +490,14 @@ watch(
     { immediate: true },
 );
 
+const { formatDateTime: formatFormattedDateTime } = useDateFormatter();
+
 function formatDateTime(isoStr: string | null | undefined): string {
     if (!isoStr) {
         return t('radio.stations.never');
     }
 
-    try {
-        const d = new Date(isoStr);
-
-        return new Intl.DateTimeFormat(locale.value, {
-            dateStyle: 'medium',
-            timeStyle: 'medium',
-        }).format(d);
-    } catch {
-        return String(isoStr);
-    }
+    return formatFormattedDateTime(isoStr) || String(isoStr);
 }
 
 // Requestable Songs
@@ -645,12 +644,12 @@ function submit() {
             </div>
             <div class="flex items-center gap-3">
                 <a
-                    :href="`/radio/stations/${station.data.slug}`"
+                    :href="getPublicStationUrl(station.data)"
                     target="_blank"
                     class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ExternalLink class="size-4" />
-                    <span>View Public Page</span>
+                    <span>{{ $t('radio.stations.view_radio') }}</span>
                 </a>
                 <Button :disabled="form.processing" @click="submit">
                     {{ $t('radio.stations.save_changes') }}
@@ -701,22 +700,24 @@ function submit() {
                     v-show="activeTab === 'metadata'"
                     :form="form"
                     :station="station"
-                />
-
-                <TabPremium
-                    v-show="activeTab === 'premium'"
-                    :form="form"
-                    :pwa-icon-preview="pwaIconPreview"
-                    @file-select="handleFileSelect"
-                    @remove-image="removeImage"
-                />
-
-                <TabArtwork
-                    v-show="activeTab === 'artwork'"
-                    :form="form"
                     :cover-preview="coverPreview"
+                    :songs-search="songsSearch"
+                    :request-error="requestError"
+                    :request-success="requestSuccess"
+                    :is-loading-songs="isLoadingSongs"
+                    :filtered-songs="filteredSongs"
+                    :paginated-songs="paginatedSongs"
+                    :requesting-song-id="requestingSongId"
+                    :current-page="currentPage"
+                    :total-pages="totalPages"
+                    :per-page="perPage"
                     @file-select="handleFileSelect"
                     @remove-image="removeImage"
+                    @update:songs-search="songsSearch = $event"
+                    @filter-songs="filterSongs"
+                    @load-requestable-songs="loadRequestableSongs"
+                    @submit-song-request="submitSongRequest"
+                    @update:current-page="currentPage = $event"
                 />
 
                 <TabLyrics
@@ -749,21 +750,14 @@ function submit() {
                     v-show="activeTab === 'advanced'"
                     :form="form"
                     :collections="collections"
-                    :songs-search="songsSearch"
-                    :request-error="requestError"
-                    :request-success="requestSuccess"
-                    :is-loading-songs="isLoadingSongs"
-                    :filtered-songs="filteredSongs"
-                    :paginated-songs="paginatedSongs"
-                    :requesting-song-id="requestingSongId"
-                    :current-page="currentPage"
-                    :total-pages="totalPages"
-                    :per-page="perPage"
-                    @update:songs-search="songsSearch = $event"
-                    @filter-songs="filterSongs"
-                    @load-requestable-songs="loadRequestableSongs"
-                    @submit-song-request="submitSongRequest"
-                    @update:current-page="currentPage = $event"
+                />
+
+                <TabPremium
+                    v-show="activeTab === 'premium'"
+                    :form="form"
+                    :pwa-icon-preview="pwaIconPreview"
+                    @file-select="handleFileSelect"
+                    @remove-image="removeImage"
                 />
             </div>
 
@@ -771,7 +765,7 @@ function submit() {
             <div class="space-y-6">
                 <!-- Branding Card -->
                 <Card class="border-border bg-card">
-                    <CardHeader>
+                    <CardHeader class="border-b border-border">
                         <CardTitle>{{
                             $t('radio.stations.branding_media')
                         }}</CardTitle>
@@ -917,7 +911,7 @@ function submit() {
 
                 <!-- Status & Visibility -->
                 <Card class="border-border bg-card">
-                    <CardHeader>
+                    <CardHeader class="border-b border-border">
                         <CardTitle>{{
                             $t('radio.stations.status_visibility')
                         }}</CardTitle>
