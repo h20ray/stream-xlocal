@@ -5,6 +5,7 @@ namespace Modules\Radio\Services;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\ListenersUpdated;
 use Modules\Radio\Events\TrackChanged;
@@ -171,20 +172,28 @@ class MetadataService
                     'played_at' => now(),
                 ]);
 
-                // Dispatch TrackChanged event
-                event(new TrackChanged($station, [
-                    'title' => $title,
-                    'artist' => $artist,
-                    'album' => $metadata->album,
-                    'listeners_count' => $listeners,
-                    'artwork_url' => $artworkUrl,
-                    'played_at' => now()->toIso8601String(),
-                ]));
+                // Dispatch TrackChanged event (safely catch broadcast errors)
+                try {
+                    event(new TrackChanged($station, [
+                        'title' => $title,
+                        'artist' => $artist,
+                        'album' => $metadata->album,
+                        'listeners_count' => $listeners,
+                        'artwork_url' => $artworkUrl,
+                        'played_at' => now()->toIso8601String(),
+                    ]));
+                } catch (\Throwable $e) {
+                    Log::warning('Broadcast TrackChanged failed: '.$e->getMessage());
+                }
             }
 
-            // Dispatch ListenersUpdated event
+            // Dispatch ListenersUpdated event (safely catch broadcast errors)
             if ($listenersChanged) {
-                event(new ListenersUpdated($station, $listeners));
+                try {
+                    event(new ListenersUpdated($station, $listeners));
+                } catch (\Throwable $e) {
+                    Log::warning('Broadcast ListenersUpdated failed: '.$e->getMessage());
+                }
             }
 
             // Record analytics trends if enabled
