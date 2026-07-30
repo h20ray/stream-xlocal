@@ -1,0 +1,1633 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$alt_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$click_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 4
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$link_target\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$link_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$placement\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$sort_order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\Banner\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\Banner\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$click_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$link_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$placement\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\BannerClickLog\:\:\$banner_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\BannerClickLog\:\:\$clicks\.$#'
+			identifier: property.notFound
+			count: 3
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\BannerClickLog\:\:\$date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\BannerClickLog\:\:\$page\.$#'
+			identifier: property.notFound
+			count: 2
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\Banner\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\BannerClickLog\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 3
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\Banner\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Banner\\Models\\BannerClickLog\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 3
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Banner/Http/Controllers/Admin/BannerSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Http\\Resources\\BannerResource\:\:\$alt_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Resources/BannerResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Http\\Resources\\BannerResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Resources/BannerResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Http\\Resources\\BannerResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Resources/BannerResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Http\\Resources\\BannerResource\:\:\$link_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Resources/BannerResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Http\\Resources\\BannerResource\:\:\$placement\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Http/Resources/BannerResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Banner\\Models\\Banner\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:clickLogs\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:imageUrl\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:scopeActive\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:scopeActive\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:scopeForPage\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\Banner\:\:scopeForPage\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/Banner.php
+
+		-
+			message: '#^Method Modules\\Banner\\Models\\BannerClickLog\:\:banner\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Banner/Models/BannerClickLog.php
+
+		-
+			message: '#^Method Modules\\Core\\Services\\MenuRegistry\:\:getGroups\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Core/Services/MenuRegistry.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$alias\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$listeners\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Method Modules\\Radio\\Actions\\BuildStationProfileAction\:\:handle\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Radio\\Models\\RadioStation\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Radio\\Models\\RadioStation\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Actions/BuildStationProfileAction.php
+
+		-
+			message: '#^Method Modules\\Radio\\Actions\\CreateStationAction\:\:handle\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Actions/CreateStationAction.php
+
+		-
+			message: '#^Method Modules\\Radio\\Actions\\UpdateStationAction\:\:handle\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Actions/UpdateStationAction.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 13
+			path: modules/Radio/Config/radio.php
+
+		-
+			message: '#^Method Modules\\Radio\\Contracts\\ProviderContract\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Contracts/ProviderContract.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\DiscoveryResult\:\:__construct\(\) has parameter \$availableStations with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/DiscoveryResult.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\DiscoveryResult\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/DiscoveryResult.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\HealthInfo\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/HealthInfo.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\ListenersInfo\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/ListenersInfo.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\MetadataInfo\:\:__construct\(\) has parameter \$historyJson with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/MetadataInfo.php
+
+		-
+			message: '#^Method Modules\\Radio\\DTO\\MetadataInfo\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/DTO/MetadataInfo.php
+
+		-
+			message: '#^Method Illuminate\\Database\\Migrations\\Migration@anonymous/modules/Radio/Database/Migrations/2026_07_15_310000_seed_default_demo_station\.php\:7\:\:copyAsset\(\) has parameter \$disk with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: modules/Radio/Database/Migrations/2026_07_15_310000_seed_default_demo_station.php
+
+		-
+			message: '#^Property Modules\\Radio\\Database\\Seeders\\RadioReferenceDataSeeder\:\:\$categories type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Database/Seeders/RadioReferenceDataSeeder.php
+
+		-
+			message: '#^Property Modules\\Radio\\Database\\Seeders\\RadioReferenceDataSeeder\:\:\$genres type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Database/Seeders/RadioReferenceDataSeeder.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Controllers\\Admin\\StationCrudController\:\:genreList\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationCrudController.php
+
+		-
+			message: '#^Parameter \#1 \$path of static method Illuminate\\Filesystem\\FilesystemAdapter\:\:url\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 10
+			path: modules/Radio/Http/Controllers/Admin/StationCrudController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Models\\RadioStation\:\:\$settings_json\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
+
+		-
+			message: '#^Parameter \#1 \$content of function response expects array\|Illuminate\\Contracts\\View\\View\|string\|null, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
+
+		-
+			message: '#^Argument of an invalid type array\<int, \(array\<int, Illuminate\\Http\\UploadedFile\>\|Illuminate\\Http\\UploadedFile\|null\)\>\|Illuminate\\Http\\UploadedFile supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
+
+		-
+			message: '#^Possibly invalid array key type float\|int\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between resource\|null and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$artist\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$artwork_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$listeners\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Radio\\Models\\RadioStation\>\:\:mapWithKeys\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Radio\\Models\\RadioStation\>\:\:mapWithKeys\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Controllers/Admin/StationMonitoringController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/MetadataController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/MetadataController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$artist\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StationController.php
+
+		-
+			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php
+
+		-
+			message: '#^Parameter \#1 \$path of function pathinfo expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php
+
+		-
+			message: '#^Parameter \#2 \$default of static method App\\Models\\Setting\:\:get\(\) expects string\|null, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$path of static method Illuminate\\Filesystem\\FilesystemAdapter\:\:url\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 3
+			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Eloquent\\Relations\\MorphOne\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Requests\\Admin\\CreateStationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/CreateStationRequest.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/CreateStationRequest.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Requests\\Admin\\DiscoverRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/DiscoverRequest.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Requests\\Admin\\QuickEditStationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/QuickEditStationRequest.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Requests\\Admin\\UpdateStationRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/UpdateStationRequest.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/UpdateStationRequest.php
+
+		-
+			message: '#^Method Modules\\Radio\\Http\\Requests\\Admin\\ValidateRequest\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Http/Requests/Admin/ValidateRequest.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CategoryResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CategoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CollectionResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CollectionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CollectionResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CollectionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CollectionResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CollectionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CollectionResource\:\:\$rules_json\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CollectionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\CollectionResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/CollectionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\ImageResource\:\:\$caption\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/ImageResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\ImageResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/ImageResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\ImageResource\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/ImageResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\ImageResource\:\:\$sort_order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/ImageResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$priority\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\PromotionResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/PromotionResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$album\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$artist\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$artwork_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$listeners_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$played_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\SongHistoryResource\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/SongHistoryResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$accent_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$api_base_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$banner_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$bitrate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$broadcast_since\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$category_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$codec\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$collections\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$cover_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$custom_slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$genre\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$health_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$language\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$last_health_check\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$last_metadata_sync\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$metadataCache\.$#'
+			identifier: property.notFound
+			count: 2
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$mount_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$primary_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$promotions\.$#'
+			identifier: property.notFound
+			count: 4
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$routeAlias\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$secondary_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$seo_description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$seo_title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$station_identifier\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$stream_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$supports_artwork\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$supports_history\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$supports_listeners\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$supports_metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$supports_requests\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$visibility\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$website\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Call to an undefined method Modules\\Radio\\Http\\Resources\\StationResource\:\:isFeatured\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Call to an undefined method Modules\\Radio\\Http\\Resources\\StationResource\:\:isPremium\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Call to an undefined method Modules\\Radio\\Http\\Resources\\StationResource\:\:isVerified\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Call to an undefined method Modules\\Radio\\Http\\Resources\\StationResource\:\:promotions\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Call to an undefined method Modules\\Radio\\Http\\Resources\\StationResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>artist" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>history_json" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$listeners\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Jobs/FetchMetadataJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Jobs/FetchMetadataJob.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioAuditLog has PHPDoc tag @property for property \$new_values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioAuditLog.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioAuditLog has PHPDoc tag @property for property \$old_values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioAuditLog.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioAuditLog\:\:auditable\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioAuditLog.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioAuditLog\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioAuditLog.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioCategory uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioCategory.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioCategory\:\:stations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioCategory.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioCollection has PHPDoc tag @property for property \$rules_json with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioCollection.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioCollection uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioCollection.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioCollection\:\:stations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioCollection.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioGenre uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioGenre.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioGenre\:\:stations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioGenre.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioMetadataCache has PHPDoc tag @property for property \$history_json with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioMetadataCache.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioMetadataCache\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioMetadataCache.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioSongHistory uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioSongHistory.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioSongHistory\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioSongHistory.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStation has PHPDoc tag @property for property \$social_links with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStation has PHPDoc tag @property for property \$tags with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStation uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:activePromotions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:analytics\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:bannerUrl\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:category\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:collections\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:countries\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:coverUrl\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:followers\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:galleryImages\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:genres\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:healthLogs\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:languages\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:logoUrl\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:managers\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:metadataCache\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:owner\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:promotions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:revisions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:routeAlias\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:scopePromoted\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:scopePromoted\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:scopePublic\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:scopePublic\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:songHistory\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:tagsTaxonomy\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:taxonomies\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStation.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStationAnalytics uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationAnalytics.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationAnalytics\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationAnalytics.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationHealthLog\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationHealthLog.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationImage\:\:imageUrl\(\) return type with generic class Illuminate\\Database\\Eloquent\\Casts\\Attribute does not specify its types\: TGet, TSet$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationImage.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationImage\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationImage.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStationPromotion has PHPDoc tag @property for property \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioStationPromotion.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationPromotion\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationPromotion.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioStationRevision has PHPDoc tag @property for property \$settings_json with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Models/RadioStationRevision.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationRevision\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationRevision.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioStationRevision\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioStationRevision.php
+
+		-
+			message: '#^Class Modules\\Radio\\Models\\RadioTaxonomy uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioTaxonomy.php
+
+		-
+			message: '#^Method Modules\\Radio\\Models\\RadioTaxonomy\:\:stations\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: modules/Radio/Models/RadioTaxonomy.php
+
+		-
+			message: '#^Method Modules\\Radio\\Providers\\AzuraCast\\AzuraCastProvider\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Providers/AzuraCast/AzuraCastProvider.php
+
+		-
+			message: '#^Parameter \#2 \$string of function explode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Providers/AzuraCast/AzuraCastProvider.php
+
+		-
+			message: '#^Method Modules\\Radio\\Providers\\Icecast\\IcecastProvider\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Providers/Icecast/IcecastProvider.php
+
+		-
+			message: '#^Method Modules\\Radio\\Providers\\Manual\\ManualProvider\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Providers/Manual/ManualProvider.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: modules/Radio/Providers/Manual/ManualProvider.php
+
+		-
+			message: '#^Method Modules\\Radio\\Providers\\Revma\\RevmaProvider\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Providers/Revma/RevmaProvider.php
+
+		-
+			message: '#^Method Modules\\Radio\\Providers\\Shoutcast\\ShoutcastProvider\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Providers/Shoutcast/ShoutcastProvider.php
+
+		-
+			message: '#^Property Modules\\Radio\\Services\\Artwork\\ArtworkSearchStrategyBuilder\:\:\$normalizer is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: modules/Radio/Services/Artwork/ArtworkSearchStrategyBuilder.php
+
+		-
+			message: '#^Method Illuminate\\Http\\Client\\Response\:\:header\(\) invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: modules/Radio/Services/Artwork/ArtworkStorageService.php
+
+		-
+			message: '#^Parameter \#1 \$path of function pathinfo expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Services/Artwork/ArtworkStorageService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: modules/Radio/Services/Artwork/ItunesArtworkResolver.php
+
+		-
+			message: '#^Method Illuminate\\Filesystem\\FilesystemAdapter\:\:makeDirectory\(\) invoked with 3 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: modules/Radio/Services/Lyrics/LyricsService.php
+
+		-
+			message: '#^Parameter \#2 \$contents of method Illuminate\\Filesystem\\FilesystemAdapter\:\:put\(\) expects Illuminate\\Http\\File\|Illuminate\\Http\\UploadedFile\|Psr\\Http\\Message\\StreamInterface\|resource\|string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Services/Lyrics/LyricsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:readExact\(\) has parameter \$stream with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:syncIfStale\(\) should return Modules\\Radio\\Models\\RadioMetadataCache\|null but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:syncIfStale\(\) should return Modules\\Radio\\Models\\RadioMetadataCache\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Parameter \#2 \$length of function fread expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Services/MetadataService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\StationRevisionService\:\:logAction\(\) has parameter \$newValues with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Services/StationRevisionService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\StationRevisionService\:\:logAction\(\) has parameter \$oldValues with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Services/StationRevisionService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\StationService\:\:create\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Services/StationService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\StationService\:\:syncTaxonomiesAndCollections\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Services/StationService.php
+
+		-
+			message: '#^Method Modules\\Radio\\Services\\StationService\:\:update\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: modules/Radio/Services/StationService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Database\\Eloquent\\Relations\\MorphOne\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: modules/Radio/Services/StationService.php
+
+		-
+			message: '#^Parameter \#2 \$string of function explode expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: modules/Radio/Services/UrlNormalizationService.php
