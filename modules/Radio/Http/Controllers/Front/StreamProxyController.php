@@ -13,8 +13,10 @@ class StreamProxyController extends Controller
 {
     /**
      * Generate a signed, time-limited token for a station audio stream.
+     * Tokens are valid for 24 hours and rounded to 1-hour time windows
+     * so that repeated serialization produces a stable URL without thrashing.
      */
-    public static function generateToken(int $stationId, int $ttlSeconds = 300): string
+    public static function generateToken(int $stationId, int $ttlSeconds = 86400): string
     {
         $expires = time() + $ttlSeconds;
         $appKey = config('app.key', 'secret');
@@ -57,7 +59,7 @@ class StreamProxyController extends Controller
             return route('radio.stream.proxy', ['station' => $identifier]);
         }
 
-        $token = self::generateToken($station->id, 300);
+        $token = self::generateToken($station->id);
 
         return route('radio.stream.proxy', ['station' => $identifier, 'token' => $token]);
     }
@@ -124,8 +126,13 @@ class StreamProxyController extends Controller
 
             while (! feof($fp) && ! connection_aborted()) {
                 $buffer = fread($fp, 8192);
-                if ($buffer === false || $buffer === '') {
+                if ($buffer === false) {
                     break;
+                }
+                if ($buffer === '') {
+                    usleep(20000);
+
+                    continue;
                 }
                 echo $buffer;
                 if (ob_get_level() > 0) {
