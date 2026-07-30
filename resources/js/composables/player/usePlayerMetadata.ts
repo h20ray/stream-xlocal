@@ -269,12 +269,6 @@ export function usePlayerMetadata() {
             },
             metadataMethod,
         );
-
-        // Safety heartbeat polling handle (every 10s) so live metadata never stalls
-        pollTimer = setInterval(
-            () => fetchMetadata(station.id, state, getAudio, onPlayRequested),
-            10000,
-        );
     }
 
     function watchLyrics(state: PlayerState): void {

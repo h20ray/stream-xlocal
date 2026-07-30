@@ -161,24 +161,15 @@ export function useAudioPlayback() {
             handleStreamFailure(station, state, stopLiveness);
         };
 
-        const onStalled = (): void => {
-            if (state.isPlaying && !state.isLoading) {
-                clearLoadTimeout();
-                handleStreamFailure(station, state, stopLiveness);
-            }
-        };
-
         audio.addEventListener('playing', onPlaying);
         audio.addEventListener('waiting', onWaiting);
         audio.addEventListener('error', onError);
-        audio.addEventListener('stalled', onStalled);
 
         (audio as any).__playerCleanup = (): void => {
             if (audio) {
                 audio.removeEventListener('playing', onPlaying);
                 audio.removeEventListener('waiting', onWaiting);
                 audio.removeEventListener('error', onError);
-                audio.removeEventListener('stalled', onStalled);
             }
 
             clearLoadTimeout();
