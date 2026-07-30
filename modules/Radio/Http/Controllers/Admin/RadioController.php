@@ -104,11 +104,20 @@ class RadioController extends Controller
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();
 
+        $availableProviders = [
+            'azuracast' => filter_var(Setting::get('provider_azuracast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+            'icecast' => filter_var(Setting::get('provider_icecast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+            'shoutcast' => filter_var(Setting::get('provider_shoutcast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+            'revma' => filter_var(Setting::get('provider_revma_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+            'manual' => filter_var(Setting::get('provider_manual_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+        ];
+
         return Inertia::render('radio/Edit', [
             'station' => new StationResource($station),
             'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
             'collections' => CollectionResource::collection($collections),
+            'availableProviders' => $availableProviders,
         ]);
     }
 

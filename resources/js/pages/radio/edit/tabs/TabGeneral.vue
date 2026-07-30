@@ -32,13 +32,13 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader class="border-b border-border">
+            <CardHeader class="border-b border-border py-4">
                 <CardTitle>{{ $t('radio.stations.general_info') }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.general_info_desc')
                 }}</CardDescription>
             </CardHeader>
-            <CardContent class="space-y-4">
+            <CardContent class="space-y-4 pt-4">
                 <div class="space-y-2">
                     <Label for="name">{{ $t('radio.stations.name') }}</Label>
                     <Input id="name" v-model="form.name" required />

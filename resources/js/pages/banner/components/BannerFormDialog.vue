@@ -347,7 +347,7 @@ function submit() {
                 </div>
             </form>
 
-            <DialogFooter class="gap-2 sm:gap-0">
+            <DialogFooter class="gap-2">
                 <Button
                     variant="outline"
                     @click="emit('update:open', false)"

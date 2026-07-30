@@ -516,7 +516,7 @@ return '-';
                             {{ t('users.confirm_delete_description') }}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter class="gap-2 sm:gap-0">
+                    <DialogFooter class="gap-2">
                         <DialogClose as-child>
                             <Button variant="outline" @click="isDeleteDialogOpen = false">
                                 {{ t('users.cancel') }}

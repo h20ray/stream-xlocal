@@ -23,8 +23,17 @@ class StationController extends Controller
     public function show(Request $request, string $country, string $slug): Response
     {
         $station = RadioStation::public()
-            ->whereRaw('LOWER(country) = ?', [strtolower($country)])
-            ->where('slug', $slug)
+            ->where(function ($query) use ($slug) {
+                $query->where('slug', $slug)
+                    ->orWhere('custom_slug', $slug);
+            })
+            ->when(strtolower($country) !== 'intl', function ($query) use ($country) {
+                $query->where(function ($q) use ($country) {
+                    $q->whereRaw('LOWER(country) = ?', [strtolower($country)])
+                        ->orWhereNull('country')
+                        ->orWhere('country', '');
+                });
+            })
             ->with(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'followers'])
             ->withCount('followers')
             ->firstOrFail();

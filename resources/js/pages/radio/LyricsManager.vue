@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
-    AlertTriangle,
     ArrowLeft,
+    Eye,
     FileText,
     FolderUp,
     Loader2,
     Search,
+    ShieldCheck,
     Trash2,
     UploadCloud,
     Zap,
@@ -16,15 +17,11 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import LyricDuplicateModal from './lyrics/components/LyricDuplicateModal.vue';
+import LyricScanDialog from './lyrics/components/LyricScanDialog.vue';
+import LyricUploadQueuePanel from './lyrics/components/LyricUploadQueuePanel.vue';
+import LyricViewDialog from './lyrics/components/LyricViewDialog.vue';
 
 interface LyricFile {
     name: string;
@@ -60,11 +57,10 @@ const isDraggingGlobal = ref(false);
 const isUploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
-// Queue-based batch uploader states
+// Batch uploader state
 const BATCH_SIZE = computed(() => {
     const serverLimit = props.max_file_uploads || 20;
 
-    // Keep batch size under PHP max_file_uploads limit (max 15) to prevent payload truncation
     return Math.min(15, Math.max(1, serverLimit - 2));
 });
 const batchQueue = ref<File[][]>([]);
@@ -76,12 +72,26 @@ const failedFilesCount = ref(0);
 const skippedFilesCount = ref(0);
 const overwritePolicy = ref(true);
 
-// Duplicate check modal states
+// Modal states
 const showDuplicateModal = ref(false);
 const duplicateFilesList = ref<string[]>([]);
 const pendingUploadFiles = ref<File[]>([]);
 
-// Global window drag counter
+const showViewModal = ref(false);
+const viewingFileName = ref('');
+
+const showScanModal = ref(false);
+
+function openViewModal(filename: string) {
+    viewingFileName.value = filename;
+    showViewModal.value = true;
+}
+
+function runScan() {
+    showScanModal.value = true;
+}
+
+// Window drag counter
 let dragCounter = 0;
 
 function onWindowDragEnter(e: DragEvent): void {
@@ -123,7 +133,6 @@ onMounted(() => {
     window.addEventListener('drop', onWindowDrop);
 });
 
-// Watch search query with debounce
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 watch(searchQuery, (newVal) => {
     if (searchTimeout) {
@@ -134,10 +143,7 @@ watch(searchQuery, (newVal) => {
         router.get(
             '/admin/radio/plugins/lyrics',
             { search: newVal, page: 1 },
-            {
-                preserveState: true,
-                replace: true,
-            },
+            { preserveState: true, replace: true },
         );
     }, 300);
 });
@@ -153,9 +159,6 @@ onUnmounted(() => {
     }
 });
 
-/**
- * Recursively extract files from DragEvent including nested directory traversal
- */
 async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
     const extractedFiles: File[] = [];
     const items = e.dataTransfer?.items;
@@ -215,22 +218,10 @@ async function readEntryRecursively(entry: any, fileList: File[]): Promise<void>
                 await readEntries();
             }
         };
+
         await readEntries();
     }
 }
-
-const uploadProgressPercentage = computed(() => {
-    if (totalFilesCount.value === 0) {
-        return 0;
-    }
-
-    const completed =
-        uploadedFilesCount.value +
-        failedFilesCount.value +
-        skippedFilesCount.value;
-
-    return Math.round((completed / totalFilesCount.value) * 100);
-});
 
 function handleFileSelect(e: Event): void {
     const target = e.target as HTMLInputElement;
@@ -246,7 +237,6 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
         return;
     }
 
-    // Filter only .lrc files
     const lrcFiles = filesList.filter((f) => f.name.toLowerCase().endsWith('.lrc'));
     const nonLrcCount = filesList.length - lrcFiles.length;
 
@@ -262,25 +252,18 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
 
     try {
         isUploading.value = true;
-        // High-speed duplicate check for large file lists
         const csrfToken =
-            (
-                document.querySelector(
-                    'meta[name="csrf-token"]',
-                ) as HTMLMetaElement
-            )?.content || '';
-        const response = await fetch(
-            '/admin/radio/plugins/lyrics/check-duplicates',
-            {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
+            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+
+        const response = await fetch('/admin/radio/plugins/lyrics/check-duplicates', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
             },
-        );
+            body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
+        });
 
         if (response.ok) {
             const data = await response.json();
@@ -310,7 +293,6 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
     failedFilesCount.value = 0;
     skippedFilesCount.value = 0;
 
-    // Split files into chunks of BATCH_SIZE for maximum throughput without hitting PHP max_file_uploads
     const chunkSize = BATCH_SIZE.value;
     const chunks: File[][] = [];
 
@@ -319,60 +301,33 @@ function startUploadQueue(files: File[], overwrite: boolean): void {
     }
 
     batchQueue.value = chunks;
-    processBatchQueue();
+    activeCount.value = 0;
+
+    for (let i = 0; i < maxConcurrent; i++) {
+        processNextChunk();
+    }
 }
 
-function cancelUpload(): void {
-    showDuplicateModal.value = false;
-    isUploading.value = false;
-    pendingUploadFiles.value = [];
-    duplicateFilesList.value = [];
-}
-
-function processBatchQueue(): void {
-    if (batchQueue.value.length === 0 && activeCount.value === 0) {
-        // Complete! Reload list from server
-        isUploading.value = false;
-        router.reload({
-            preserveUrl: true,
-            onSuccess: () => {
-                if (fileInput.value) {
-                    fileInput.value.value = '';
-                }
-            },
-        });
+async function processNextChunk(): Promise<void> {
+    if (batchQueue.value.length === 0) {
+        if (activeCount.value === 0) {
+            finishBatchUpload();
+        }
 
         return;
     }
 
-    while (activeCount.value < maxConcurrent && batchQueue.value.length > 0) {
-        const batch = batchQueue.value.shift();
-
-        if (!batch) {
-            break;
-        }
-
-        activeCount.value++;
-        uploadBatchDirectly(batch);
-    }
-}
-
-async function uploadBatchDirectly(batch: File[]): Promise<void> {
-    const formData = new FormData();
-
-    for (const file of batch) {
-        formData.append('files[]', file);
-    }
-
-    formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
+    const chunk = batchQueue.value.shift()!;
+    activeCount.value++;
 
     try {
+        const formData = new FormData();
+        formData.append('overwrite', overwritePolicy.value ? 'true' : 'false');
+        chunk.forEach((file) => formData.append('files[]', file));
+
         const csrfToken =
-            (
-                document.querySelector(
-                    'meta[name="csrf-token"]',
-                ) as HTMLMetaElement
-            )?.content || '';
+            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+
         const response = await fetch('/admin/radio/plugins/lyrics/upload', {
             method: 'POST',
             headers: {
@@ -384,74 +339,80 @@ async function uploadBatchDirectly(batch: File[]): Promise<void> {
 
         if (response.ok) {
             const data = await response.json();
-            const uploaded = data.uploaded || 0;
-            const skipped = data.skipped || 0;
-            const failed = data.failed || 0;
-            const processedTotal = uploaded + skipped + failed;
-
-            uploadedFilesCount.value += uploaded;
-            skippedFilesCount.value += skipped;
-
-            // Account for any files dropped at PHP level (e.g. max_file_uploads limit)
-            const missingFiles = Math.max(0, batch.length - processedTotal);
-            failedFilesCount.value += (failed + missingFiles);
+            uploadedFilesCount.value += data.uploaded?.length || 0;
+            skippedFilesCount.value += data.skipped?.length || 0;
+            failedFilesCount.value += data.failed?.length || 0;
         } else {
-            failedFilesCount.value += batch.length;
+            failedFilesCount.value += chunk.length;
         }
     } catch {
-        failedFilesCount.value += batch.length;
+        failedFilesCount.value += chunk.length;
     } finally {
         activeCount.value--;
-        processBatchQueue();
+        processNextChunk();
     }
+}
+
+function finishBatchUpload(): void {
+    isUploading.value = false;
+    toast.success(
+        t('radio.plugins.lyrics.upload_stats', {
+            success: uploadedFilesCount.value,
+            skipped: skippedFilesCount.value,
+            failed: failedFilesCount.value,
+        }),
+    );
+
+    if (fileInput.value) {
+        fileInput.value.value = '';
+    }
+
+    router.reload();
+}
+
+function cancelUpload(): void {
+    batchQueue.value = [];
+    showDuplicateModal.value = false;
+    isUploading.value = false;
 }
 
 const deletingFile = ref<string | null>(null);
 
 function deleteFile(filename: string): void {
-    if (confirm(t('radio.plugins.lyrics.confirm_delete', { filename }))) {
-        deletingFile.value = filename;
-        router.delete(
-            `/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`,
-            {
-                preserveUrl: true,
-                onFinish: () => {
-                    deletingFile.value = null;
-                },
-            },
-        );
+    if (!confirm(t('radio.plugins.lyrics.confirm_delete', { filename }))) {
+        return;
     }
+
+    deletingFile.value = filename;
+    router.delete(`/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            toast.success(t('radio.plugins.lyrics.delete_success'));
+        },
+        onError: () => {
+            toast.error(t('radio.plugins.lyrics.delete_error'));
+        },
+        onFinish: () => {
+            deletingFile.value = null;
+        },
+    });
 }
 
 function formatDate(isoString: string): string {
+    if (!isoString) {
+        return '-';
+    }
+
     try {
-        const d = new Date(isoString);
+        const date = new Date(isoString);
 
-        if (isNaN(d.getTime())) {
-            return isoString;
-        }
-
-        const year = d.getFullYear();
-        const monthNames = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec',
-        ];
-        const month = monthNames[d.getMonth()];
-        const day = String(d.getDate()).padStart(2, '0');
-        const hours = String(d.getHours()).padStart(2, '0');
-        const minutes = String(d.getMinutes()).padStart(2, '0');
-
-        return `${day} ${month} ${year}, ${hours}:${minutes}`;
+        return date.toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
     } catch {
         return isoString;
     }
@@ -459,151 +420,42 @@ function formatDate(isoString: string): string {
 </script>
 
 <template>
-    <Head :title="$t('radio.plugins.lyrics.manager_title')" />
+    <Head :title="$t('radio.plugins.lyrics.title')" />
 
-    <!-- Global Full-Screen Drag & Drop Overlay -->
-    <Teleport to="body">
-        <div
-            v-if="isDraggingGlobal"
-            class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/85 p-6 backdrop-blur-md transition-all duration-300 select-none pointer-events-none"
-        >
-            <div
-                class="flex animate-in flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-primary bg-card/95 p-10 text-center shadow-2xl duration-200 zoom-in-95"
-            >
-                <div class="rounded-full border border-primary/30 bg-primary/10 p-5 text-primary shadow-xs">
-                    <FolderUp class="size-12 animate-bounce" />
-                </div>
-                <div class="space-y-1">
-                    <h3 class="text-lg font-bold tracking-tight text-foreground">
-                        {{ $t('radio.plugins.lyrics.drop_global_title') }}
-                    </h3>
-                    <p class="max-w-xs text-xs leading-relaxed text-muted-foreground">
-                        {{ $t('radio.plugins.lyrics.drop_global_hint') }}
-                    </p>
-                </div>
-                <div class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 font-mono text-[11px] font-medium text-primary">
-                    <Zap class="size-3.5" />
-                    <span>Supports 2,000+ files &amp; folder drop</span>
-                </div>
-            </div>
+    <!-- Fullscreen Drop Overlay -->
+    <div
+        v-if="isDraggingGlobal"
+        class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-md transition-all duration-300 select-none"
+    >
+        <div class="rounded-full bg-primary/10 p-6 text-primary ring-8 ring-primary/5 animate-pulse">
+            <FolderUp class="size-16" />
         </div>
-    </Teleport>
+        <div class="text-center">
+            <h3 class="text-2xl font-bold tracking-tight text-foreground">
+                Drop LRC files anywhere to upload
+            </h3>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Files will be processed with high-speed parallel batching
+            </p>
+        </div>
+    </div>
 
     <div class="space-y-6 p-6">
-        <!-- Breadcrumbs -->
-        <div>
-            <Link
-                href="/admin/radio/plugins"
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-                <ArrowLeft class="size-3" />
-                {{ $t('radio.plugins.lyrics.back_to_plugins') }}
-            </Link>
-        </div>
-
-        <!-- Header Row -->
-        <div
-            class="flex flex-col gap-4 border-b border-border/40 pb-6 md:flex-row md:items-center md:justify-between"
-        >
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.plugins.lyrics.manager_title') }}
-                </h1>
-                <p
-                    class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground"
+        <!-- Top Action Bar -->
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div class="flex items-center gap-3">
+                <Link
+                    href="/admin/radio/plugins"
+                    class="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
-                    {{ $t('radio.plugins.lyrics.desc') }}
-                </p>
-            </div>
-            <Button
-                size="sm"
-                class="h-9 shrink-0 gap-1.5 self-start shadow-xs md:self-auto"
-                :disabled="isUploading"
-                @click="fileInput?.click()"
-            >
-                <Loader2 v-if="isUploading" class="size-4 animate-spin" />
-                <UploadCloud v-else class="size-4" />
-                {{ $t('radio.plugins.lyrics.upload_files') }}
-            </Button>
-        </div>
-
-        <!-- Bulk Upload Progress Panel -->
-        <div
-            v-if="isUploading && !showDuplicateModal"
-            class="animate-in space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-5 duration-200 slide-in-from-top-4"
-        >
-            <div
-                class="flex items-center justify-between text-sm font-semibold text-primary"
-            >
-                <span class="flex items-center gap-2">
-                    <Loader2 class="size-4 animate-spin" />
-                    {{ $t('radio.plugins.lyrics.uploading_files') }}
-                </span>
-                <span>{{ uploadProgressPercentage }}%</span>
-            </div>
-            <div class="h-2 w-full overflow-hidden rounded-full bg-primary/10">
-                <div
-                    class="h-full bg-primary transition-all duration-300"
-                    :style="{ width: `${uploadProgressPercentage}%` }"
-                ></div>
-            </div>
-            <div
-                class="flex flex-col gap-2 border-t border-primary/15 pt-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
-            >
-                <span>{{ $t('radio.plugins.lyrics.upload_completed', { completed: uploadedFilesCount + failedFilesCount + skippedFilesCount, total: totalFilesCount }) }}</span>
-                <span class="font-mono text-[10px]">
-                    {{ $t('radio.plugins.lyrics.upload_stats', { success: uploadedFilesCount, skipped: skippedFilesCount, failed: failedFilesCount }) }}
-                </span>
-            </div>
-        </div>
-
-        <!-- Toolbar area -->
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-            <div class="relative w-full sm:w-72">
-                <Search
-                    class="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground/75"
-                />
-                <Input
-                    v-model="searchQuery"
-                    type="text"
-                    :placeholder="$t('radio.plugins.lyrics.search_placeholder')"
-                    class="h-9 w-full border-border bg-background pl-9 text-xs shadow-xs focus-visible:ring-1"
-                />
-            </div>
-            <div
-                class="shrink-0 self-end text-xs font-medium text-muted-foreground sm:self-auto"
-            >
-                {{ $t('radio.plugins.lyrics.total_files') }}:
-                <span class="font-mono font-bold text-foreground">{{
-                    props.files.total
-                }}</span>
-            </div>
-        </div>
-
-        <!-- File Manager Card -->
-        <Card
-            class="relative flex min-h-[400px] flex-col justify-between overflow-hidden border-border bg-card shadow-xs transition-all duration-200"
-        >
-            <!-- Drag & Drop Overlay -->
-            <div
-                v-if="isDraggingGlobal"
-                class="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/95 backdrop-blur-xs transition-all duration-200"
-            >
-                <div
-                    class="pointer-events-none flex animate-in flex-col items-center gap-3 p-6 text-center duration-200 zoom-in-95 fade-in"
-                >
-                    <div
-                        class="rounded-full border border-primary/20 bg-primary/10 p-4 text-primary"
-                    >
-                        <UploadCloud class="size-10 animate-bounce" />
-                    </div>
-                    <h3 class="text-sm font-semibold">
-                        {{ $t('radio.plugins.lyrics.drop_files_here') }}
-                    </h3>
+                    <ArrowLeft class="size-4" />
+                </Link>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                        {{ $t('radio.plugins.lyrics.title') }}
+                    </h1>
                     <p class="text-xs text-muted-foreground">
-                        {{ $t('radio.plugins.lyrics.drop_hint') }}
+                        {{ $t('radio.plugins.lyrics.upload_hint') }}
                     </p>
                 </div>
             </div>
@@ -611,212 +463,186 @@ function formatDate(isoString: string): string {
             <input
                 ref="fileInput"
                 type="file"
-                accept=".lrc"
                 multiple
+                accept=".lrc"
                 class="hidden"
                 @change="handleFileSelect"
             />
 
-            <CardContent class="flex-1 p-0">
-                <!-- Table list -->
-                <div
-                    v-if="props.files.data.length === 0"
-                    class="flex min-h-[400px] flex-col items-center justify-center bg-muted/5 px-8 py-24 text-center"
+            <div class="flex items-center gap-2 self-start md:self-auto">
+                <Button
+                    size="sm"
+                    variant="outline"
+                    class="h-9 shrink-0 gap-1.5 shadow-xs"
+                    @click="runScan"
                 >
-                    <div
-                        class="mb-4 rounded-full border border-border/50 bg-muted p-3 text-muted-foreground/30"
-                    >
-                        <FileText class="size-8" />
-                    </div>
-                    <p class="text-sm font-medium text-foreground">
-                        {{ $t('radio.plugins.lyrics.no_files') }}
-                    </p>
-                    <p
-                        class="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
-                    >
-                        {{ $t('radio.plugins.lyrics.empty_hint') }}
-                    </p>
+                    <ShieldCheck class="size-4 text-emerald-500" />
+                    {{ $t('radio.plugins.lyrics.scan_lyrics') }}
+                </Button>
+                <Button
+                    size="sm"
+                    class="h-9 shrink-0 gap-1.5 shadow-xs"
+                    :disabled="isUploading"
+                    @click="fileInput?.click()"
+                >
+                    <Loader2 v-if="isUploading" class="size-4 animate-spin" />
+                    <UploadCloud v-else class="size-4" />
+                    {{ $t('radio.plugins.lyrics.upload_files') }}
+                </Button>
+            </div>
+        </div>
+
+        <!-- Bulk Upload Progress Panel Component -->
+        <LyricUploadQueuePanel
+            :is-uploading="isUploading"
+            :total-files-count="totalFilesCount"
+            :uploaded-files-count="uploadedFilesCount"
+            :failed-files-count="failedFilesCount"
+            :skipped-files-count="skippedFilesCount"
+            @cancel="cancelUpload"
+        />
+
+        <!-- Files List Card -->
+        <Card class="border-border bg-card shadow-sm">
+            <div
+                class="flex flex-col gap-3 border-b border-border/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <div class="relative w-full max-w-sm">
+                    <Search
+                        class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        v-model="searchQuery"
+                        type="text"
+                        :placeholder="$t('radio.plugins.lyrics.search_placeholder')"
+                        class="h-9 pl-9 text-xs"
+                    />
                 </div>
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full min-w-[500px] border-collapse text-left text-xs">
-                        <thead>
-                            <tr
-                                class="border-b border-border/50 bg-muted/15 font-semibold text-muted-foreground select-none"
-                            >
-                                <th class="h-10 whitespace-nowrap px-6 py-3 align-middle">
-                                    {{
-                                        $t(
-                                            'radio.plugins.lyrics.table_filename',
-                                        )
-                                    }}
-                                </th>
-                                <th
-                                    class="h-10 w-28 whitespace-nowrap px-6 py-3 text-right align-middle"
-                                >
-                                    {{ $t('radio.plugins.lyrics.table_size') }}
-                                </th>
-                                <th
-                                    class="hidden h-10 w-56 whitespace-nowrap px-6 py-3 align-middle sm:table-cell"
-                                >
-                                    {{
-                                        $t(
-                                            'radio.plugins.lyrics.table_uploaded',
-                                        )
-                                    }}
-                                </th>
-                                <th
-                                    class="h-10 w-20 whitespace-nowrap px-6 py-3 text-right align-middle"
-                                ></th>
+
+                <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Zap class="size-3.5 text-emerald-500" />
+                    <span>
+                        {{ $t('radio.plugins.lyrics.total_files') }}:
+                        <strong class="text-foreground">{{ files.total }}</strong>
+                    </span>
+                </div>
+            </div>
+
+            <CardContent class="p-0">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="border-b border-border bg-muted/40 font-semibold text-muted-foreground select-none">
+                            <tr>
+                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_filename') }}</th>
+                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_size') }}</th>
+                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_uploaded') }}</th>
+                                <th class="px-4 py-3 text-right">{{ $t('radio.plugins.lyrics.table_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/30">
                             <tr
-                                v-for="file in props.files.data"
+                                v-for="file in files.data"
                                 :key="file.name"
-                                class="group transition-colors hover:bg-muted/15"
+                                class="group transition-colors hover:bg-muted/30"
                             >
-                                <td
-                                    class="max-w-xs truncate px-6 py-3.5 font-medium text-foreground sm:max-w-md"
-                                >
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="shrink-0 rounded-md border border-border/10 bg-muted p-1.5"
-                                        >
-                                            <FileText
-                                                class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
-                                            />
-                                        </div>
-                                        <span
-                                            class="truncate font-mono font-medium"
-                                            :title="file.name"
-                                            >{{ file.name }}</span
-                                        >
+                                <td class="px-4 py-3 font-mono font-medium text-foreground">
+                                    <div class="flex items-center gap-2 truncate">
+                                        <FileText class="size-4 shrink-0 text-primary" />
+                                        <span class="truncate">{{ file.name }}</span>
                                     </div>
                                 </td>
-                                <td
-                                    class="px-6 py-3.5 text-right font-mono text-muted-foreground"
-                                >
+                                <td class="px-4 py-3 font-mono text-muted-foreground">
                                     {{ file.size }}
                                 </td>
-                                <td
-                                    class="hidden px-6 py-3.5 text-muted-foreground sm:table-cell"
-                                >
+                                <td class="px-4 py-3 text-muted-foreground">
                                     {{ formatDate(file.uploaded_at) }}
                                 </td>
-                                <td class="px-6 py-3.5 text-right">
-                                    <Button
-                                        size="icon-sm"
-                                        variant="ghost"
-                                        class="h-7 w-7 shrink-0 text-destructive opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive/10"
-                                        :disabled="deletingFile === file.name"
-                                        @click="deleteFile(file.name)"
-                                    >
-                                        <Loader2
-                                            v-if="deletingFile === file.name"
-                                            class="size-3.5 animate-spin"
-                                        />
-                                        <Trash2 v-else class="size-3.5" />
-                                    </Button>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="flex items-center justify-end gap-1">
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            class="h-7 w-7 shrink-0 text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground"
+                                            :title="$t('radio.plugins.lyrics.view_lyric')"
+                                            @click="openViewModal(file.name)"
+                                        >
+                                            <Eye class="size-3.5" />
+                                        </Button>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            class="h-7 w-7 shrink-0 text-destructive transition-opacity hover:bg-destructive/10"
+                                            :disabled="deletingFile === file.name"
+                                            @click="deleteFile(file.name)"
+                                        >
+                                            <Loader2
+                                                v-if="deletingFile === file.name"
+                                                class="size-3.5 animate-spin"
+                                            />
+                                            <Trash2 v-else class="size-3.5" />
+                                        </Button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <tr v-if="files.data.length === 0">
+                                <td colspan="4" class="px-4 py-12 text-center">
+                                    <div class="flex flex-col items-center gap-2 text-muted-foreground">
+                                        <FolderUp class="size-8 text-muted-foreground/40" />
+                                        <p class="text-sm font-medium">
+                                            {{ $t('radio.plugins.lyrics.no_files') }}
+                                        </p>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Pagination -->
+                <div
+                    v-if="files.last_page > 1"
+                    class="flex items-center justify-between border-t border-border/50 p-4 text-xs"
+                >
+                    <span class="text-muted-foreground">
+                        Page {{ files.current_page }} of {{ files.last_page }}
+                    </span>
+
+                    <div class="flex items-center gap-1">
+                        <Component
+                            :is="link.url ? Link : 'span'"
+                            v-for="(link, idx) in files.links"
+                            :key="idx"
+                            :href="link.url || '#'"
+                            class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2 font-medium transition-colors select-none"
+                            :class="{
+                                'border-primary bg-primary text-primary-foreground': link.active,
+                                'border-border bg-card hover:bg-muted text-foreground':
+                                    !link.active && link.url,
+                                'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
+                                    !link.url,
+                            }"
+                        >
+                            <span v-html="link.label" />
+                        </Component>
+                    </div>
+                </div>
             </CardContent>
         </Card>
 
-        <!-- Centered Pagination (matching Stations.vue style) -->
-        <div
-            v-if="props.files.links && props.files.last_page > 1"
-            class="mt-6 flex justify-center gap-2 select-none"
-        >
-            <Component
-                :is="link.url ? Link : 'span'"
-                v-for="link in props.files.links"
-                :key="link.label"
-                :href="link.url || '#'"
-                class="rounded-lg border border-border/10 px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors select-none"
-                :class="{
-                    'border-primary bg-primary font-bold text-primary-foreground':
-                        link.active,
-                    'bg-card text-muted-foreground hover:bg-muted hover:text-foreground':
-                        !link.active && link.url,
-                    'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
-                        !link.url,
-                }"
-            >
-                <span v-html="link.label" />
-            </Component>
-        </div>
+        <!-- Sub-components for Modals -->
+        <LyricDuplicateModal
+            v-model:open="showDuplicateModal"
+            :duplicate-files="duplicateFilesList"
+            @cancel="cancelUpload"
+            @start-queue="startUploadQueue(pendingUploadFiles, $event)"
+        />
 
-        <!-- Duplicate Files Confirmation Dialog -->
-        <Dialog :open="showDuplicateModal" @update:open="cancelUpload">
-            <DialogContent class="border-border bg-card sm:max-w-md">
-                <DialogHeader class="space-y-2">
-                    <DialogTitle
-                        class="text-warning flex items-center gap-2.5 font-semibold"
-                    >
-                        <AlertTriangle class="text-warning size-5 shrink-0" />
-                        {{ $t('radio.plugins.lyrics.duplicate_detected') }}
-                    </DialogTitle>
-                    <DialogDescription
-                        class="text-xs leading-relaxed text-muted-foreground"
-                    >
-                        {{ $t('radio.plugins.lyrics.duplicate_description', { count: duplicateFilesList.length }) }}
-                    </DialogDescription>
-                </DialogHeader>
+        <LyricViewDialog
+            v-model:open="showViewModal"
+            :filename="viewingFileName"
+        />
 
-                <!-- List of duplicates (max 5 shown) -->
-                <div
-                    class="my-2 max-h-40 divide-y divide-border/20 overflow-y-auto rounded-lg border border-border/50 bg-muted/15 p-3 font-mono text-xs"
-                >
-                    <div
-                        v-for="file in duplicateFilesList.slice(0, 5)"
-                        :key="file"
-                        class="flex items-center gap-2 truncate py-1.5 text-foreground"
-                    >
-                        <FileText
-                            class="size-3.5 shrink-0 text-muted-foreground"
-                        />
-                        <span class="truncate">{{ file }}</span>
-                    </div>
-                    <div
-                        v-if="duplicateFilesList.length > 5"
-                        class="py-1.5 text-[10px] text-muted-foreground italic"
-                    >
-                        {{ $t('radio.plugins.lyrics.duplicate_more', { count: duplicateFilesList.length - 5 }) }}
-                    </div>
-                </div>
-
-                <DialogFooter
-                    class="mt-2 flex flex-col gap-2 border-t border-border/40 pt-4 sm:flex-row sm:justify-end"
-                >
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        class="h-9"
-                        @click="cancelUpload"
-                    >
-                        {{ $t('radio.plugins.lyrics.cancel_upload') }}
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        class="h-9"
-                        @click="startUploadQueue(pendingUploadFiles, false)"
-                    >
-                        {{ $t('radio.plugins.lyrics.skip_duplicates') }}
-                    </Button>
-                    <Button
-                        variant="default"
-                        size="sm"
-                        class="h-9"
-                        @click="startUploadQueue(pendingUploadFiles, true)"
-                    >
-                        {{ $t('radio.plugins.lyrics.overwrite_all') }}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <LyricScanDialog v-model:open="showScanModal" />
     </div>
 </template>

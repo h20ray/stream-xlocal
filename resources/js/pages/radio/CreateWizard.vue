@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, useHttp } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Check } from '@lucide/vue';
+import { ArrowLeft, ArrowRight, Check, FileText, Link as LinkIcon, Radio, Sliders } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -38,6 +38,13 @@ const stationsIndexUrl = radioStationsIndex.url();
 const storeStationUrl = radioStationsStore.url();
 
 const currentStep = ref(1);
+
+const wizardSteps = computed(() => [
+    { number: 1, title: t('radio.stations.wizard.step_1'), icon: Radio },
+    { number: 2, title: t('radio.stations.wizard.step_2'), icon: LinkIcon },
+    { number: 3, title: t('radio.stations.wizard.step_3'), icon: Sliders },
+    { number: 4, title: t('radio.stations.wizard.step_4'), icon: FileText },
+]);
 
 interface WizardFormState {
     provider: string;
@@ -307,29 +314,50 @@ function submit() {
         </div>
 
         <!-- Wizard Stepper Indicator -->
-        <div class="relative flex items-center justify-between">
-            <div class="absolute top-1/2 z-0 h-0.5 w-full -translate-y-1/2 bg-border"></div>
-            <div
-                class="absolute top-1/2 z-0 h-0.5 -translate-y-1/2 bg-primary transition-all duration-300"
-                :style="{ width: `${((currentStep - 1) / 3) * 100}%` }"
-            ></div>
+        <div class="flex items-start justify-between w-full px-4 py-1">
+            <template v-for="(step, index) in wizardSteps" :key="step.number">
+                <!-- Step Item -->
+                <div
+                    role="button"
+                    :tabindex="step.number <= currentStep ? 0 : -1"
+                    class="group flex flex-col items-center gap-2 cursor-pointer select-none focus:outline-hidden z-10"
+                    @click="step.number < currentStep ? (currentStep = step.number) : null"
+                    @keydown.enter="step.number < currentStep ? (currentStep = step.number) : null"
+                    @keydown.space.prevent="step.number < currentStep ? (currentStep = step.number) : null"
+                >
+                    <div
+                        class="flex size-10 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-200"
+                        :class="{
+                            'border-primary bg-primary text-primary-foreground shadow-md ring-4 ring-primary/20 scale-105':
+                                currentStep === step.number,
+                            'border-primary bg-primary text-primary-foreground shadow-xs hover:bg-primary/90':
+                                currentStep > step.number,
+                            'border-border bg-card text-muted-foreground group-hover:border-muted-foreground/40':
+                                currentStep < step.number,
+                        }"
+                    >
+                        <Check v-if="currentStep > step.number" class="size-4 stroke-[3]" />
+                        <component v-else :is="step.icon" class="size-4" />
+                    </div>
+                    <span
+                        class="text-xs text-center transition-colors max-w-[110px]"
+                        :class="{
+                            'font-bold text-primary': currentStep === step.number,
+                            'font-medium text-foreground': currentStep > step.number,
+                            'text-muted-foreground': currentStep < step.number,
+                        }"
+                    >
+                        {{ step.title }}
+                    </span>
+                </div>
 
-            <div
-                v-for="step in 4"
-                :key="step"
-                class="relative z-10 flex size-9 items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors"
-                :class="{
-                    'border-primary bg-primary text-primary-foreground':
-                        currentStep === step,
-                    'border-primary bg-primary/20 text-primary':
-                        currentStep > step,
-                    'border-border bg-card text-muted-foreground':
-                        currentStep < step,
-                }"
-            >
-                <Check v-if="currentStep > step" class="size-4" />
-                <span v-else>{{ step }}</span>
-            </div>
+                <!-- Connecting Line Segment (between steps) -->
+                <div
+                    v-if="index < wizardSteps.length - 1"
+                    class="flex-1 mt-5 mx-2 h-0.5 transition-colors duration-300"
+                    :class="currentStep > step.number ? 'bg-primary' : 'bg-border/60'"
+                ></div>
+            </template>
         </div>
 
         <!-- Step content -->
