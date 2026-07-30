@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import { getSocialIcon } from '@/lib/social';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 import type { SocialLink } from '@/types';
 
 interface GalleryImage {
@@ -127,6 +128,16 @@ onMounted(() => {
             logoUrl: props.station.logo_url,
             coverUrl: props.station.cover_url,
             cachedArtworkUrl: props.station.metadata?.artwork_url ?? null,
+            initialTitle:
+                props.station.metadata?.title &&
+                props.station.metadata.title !== 'Offline'
+                    ? props.station.metadata.title
+                    : '',
+            initialArtist:
+                props.station.metadata?.artist &&
+                props.station.metadata.artist !== 'Offline'
+                    ? props.station.metadata.artist
+                    : '',
             primaryColor: props.station.primary_color ?? null,
             secondaryColor: props.station.secondary_color ?? null,
             apiBaseUrl: props.station.api_base_url ?? null,
@@ -287,14 +298,7 @@ function handleRequestClick(): void {
 }
 
 function stationUrl(station: any): string {
-    if (station.is_premium) {
-        return `/${station.route_alias || station.slug}`;
-    }
-
-    const country =
-        (station.country_code ?? station.country)?.toLowerCase() ?? 'intl';
-
-    return `/radio/${country}/${station.slug}`;
+    return getPublicStationUrl(station);
 }
 </script>
 

@@ -11,6 +11,7 @@ import {
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import DashboardFloatingPlayer from '@/components/DashboardFloatingPlayer.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -123,6 +124,7 @@ function isActive(href: string): boolean {
             </main>
         </div>
 
+        <DashboardFloatingPlayer />
         <Toaster />
     </div>
 </template>

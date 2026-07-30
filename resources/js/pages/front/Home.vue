@@ -4,6 +4,7 @@ import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import { usePlayerStore } from '@/composables/usePlayerStore';
 import type { PlayerStation } from '@/composables/usePlayerStore';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
     id: number;
@@ -61,6 +62,14 @@ function toPlayerStation(station: Station): PlayerStation {
         logoUrl: station.logo_url,
         coverUrl: station.cover_url,
         cachedArtworkUrl: station.metadata?.artwork_url ?? null,
+        initialTitle:
+            station.metadata?.title && station.metadata.title !== 'Offline'
+                ? station.metadata.title
+                : '',
+        initialArtist:
+            station.metadata?.artist && station.metadata.artist !== 'Offline'
+                ? station.metadata.artist
+                : '',
         primaryColor: station.primary_color ?? null,
         secondaryColor: station.secondary_color ?? null,
         apiBaseUrl: station.api_base_url ?? null,
@@ -109,13 +118,7 @@ function handlePlayClick(event: MouseEvent, station: Station): void {
 }
 
 function stationUrl(station: Station): string {
-    if (station.is_premium) {
-        return `/${station.route_alias || station.slug}`;
-    }
-
-    const country = station.country?.toLowerCase() ?? 'intl';
-
-    return `/radio/${country}/${station.slug}`;
+    return getPublicStationUrl(station);
 }
 
 function stationLocation(station: Station): string {

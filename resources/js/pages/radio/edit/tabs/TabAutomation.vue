@@ -18,7 +18,7 @@ defineProps<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.automation_settings')
                 }}</CardTitle>

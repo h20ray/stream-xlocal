@@ -8,9 +8,15 @@ declare global {
     }
 }
 
-window.Pusher = Pusher;
+if (typeof window !== 'undefined') {
+    window.Pusher = Pusher;
+}
 
 export const createEchoInstance = (): Echo<any> | null => {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+
     const key = import.meta.env.VITE_REVERB_APP_KEY;
     const host = import.meta.env.VITE_REVERB_HOST;
 

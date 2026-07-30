@@ -265,41 +265,41 @@ function refreshMetadata(id: number) {
             class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm"
         >
             <table
-                class="w-full min-w-[800px] border-collapse text-left text-sm text-foreground"
+                class="w-full min-w-full border-collapse text-left text-sm text-foreground"
             >
                 <thead
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-16 whitespace-nowrap px-6 py-3">
+                        <th class="w-12 whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.logo') }}
                         </th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.name') }}
                         </th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="hidden md:table-cell whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.category') }}
                         </th>
-                        <th class="w-28 whitespace-nowrap px-6 py-3">
+                        <th class="w-24 whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.status') }}
                         </th>
-                        <th class="w-28 whitespace-nowrap px-6 py-3">
+                        <th class="w-24 whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.health') }}
                         </th>
-                        <th class="w-24 whitespace-nowrap px-6 py-3 text-right">
+                        <th class="hidden sm:table-cell w-20 whitespace-nowrap px-4 py-3 text-right">
                             {{ $t('radio.stations.listeners') }}
                         </th>
-                        <th class="max-w-[220px] whitespace-nowrap px-6 py-3">
+                        <th class="hidden lg:table-cell max-w-[200px] whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.current_song') }}
                         </th>
-                        <th class="w-12 whitespace-nowrap px-6 py-3 text-right"></th>
+                        <th class="w-10 whitespace-nowrap px-4 py-3 text-right"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
                     <tr v-if="stations.data.length === 0">
                         <td
                             colspan="8"
-                            class="px-6 py-10 text-center text-muted-foreground"
+                            class="px-4 py-10 text-center text-muted-foreground"
                         >
                             {{ $t('radio.stations.no_stations') }}
                         </td>
@@ -309,9 +309,9 @@ function refreshMetadata(id: number) {
                         :key="station.id"
                         class="transition-colors hover:bg-muted/30"
                     >
-                        <td class="px-6 py-4">
+                        <td class="px-4 py-3">
                             <div
-                                class="flex size-10 items-center justify-center overflow-hidden rounded border border-border bg-muted shadow-inner"
+                                class="flex size-9 items-center justify-center overflow-hidden rounded border border-border bg-muted shadow-inner"
                             >
                                 <img
                                     v-if="station.logo_url"
@@ -321,14 +321,14 @@ function refreshMetadata(id: number) {
                                 />
                                 <Activity
                                     v-else
-                                    class="size-5 text-muted-foreground"
+                                    class="size-4 text-muted-foreground"
                                 />
                             </div>
                         </td>
-                        <td class="px-6 py-4 font-medium">
+                        <td class="px-4 py-3 font-medium">
                             <div class="flex flex-col">
                                 <span
-                                    class="text-base font-semibold text-foreground"
+                                    class="text-sm font-semibold text-foreground"
                                     >{{ station.name }}</span
                                 >
                                 <span class="text-xs text-muted-foreground">{{
@@ -347,7 +347,7 @@ function refreshMetadata(id: number) {
                                 </a>
                             </div>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="hidden md:table-cell px-4 py-3">
                             <Badge
                                 variant="secondary"
                                 class="bg-muted text-foreground hover:bg-muted"
@@ -359,21 +359,21 @@ function refreshMetadata(id: number) {
                                 }}
                             </Badge>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-4 py-3">
                             <Badge
                                 :variant="
                                     station.status === 'published'
                                         ? 'default'
                                         : 'secondary'
                                 "
-                                class="capitalize"
+                                class="capitalize text-xs"
                             >
                                 {{ station.status }}
                             </Badge>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-4 py-3">
                             <span
-                                class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium"
+                                class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
                                 :class="{
                                     'bg-green-500/10 text-green-500':
                                         station.health_status === 'healthy',
@@ -398,33 +398,33 @@ function refreshMetadata(id: number) {
                             </span>
                         </td>
                         <td
-                            class="px-6 py-4 text-right font-mono font-semibold"
+                            class="hidden sm:table-cell px-4 py-3 text-right font-mono font-semibold text-sm"
                         >
                             {{ station.metadata?.listeners ?? 0 }}
                         </td>
-                        <td class="max-w-[220px] px-6 py-4">
+                        <td class="hidden lg:table-cell max-w-[200px] px-4 py-3">
                             <div
                                 v-if="station.metadata?.title"
                                 class="flex max-w-full flex-col overflow-hidden"
                                 :title="station.metadata.artist ? `${station.metadata.title} — ${station.metadata.artist}` : station.metadata.title"
                             >
                                 <span
-                                    class="truncate font-medium text-foreground"
+                                    class="truncate text-xs font-medium text-foreground"
                                     >{{ station.metadata.title }}</span
                                 >
                                 <span
-                                    class="truncate text-xs text-muted-foreground"
+                                    class="truncate text-[11px] text-muted-foreground"
                                     >{{
                                         station.metadata.artist ||
                                         'Unknown Artist'
                                     }}</span
                                 >
                             </div>
-                            <span v-else class="text-muted-foreground italic">{{
+                            <span v-else class="text-xs text-muted-foreground italic">{{
                                 $t('radio.stations.offline')
                             }}</span>
                         </td>
-                        <td class="w-12 whitespace-nowrap px-6 py-4 text-right">
+                        <td class="w-10 whitespace-nowrap px-4 py-3 text-right">
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
                                     <Button
