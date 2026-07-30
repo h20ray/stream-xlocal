@@ -334,11 +334,27 @@ const cropperOpen = ref(false);
 const cropperImageSrc = ref<string>('');
 const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>('logo');
 const cropperAspectRatio = computed(() => {
-    if (cropperTargetField.value === 'banner') {
+    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
         return 16 / 9;
     }
 
     return 1 / 1;
+});
+
+const cropperOutputWidth = computed(() => {
+    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
+        return 2660; // Spotify Studio high-res banner standard width
+    }
+
+    return 1200; // Spotify Studio high-res square standard
+});
+
+const cropperOutputHeight = computed(() => {
+    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
+        return 1496; // 16:9 high-res height for 2660 width
+    }
+
+    return 1200;
 });
 const cropperTitle = computed(() => {
     switch (cropperTargetField.value) {
@@ -1000,6 +1016,10 @@ function submit() {
             v-model:open="cropperOpen"
             :src="cropperImageSrc"
             :aspect-ratio="cropperAspectRatio"
+            :output-width="cropperOutputWidth"
+            :output-height="cropperOutputHeight"
+            mime-type="image/webp"
+            :quality="0.92"
             :title="cropperTitle"
             @crop="handleCroppedImage"
         />

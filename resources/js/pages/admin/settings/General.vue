@@ -500,6 +500,7 @@ function removeSiteIcon() {
         <ImageCropper
             v-model:open="showCropper"
             :src="selectedImageSrc"
+            :output-size="512"
             @crop="handleCropComplete"
         />
     </div>
