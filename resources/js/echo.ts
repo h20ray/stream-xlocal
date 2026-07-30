@@ -14,7 +14,7 @@ export const createEchoInstance = (): Echo | null => {
     const key = import.meta.env.VITE_REVERB_APP_KEY;
     const host = import.meta.env.VITE_REVERB_HOST;
 
-    if (!key || !host) {
+    if (!key || !host || key === 'null' || key === 'undefined' || key === '') {
         return null;
     }
 
@@ -30,6 +30,8 @@ export const createEchoInstance = (): Echo | null => {
             wssPort: port,
             forceTLS: scheme === 'https',
             enabledTransports: ['ws', 'wss'],
+            maxReconnectionAttempts: 2,
+            unavailableTimeout: 3000,
         });
     } catch {
         return null;

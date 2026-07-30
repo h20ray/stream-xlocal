@@ -18,6 +18,22 @@ export function connectRadioLiveMetadata(
             const channelName = `stream-xlocal.radio.station.${stationId}`;
             const channel = echo.channel(channelName);
 
+            // Bind connection state failure handler to disconnect cleanly if Reverb is unreachable
+            const pusher = (echo.connector as any)?.pusher;
+            if (pusher?.connection) {
+                const handleFailure = () => {
+                    try {
+                        echo.disconnect();
+                    } catch {
+                        // ignore
+                    }
+                    onError?.();
+                };
+
+                pusher.connection.bind('unavailable', handleFailure);
+                pusher.connection.bind('failed', handleFailure);
+            }
+
             channel.listen('.TrackChanged', (e: any) => {
                 if (onMetadata && e.track) {
                     onMetadata({
@@ -39,7 +55,12 @@ export function connectRadioLiveMetadata(
             });
 
             cleanups.push(() => {
-                echo.leave(channelName);
+                try {
+                    echo.leave(channelName);
+                    echo.disconnect();
+                } catch {
+                    // ignore
+                }
             });
         } catch {
             // Echo connection failed — failover to SSE below
