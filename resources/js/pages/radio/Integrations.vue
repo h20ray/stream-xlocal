@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     Activity,
     AlignLeft,
@@ -12,6 +12,7 @@ import {
     Server,
     Wifi,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,13 @@ interface ProvidersProps {
 const props = defineProps<{
     providers?: ProvidersProps;
 }>();
+
+const page = usePage();
+
+const isLyricsPluginEnabled = computed(() => {
+    return !!(page.props.siteSettings as { lyrics_plugin_enabled?: boolean })
+        ?.lyrics_plugin_enabled;
+});
 
 const form = useForm({
     provider_azuracast_enabled:
@@ -407,10 +415,51 @@ function submit() {
                 </p>
             </div>
 
+            <!-- Notice when xLocal Synced Lyrics plugin is deactivated -->
+            <div
+                v-if="!isLyricsPluginEnabled"
+                class="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between dark:bg-amber-500/20"
+            >
+                <div class="flex items-center gap-3">
+                    <div
+                        class="rounded-md bg-amber-500/20 p-2 text-amber-500 dark:bg-amber-500/30"
+                    >
+                        <Music class="size-5" />
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-amber-500">
+                            {{
+                                $t(
+                                    'radio.plugins.lyrics.disabled_notice_title',
+                                )
+                            }}
+                        </p>
+                        <p class="text-xs text-muted-foreground">
+                            {{
+                                $t(
+                                    'radio.plugins.lyrics.disabled_notice_desc',
+                                )
+                            }}
+                        </p>
+                    </div>
+                </div>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    class="border-amber-500/40 text-amber-500 hover:bg-amber-500/10"
+                    as-child
+                >
+                    <Link href="/admin/radio/plugins">
+                        {{ $t('radio.plugins.lyrics.enable_plugin') }}
+                    </Link>
+                </Button>
+            </div>
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <!-- Genius Lyrics -->
                 <Card
                     class="flex flex-col justify-between border-border bg-card"
+                    :class="!isLyricsPluginEnabled ? 'opacity-60' : ''"
                 >
                     <div>
                         <CardHeader
@@ -432,14 +481,14 @@ function submit() {
                                     </CardTitle>
                                     <Badge
                                         :variant="
-                                            form.provider_genius_enabled
+                                            form.provider_genius_enabled && isLyricsPluginEnabled
                                                 ? 'default'
                                                 : 'secondary'
                                         "
                                         class="mt-1"
                                     >
                                         {{
-                                            form.provider_genius_enabled
+                                            form.provider_genius_enabled && isLyricsPluginEnabled
                                                 ? $t(
                                                       'radio.integrations.status_active',
                                                   )
@@ -452,11 +501,12 @@ function submit() {
                             </div>
                             <Checkbox
                                 :key="
-                                    form.provider_genius_enabled
+                                    form.provider_genius_enabled && isLyricsPluginEnabled
                                         ? 'enabled'
                                         : 'disabled'
                                 "
                                 v-model:checked="form.provider_genius_enabled"
+                                :disabled="!isLyricsPluginEnabled"
                                 class="size-5"
                             />
                         </CardHeader>
@@ -467,7 +517,7 @@ function submit() {
                                 {{ $t('radio.integrations.genius_desc') }}
                             </p>
                             <div
-                                v-if="form.provider_genius_enabled"
+                                v-if="form.provider_genius_enabled && isLyricsPluginEnabled"
                                 class="space-y-2 pt-2"
                             >
                                 <Label
@@ -501,6 +551,7 @@ function submit() {
                 <!-- Musixmatch -->
                 <Card
                     class="flex flex-col justify-between border-border bg-card"
+                    :class="!isLyricsPluginEnabled ? 'opacity-60' : ''"
                 >
                     <div>
                         <CardHeader
@@ -522,14 +573,14 @@ function submit() {
                                     </CardTitle>
                                     <Badge
                                         :variant="
-                                            form.provider_musixmatch_enabled
+                                            form.provider_musixmatch_enabled && isLyricsPluginEnabled
                                                 ? 'default'
                                                 : 'secondary'
                                         "
                                         class="mt-1"
                                     >
                                         {{
-                                            form.provider_musixmatch_enabled
+                                            form.provider_musixmatch_enabled && isLyricsPluginEnabled
                                                 ? $t(
                                                       'radio.integrations.status_active',
                                                   )
@@ -542,13 +593,14 @@ function submit() {
                             </div>
                             <Checkbox
                                 :key="
-                                    form.provider_musixmatch_enabled
+                                    form.provider_musixmatch_enabled && isLyricsPluginEnabled
                                         ? 'enabled'
                                         : 'disabled'
                                 "
                                 v-model:checked="
                                     form.provider_musixmatch_enabled
                                 "
+                                :disabled="!isLyricsPluginEnabled"
                                 class="size-5"
                             />
                         </CardHeader>
@@ -559,7 +611,7 @@ function submit() {
                                 {{ $t('radio.integrations.musixmatch_desc') }}
                             </p>
                             <div
-                                v-if="form.provider_musixmatch_enabled"
+                                v-if="form.provider_musixmatch_enabled && isLyricsPluginEnabled"
                                 class="space-y-2 pt-2"
                             >
                                 <Label
@@ -593,6 +645,7 @@ function submit() {
                 <!-- Chartlyrics -->
                 <Card
                     class="flex flex-col justify-between border-border bg-card"
+                    :class="!isLyricsPluginEnabled ? 'opacity-60' : ''"
                 >
                     <CardHeader
                         class="flex flex-row items-start justify-between space-y-0 pb-3"
@@ -613,14 +666,14 @@ function submit() {
                                 </CardTitle>
                                 <Badge
                                     :variant="
-                                        form.provider_chartlyrics_enabled
+                                        form.provider_chartlyrics_enabled && isLyricsPluginEnabled
                                             ? 'default'
                                             : 'secondary'
                                     "
                                     class="mt-1"
                                 >
                                     {{
-                                        form.provider_chartlyrics_enabled
+                                        form.provider_chartlyrics_enabled && isLyricsPluginEnabled
                                             ? $t(
                                                   'radio.integrations.status_active',
                                               )
@@ -633,11 +686,12 @@ function submit() {
                         </div>
                         <Checkbox
                             :key="
-                                form.provider_chartlyrics_enabled
+                                form.provider_chartlyrics_enabled && isLyricsPluginEnabled
                                     ? 'enabled'
                                     : 'disabled'
                             "
                             v-model:checked="form.provider_chartlyrics_enabled"
+                            :disabled="!isLyricsPluginEnabled"
                             class="size-5"
                         />
                     </CardHeader>
@@ -653,6 +707,7 @@ function submit() {
                 <!-- XLocal Lyrics -->
                 <Card
                     class="flex flex-col justify-between border-border bg-card"
+                    :class="!isLyricsPluginEnabled ? 'opacity-60' : ''"
                 >
                     <CardHeader
                         class="flex flex-row items-start justify-between space-y-0 pb-3"
@@ -669,14 +724,14 @@ function submit() {
                                 </CardTitle>
                                 <Badge
                                     :variant="
-                                        form.provider_xlocal_enabled
+                                        form.provider_xlocal_enabled && isLyricsPluginEnabled
                                             ? 'default'
                                             : 'secondary'
                                     "
                                     class="mt-1"
                                 >
                                     {{
-                                        form.provider_xlocal_enabled
+                                        form.provider_xlocal_enabled && isLyricsPluginEnabled
                                             ? $t(
                                                   'radio.integrations.status_active',
                                               )
@@ -689,11 +744,12 @@ function submit() {
                         </div>
                         <Checkbox
                             :key="
-                                form.provider_xlocal_enabled
+                                form.provider_xlocal_enabled && isLyricsPluginEnabled
                                     ? 'enabled'
                                     : 'disabled'
                             "
                             v-model:checked="form.provider_xlocal_enabled"
+                            :disabled="!isLyricsPluginEnabled"
                             class="size-5"
                         />
                     </CardHeader>

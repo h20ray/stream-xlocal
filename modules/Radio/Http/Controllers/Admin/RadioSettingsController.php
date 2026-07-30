@@ -161,6 +161,18 @@ class RadioSettingsController extends Controller
      */
     public function updateIntegrations(Request $request): RedirectResponse
     {
+        $request->merge([
+            'provider_azuracast_enabled' => $request->boolean('provider_azuracast_enabled'),
+            'provider_icecast_enabled' => $request->boolean('provider_icecast_enabled'),
+            'provider_shoutcast_enabled' => $request->boolean('provider_shoutcast_enabled'),
+            'provider_revma_enabled' => $request->boolean('provider_revma_enabled'),
+            'provider_manual_enabled' => $request->boolean('provider_manual_enabled'),
+            'provider_genius_enabled' => $request->boolean('provider_genius_enabled'),
+            'provider_musixmatch_enabled' => $request->boolean('provider_musixmatch_enabled'),
+            'provider_chartlyrics_enabled' => $request->boolean('provider_chartlyrics_enabled'),
+            'provider_xlocal_enabled' => $request->boolean('provider_xlocal_enabled'),
+        ]);
+
         $validated = $request->validate([
             'provider_azuracast_enabled' => ['required', 'boolean'],
             'provider_icecast_enabled' => ['required', 'boolean'],

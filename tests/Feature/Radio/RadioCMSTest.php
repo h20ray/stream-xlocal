@@ -57,6 +57,12 @@ class RadioCMSTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_admin_can_view_create_station_page(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.stations.create'));
+        $response->assertStatus(200);
+    }
+
     public function test_can_create_station(): void
     {
         Event::fake();
