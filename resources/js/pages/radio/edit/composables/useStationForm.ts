@@ -1,0 +1,344 @@
+import { useForm, router } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
+import {
+    health as radioHealth,
+    refresh as radioRefresh,
+} from '@/routes/admin/radio';
+
+export interface StationData {
+    id: number;
+    provider: string;
+    name: string;
+    slug: string;
+    description?: string;
+    website?: string;
+    country?: string;
+    city?: string;
+    language?: string;
+    genre?: string;
+    status: string;
+    visibility: string;
+    stream_url: string;
+    api_base_url?: string;
+    station_identifier?: string;
+    mount_name?: string;
+    codec?: string;
+    bitrate?: number;
+    supports_metadata: boolean;
+    supports_history: boolean;
+    supports_listeners: boolean;
+    supports_artwork: boolean;
+    supports_requests: boolean;
+    is_premium?: boolean;
+    is_verified?: boolean;
+    premium_starts_at?: string | null;
+    premium_ends_at?: string | null;
+    verified_starts_at?: string | null;
+    verified_ends_at?: string | null;
+    social_links?: Record<string, string> | null;
+    custom_slug?: string | null;
+    route_alias?: string | null;
+    logo_url?: string;
+    banner_url?: string;
+    cover_url?: string;
+    category_id?: number;
+    tags: string[];
+    collection_ids?: number[];
+    metadata?: {
+        title?: string;
+        artist?: string;
+    };
+    settings_json?: Record<string, any>;
+    last_health_check?: string;
+    last_metadata_sync?: string;
+    health_status?: string;
+}
+
+export interface EditFormState {
+    _method: string;
+    provider: string;
+    name: string;
+    slug: string;
+    description: string;
+    website: string;
+    country: string;
+    city: string;
+    language: string;
+    genre: string;
+    tags: string[];
+    category_id: string;
+    custom_slug: string;
+    collections: number[];
+    status: string;
+    visibility: string;
+    stream_url: string;
+    api_base_url: string;
+    station_identifier: string;
+    mount_name: string;
+    codec: string;
+    bitrate: number;
+    supports_metadata: boolean;
+    supports_history: boolean;
+    supports_listeners: boolean;
+    supports_artwork: boolean;
+    supports_requests: boolean;
+    is_premium: boolean;
+    is_verified: boolean;
+    premium_starts_at: string;
+    premium_ends_at: string;
+    verified_starts_at: string;
+    verified_ends_at: string;
+    social_links: Record<string, string>;
+    seo_title: string;
+    seo_description: string;
+    logo: File | null;
+    banner: File | null;
+    cover: File | null;
+    pwa_icon: File | null;
+    settings_json: Record<string, any>;
+}
+
+function formatIsoToLocalDate(iso: string | null | undefined): string {
+    if (!iso) {
+        return '';
+    }
+
+    try {
+        const d = new Date(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    } catch {
+        return '';
+    }
+}
+
+export function useStationForm(station: { data: StationData }) {
+    const { t } = useI18n();
+
+    const rawTagsString = ref(station.data.tags.join(', '));
+    const isDiscoveringStream = ref(false);
+    const isCheckingHealth = ref(false);
+    const isRefreshingMetadata = ref(false);
+
+    const formattedProvider = computed(() => {
+        const raw = station.data.provider;
+
+        if (!raw) {
+            return '';
+        }
+
+        const map: Record<string, string> = {
+            azuracast: 'AzuraCast',
+            icecast: 'Icecast',
+            shoutcast: 'Shoutcast',
+            revma: 'Revma',
+            manual: 'Manual',
+        };
+
+        return map[raw.toLowerCase()] || raw.charAt(0).toUpperCase() + raw.slice(1);
+    });
+
+    const form = useForm<EditFormState>({
+        _method: 'PUT',
+        provider: station.data.provider,
+        name: station.data.name,
+        slug: station.data.slug,
+        description: station.data.description || '',
+        website: station.data.website || '',
+        country: station.data.country || '',
+        city: station.data.city || '',
+        language: station.data.language || '',
+        genre: station.data.genre || '',
+        tags: station.data.tags,
+        category_id: station.data.category_id ? String(station.data.category_id) : '',
+        custom_slug: station.data.route_alias || station.data.custom_slug || '',
+        collections: station.data.collection_ids || [],
+        status: station.data.status,
+        visibility: station.data.visibility,
+
+        stream_url: station.data.stream_url,
+        api_base_url: station.data.api_base_url || '',
+        station_identifier: station.data.station_identifier || '',
+        mount_name: station.data.mount_name || '',
+        codec: station.data.codec || '',
+        bitrate: station.data.bitrate || 128,
+
+        supports_metadata: station.data.supports_metadata ?? true,
+        supports_history: station.data.supports_history ?? true,
+        supports_listeners: station.data.supports_listeners ?? true,
+        supports_artwork: station.data.supports_artwork ?? true,
+        supports_requests: station.data.supports_requests ?? false,
+        is_premium: station.data.is_premium ?? false,
+        is_verified: station.data.is_verified ?? false,
+        premium_starts_at: formatIsoToLocalDate(station.data.premium_starts_at),
+        premium_ends_at: formatIsoToLocalDate(station.data.premium_ends_at),
+        verified_starts_at: formatIsoToLocalDate(station.data.verified_starts_at),
+        verified_ends_at: formatIsoToLocalDate(station.data.verified_ends_at),
+        social_links: station.data.social_links || {},
+
+        seo_title: (station.data as any).seo_title || '',
+        seo_description: (station.data as any).seo_description || '',
+
+        logo: null as File | null,
+        banner: null as File | null,
+        cover: null as File | null,
+        pwa_icon: null as File | null,
+
+        settings_json: {
+            artwork_source: station.data.settings_json?.artwork_source || 'auto',
+            default_artwork_url: station.data.settings_json?.default_artwork_url || '',
+            lyrics_enabled: station.data.settings_json?.lyrics_enabled ?? false,
+            lyrics_provider: station.data.settings_json?.lyrics_provider || 'auto',
+            lyrics_api_key: station.data.settings_json?.lyrics_api_key || '',
+            lyrics_sync_offset: station.data.settings_json?.lyrics_sync_offset || 0,
+            health_check_enabled: station.data.settings_json?.health_check_enabled ?? true,
+            health_check_interval: station.data.settings_json?.health_check_interval || 15,
+            metadata_sync_enabled: station.data.settings_json?.metadata_sync_enabled ?? true,
+            metadata_sync_interval: station.data.settings_json?.metadata_sync_interval || 5,
+            metadata_method: station.data.settings_json?.metadata_method || 'auto',
+            request_location_restriction_enabled:
+                station.data.settings_json?.request_location_restriction_enabled ?? false,
+            stream_proxy_enabled: station.data.settings_json?.stream_proxy_enabled ?? true,
+            latitude: station.data.settings_json?.latitude ?? null,
+            longitude: station.data.settings_json?.longitude ?? null,
+            radius_meters: station.data.settings_json?.radius_meters ?? 10000,
+            pwa_name: station.data.settings_json?.pwa_name || '',
+            pwa_short_name: station.data.settings_json?.pwa_short_name || '',
+            pwa_description: station.data.settings_json?.pwa_description || '',
+            pwa_icon_url: station.data.settings_json?.pwa_icon_url || '',
+            pwa_theme_color: station.data.settings_json?.pwa_theme_color || '#4f46e5',
+            pwa_background_color: station.data.settings_json?.pwa_background_color || '#0f172a',
+        },
+    });
+
+    watch(rawTagsString, (val) => {
+        form.tags = val
+            .split(',')
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0);
+    });
+
+    function submit() {
+        form.post(`/admin/radio/stations/${station.data.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(t('radio.stations.saved_successfully'));
+            },
+            onError: () => {
+                toast.error(t('radio.stations.save_failed'));
+            },
+        });
+    }
+
+    function checkHealth() {
+        isCheckingHealth.value = true;
+        router.post(
+            radioHealth.url({ id: station.data.id }),
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(t('radio.stations.validation_success'));
+                },
+                onError: () => {
+                    toast.error(t('radio.stations.validation_failed'));
+                },
+                onFinish: () => {
+                    isCheckingHealth.value = false;
+                },
+            },
+        );
+    }
+
+    function refreshMetadata() {
+        isRefreshingMetadata.value = true;
+        router.post(
+            radioRefresh.url({ id: station.data.id }),
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(t('radio.stations.discovery_success'));
+                },
+                onError: () => {
+                    toast.error(t('radio.stations.discovery_failed'));
+                },
+                onFinish: () => {
+                    isRefreshingMetadata.value = false;
+                },
+            },
+        );
+    }
+
+    async function autoDiscoverStreamDetails() {
+        if (!form.stream_url) {
+            toast.error(t('radio.stations.stream_url_required_for_discovery'));
+
+            return;
+        }
+
+        isDiscoveringStream.value = true;
+
+        try {
+            const csrfToken =
+                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
+                '';
+            const response = await fetch('/admin/radio/stations/discover', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                    stream_url: form.stream_url,
+                    provider: form.provider,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                if (data.bitrate) {
+                    form.bitrate = data.bitrate;
+                }
+
+                if (data.codec) {
+                    form.codec = data.codec;
+                }
+
+                if (data.title && !form.name) {
+                    form.name = data.title;
+                }
+
+                if (data.server_type && data.server_type !== 'unknown') {
+                    form.provider = data.server_type;
+                }
+
+                toast.success(t('radio.stations.discovery_success'));
+            } else {
+                toast.error(data.message || t('radio.stations.discovery_failed'));
+            }
+        } catch {
+            toast.error(t('radio.stations.discovery_failed'));
+        } finally {
+            isDiscoveringStream.value = false;
+        }
+    }
+
+    return {
+        form,
+        rawTagsString,
+        formattedProvider,
+        isDiscoveringStream,
+        isCheckingHealth,
+        isRefreshingMetadata,
+        submit,
+        checkHealth,
+        refreshMetadata,
+        autoDiscoverStreamDetails,
+    };
+}

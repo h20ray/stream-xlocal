@@ -63,6 +63,8 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::get('plugins', [RadioSettingsController::class, 'plugins'])->name('plugins');
         Route::post('plugins/toggle', [RadioSettingsController::class, 'togglePlugin'])->name('plugins.toggle');
         Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');
+        Route::get('plugins/lyrics/content/{filename}', [StationLyricsController::class, 'getLyricContent'])->name('plugins.lyrics.content');
+        Route::post('plugins/lyrics/scan', [StationLyricsController::class, 'scanLyrics'])->name('plugins.lyrics.scan');
         Route::post('plugins/lyrics/check-duplicates', [StationLyricsController::class, 'checkLyricDuplicates'])->name('plugins.lyrics.check_duplicates');
         Route::post('plugins/lyrics/upload', [StationLyricsController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
         Route::delete('plugins/lyrics/{filename}', [StationLyricsController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');

@@ -17,11 +17,18 @@ class MetadataController extends Controller
     /**
      * JSON metadata endpoint for polling.
      */
-    public function metadata(int $id): JsonResponse
+    public function metadata(string $id): JsonResponse
     {
         $station = RadioStation::public()
             ->with('metadataCache')
-            ->find($id);
+            ->where(function ($q) use ($id) {
+                if (is_numeric($id)) {
+                    $q->where('id', (int) $id);
+                }
+                $q->orWhere('slug', $id)
+                    ->orWhere('custom_slug', $id);
+            })
+            ->first();
 
         if (! $station) {
             return response()->json(['error' => 'Station not found'], 404);

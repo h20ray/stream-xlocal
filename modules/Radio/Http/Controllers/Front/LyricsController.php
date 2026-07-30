@@ -22,9 +22,17 @@ class LyricsController extends Controller
      * Returns cached lyrics immediately when available. If the cache misses,
      * fetches from the configured provider, persists to the cache, and returns.
      */
-    public function lyrics(Request $request, int $id): JsonResponse
+    public function lyrics(Request $request, string $id): JsonResponse
     {
-        $station = RadioStation::public()->find($id);
+        $station = RadioStation::public()
+            ->where(function ($q) use ($id) {
+                if (is_numeric($id)) {
+                    $q->where('id', (int) $id);
+                }
+                $q->orWhere('slug', $id)
+                    ->orWhere('custom_slug', $id);
+            })
+            ->first();
 
         if (! $station) {
             return response()->json(['lyrics' => null, 'error' => 'Station not found'], 404);

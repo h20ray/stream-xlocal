@@ -75,14 +75,14 @@ const emit = defineEmits<{
                             class="mt-1 inline-block font-bold capitalize text-base"
                             :class="{
                                 'text-green-500':
-                                    station.data.health_status === 'healthy',
+                                    station?.data?.health_status === 'healthy',
                                 'text-yellow-500':
-                                    station.data.health_status === 'warning',
+                                    station?.data?.health_status === 'warning',
                                 'text-red-500':
-                                    station.data.health_status === 'offline',
+                                    station?.data?.health_status === 'offline',
                             }"
                         >
-                            {{ station.data.health_status }}
+                            {{ station?.data?.health_status || 'unknown' }}
                         </span>
                     </div>
                     <div class="rounded-lg border bg-muted/20 p-3 text-center">
@@ -95,17 +95,17 @@ const emit = defineEmits<{
                         >
                             <span
                                 v-if="
-                                    isMounted && station.data.last_health_check
+                                    isMounted && station?.data?.last_health_check
                                 "
                             >
                                 {{
                                     formatDateTime(
-                                        station.data.last_health_check,
+                                        station?.data?.last_health_check,
                                     )
                                 }}
                             </span>
                             <span v-else>{{
-                                station.data.last_health_check
+                                station?.data?.last_health_check
                                     ? '...'
                                     : $t('radio.stations.never')
                             }}</span>
@@ -121,17 +121,17 @@ const emit = defineEmits<{
                         >
                             <span
                                 v-if="
-                                    isMounted && station.data.last_metadata_sync
+                                    isMounted && station?.data?.last_metadata_sync
                                 "
                             >
                                 {{
                                     formatDateTime(
-                                        station.data.last_metadata_sync,
+                                        station?.data?.last_metadata_sync,
                                     )
                                 }}
                             </span>
                             <span v-else>{{
-                                station.data.last_metadata_sync
+                                station?.data?.last_metadata_sync
                                     ? '...'
                                     : $t('radio.stations.never')
                             }}</span>
