@@ -286,7 +286,7 @@
         "lyrics_settings": "Lyrics Settings",
         "lyrics_settings_desc": "Configure lyrics retrieval for now playing tracks.",
         "lyrics_sync_offset": "Lyrics Sync Offset (seconds)",
-        "lyrics_sync_offset_desc": "Adjust timing offset (e.g. 2 for 2s delay, -1 for 1s advance). Default is 2s.",
+        "lyrics_sync_offset_desc": "Adjust timing offset (e.g. 2 for 2s delay, -1 for 1s advance). Default is 0s.",
         "metadata_sync": "Metadata Sync",
         "metadata_sync_desc": "Configure nowplaying metadata options.",
         "monitoring_panel": "Monitoring",
