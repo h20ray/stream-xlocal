@@ -1164,4 +1164,88 @@ class RadioCMSTest extends TestCase
         Storage::disk('local')->assertExists('lyrics/lrc/song1.lrc');
         Storage::disk('local')->assertExists('lyrics/lrc/song2.lrc');
     }
+
+    public function test_admin_can_quick_update_station(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Old Station Name',
+            'slug' => 'old-station-name',
+            'status' => 'draft',
+            'visibility' => 'private',
+            'stream_url' => 'https://example.com/stream',
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.quick-update', $station->id), [
+            'name' => 'Updated Station Name',
+            'category_id' => '',
+            'status' => 'published',
+            'visibility' => 'public',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('radio_stations', [
+            'id' => $station->id,
+            'name' => 'Updated Station Name',
+            'status' => 'published',
+            'visibility' => 'public',
+        ]);
+    }
+
+    public function test_admin_can_update_station_with_empty_strings_and_preserve_taxonomies(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Initial Station',
+            'slug' => 'initial-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/stream',
+            'genre' => 'Pop Rock',
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $station->id), [
+            'provider' => 'azuracast',
+            'name' => 'Renamed Station',
+            'category_id' => '',
+            'bitrate' => '',
+            'custom_slug' => '',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/stream',
+            'supports_metadata' => true,
+            'supports_history' => true,
+            'supports_listeners' => true,
+            'supports_artwork' => true,
+            'supports_requests' => false,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('radio_stations', [
+            'id' => $station->id,
+            'name' => 'Renamed Station',
+            'category_id' => null,
+        ]);
+    }
+
+    public function test_revma_station_page_renders_fast_without_hanging(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'revma',
+            'name' => 'Revma Test Station',
+            'slug' => 'revma-test-station',
+            'country' => 'Indonesia',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://n09-us.rcs.revma.com/h77wwp48kxcwv',
+            'api_base_url' => 'https://n09-us.rcs.revma.com',
+        ]);
+
+        $startTime = microtime(true);
+        $response = $this->get(route('radio.show', ['country' => 'indonesia', 'slug' => 'revma-test-station']));
+        $duration = microtime(true) - $startTime;
+
+        $response->assertOk();
+        $this->assertLessThan(2.0, $duration, 'Revma station page render took too long: '.$duration.'s');
+    }
 }

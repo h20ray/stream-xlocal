@@ -11,6 +11,13 @@ class QuickEditStationRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'category_id' => $this->input('category_id') ?: null,
+        ]);
+    }
+
     public function rules(): array
     {
         return [

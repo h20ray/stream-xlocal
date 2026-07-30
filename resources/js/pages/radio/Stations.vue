@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ import {
     edit as radioStationsEdit,
     index as radioStationsIndex,
     update as radioStationsUpdate,
+    quickUpdate as radioStationsQuickUpdate,
 } from '@/routes/admin/radio/stations';
 import { duplicate as radioStationsDuplicate } from '@/routes/admin/radio/stations';
 import { destroy as radioStationsDestroy } from '@/routes/admin/radio/stations';
@@ -169,9 +171,14 @@ function submitQuickEdit() {
         return;
     }
 
-    quickEditForm.put(radioStationsUpdate.url(quickEditStation.value.id), {
+    quickEditForm.put(radioStationsQuickUpdate.url(quickEditStation.value.id), {
+        preserveScroll: true,
         onSuccess: () => {
             isQuickEditOpen.value = false;
+            toast.success(t('radio.stations.update_success'));
+        },
+        onError: () => {
+            toast.error(t('radio.stations.update_error'));
         },
     });
 }

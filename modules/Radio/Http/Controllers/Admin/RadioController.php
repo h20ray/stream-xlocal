@@ -305,7 +305,7 @@ class RadioController extends Controller
             flush();
 
             $lastUpdate = null;
-            $maxIterations = 300;
+            $maxIterations = 60; // 60 seconds max loop duration to free PHP worker cleanly
             $iterations = 0;
 
             while (true) {
@@ -330,7 +330,7 @@ class RadioController extends Controller
                             'played_at' => null,
                             'duration' => null,
                         ];
-                        Cache::put("radio:{$id}:metadata", $data, config('radio.cache_ttl', 5));
+                        Cache::put("radio:{$id}:metadata", $data, config('radio.cache_ttl', 3));
                     }
                 }
 
@@ -352,6 +352,13 @@ class RadioController extends Controller
                     }
                     flush();
                     $lastUpdate = $data['updated_at'];
+                } elseif ($iterations % 15 === 0) {
+                    // Send periodic keepalive ping to prevent proxy/firewall idle disconnects
+                    echo ":keepalive\n\n";
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+                    flush();
                 }
 
                 sleep(1);

@@ -21,6 +21,7 @@ Route::middleware(['web', 'auth', 'verified', 'staff'])
         Route::get('stations/{id}/edit', [RadioController::class, 'edit'])->name('stations.edit');
         Route::post('stations', [RadioController::class, 'store'])->name('stations.store');
         Route::put('stations/{id}', [RadioController::class, 'update'])->name('stations.update');
+        Route::put('stations/{id}/quick', [RadioController::class, 'quickUpdate'])->name('stations.quick-update');
         Route::delete('stations/{id}', [RadioController::class, 'destroy'])->name('stations.destroy');
         Route::post('stations/{id}/duplicate', [RadioController::class, 'duplicate'])->name('stations.duplicate');
 

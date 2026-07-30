@@ -216,19 +216,20 @@ class StationService
     protected function syncTaxonomiesAndCollections(RadioStation $station, array $data): void
     {
         $hasTaxonomyChanges = false;
-        $taxonomyIds = [];
+        $existingGrouped = $station->taxonomies->groupBy('type');
 
-        // 1. Sync Category if provided
+        // 1. Category
         if (array_key_exists('category_id', $data)) {
             $hasTaxonomyChanges = true;
-            if (! empty($data['category_id'])) {
-                $taxonomyIds[] = (int) $data['category_id'];
-            }
+            $categoryIds = ! empty($data['category_id']) ? [(int) $data['category_id']] : [];
+        } else {
+            $categoryIds = $existingGrouped->get('category')?->pluck('id')->all() ?? [];
         }
 
-        // 2. Sync Genre if provided
+        // 2. Genre
         if (array_key_exists('genre', $data)) {
             $hasTaxonomyChanges = true;
+            $genreIds = [];
             if (! empty($data['genre'])) {
                 $genreTax = RadioTaxonomy::firstOrCreate([
                     'type' => 'genre',
@@ -236,13 +237,16 @@ class StationService
                 ], [
                     'name' => $data['genre'],
                 ]);
-                $taxonomyIds[] = $genreTax->id;
+                $genreIds[] = $genreTax->id;
             }
+        } else {
+            $genreIds = $existingGrouped->get('genre')?->pluck('id')->all() ?? [];
         }
 
-        // 3. Sync Country if provided
+        // 3. Country
         if (array_key_exists('country', $data)) {
             $hasTaxonomyChanges = true;
+            $countryIds = [];
             if (! empty($data['country'])) {
                 $countryTax = RadioTaxonomy::firstOrCreate([
                     'type' => 'country',
@@ -250,13 +254,16 @@ class StationService
                 ], [
                     'name' => $data['country'],
                 ]);
-                $taxonomyIds[] = $countryTax->id;
+                $countryIds[] = $countryTax->id;
             }
+        } else {
+            $countryIds = $existingGrouped->get('country')?->pluck('id')->all() ?? [];
         }
 
-        // 4. Sync Language if provided
+        // 4. Language
         if (array_key_exists('language', $data)) {
             $hasTaxonomyChanges = true;
+            $langIds = [];
             if (! empty($data['language'])) {
                 $langTax = RadioTaxonomy::firstOrCreate([
                     'type' => 'language',
@@ -264,13 +271,16 @@ class StationService
                 ], [
                     'name' => $data['language'],
                 ]);
-                $taxonomyIds[] = $langTax->id;
+                $langIds[] = $langTax->id;
             }
+        } else {
+            $langIds = $existingGrouped->get('language')?->pluck('id')->all() ?? [];
         }
 
-        // 5. Sync Tags if provided
+        // 5. Tags
         if (array_key_exists('tags', $data)) {
             $hasTaxonomyChanges = true;
+            $tagIds = [];
             $tags = is_string($data['tags']) ? json_decode($data['tags'], true) : $data['tags'];
             if (is_array($tags)) {
                 foreach ($tags as $tag) {
@@ -284,18 +294,20 @@ class StationService
                     ], [
                         'name' => $tag,
                     ]);
-                    $taxonomyIds[] = $tagTax->id;
+                    $tagIds[] = $tagTax->id;
                 }
             }
+        } else {
+            $tagIds = $existingGrouped->get('tag')?->pluck('id')->all() ?? [];
         }
 
-        // Only sync if taxonomy data was explicitly provided in the request
         if ($hasTaxonomyChanges) {
-            $station->taxonomies()->sync($taxonomyIds);
+            $allTaxonomyIds = array_merge($categoryIds, $genreIds, $countryIds, $langIds, $tagIds);
+            $station->taxonomies()->sync($allTaxonomyIds);
         }
 
         // 6. Sync Collections if provided
-        if (array_key_exists('collections', $data)) {
+        if (array_key_exists('collections', $data) && is_array($data['collections'])) {
             $station->collections()->sync($data['collections']);
         }
     }
