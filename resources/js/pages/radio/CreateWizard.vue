@@ -129,6 +129,8 @@ const logoPreview = ref<string | null>(null);
 const bannerPreview = ref<string | null>(null);
 
 const cropAspect = computed(() => (activeCropField.value === 'logo' ? 1 : 16 / 9));
+const cropWidth = computed(() => (activeCropField.value === 'logo' ? 1200 : 2660));
+const cropHeight = computed(() => (activeCropField.value === 'logo' ? 1200 : 1496));
 
 function handleFileSelect(event: Event, field: string) {
     const targetField = field as 'logo' | 'banner';
@@ -414,6 +416,10 @@ function submit() {
             v-model:open="showCropper"
             :src="cropSrc"
             :aspect-ratio="cropAspect"
+            :output-width="cropWidth"
+            :output-height="cropHeight"
+            mime-type="image/webp"
+            :quality="0.92"
             :title="
                 activeCropField === 'logo'
                     ? $t('radio.stations.logo')

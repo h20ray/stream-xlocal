@@ -16,12 +16,18 @@ const props = withDefaults(
         src: string | null;
         aspectRatio?: number;
         outputSize?: number;
+        outputWidth?: number;
+        outputHeight?: number;
+        mimeType?: string;
+        quality?: number;
         title?: string;
         description?: string;
     }>(),
     {
         aspectRatio: 1,
-        outputSize: 512,
+        outputSize: 1400,
+        mimeType: 'image/webp',
+        quality: 0.92,
     },
 );
 
@@ -79,28 +85,53 @@ function applyCrop() {
         return;
     }
 
-    // Calculate height based on aspect ratio to avoid squashing
-    const calculatedHeight = props.aspectRatio
-        ? Math.round(props.outputSize / props.aspectRatio)
-        : props.outputSize;
+    const width =
+        props.outputWidth ||
+        (props.aspectRatio && props.aspectRatio > 1
+            ? Math.round(props.outputSize * props.aspectRatio)
+            : props.outputSize);
+
+    const height =
+        props.outputHeight ||
+        (props.aspectRatio
+            ? Math.round(width / props.aspectRatio)
+            : props.outputSize);
 
     const canvas = cropper.getCroppedCanvas({
-        width: props.outputSize,
-        height: calculatedHeight,
+        width,
+        height,
+        imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high',
     });
 
-    canvas.toBlob((blob) => {
-        if (!blob) {
-            return;
-        }
+    if (!canvas) {
+        return;
+    }
 
-        const file = new File([blob], 'cropped.png', { type: 'image/png' });
-        const dataUrl = canvas.toDataURL('image/png');
+    const format = props.mimeType || 'image/webp';
+    const ext =
+        format === 'image/webp'
+            ? 'webp'
+            : format === 'image/jpeg'
+              ? 'jpg'
+              : 'png';
+    const quality = props.quality || 0.92;
 
-        emit('crop', { file, dataUrl });
-        open.value = false;
-    }, 'image/png');
+    canvas.toBlob(
+        (blob) => {
+            if (!blob) {
+                return;
+            }
+
+            const file = new File([blob], `cropped.${ext}`, { type: format });
+            const dataUrl = canvas.toDataURL(format, quality);
+
+            emit('crop', { file, dataUrl });
+            open.value = false;
+        },
+        format,
+        quality,
+    );
 }
 
 function cancel() {
