@@ -26,6 +26,8 @@ class RadioSettingsController extends Controller
                 'radio_metadata_interval' => (int) Setting::get('radio_metadata_interval', config('radio.metadata_interval')),
                 'radio_request_timeout' => (int) Setting::get('radio_request_timeout', config('radio.request_timeout')),
                 'radio_retry_count' => (int) Setting::get('radio_retry_count', config('radio.retry_count')),
+                'radio_stream_protection_enabled' => filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                'radio_stream_offloading_enabled' => filter_var(Setting::get('radio_stream_offloading_enabled', 'false'), FILTER_VALIDATE_BOOLEAN),
                 'radio_seo_default_title' => Setting::get('radio_seo_default_title', 'Radio Platform'),
                 'radio_seo_default_description' => Setting::get('radio_seo_default_description', 'Listen to live radio stations'),
                 'radio_seo_default_og_image' => Setting::get('radio_seo_default_og_image', ''),
@@ -46,6 +48,8 @@ class RadioSettingsController extends Controller
             'radio_metadata_interval' => ['required', 'integer', 'min:1'],
             'radio_request_timeout' => ['required', 'integer', 'min:1'],
             'radio_retry_count' => ['required', 'integer', 'min:0'],
+            'radio_stream_protection_enabled' => ['nullable', 'boolean'],
+            'radio_stream_offloading_enabled' => ['nullable', 'boolean'],
             'radio_seo_default_title' => ['nullable', 'string', 'max:255'],
             'radio_seo_default_description' => ['nullable', 'string', 'max:500'],
             'radio_seo_default_og_image' => ['nullable', 'string', 'max:2048'],
@@ -54,7 +58,11 @@ class RadioSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            Setting::set($key, $value ?? '');
+            if (is_bool($value)) {
+                Setting::set($key, $value ? 'true' : 'false');
+            } else {
+                Setting::set($key, $value ?? '');
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio Settings updated successfully.')]);
