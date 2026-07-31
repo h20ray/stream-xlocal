@@ -67,12 +67,12 @@ class StationStreamController extends Controller
             $station = RadioStation::find($id);
 
             return response()->json([
-                'song' => $dbCache?->title ?? 'Unknown',
-                'artist' => $dbCache?->artist ?? 'Unknown',
-                'listeners' => $dbCache?->listeners ?? 0,
-                'artwork_url' => $dbCache?->artwork_url,
+                'song' => $dbCache->title ?? 'Unknown',
+                'artist' => $dbCache->artist ?? 'Unknown',
+                'listeners' => $dbCache->listeners ?? 0,
+                'artwork_url' => $dbCache->artwork_url ?? null,
                 'health' => $station?->health_status,
-                'updated_at' => $dbCache?->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+                'updated_at' => $dbCache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
             ]);
         }
 
