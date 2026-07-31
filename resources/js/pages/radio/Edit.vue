@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import { useDateFormatter } from '@/composables/useDateFormatter';
@@ -9,8 +9,8 @@ import StationCropDialog from './edit/components/StationCropDialog.vue';
 import StationHeader from './edit/components/StationHeader.vue';
 import StationPublishCard from './edit/components/StationPublishCard.vue';
 import { useStationCropper } from './edit/composables/useStationCropper';
-import { useStationForm  } from './edit/composables/useStationForm';
-import type {StationData} from './edit/composables/useStationForm';
+import { useStationForm } from './edit/composables/useStationForm';
+import type { StationData } from './edit/composables/useStationForm';
 import TabAdvanced from './edit/tabs/TabAdvanced.vue';
 import TabAutomation from './edit/tabs/TabAutomation.vue';
 import TabGeneral from './edit/tabs/TabGeneral.vue';
@@ -60,8 +60,32 @@ const tabs = [
 
 const activeTab = ref('general');
 
+function syncTabFromUrl() {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+
+    if (tabParam && tabs.some((t) => t.id === tabParam)) {
+        activeTab.value = tabParam;
+    }
+}
+
+function updateUrlTab(id: string) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', id);
+    window.history.replaceState({}, '', url.toString());
+}
+
 function selectTab(id: string, event?: Event) {
     activeTab.value = id;
+    updateUrlTab(id);
 
     if (event?.currentTarget) {
         (event.currentTarget as HTMLElement).scrollIntoView({
@@ -71,6 +95,15 @@ function selectTab(id: string, event?: Event) {
         });
     }
 }
+
+onMounted(() => {
+    syncTabFromUrl();
+    window.addEventListener('popstate', syncTabFromUrl);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('popstate', syncTabFromUrl);
+});
 
 // Composables for Form and Cropper
 const {
@@ -168,6 +201,8 @@ const {
                     :form="form"
                     :station="station"
                     :cover-preview="coverPreview"
+                    :is-discovering-stream="isDiscoveringStream"
+                    @auto-discover="autoDiscoverStreamDetails"
                     @file-select="handleFileSelect"
                     @remove-image="handleRemoveImage"
                 />

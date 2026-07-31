@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Radio\Services\Lyrics;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioLyricsCache;
@@ -37,6 +38,11 @@ class LyricsService
 
         $titleNorm = $this->normalize($title);
         $artistNorm = $this->normalize($artist);
+
+        $negativeCacheKey = 'lyrics_not_found:'.md5("{$provider}|{$titleNorm}|{$artistNorm}");
+        if (Cache::has($negativeCacheKey)) {
+            return null;
+        }
 
         if ($provider === 'auto') {
             $chain = ['xlocal', 'musixmatch', 'chartlyrics', 'genius'];
@@ -74,6 +80,8 @@ class LyricsService
                 }
             }
 
+            Cache::put($negativeCacheKey, true, 86400);
+
             return null;
         }
 
@@ -98,7 +106,12 @@ class LyricsService
         }
 
         // 3. Fetch from provider
-        return $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+        $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+        if ($lyrics === null) {
+            Cache::put($negativeCacheKey, true, 86400);
+        }
+
+        return $lyrics;
     }
 
     protected function tryFromFileStorage(

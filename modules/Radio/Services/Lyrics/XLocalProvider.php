@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Services\Lyrics;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Contracts\LyricsProviderContract;
@@ -57,30 +58,35 @@ class XLocalProvider implements LyricsProviderContract
 
     protected function fetchFromProductionMirror(string $prodUrl, string $title, string $artist): ?string
     {
+        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$artist}|{$title}");
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
+            return $cached !== '' ? $cached : null;
+        }
+
         try {
             $baseUrl = rtrim($prodUrl, '/');
-            // Try fetching from production radio lyrics endpoints across active stations
-            for ($stationId = 1; $stationId <= 10; $stationId++) {
-                $response = Http::timeout(4)->get("{$baseUrl}/radio/{$stationId}/lyrics", [
-                    'title' => $title,
-                    'artist' => $artist,
-                ]);
+            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/api/radio/lyrics", [
+                'title' => $title,
+                'artist' => $artist,
+            ]);
 
-                if ($response->successful()) {
-                    $data = $response->json();
-                    if (is_array($data) && ! empty($data['lyrics']) && is_string($data['lyrics'])) {
-                        $lyrics = $data['lyrics'];
-                        // Save mirrored lyric file locally to storage lyrics/lrc
-                        $safeFilename = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', "{$artist} - {$title}.lrc");
-                        Storage::disk('local')->put("lyrics/lrc/{$safeFilename}", $lyrics);
+            if ($response->successful()) {
+                $data = $response->json();
+                if (is_array($data) && ! empty($data['lyrics']) && is_string($data['lyrics'])) {
+                    $lyrics = $data['lyrics'];
+                    $safeFilename = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', "{$artist} - {$title}.lrc");
+                    Storage::disk('local')->put("lyrics/lrc/{$safeFilename}", $lyrics);
+                    Cache::put($cacheKey, $lyrics, 86400);
 
-                        return $lyrics;
-                    }
+                    return $lyrics;
                 }
             }
         } catch (\Throwable) {
             // fail-silent on network errors
         }
+
+        Cache::put($cacheKey, '', 3600);
 
         return null;
     }

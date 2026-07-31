@@ -11,6 +11,7 @@ const POLL_INTERVAL = 3000;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let closeSSE: (() => void) | null = null;
 let mediaSessionHandlersRegistered = false;
+let currentTrackingStationId: number | null = null;
 
 export function usePlayerMetadata() {
     function stopPolling(): void {
@@ -21,6 +22,8 @@ export function usePlayerMetadata() {
     }
 
     function stopMetadata(): void {
+        currentTrackingStationId = null;
+
         if (closeSSE !== null) {
             try {
                 closeSSE();
@@ -148,6 +151,14 @@ export function usePlayerMetadata() {
             return;
         }
 
+        const isGenericArt = data.artworkUrl && data.artworkUrl.includes('album_art.');
+
+        if (isGenericArt && state.station?.id) {
+            fetchMetadata(state.station.id, state, getAudio, onPlayRequested);
+
+            return;
+        }
+
         const expectedArtist = data.artist ?? state.metadata.artist;
         const expectedTitle = data.title ?? state.metadata.title;
 
@@ -199,7 +210,7 @@ export function usePlayerMetadata() {
 
             state.metadata.title = title;
             state.metadata.artist = artist;
-            state.metadata.listeners = data.listeners || 0;
+            state.metadata.listeners = data.listeners ?? 0;
 
             const serverPlayedAt = data.played_at ?? null;
 
@@ -247,7 +258,12 @@ export function usePlayerMetadata() {
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
+        if (currentTrackingStationId === station.id && (closeSSE !== null || pollTimer !== null)) {
+            return;
+        }
+
         stopMetadata();
+        currentTrackingStationId = station.id;
         fetchMetadata(station.id, state, getAudio, onPlayRequested);
 
         const metadataMethod = station.metadataMethod || 'auto';

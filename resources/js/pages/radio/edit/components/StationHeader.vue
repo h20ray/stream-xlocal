@@ -94,12 +94,25 @@ const { formatDateTime } = useDateFormatter();
                         {{ station.status }}
                     </Badge>
                 </div>
-                <p class="mt-1 text-xs text-muted-foreground">
-                    {{ station.slug }} • {{ formattedProvider }}
-                    <span v-if="station.city || station.country">
-                        • {{ [station.city, station.country].filter(Boolean).join(', ') }}
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                        class="inline-flex items-center rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                    >
+                        {{ station.slug }}
                     </span>
-                </p>
+                    <span
+                        v-if="formattedProvider"
+                        class="inline-flex items-center rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                    >
+                        {{ formattedProvider }}
+                    </span>
+                    <span
+                        v-if="station.city || station.country"
+                        class="inline-flex items-center rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                    >
+                        {{ [station.city, station.country].filter(Boolean).join(', ') }}
+                    </span>
+                </div>
             </div>
 
             <!-- Health / Metadata Timestamps -->
@@ -109,11 +122,19 @@ const { formatDateTime } = useDateFormatter();
                         <div class="flex items-center gap-1.5 cursor-help">
                             <span
                                 class="size-2 rounded-full"
-                                :class="
-                                    station.health_status === 'online'
-                                        ? 'bg-emerald-500'
-                                        : 'bg-amber-500'
-                                "
+                                :class="{
+                                    'bg-emerald-500':
+                                        station.health_status === 'healthy' ||
+                                        station.health_status === 'online',
+                                    'bg-amber-500':
+                                        station.health_status === 'warning',
+                                    'bg-rose-500':
+                                        station.health_status === 'offline' ||
+                                        station.health_status === 'error',
+                                    'bg-muted-foreground/40':
+                                        !station.health_status ||
+                                        station.health_status === 'unknown',
+                                }"
                             ></span>
                             <span>Health: {{ formatDateTime(station.last_health_check) }}</span>
                         </div>

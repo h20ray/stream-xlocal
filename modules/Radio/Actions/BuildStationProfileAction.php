@@ -64,9 +64,9 @@ class BuildStationProfileAction
         $user = $request->user();
         if ($user) {
             if (in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin, UserRole::Editor], true)) {
-                $editUrl = route('admin.radio.stations.edit', $station->id);
+                $editUrl = route('admin.radio.stations.edit', $station->id, false);
             } elseif ($user->role === UserRole::RadioManager && $station->user_id === $user->id) {
-                $editUrl = route('partner.overview');
+                $editUrl = route('partner.overview', [], false);
             }
         }
 
@@ -78,7 +78,7 @@ class BuildStationProfileAction
                 $icon = url($icon);
             }
             $stationPwa = [
-                'manifestUrl' => route('pwa.manifest', ['station_id' => $station->id]),
+                'manifestUrl' => route('pwa.manifest', ['station_id' => $station->id], false),
                 'themeColor' => $settings['pwa_theme_color'] ?? $station->primary_color ?? '#4f46e5',
                 'icon' => $icon ?: asset('apple-touch-icon.png'),
                 'title' => $settings['pwa_name'] ?? $station->name,

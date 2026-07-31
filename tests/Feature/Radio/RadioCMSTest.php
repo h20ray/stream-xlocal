@@ -27,6 +27,7 @@ use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Modules\Radio\Services\DiscoveryService;
 use Modules\Radio\Services\HealthService;
+use Modules\Radio\Services\IcyMetadataExtractor;
 use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
 use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\Lyrics\XLocalProvider;
@@ -339,6 +340,58 @@ class RadioCMSTest extends TestCase
         $this->assertEquals('Super Singer', $fastCache['artist']);
     }
 
+    public function test_metadata_service_respects_custom_source_mode(): void
+    {
+        $category = RadioCategory::create(['name' => 'Test Cat', 'slug' => 'test-cat']);
+        $station = RadioStation::create([
+            'category_id' => $category->id,
+            'name' => 'Prambors Test',
+            'slug' => 'prambors-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://relay.mrn.co.id/listen/pjkt/radio.mp3',
+            'settings_json' => [
+                'metadata_source' => 'custom',
+                'custom_title' => 'Custom Prambors Show',
+                'custom_artist' => 'Prambors DJ',
+            ],
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertInstanceOf(RadioMetadataCache::class, $cache);
+        $this->assertEquals('Custom Prambors Show', $cache->title);
+        $this->assertEquals('Prambors DJ', $cache->artist);
+    }
+
+    public function test_metadata_service_decouples_listener_count_source(): void
+    {
+        $category = RadioCategory::create(['name' => 'Test Cat 2', 'slug' => 'test-cat-2']);
+        $station = RadioStation::create([
+            'category_id' => $category->id,
+            'name' => 'Prambors Decoupled',
+            'slug' => 'prambors-decoupled',
+            'status' => 'published',
+            'visibility' => 'public',
+            'provider' => 'azuracast',
+            'stream_url' => 'https://relay.mrn.co.id/listen/pjkt/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+            'supports_listeners' => true,
+            'settings_json' => [
+                'listener_source' => 'custom',
+                'listener_stats_url' => 'https://n09-us.rcs.revma.com/h77wwp48kxcwv',
+            ],
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertInstanceOf(RadioMetadataCache::class, $cache);
+        $this->assertNotEmpty($cache->title);
+    }
+
     public function test_can_update_settings(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
@@ -513,6 +566,7 @@ class RadioCMSTest extends TestCase
                 app(ProviderManager::class),
                 app(ArtworkResolverManager::class),
                 app(LyricsService::class),
+                app(IcyMetadataExtractor::class),
             ])
             ->onlyMethods(['extractFromIcyStream'])
             ->getMock();

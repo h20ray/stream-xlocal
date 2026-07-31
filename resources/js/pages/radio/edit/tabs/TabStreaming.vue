@@ -23,10 +23,6 @@ defineProps<{
     isDiscoveringStream: boolean;
     availableProviders?: Record<string, boolean>;
 }>();
-
-const emit = defineEmits<{
-    (e: 'autoDiscover'): void;
-}>();
 </script>
 
 <template>
@@ -46,7 +42,7 @@ const emit = defineEmits<{
                     <Label for="server-provider">{{
                         $t('radio.stations.server_provider')
                     }}</Label>
-                    <Select v-model="form.provider" @update:model-value="emit('autoDiscover')">
+                    <Select v-model="form.provider">
                         <SelectTrigger id="server-provider" class="w-full">
                             <SelectValue :placeholder="$t('radio.stations.server_provider')" />
                         </SelectTrigger>
@@ -97,7 +93,6 @@ const emit = defineEmits<{
                         id="stream-url"
                         v-model="form.stream_url"
                         required
-                        @blur="emit('autoDiscover')"
                     />
                     <p
                         v-if="isDiscoveringStream"
@@ -109,25 +104,13 @@ const emit = defineEmits<{
                     <InputError :message="form.errors.stream_url" />
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="space-y-2">
-                        <Label for="station-id">{{
-                            $t('radio.stations.identifier_shortcode')
-                        }}</Label>
-                        <Input
-                            id="station-id"
-                            v-model="form.station_identifier"
-                        />
-                    </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="space-y-2">
                         <Label for="mount-name">{{
                             $t('radio.stations.mount_point')
                         }}</Label>
                         <Input id="mount-name" v-model="form.mount_name" />
                     </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
                         <Label for="codec">{{
                             $t('radio.stations.codec')

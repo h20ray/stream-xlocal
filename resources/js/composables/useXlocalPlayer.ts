@@ -91,6 +91,7 @@ export function useXlocalPlayer() {
                       artist: initArtist,
                       artworkUrl:
                           normalized.cachedArtworkUrl ??
+                          normalized.coverUrl ??
                           normalized.logoUrl,
                       listeners: 0,
                       playedAt: null,

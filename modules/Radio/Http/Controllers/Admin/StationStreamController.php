@@ -56,8 +56,26 @@ class StationStreamController extends Controller
         return response()->json(SongHistoryResource::collection($history));
     }
 
-    public function stream(int $id): StreamedResponse
+    public function stream(int $id): StreamedResponse|JsonResponse
     {
+        if (session()->isStarted()) {
+            session()->save();
+        }
+
+        if (php_sapi_name() === 'cli-server') {
+            $dbCache = RadioMetadataCache::find($id);
+            $station = RadioStation::find($id);
+
+            return response()->json([
+                'song' => $dbCache?->title ?? 'Unknown',
+                'artist' => $dbCache?->artist ?? 'Unknown',
+                'listeners' => $dbCache?->listeners ?? 0,
+                'artwork_url' => $dbCache?->artwork_url,
+                'health' => $station?->health_status,
+                'updated_at' => $dbCache?->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+            ]);
+        }
+
         return new StreamedResponse(function () use ($id) {
             set_time_limit(0);
             ignore_user_abort(true);

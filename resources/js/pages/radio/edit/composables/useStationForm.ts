@@ -149,9 +149,9 @@ export function useStationForm(station: { data: StationData }) {
         slug: station.data.slug,
         description: station.data.description || '',
         website: station.data.website || '',
-        country: station.data.country || '',
+        country: station.data.country || 'Indonesia',
         city: station.data.city || '',
-        language: station.data.language || '',
+        language: station.data.language || 'Bahasa Indonesia',
         genre: station.data.genre || '',
         tags: station.data.tags,
         category_id: station.data.category_id ? String(station.data.category_id) : '',
@@ -200,6 +200,11 @@ export function useStationForm(station: { data: StationData }) {
             metadata_sync_enabled: station.data.settings_json?.metadata_sync_enabled ?? true,
             metadata_sync_interval: station.data.settings_json?.metadata_sync_interval || 5,
             metadata_method: station.data.settings_json?.metadata_method || 'auto',
+            metadata_source: station.data.settings_json?.metadata_source || 'auto',
+            custom_title: station.data.settings_json?.custom_title || '',
+            custom_artist: station.data.settings_json?.custom_artist || '',
+            listener_source: station.data.settings_json?.listener_source || 'api_base_url',
+            listener_stats_url: station.data.settings_json?.listener_stats_url || '',
             request_location_restriction_enabled:
                 station.data.settings_json?.request_location_restriction_enabled ?? false,
             stream_proxy_enabled: station.data.settings_json?.stream_proxy_enabled ?? true,
@@ -225,11 +230,9 @@ export function useStationForm(station: { data: StationData }) {
     function submit() {
         form.post(`/admin/radio/stations/${station.data.id}`, {
             preserveScroll: true,
-            onSuccess: () => {
-                toast.success(t('radio.stations.saved_successfully'));
-            },
-            onError: () => {
-                toast.error(t('radio.stations.save_failed'));
+            onError: (errors) => {
+                const firstMsg = Object.values(errors)[0];
+                toast.error(firstMsg || t('radio.stations.save_failed'));
             },
         });
     }
@@ -296,7 +299,7 @@ export function useStationForm(station: { data: StationData }) {
                 },
                 body: JSON.stringify({
                     url: form.stream_url,
-                    provider: form.provider,
+                    provider: null,
                 }),
             });
 
@@ -340,10 +343,30 @@ form.api_base_url = res.api_base_url;
 }
 
                     if (res.station_identifier) {
-form.station_identifier = res.station_identifier;
-}
+                        form.station_identifier = res.station_identifier;
+                    }
 
-                    toast.success(t('radio.stations.discovery_success'));
+                    if (typeof res.supports_history === 'boolean') {
+                        form.supports_history = res.supports_history;
+                    }
+
+                    if (typeof res.supports_listeners === 'boolean') {
+                        form.supports_listeners = res.supports_listeners;
+                    }
+
+                    if (typeof res.supports_artwork === 'boolean') {
+                        form.supports_artwork = res.supports_artwork;
+                    }
+
+                    if (typeof res.supports_requests === 'boolean') {
+                        form.supports_requests = res.supports_requests;
+                    }
+
+                    if (typeof res.supports_metadata === 'boolean') {
+                        form.supports_metadata = res.supports_metadata;
+                    }
+
+                    toast.success(t('radio.stations.auto_configure_success'));
                 } else {
                     toast.error(data.error || t('radio.stations.discovery_failed'));
                 }

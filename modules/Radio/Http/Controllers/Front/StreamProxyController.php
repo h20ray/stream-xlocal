@@ -58,6 +58,12 @@ class StreamProxyController extends Controller
             return $station->stream_url;
         }
 
+        // Single-threaded PHP CLI server (e.g. Windows php artisan serve) cannot proxy continuous audio stream bytes
+        // without blocking subsequent HTTP requests. Return direct stream URL during cli-server execution.
+        if (php_sapi_name() === 'cli-server') {
+            return $station->stream_url;
+        }
+
         $protectionEnabled = filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN);
         $identifier = $station->slug ?: (string) $station->id;
 
@@ -75,9 +81,17 @@ class StreamProxyController extends Controller
      */
     public function stream(Request $request, string $station): mixed
     {
+        if (session()->isStarted()) {
+            session()->save();
+        }
+
         $stationModel = RadioStation::where('slug', $station)
             ->orWhere('id', is_numeric($station) ? (int) $station : 0)
             ->firstOrFail();
+
+        if (php_sapi_name() === 'cli-server') {
+            return redirect()->away($stationModel->stream_url);
+        }
 
         $stationProxyEnabled = filter_var($stationModel->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
 

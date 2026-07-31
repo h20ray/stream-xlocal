@@ -77,7 +77,7 @@ class RadioController extends Controller
         return $this->streamController->songHistory($id);
     }
 
-    public function stream(int $id): StreamedResponse
+    public function stream(int $id): StreamedResponse|JsonResponse
     {
         return $this->streamController->stream($id);
     }
