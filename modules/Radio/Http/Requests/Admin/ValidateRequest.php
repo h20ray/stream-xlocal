@@ -15,7 +15,7 @@ class ValidateRequest extends FormRequest
     {
         return [
             'url' => ['required', 'string', 'url', 'max:255'],
-            'provider' => ['nullable', 'string', 'in:azuracast,icecast,shoutcast,revma,manual'],
+            'provider' => ['nullable', 'string', 'in:azuracast,icecast,shoutcast,revma,radiojar,manual'],
         ];
     }
 }

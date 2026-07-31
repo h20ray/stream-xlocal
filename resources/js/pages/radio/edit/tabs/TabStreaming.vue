@@ -76,6 +76,12 @@ const emit = defineEmits<{
                                 {{ $t('radio.stations.wizard.revma_name') }}
                             </SelectItem>
                             <SelectItem
+                                v-if="availableProviders?.radiojar ?? true"
+                                value="radiojar"
+                            >
+                                {{ $t('radio.stations.wizard.radiojar_name') }}
+                            </SelectItem>
+                            <SelectItem
                                 v-if="availableProviders?.manual ?? true"
                                 value="manual"
                             >

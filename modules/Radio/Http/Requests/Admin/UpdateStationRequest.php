@@ -44,6 +44,12 @@ class UpdateStationRequest extends FormRequest
             }
         }
 
+        $provider = $this->input('provider');
+        $streamUrl = strtolower($this->input('stream_url', ''));
+        if ($provider === 'radiojar' || str_contains($streamUrl, 'radiojar.com')) {
+            $settings['stream_proxy_enabled'] = false;
+        }
+
         // Normalize empty date strings and optional fields to null so validation rules don't fail
         $merged = [
             'settings_json' => $settings,
@@ -80,7 +86,7 @@ class UpdateStationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,manual'],
+            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,radiojar,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
             'custom_slug' => [

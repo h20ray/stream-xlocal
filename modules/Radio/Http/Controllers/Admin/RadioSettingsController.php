@@ -200,6 +200,10 @@ class RadioSettingsController extends Controller
                     'id' => 'revma',
                     'enabled' => filter_var(Setting::get('provider_revma_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
                 ],
+                'radiojar' => [
+                    'id' => 'radiojar',
+                    'enabled' => filter_var(Setting::get('provider_radiojar_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
                 'manual' => [
                     'id' => 'manual',
                     'enabled' => filter_var(Setting::get('provider_manual_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
@@ -242,6 +246,7 @@ class RadioSettingsController extends Controller
             'provider_icecast_enabled' => $request->boolean('provider_icecast_enabled'),
             'provider_shoutcast_enabled' => $request->boolean('provider_shoutcast_enabled'),
             'provider_revma_enabled' => $request->boolean('provider_revma_enabled'),
+            'provider_radiojar_enabled' => $request->boolean('provider_radiojar_enabled'),
             'provider_manual_enabled' => $request->boolean('provider_manual_enabled'),
             'provider_genius_enabled' => $request->boolean('provider_genius_enabled'),
             'provider_musixmatch_enabled' => $request->boolean('provider_musixmatch_enabled'),
@@ -254,6 +259,7 @@ class RadioSettingsController extends Controller
             'provider_icecast_enabled' => ['required', 'boolean'],
             'provider_shoutcast_enabled' => ['required', 'boolean'],
             'provider_revma_enabled' => ['required', 'boolean'],
+            'provider_radiojar_enabled' => ['required', 'boolean'],
             'provider_manual_enabled' => ['required', 'boolean'],
             'provider_genius_enabled' => ['required', 'boolean'],
             'genius_api_token' => ['nullable', 'string', 'max:255'],

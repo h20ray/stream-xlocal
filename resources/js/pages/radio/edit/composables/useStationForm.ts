@@ -137,6 +137,7 @@ export function useStationForm(station: { data: StationData }) {
             icecast: 'Icecast',
             shoutcast: 'Shoutcast',
             revma: 'Revma',
+            radiojar: 'RadioJar',
             manual: 'Manual',
         };
 

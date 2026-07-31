@@ -55,7 +55,7 @@ class StreamProxyController extends Controller
     {
         $stationProxyEnabled = filter_var($station->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
-        if (! $stationProxyEnabled) {
+        if (! $stationProxyEnabled || $station->provider === 'radiojar' || str_contains(strtolower($station->stream_url), 'radiojar.com')) {
             return $station->stream_url;
         }
 
@@ -163,19 +163,20 @@ class StreamProxyController extends Controller
                 return;
             }
 
+            @ob_implicit_flush(true);
             stream_set_timeout($fp, 15);
-            stream_set_chunk_size($fp, 8192);
+            stream_set_chunk_size($fp, 16384);
 
-            $initialBurstBytes = 32768;
+            $initialBurstBytes = 131072; // 128KB initial burst (~8s buffer)
             $bytesSent = 0;
 
             while (! feof($fp) && ! connection_aborted()) {
-                $buffer = fread($fp, 8192);
+                $buffer = fread($fp, 16384);
                 if ($buffer === false) {
                     break;
                 }
                 if ($buffer === '') {
-                    usleep(20000);
+                    usleep(2000);
 
                     continue;
                 }
