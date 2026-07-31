@@ -10,7 +10,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $adKeywords = [
-        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'ADS', 'ADVERT',
+        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'ADS', 'ADVERT', 'OPTIK',
     ];
 
     /**
@@ -30,6 +30,7 @@ class ContentClassifier
     protected array $sweeperKeywords = [
         'SWEEPER', 'TAGLINE', 'STATION ID', 'JINGLE', 'VOICEOVER', 'BUMPER', 'IDENT',
         'TALK', 'INTRO', 'OUTRO', 'BED', 'LINER', 'STATION IDENT', 'STATION TAG',
+        'DRY MALE', 'DRY FEMALE', 'MID MALE',
     ];
 
     /**
@@ -38,7 +39,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $stationIdKeywords = [
-        'HIT MUSIC STATION', 'RADIO', 'OFFLINE', 'STATION STREAM', 'LIVE STREAM',
+        'HIT MUSIC STATION', 'RADIO', 'OFFLINE', 'STATION STREAM', 'LIVE STREAM', 'PRAMBORS',
     ];
 
     /**

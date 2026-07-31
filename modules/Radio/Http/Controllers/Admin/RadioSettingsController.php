@@ -91,6 +91,38 @@ class RadioSettingsController extends Controller
 
         $numericStationId = (is_numeric($stationIdParam) && (int) $stationIdParam > 0) ? (int) $stationIdParam : null;
 
+        // Auto-reclassify any legacy history records that were saved before classification
+        $unclassifiedRows = RadioSongHistory::with('station')
+            ->where(function ($q) {
+                $q->whereNull('content_type')
+                    ->orWhere('content_type', 'song');
+            })
+            ->where(function ($q) {
+                $q->where('title', 'LIKE', '%SPOT%')
+                    ->orWhere('title', 'LIKE', '%PROMO%')
+                    ->orWhere('title', 'LIKE', '%SWEEPER%')
+                    ->orWhere('title', 'LIKE', '%TAGLINE%')
+                    ->orWhere('title', 'LIKE', '%PRAMBORS%')
+                    ->orWhere('title', 'LIKE', '%DRY%')
+                    ->orWhere('artist', 'LIKE', '%SPOT%')
+                    ->orWhere('artist', 'LIKE', '%PROMO%')
+                    ->orWhere('artist', 'LIKE', '%SWEEPER%')
+                    ->orWhere('artist', 'LIKE', '%PRAMBORS%')
+                    ->orWhereColumn('title', 'artist');
+            })
+            ->limit(500)
+            ->get();
+
+        if ($unclassifiedRows->isNotEmpty()) {
+            $classifier = app(ContentClassifier::class);
+            foreach ($unclassifiedRows as $row) {
+                $type = $classifier->classify($row->title, $row->artist, $row->station?->name);
+                if ($type !== ($row->content_type ?? '')) {
+                    $row->forceFill(['content_type' => $type])->saveQuietly();
+                }
+            }
+        }
+
         // Base query for music song history (excluding station IDs, ads, promos, sweepers, cue codes)
         $songHistoryQuery = RadioSongHistory::where('played_at', '>=', $startDate);
         if ($numericStationId !== null) {
