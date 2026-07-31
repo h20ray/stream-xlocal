@@ -310,14 +310,13 @@ export function usePlayerMetadata() {
             station.stationIdentifier ?? undefined,
             (data: Partial<SSEMetadata>) => applyMetadata(data, state, getAudio, onPlayRequested),
             () => {
+                // Real-time connection (Echo/SSE) failed — fall back to polling.
                 closeSSE = null;
                 startPolling(station.id, state, getAudio, onPlayRequested);
             },
             metadataMethod,
+            station.provider ?? undefined,
         );
-
-        // Always run background heartbeat polling to trigger server-side sync & fallback updates
-        startPolling(station.id, state, getAudio, onPlayRequested, 15000);
     }
 
     function watchLyrics(state: PlayerState): void {
