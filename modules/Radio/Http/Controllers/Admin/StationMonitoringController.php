@@ -83,9 +83,13 @@ class StationMonitoringController extends Controller
     public function refreshMetadata(int $id, RefreshMetadataAction $action): RedirectResponse
     {
         $station = RadioStation::findOrFail($id);
-        $action->handle($station);
+        $result = $action->handle($station);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Metadata refreshed successfully.')]);
+        if ($result !== null) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Metadata refreshed successfully.')]);
+        } else {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __('Failed to fetch metadata for this station.')]);
+        }
 
         return redirect()->back();
     }

@@ -302,7 +302,7 @@
         "listener_source_custom": "URL Streaming / Statistik Kustom",
         "listener_source_stream": "URL Streaming Listen",
         "listener_stats_url": "URL Streaming / Statistik Pendengar",
-        "listener_stats_url_placeholder": "contoh: https://n09-us.rcs.revma.com/h77wwp48kxcwv",
+        "listener_stats_url_placeholder": "contoh: https://stream.xlocal.id/api/listeners",
         "live_now_playing": "Now Playing Langsung",
         "logo": "Logo Stasiun",
         "logo_crop_description": "Sesuaikan area potong untuk logo stasiun Anda.",
@@ -499,7 +499,7 @@
         "website": "Situs Web",
         "website_placeholder": "https://example.com",
         "wizard": {
-            "api_base_url_placeholder": "https://demo.azuracast.com",
+            "api_base_url_placeholder": "https://stream.xlocal.id",
             "artwork_display": "Tampilan Sampul",
             "artwork_display_desc": "Ambil dan tampilkan sampul album trek saat ini.",
             "auto_discovery_failed": "Deteksi otomatis gagal",
@@ -533,7 +533,7 @@
             "step_3_desc": "Tinjau titik akhir yang terdeteksi dan aktifkan fitur opsional.",
             "step_4": "Info Dasar",
             "step_4_desc": "Tambahkan detail stasiun, logo branding, dan aset banner sampul.",
-            "stream_url_placeholder": "https://example.com/radio/8000/stream.mp3",
+            "stream_url_placeholder": "https://stream.xlocal.id",
             "subtitle": "Tambahkan stasiun baru menggunakan asisten langkah demi langkah.",
             "technical_config": "Konfigurasi Teknis",
             "title": "Buat Stasiun Radio"

@@ -36,7 +36,7 @@ defineProps<{
                         <Input
                             id="custom-slug"
                             v-model="form.custom_slug"
-                            placeholder="e.g. redsoul"
+                            placeholder="e.g. xlocal"
                         />
                     </div>
                     <p class="text-xs text-muted-foreground">

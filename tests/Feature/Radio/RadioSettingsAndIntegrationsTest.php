@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature\Radio;
+
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Models\RadioStation;
+use Tests\TestCase;
+
+class RadioSettingsAndIntegrationsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+    }
+
+    public function test_can_update_settings(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
+            'radio_cache_ttl' => 10,
+            'radio_health_interval' => 120,
+            'radio_metadata_interval' => 15,
+            'radio_request_timeout' => 8,
+            'radio_retry_count' => 3,
+        ]);
+
+        $response->assertRedirect();
+
+        $this->assertEquals(10, Setting::get('radio_cache_ttl'));
+        $this->assertEquals(120, Setting::get('radio_health_interval'));
+    }
+
+    public function test_seo_dashboard_configuration_saves_meta_tags(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
+            'radio_cache_ttl' => 10,
+            'radio_health_interval' => 30,
+            'radio_metadata_interval' => 10,
+            'radio_request_timeout' => 5,
+            'radio_retry_count' => 3,
+            'radio_seo_default_title' => 'New SEO Title',
+            'radio_seo_default_description' => 'New SEO Description',
+            'radio_seo_default_og_image' => 'https://example.com/seo.jpg',
+            'radio_seo_meta_keywords' => 'jazz, rock, news',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals('New SEO Title', Setting::get('radio_seo_default_title'));
+        $this->assertEquals('New SEO Description', Setting::get('radio_seo_default_description'));
+    }
+
+    public function test_admin_can_view_and_update_integrations(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.integrations'));
+        $response->assertOk();
+
+        $updateResponse = $this->actingAs($this->admin)->post(route('admin.radio.integrations.update'), [
+            'provider_azuracast_enabled' => true,
+            'provider_icecast_enabled' => true,
+            'provider_shoutcast_enabled' => false,
+            'provider_revma_enabled' => true,
+            'provider_manual_enabled' => true,
+            'provider_genius_enabled' => true,
+            'genius_api_token' => 'test_genius_token',
+            'provider_musixmatch_enabled' => false,
+            'musixmatch_api_key' => '',
+            'provider_chartlyrics_enabled' => true,
+            'provider_xlocal_enabled' => true,
+        ]);
+
+        $updateResponse->assertRedirect();
+        $this->assertEquals('true', Setting::get('provider_azuracast_enabled'));
+        $this->assertEquals('false', Setting::get('provider_shoutcast_enabled'));
+        $this->assertEquals('test_genius_token', Setting::get('genius_api_token'));
+    }
+
+    public function test_analytics_dashboard_renders_with_top_song_history(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Analytics Stats Station',
+            'slug' => 'analytics-stats-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'title' => 'Top Track',
+            'artist' => 'Popular Artist',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.analytics'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->has('topSongs')
+            ->has('topArtists')
+            ->has('listenersTrend')
+        );
+    }
+
+    public function test_admin_can_batch_upload_lyrics_files(): void
+    {
+        Setting::set('lyrics_plugin_enabled', 'true');
+        Storage::fake('local');
+
+        $file1 = UploadedFile::fake()->create('song1.lrc', 10, 'text/plain');
+        $file2 = UploadedFile::fake()->create('song2.lrc', 15, 'text/plain');
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.plugins.lyrics.upload'), [
+            'files' => [$file1, $file2],
+            'overwrite' => 'true',
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk();
+        $response->assertJson([
+            'status' => 'success',
+            'uploaded' => 2,
+            'skipped' => 0,
+            'failed' => 0,
+        ]);
+
+        Storage::disk('local')->assertExists('lyrics/lrc/song1.lrc');
+        Storage::disk('local')->assertExists('lyrics/lrc/song2.lrc');
+    }
+}

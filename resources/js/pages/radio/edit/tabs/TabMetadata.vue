@@ -127,13 +127,13 @@ function handleApplyAutoConfig(config: any) {
                         <Label for="api-base-url">{{
                             $t('radio.stations.api_base_url')
                         }}</Label>
-                        <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://demo.azuracast.com" />
+                        <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://stream.xlocal.id" />
                     </div>
                     <div class="space-y-2">
                         <Label for="api-station-id">{{
                             $t('radio.stations.identifier_shortcode')
                         }}</Label>
-                        <Input id="api-station-id" v-model="form.station_identifier" placeholder="pjkt" />
+                        <Input id="api-station-id" v-model="form.station_identifier" placeholder="xlocal" />
                     </div>
                 </div>
 
@@ -185,7 +185,7 @@ function handleApplyAutoConfig(config: any) {
                                 <Input
                                     id="custom-song-title"
                                     v-model="form.settings_json.custom_title"
-                                    placeholder="e.g. Prambors Live Stream"
+                                    placeholder="e.g. xLocal Live Stream"
                                 />
                             </div>
                             <div class="space-y-2">
@@ -195,7 +195,7 @@ function handleApplyAutoConfig(config: any) {
                                 <Input
                                     id="custom-artist-name"
                                     v-model="form.settings_json.custom_artist"
-                                    placeholder="e.g. Prambors FM"
+                                    placeholder="e.g. Tujuhcahaya FM"
                                 />
                             </div>
                         </div>
