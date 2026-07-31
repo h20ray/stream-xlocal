@@ -122,16 +122,11 @@ return;
 
 function handleRefreshAll() {
     isRefreshing.value = true;
-    router.post(
-        radioStationsRefresh.url(0),
-        {},
-        {
-            preserveScroll: true,
-            onFinish: () => {
-                isRefreshing.value = false;
-            },
+    router.reload({
+        onFinish: () => {
+            isRefreshing.value = false;
         },
-    );
+    });
 }
 
 function duplicateStation(id: number) {

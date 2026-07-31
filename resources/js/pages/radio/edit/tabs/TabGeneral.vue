@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Wand2 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,12 +20,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import TagInput from '@/components/ui/tag-input/TagInput.vue';
-import {
-    COUNTRIES,
-    INDONESIA_TOP_CITIES,
-    LANGUAGES,
-    generateSmartTags,
-} from '@/constants/locationData';
+import { generateSmartTags } from '@/constants/locationData';
+import StationLocationFields from '@/pages/radio/components/StationLocationFields.vue';
 
 const props = defineProps<{
     form: any;
@@ -37,34 +33,6 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'update:rawTagsString', value: string): void;
 }>();
-
-const isCustomCity = ref(false);
-
-const availableCities = computed(() => {
-    if (
-        props.form.city &&
-        !INDONESIA_TOP_CITIES.includes(props.form.city) &&
-        !isCustomCity.value
-    ) {
-        return [props.form.city, ...INDONESIA_TOP_CITIES];
-    }
-
-    return INDONESIA_TOP_CITIES;
-});
-
-function handleCitySelect(value: any) {
-    if (!value || typeof value !== 'string') {
-        return;
-    }
-
-    if (value === '__custom__') {
-        isCustomCity.value = true;
-        props.form.city = '';
-    } else {
-        isCustomCity.value = false;
-        props.form.city = value;
-    }
-}
 
 function handleAutoGenerateTags() {
     const generated = generateSmartTags({
@@ -168,127 +136,8 @@ watch(
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <!-- Country Select -->
-                    <div class="space-y-2">
-                        <Label for="country">{{
-                            $t('radio.stations.country')
-                        }}</Label>
-                        <Select v-model="form.country">
-                            <SelectTrigger id="country" class="w-full">
-                                <SelectValue
-                                    :placeholder="
-                                        $t('radio.stations.select_country')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem
-                                    v-for="c in COUNTRIES"
-                                    :key="c.code"
-                                    :value="c.code"
-                                >
-                                    {{ c.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <InputError :message="form.errors.country" />
-                    </div>
-
-                    <!-- City Select / Write-in -->
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <Label for="city">{{
-                                $t('radio.stations.city')
-                            }}</Label>
-                            <button
-                                v-if="
-                                    form.country === 'Indonesia' && !isCustomCity
-                                "
-                                type="button"
-                                class="text-[11px] font-medium text-primary hover:underline"
-                                @click="
-                                    isCustomCity = true;
-                                    form.city = '';
-                                "
-                            >
-                                + {{ $t('radio.stations.custom_city') }}
-                            </button>
-                            <button
-                                v-else-if="
-                                    form.country === 'Indonesia' && isCustomCity
-                                "
-                                type="button"
-                                class="text-[11px] font-medium text-primary hover:underline"
-                                @click="isCustomCity = false"
-                            >
-                                {{ $t('radio.stations.select_from_list') }}
-                            </button>
-                        </div>
-
-                        <Select
-                            v-if="form.country === 'Indonesia' && !isCustomCity"
-                            :model-value="form.city"
-                            @update:model-value="handleCitySelect"
-                        >
-                            <SelectTrigger id="city" class="w-full">
-                                <SelectValue
-                                    :placeholder="
-                                        $t('radio.stations.select_city')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent class="max-h-60">
-                                <SelectItem
-                                    v-for="city in availableCities"
-                                    :key="city"
-                                    :value="city"
-                                >
-                                    {{ city }}
-                                </SelectItem>
-                                <SelectItem
-                                    value="__custom__"
-                                    class="font-medium text-primary"
-                                >
-                                    + {{ $t('radio.stations.other_custom_city') }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <Input
-                            v-else
-                            id="city"
-                            v-model="form.city"
-                            :placeholder="$t('radio.stations.city_placeholder')"
-                        />
-                        <InputError :message="form.errors.city" />
-                    </div>
-
-                    <!-- Language Select -->
-                    <div class="space-y-2">
-                        <Label for="language">{{
-                            $t('radio.stations.language')
-                        }}</Label>
-                        <Select v-model="form.language">
-                            <SelectTrigger id="language" class="w-full">
-                                <SelectValue
-                                    :placeholder="
-                                        $t('radio.stations.select_language')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem
-                                    v-for="l in LANGUAGES"
-                                    :key="l.code"
-                                    :value="l.code"
-                                >
-                                    {{ l.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <InputError :message="form.errors.language" />
-                    </div>
-                </div>
+                <!-- Location fields (Country, City, Language) -->
+                <StationLocationFields :form="form" />
 
                 <div class="space-y-2">
                     <Label for="website">{{
