@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Models\RadioStation;
@@ -106,11 +107,15 @@ class RadioServiceProvider extends ServiceProvider
             ->middleware(['api', 'throttle:60,1'])
             ->group(__DIR__.'/../Routes/api.php');
 
-        // Allow publishing the config file
+        // Allow publishing the config file & register commands
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../Config/radio.php' => config_path('radio.php'),
             ], 'radio-config');
+
+            $this->commands([
+                ClassifyHistoryCommand::class,
+            ]);
         }
 
         // Register authorization gates
