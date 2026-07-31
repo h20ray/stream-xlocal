@@ -64,6 +64,7 @@ class ArtworkStorageService
 
             $response = Http::timeout(self::DOWNLOAD_TIMEOUT)
                 ->withHeaders(['Accept' => 'image/*'])
+                ->withOptions(['allow_redirects' => false])
                 ->get($remoteUrl);
 
             if (! $response->successful()) {
@@ -99,14 +100,7 @@ class ArtworkStorageService
 
             Storage::disk(self::DISK)->put($storagePath, $body);
 
-            $relativePath = $this->relativePath($storagePath);
-
-            Log::debug('[ArtworkStorageService] Stored artwork', [
-                'remote' => $remoteUrl,
-                'local' => $relativePath,
-            ]);
-
-            return $relativePath;
+            return $this->relativePath($storagePath);
         } catch (\Throwable $e) {
             Log::error('[ArtworkStorageService] Unexpected error', [
                 'url' => $remoteUrl,

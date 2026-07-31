@@ -297,10 +297,8 @@ function removeSiteIcon() {
                                 }}</Label
                             >
                             <Select
-                                :default-value="form.site_language"
-                                @update:model-value="
-                                    form.site_language = $event as string
-                                "
+                                v-model="form.site_language"
+                                :key="form.site_language"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -333,10 +331,8 @@ function removeSiteIcon() {
                                 >{{ $t('settings.general.timezone') }}</Label
                             >
                             <Select
-                                :default-value="form.timezone"
-                                @update:model-value="
-                                    form.timezone = $event as string
-                                "
+                                v-model="form.timezone"
+                                :key="form.timezone"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -369,10 +365,8 @@ function removeSiteIcon() {
                                 }}</Label
                             >
                             <Select
-                                :default-value="form.week_starts_on"
-                                @update:model-value="
-                                    form.week_starts_on = $event as string
-                                "
+                                v-model="form.week_starts_on"
+                                :key="form.week_starts_on"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -411,10 +405,8 @@ function removeSiteIcon() {
                                 >{{ $t('settings.general.date_format') }}</Label
                             >
                             <Select
-                                :default-value="form.date_format"
-                                @update:model-value="
-                                    form.date_format = $event as string
-                                "
+                                v-model="form.date_format"
+                                :key="form.date_format"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -443,10 +435,8 @@ function removeSiteIcon() {
                                 >{{ $t('settings.general.time_format') }}</Label
                             >
                             <Select
-                                :default-value="form.time_format"
-                                @update:model-value="
-                                    form.time_format = $event as string
-                                "
+                                v-model="form.time_format"
+                                :key="form.time_format"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -477,11 +467,8 @@ function removeSiteIcon() {
                                 }}</Label
                             >
                             <Select
-                                :default-value="form.new_user_default_role"
-                                @update:model-value="
-                                    form.new_user_default_role =
-                                        $event as string
-                                "
+                                v-model="form.new_user_default_role"
+                                :key="form.new_user_default_role"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -513,6 +500,7 @@ function removeSiteIcon() {
         <ImageCropper
             v-model:open="showCropper"
             :src="selectedImageSrc"
+            :output-size="512"
             @crop="handleCropComplete"
         />
     </div>

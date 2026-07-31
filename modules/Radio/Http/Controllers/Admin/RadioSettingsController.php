@@ -26,6 +26,8 @@ class RadioSettingsController extends Controller
                 'radio_metadata_interval' => (int) Setting::get('radio_metadata_interval', config('radio.metadata_interval')),
                 'radio_request_timeout' => (int) Setting::get('radio_request_timeout', config('radio.request_timeout')),
                 'radio_retry_count' => (int) Setting::get('radio_retry_count', config('radio.retry_count')),
+                'radio_stream_protection_enabled' => filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                'radio_stream_offloading_enabled' => filter_var(Setting::get('radio_stream_offloading_enabled', 'false'), FILTER_VALIDATE_BOOLEAN),
                 'radio_seo_default_title' => Setting::get('radio_seo_default_title', 'Radio Platform'),
                 'radio_seo_default_description' => Setting::get('radio_seo_default_description', 'Listen to live radio stations'),
                 'radio_seo_default_og_image' => Setting::get('radio_seo_default_og_image', ''),
@@ -33,6 +35,11 @@ class RadioSettingsController extends Controller
                 'genius_api_token' => Setting::get('genius_api_token', ''),
             ],
         ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        return $this->updateSettings($request);
     }
 
     /**
@@ -46,6 +53,8 @@ class RadioSettingsController extends Controller
             'radio_metadata_interval' => ['required', 'integer', 'min:1'],
             'radio_request_timeout' => ['required', 'integer', 'min:1'],
             'radio_retry_count' => ['required', 'integer', 'min:0'],
+            'radio_stream_protection_enabled' => ['nullable', 'boolean'],
+            'radio_stream_offloading_enabled' => ['nullable', 'boolean'],
             'radio_seo_default_title' => ['nullable', 'string', 'max:255'],
             'radio_seo_default_description' => ['nullable', 'string', 'max:500'],
             'radio_seo_default_og_image' => ['nullable', 'string', 'max:2048'],
@@ -54,7 +63,11 @@ class RadioSettingsController extends Controller
         ]);
 
         foreach ($validated as $key => $value) {
-            Setting::set($key, $value ?? '');
+            if (is_bool($value)) {
+                Setting::set($key, $value ? 'true' : 'false');
+            } else {
+                Setting::set($key, $value ?? '');
+            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio Settings updated successfully.')]);
@@ -98,7 +111,101 @@ class RadioSettingsController extends Controller
      */
     public function integrations(): Response
     {
-        return Inertia::render('radio/Integrations');
+        $providers = [
+            'stream' => [
+                'azuracast' => [
+                    'id' => 'azuracast',
+                    'enabled' => filter_var(Setting::get('provider_azuracast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+                'icecast' => [
+                    'id' => 'icecast',
+                    'enabled' => filter_var(Setting::get('provider_icecast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+                'shoutcast' => [
+                    'id' => 'shoutcast',
+                    'enabled' => filter_var(Setting::get('provider_shoutcast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+                'revma' => [
+                    'id' => 'revma',
+                    'enabled' => filter_var(Setting::get('provider_revma_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+                'manual' => [
+                    'id' => 'manual',
+                    'enabled' => filter_var(Setting::get('provider_manual_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+            ],
+            'metadata' => [
+                'genius' => [
+                    'id' => 'genius',
+                    'enabled' => filter_var(Setting::get('provider_genius_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                    'api_token' => Setting::get('genius_api_token', ''),
+                ],
+                'musixmatch' => [
+                    'id' => 'musixmatch',
+                    'enabled' => filter_var(Setting::get('provider_musixmatch_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                    'api_key' => Setting::get('musixmatch_api_key', ''),
+                ],
+                'chartlyrics' => [
+                    'id' => 'chartlyrics',
+                    'enabled' => filter_var(Setting::get('provider_chartlyrics_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+                'xlocal' => [
+                    'id' => 'xlocal',
+                    'enabled' => filter_var(Setting::get('provider_xlocal_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                ],
+            ],
+        ];
+
+        return Inertia::render('radio/Integrations', [
+            'providers' => $providers,
+        ]);
+    }
+
+    /**
+     * Update integration settings.
+     */
+    public function updateIntegrations(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'provider_azuracast_enabled' => $request->boolean('provider_azuracast_enabled'),
+            'provider_icecast_enabled' => $request->boolean('provider_icecast_enabled'),
+            'provider_shoutcast_enabled' => $request->boolean('provider_shoutcast_enabled'),
+            'provider_revma_enabled' => $request->boolean('provider_revma_enabled'),
+            'provider_manual_enabled' => $request->boolean('provider_manual_enabled'),
+            'provider_genius_enabled' => $request->boolean('provider_genius_enabled'),
+            'provider_musixmatch_enabled' => $request->boolean('provider_musixmatch_enabled'),
+            'provider_chartlyrics_enabled' => $request->boolean('provider_chartlyrics_enabled'),
+            'provider_xlocal_enabled' => $request->boolean('provider_xlocal_enabled'),
+        ]);
+
+        $validated = $request->validate([
+            'provider_azuracast_enabled' => ['required', 'boolean'],
+            'provider_icecast_enabled' => ['required', 'boolean'],
+            'provider_shoutcast_enabled' => ['required', 'boolean'],
+            'provider_revma_enabled' => ['required', 'boolean'],
+            'provider_manual_enabled' => ['required', 'boolean'],
+            'provider_genius_enabled' => ['required', 'boolean'],
+            'genius_api_token' => ['nullable', 'string', 'max:255'],
+            'provider_musixmatch_enabled' => ['required', 'boolean'],
+            'musixmatch_api_key' => ['nullable', 'string', 'max:255'],
+            'provider_chartlyrics_enabled' => ['required', 'boolean'],
+            'provider_xlocal_enabled' => ['required', 'boolean'],
+        ]);
+
+        foreach ($validated as $key => $value) {
+            if (is_bool($value)) {
+                Setting::set($key, $value ? 'true' : 'false');
+            } else {
+                Setting::set($key, $value ?? '');
+            }
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Integration settings updated successfully.'),
+        ]);
+
+        return redirect()->back();
     }
 
     /**

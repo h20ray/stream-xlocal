@@ -1,0 +1,162 @@
+<script setup lang="ts">
+import { Head, router, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, ref } from 'vue';
+import { Card } from '@/components/ui/card';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import type { SocialLink } from '@/types';
+import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
+import StationHeroHeader from './station/components/StationHeroHeader.vue';
+import StationRelatedGrid from './station/components/StationRelatedGrid.vue';
+import StationSocialBar from './station/components/StationSocialBar.vue';
+import type { GalleryImage, RelatedStation, StationProfile } from './station/types';
+
+const props = defineProps<{
+    station: StationProfile;
+    gallery: GalleryImage[];
+    related: RelatedStation[];
+    isFollowing: boolean;
+    editUrl: string | null;
+}>();
+
+const { state, play, pause, load, isStationPlaying, isStationLoading } = useXlocalPlayer();
+const isFollowed = ref(props.isFollowing);
+const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
+const isCurrentLoading = computed(() => isStationLoading(props.station.id));
+const page = usePage();
+const siteSettings = computed(() => (page.props.siteSettings as any) || {});
+
+const activeListeners = computed(() => {
+    const staticCount = props.station.metadata?.listeners ?? props.station.listeners ?? 0;
+
+    if (isCurrentPlaying.value && typeof state.metadata.listeners === 'number') {
+        return state.metadata.listeners;
+    }
+
+    return staticCount;
+});
+
+const socialLinks = computed<SocialLink[]>(() => {
+    const links = props.station.social_links;
+
+    if (!links) {
+return [];
+}
+
+    const list = (Array.isArray(links) ? links : Object.values(links)) as SocialLink[];
+
+    return list.filter((link) => link && link.label && link.url);
+});
+
+onMounted(() => {
+    if (!state.isPlaying) {
+loadStationPayload();
+}
+});
+
+function getStationPayload() {
+    const s = props.station;
+    const sj = s.settings_json;
+
+    return {
+        id: s.id, name: s.name, slug: s.slug, country: s.country, streamUrl: s.stream_url, logoUrl: s.logo_url, coverUrl: s.cover_url,
+        cachedArtworkUrl: s.metadata?.artwork_url ?? null,
+        initialTitle: s.metadata?.title && s.metadata.title !== 'Offline' ? s.metadata.title : '',
+        initialArtist: s.metadata?.artist && s.metadata.artist !== 'Offline' ? s.metadata.artist : '',
+        listeners: s.metadata?.listeners ?? s.listeners ?? 0,
+        primaryColor: s.primary_color ?? null, secondaryColor: s.secondary_color ?? null, apiBaseUrl: s.api_base_url ?? null,
+        stationIdentifier: s.station_identifier ?? null, provider: s.provider ?? null, supportsRequests: s.supports_requests ?? false,
+        lyricsEnabled: sj?.lyrics_enabled ?? false, requestLocationRestrictionEnabled: sj?.request_location_restriction_enabled ?? false,
+        latitude: sj?.latitude != null ? Number(sj.latitude) : null, longitude: sj?.longitude != null ? Number(sj.longitude) : null,
+        radiusMeters: sj?.radius_meters != null ? Number(sj.radius_meters) : null, isPremium: s.is_premium, isVerified: s.is_verified,
+        lyricsSyncOffset: sj?.lyrics_sync_offset != null ? Number(sj.lyrics_sync_offset) : 0,
+        metadataMethod: (sj?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
+    };
+}
+
+function loadStationPayload(): void {
+ load(getStationPayload()); 
+}
+
+function togglePlay(): void {
+    if (isCurrentPlaying.value) {
+pause();
+} else {
+play(getStationPayload());
+}
+}
+
+function toggleFollow(): void {
+    router.post(`/radio/${props.station.id}/follow`, {}, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+ isFollowed.value = !isFollowed.value; 
+},
+    });
+}
+
+function handleRequestClick(): void {
+    const payload = getStationPayload();
+
+    if (state.station?.id !== payload.id) {
+play(payload);
+}
+
+    state.activeTab = 'requests';
+    state.isExpanded = true;
+}
+</script>
+
+<template>
+    <div>
+        <Head>
+            <title>{{ station.seo_title || station.name }}</title>
+            <meta name="description" :content="station.seo_description || station.description || siteSettings.seo_default_description" />
+            <meta property="og:title" :content="station.seo_title || station.name" />
+            <meta property="og:description" :content="station.seo_description || station.description || siteSettings.seo_default_description" />
+            <meta property="og:image" :content="station.banner_url || station.cover_url || station.logo_url || siteSettings.seo_default_og_image" />
+        </Head>
+
+        <!-- Header Banner & Mobile Header -->
+        <StationHeroHeader
+            :station="station"
+            :is-followed="isFollowed"
+            :is-current-playing="isCurrentPlaying"
+            :is-current-loading="isCurrentLoading"
+            :active-listeners="activeListeners"
+            :edit-url="editUrl"
+            @toggle-play="togglePlay"
+            @toggle-follow="toggleFollow"
+            @request-click="handleRequestClick"
+        />
+
+        <!-- Content Grid -->
+        <div class="-mx-6">
+            <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+                <div class="grid gap-10 lg:grid-cols-3">
+                <!-- Left Column -->
+                <div class="space-y-8 lg:col-span-2">
+                    <section v-if="station.description">
+                        <h2 v-if="!station.is_premium" class="mb-4 text-lg font-semibold text-foreground">
+                            {{ $t('front.station.about') }}
+                        </h2>
+                        <Card class="p-6">
+                            <p class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                                {{ station.description }}
+                            </p>
+                        </Card>
+                    </section>
+
+                    <StationGalleryGrid :gallery="gallery" />
+                </div>
+
+                <!-- Right Sidebar -->
+                <div class="space-y-8">
+                    <StationSocialBar :station="station" :social-links="socialLinks" />
+                    <StationRelatedGrid :related="related" :is-premium="station.is_premium" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</template>

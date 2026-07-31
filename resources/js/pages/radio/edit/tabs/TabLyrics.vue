@@ -26,7 +26,7 @@ defineProps<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{ $t('radio.stations.lyrics_settings') }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.lyrics_settings_desc')
@@ -44,6 +44,7 @@ defineProps<{
                     </div>
                     <Checkbox
                         v-model:checked="form.settings_json.lyrics_enabled"
+                        :key="form.settings_json.lyrics_enabled ? 'enabled' : 'disabled'"
                     />
                 </div>
 

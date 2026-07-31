@@ -1,0 +1,110 @@
+<?php
+
+namespace Tests\Feature\Radio;
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Radio\Http\Controllers\Front\StreamProxyController;
+use Modules\Radio\Models\RadioStation;
+use Tests\TestCase;
+
+class StreamProxyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private RadioStation $station;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->station = RadioStation::create([
+            'name' => 'PRAMBORS FM',
+            'slug' => 'prambors-fm',
+            'country' => 'ID',
+            'status' => 'active',
+            'visibility' => 'public',
+            'stream_url' => 'https://stream.tujuhcahaya.com/listen/tujuhcahaya_radio/radio.mp3',
+        ]);
+    }
+
+    public function test_token_generation_and_validation(): void
+    {
+        $token = StreamProxyController::generateToken($this->station->id, 300);
+
+        $this->assertTrue(StreamProxyController::validateToken($this->station->id, $token));
+        $this->assertFalse(StreamProxyController::validateToken($this->station->id + 99, $token));
+        $this->assertFalse(StreamProxyController::validateToken($this->station->id, 'invalid.token'));
+        $this->assertFalse(StreamProxyController::validateToken($this->station->id, null));
+    }
+
+    public function test_token_expiration_fails_validation(): void
+    {
+        $expiredToken = StreamProxyController::generateToken($this->station->id, -10);
+
+        $this->assertFalse(StreamProxyController::validateToken($this->station->id, $expiredToken));
+    }
+
+    public function test_stream_url_is_cloaked_in_public_resource(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'true');
+
+        $response = $this->get('/radio');
+        $response->assertStatus(200);
+
+        $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
+        $this->assertStringContainsString('/radio/prambors-fm/live-stream?token=', $streamUrl);
+        $this->assertStringNotContainsString('stream.tujuhcahaya.com', $streamUrl);
+    }
+
+    public function test_admin_can_access_stream_proxy_route_with_valid_token(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'true');
+        $token = StreamProxyController::generateToken($this->station->id, 300);
+
+        $response = $this->get("/radio/{$this->station->slug}/live-stream?token={$token}");
+
+        // 200 StreamedResponse status or headers returned
+        $response->assertStatus(200);
+        $this->assertStringNotContainsString('Invalid or expired stream playback token', $response->getContent() ?: '');
+    }
+
+    public function test_stream_proxy_rejects_invalid_token_when_protection_enabled(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'true');
+
+        $response = $this->getJson("/radio/{$this->station->slug}/live-stream?token=invalid.token");
+
+        $response->assertStatus(403);
+        $response->assertJson(['error' => 'Invalid or expired stream playback token.']);
+    }
+
+    public function test_stream_proxy_allows_access_without_token_when_protection_disabled(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'false');
+
+        $response = $this->get("/radio/{$this->station->slug}/live-stream");
+
+        $response->assertStatus(200);
+    }
+
+    public function test_stream_proxy_returns_direct_stream_url_when_proxy_disabled_on_station(): void
+    {
+        $this->station->settings_json = ['stream_proxy_enabled' => false];
+        $this->station->save();
+
+        $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
+        $this->assertEquals($this->station->stream_url, $streamUrl);
+    }
+
+    public function test_stream_proxy_endpoint_rejects_when_proxy_disabled_on_station(): void
+    {
+        $this->station->settings_json = ['stream_proxy_enabled' => false];
+        $this->station->save();
+
+        $response = $this->getJson("/radio/{$this->station->slug}/live-stream");
+
+        $response->assertStatus(403);
+        $response->assertJson(['error' => 'Stream proxy is disabled for this station.']);
+    }
+}

@@ -66,6 +66,13 @@ class UrlNormalizationService
         $port = isset($parsed['port']) ? ':'.$parsed['port'] : '';
         $path = $parsed['path'] ?? '';
 
+        // Smart replace AzuraCast public page URL to direct listen stream URL:
+        // e.g. /public/pjkt or /public/redsoul_radio/embed -> /listen/{shortcode}/radio.mp3
+        if (preg_match('~^/public/([^/]+)(?:/.*)?$~i', $path, $matches)) {
+            $shortcode = $matches[1];
+            $path = '/listen/'.$shortcode.'/radio.mp3';
+        }
+
         $cleanUrl = $scheme.'://'.$host.$port.$path;
 
         if (! empty($parsed['query'])) {

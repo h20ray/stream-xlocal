@@ -27,6 +27,7 @@ use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Modules\Radio\Services\DiscoveryService;
 use Modules\Radio\Services\HealthService;
+use Modules\Radio\Services\IcyMetadataExtractor;
 use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
 use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\Lyrics\XLocalProvider;
@@ -54,6 +55,12 @@ class RadioCMSTest extends TestCase
     public function test_admin_can_view_stations(): void
     {
         $response = $this->actingAs($this->admin)->get(route('admin.radio.stations.index'));
+        $response->assertStatus(200);
+    }
+
+    public function test_admin_can_view_create_station_page(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.stations.create'));
         $response->assertStatus(200);
     }
 
@@ -333,6 +340,58 @@ class RadioCMSTest extends TestCase
         $this->assertEquals('Super Singer', $fastCache['artist']);
     }
 
+    public function test_metadata_service_respects_custom_source_mode(): void
+    {
+        $category = RadioCategory::create(['name' => 'Test Cat', 'slug' => 'test-cat']);
+        $station = RadioStation::create([
+            'category_id' => $category->id,
+            'name' => 'Prambors Test',
+            'slug' => 'prambors-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://relay.mrn.co.id/listen/pjkt/radio.mp3',
+            'settings_json' => [
+                'metadata_source' => 'custom',
+                'custom_title' => 'Custom Prambors Show',
+                'custom_artist' => 'Prambors DJ',
+            ],
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertInstanceOf(RadioMetadataCache::class, $cache);
+        $this->assertEquals('Custom Prambors Show', $cache->title);
+        $this->assertEquals('Prambors DJ', $cache->artist);
+    }
+
+    public function test_metadata_service_decouples_listener_count_source(): void
+    {
+        $category = RadioCategory::create(['name' => 'Test Cat 2', 'slug' => 'test-cat-2']);
+        $station = RadioStation::create([
+            'category_id' => $category->id,
+            'name' => 'Prambors Decoupled',
+            'slug' => 'prambors-decoupled',
+            'status' => 'published',
+            'visibility' => 'public',
+            'provider' => 'azuracast',
+            'stream_url' => 'https://relay.mrn.co.id/listen/pjkt/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+            'supports_listeners' => true,
+            'settings_json' => [
+                'listener_source' => 'custom',
+                'listener_stats_url' => 'https://n09-us.rcs.revma.com/h77wwp48kxcwv',
+            ],
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertInstanceOf(RadioMetadataCache::class, $cache);
+        $this->assertNotEmpty($cache->title);
+    }
+
     public function test_can_update_settings(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
@@ -507,6 +566,7 @@ class RadioCMSTest extends TestCase
                 app(ProviderManager::class),
                 app(ArtworkResolverManager::class),
                 app(LyricsService::class),
+                app(IcyMetadataExtractor::class),
             ])
             ->onlyMethods(['extractFromIcyStream'])
             ->getMock();
@@ -751,6 +811,23 @@ class RadioCMSTest extends TestCase
             ->where('stats.total_listeners', 15)
             ->where('stats.healthy_count', 2) // 1 test + 1 demo seed
         );
+    }
+
+    public function test_can_trigger_health_check_endpoint(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Probe Endpoint Station',
+            'slug' => 'probe-endpoint-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'health_status' => 'healthy',
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.health', ['id' => $station->id]));
+
+        $response->assertRedirect();
     }
 
     public function test_analytics_dashboard_renders_with_top_song_history(): void
@@ -1146,5 +1223,114 @@ class RadioCMSTest extends TestCase
 
         Storage::disk('local')->assertExists('lyrics/lrc/song1.lrc');
         Storage::disk('local')->assertExists('lyrics/lrc/song2.lrc');
+    }
+
+    public function test_admin_can_quick_update_station(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Old Station Name',
+            'slug' => 'old-station-name',
+            'status' => 'draft',
+            'visibility' => 'private',
+            'stream_url' => 'https://example.com/stream',
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.quick-update', $station->id), [
+            'name' => 'Updated Station Name',
+            'category_id' => '',
+            'status' => 'published',
+            'visibility' => 'public',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('radio_stations', [
+            'id' => $station->id,
+            'name' => 'Updated Station Name',
+            'status' => 'published',
+            'visibility' => 'public',
+        ]);
+    }
+
+    public function test_admin_can_update_station_with_empty_strings_and_preserve_taxonomies(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Initial Station',
+            'slug' => 'initial-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/stream',
+            'genre' => 'Pop Rock',
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $station->id), [
+            'provider' => 'azuracast',
+            'name' => 'Renamed Station',
+            'category_id' => '',
+            'bitrate' => '',
+            'custom_slug' => '',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/stream',
+            'supports_metadata' => true,
+            'supports_history' => true,
+            'supports_listeners' => true,
+            'supports_artwork' => true,
+            'supports_requests' => false,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('radio_stations', [
+            'id' => $station->id,
+            'name' => 'Renamed Station',
+            'category_id' => null,
+        ]);
+    }
+
+    public function test_revma_station_page_renders_fast_without_hanging(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'revma',
+            'name' => 'Revma Test Station',
+            'slug' => 'revma-test-station',
+            'country' => 'Indonesia',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://n09-us.rcs.revma.com/h77wwp48kxcwv',
+            'api_base_url' => 'https://n09-us.rcs.revma.com',
+        ]);
+
+        $startTime = microtime(true);
+        $response = $this->get(route('radio.show', ['country' => 'indonesia', 'slug' => 'revma-test-station']));
+        $duration = microtime(true) - $startTime;
+
+        $response->assertOk();
+        $this->assertLessThan(2.0, $duration, 'Revma station page render took too long: '.$duration.'s');
+    }
+
+    public function test_admin_can_view_and_update_integrations(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.integrations'));
+        $response->assertOk();
+
+        $updateResponse = $this->actingAs($this->admin)->post(route('admin.radio.integrations.update'), [
+            'provider_azuracast_enabled' => true,
+            'provider_icecast_enabled' => true,
+            'provider_shoutcast_enabled' => false,
+            'provider_revma_enabled' => true,
+            'provider_manual_enabled' => true,
+            'provider_genius_enabled' => true,
+            'genius_api_token' => 'test_genius_token',
+            'provider_musixmatch_enabled' => false,
+            'musixmatch_api_key' => '',
+            'provider_chartlyrics_enabled' => true,
+            'provider_xlocal_enabled' => true,
+        ]);
+
+        $updateResponse->assertRedirect();
+        $this->assertEquals('true', Setting::get('provider_azuracast_enabled'));
+        $this->assertEquals('false', Setting::get('provider_shoutcast_enabled'));
+        $this->assertEquals('test_genius_token', Setting::get('genius_api_token'));
     }
 }

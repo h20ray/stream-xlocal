@@ -175,6 +175,7 @@ const submit = () => {
                             <Checkbox
                                 id="email_verified"
                                 :checked="form.email_verified"
+                                :key="form.email_verified ? 'verified' : 'unverified'"
                                 @update:checked="form.email_verified = !!$event"
                             />
                             <div class="grid gap-1.5 leading-none">

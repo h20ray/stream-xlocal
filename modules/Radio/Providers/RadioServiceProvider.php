@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Providers;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Support\Facades\Gate;
@@ -156,6 +157,17 @@ class RadioServiceProvider extends ServiceProvider
                 'title' => 'radio.plugins.title',
                 'route' => 'admin.radio.plugins',
             ]);
+
+            try {
+                if (Setting::get('lyrics_plugin_enabled', 'false') === 'true') {
+                    $menu->register('radio', [
+                        'title' => 'radio.plugins.lyrics.title',
+                        'route' => 'admin.radio.plugins.lyrics',
+                    ]);
+                }
+            } catch (\Throwable) {
+                // Table not migrated yet
+            }
 
             $menu->register('radio', [
                 'title' => 'radio.imports.title',

@@ -82,7 +82,7 @@ function toggleLyricsPlugin(checked: boolean): void {
                         </div>
                         <Checkbox
                             :key="isLyricsEnabled ? 'enabled' : 'disabled'"
-                            v-model="isLyricsEnabled"
+                            v-model:checked="isLyricsEnabled"
                             :disabled="toggling"
                             class="size-5"
                         />

@@ -51,14 +51,20 @@ const emit = defineEmits<{
                             {{ $t('radio.stations.supports_artwork_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_artwork" />
+                    <Checkbox
+                        v-model:checked="form.supports_artwork"
+                        :key="form.supports_artwork ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div class="space-y-2">
                     <Label for="artwork-source">{{
                         $t('radio.stations.artwork_source')
                     }}</Label>
-                    <Select v-model="form.settings_json.artwork_source">
+                    <Select
+                        :model-value="form.settings_json.artwork_source || 'auto'"
+                        @update:model-value="(v) => (form.settings_json.artwork_source = v)"
+                    >
                         <SelectTrigger>
                             <SelectValue
                                 :placeholder="
@@ -70,14 +76,11 @@ const emit = defineEmits<{
                             <SelectItem value="auto">{{
                                 $t('radio.stations.artwork_auto')
                             }}</SelectItem>
+                            <SelectItem value="api_base_url">{{
+                                $t('radio.stations.artwork_api_base_url')
+                            }}</SelectItem>
                             <SelectItem value="itunes">{{
                                 $t('radio.stations.artwork_itunes')
-                            }}</SelectItem>
-                            <SelectItem value="spotify">{{
-                                $t('radio.stations.artwork_spotify')
-                            }}</SelectItem>
-                            <SelectItem value="lastfm">{{
-                                $t('radio.stations.artwork_lastfm')
                             }}</SelectItem>
                             <SelectItem value="custom">{{
                                 $t('radio.stations.artwork_custom')

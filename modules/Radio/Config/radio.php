@@ -19,7 +19,7 @@ return [
     | Time to live in seconds for cached stream metadata.
     |
     */
-    'cache_ttl' => env('RADIO_CACHE_TTL', 5),
+    'cache_ttl' => env('RADIO_CACHE_TTL', 3),
 
     /*
     |--------------------------------------------------------------------------

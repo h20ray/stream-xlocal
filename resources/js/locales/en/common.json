@@ -9,19 +9,25 @@
         "edit": "Edit",
         "save": "Save"
     },
+    "cancel": "Cancel",
     "date_time": {
         "now": "Now",
         "placeholder": "Pick date & time",
         "time": "Time"
     },
+    "error": "Error",
+    "next": "Next",
     "pagination": {
         "next": "Next",
         "page_of": "Page {page} of {total}",
         "previous": "Previous"
     },
+    "previous": "Previous",
+    "save": "Save",
     "states": {
         "loading": "Loading...",
         "saved": "Saved.",
         "saving": "Saving..."
-    }
+    },
+    "success": "Success"
 }

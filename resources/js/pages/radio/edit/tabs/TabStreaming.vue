@@ -10,10 +10,18 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 defineProps<{
     form: any;
     isDiscoveringStream: boolean;
+    availableProviders?: Record<string, boolean>;
 }>();
 
 const emit = defineEmits<{
@@ -24,15 +32,63 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border py-4">
                 <CardTitle>{{
-                    $t('radio.stations.streaming_params')
+                    $t('radio.stations.streaming_configuration')
                 }}</CardTitle>
                 <CardDescription>{{
-                    $t('radio.stations.streaming_params_desc')
+                    $t('radio.stations.streaming_configuration_desc')
                 }}</CardDescription>
             </CardHeader>
-            <CardContent class="space-y-4">
+            <CardContent class="space-y-4 pt-4">
+                <!-- Server Provider Select -->
+                <div class="space-y-2">
+                    <Label for="server-provider">{{
+                        $t('radio.stations.server_provider')
+                    }}</Label>
+                    <Select v-model="form.provider">
+                        <SelectTrigger id="server-provider" class="w-full">
+                            <SelectValue :placeholder="$t('radio.stations.server_provider')" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem
+                                v-if="availableProviders?.azuracast ?? true"
+                                value="azuracast"
+                            >
+                                {{ $t('radio.stations.wizard.azura_cast_name') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-if="availableProviders?.icecast ?? true"
+                                value="icecast"
+                            >
+                                {{ $t('radio.stations.wizard.icecast_name') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-if="availableProviders?.shoutcast ?? true"
+                                value="shoutcast"
+                            >
+                                {{ $t('radio.stations.wizard.shoutcast_name') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-if="availableProviders?.revma ?? true"
+                                value="revma"
+                            >
+                                {{ $t('radio.stations.wizard.revma_name') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-if="availableProviders?.manual ?? true"
+                                value="manual"
+                            >
+                                {{ $t('radio.stations.wizard.manual_name') }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <p class="text-xs text-muted-foreground">
+                        {{ $t('radio.stations.server_provider_desc') }}
+                    </p>
+                    <InputError :message="form.errors.provider" />
+                </div>
+
                 <div class="space-y-2">
                     <Label for="stream-url">{{
                         $t('radio.stations.stream_url')
@@ -53,32 +109,13 @@ const emit = defineEmits<{
                     <InputError :message="form.errors.stream_url" />
                 </div>
 
-                <div class="space-y-2">
-                    <Label for="api-base-url">{{
-                        $t('radio.stations.api_base_url')
-                    }}</Label>
-                    <Input id="api-base-url" v-model="form.api_base_url" />
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="space-y-2">
-                        <Label for="station-id">{{
-                            $t('radio.stations.identifier_shortcode')
-                        }}</Label>
-                        <Input
-                            id="station-id"
-                            v-model="form.station_identifier"
-                        />
-                    </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="space-y-2">
                         <Label for="mount-name">{{
                             $t('radio.stations.mount_point')
                         }}</Label>
                         <Input id="mount-name" v-model="form.mount_name" />
                     </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
                         <Label for="codec">{{
                             $t('radio.stations.codec')

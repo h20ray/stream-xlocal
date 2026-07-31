@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { Palette, Upload } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ImageCropper from '@/components/ImageCropper.vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -44,6 +45,35 @@ const logoPreview = ref<string | null>(props.station.logo_url);
 const bannerPreview = ref<string | null>(props.station.banner_url);
 const coverPreview = ref<string | null>(props.station.cover_url);
 
+// Cropper State
+const cropperOpen = ref(false);
+const cropperImageSrc = ref('');
+const cropperTargetField = ref<'logo' | 'banner' | 'cover'>('logo');
+
+const cropperAspectRatio = computed(() => {
+    if (cropperTargetField.value === 'banner') {
+        return 16 / 9;
+    }
+
+    return 1;
+});
+
+const cropperOutputWidth = computed(() => {
+    if (cropperTargetField.value === 'banner') {
+        return 2660; // Spotify Studio high-res header width
+    }
+
+    return 1200; // Spotify Studio high-res square width
+});
+
+const cropperOutputHeight = computed(() => {
+    if (cropperTargetField.value === 'banner') {
+        return 1496;
+    }
+
+    return 1200;
+});
+
 function handleFileChange(
     event: Event,
     type: 'logo' | 'banner' | 'cover',
@@ -52,22 +82,23 @@ function handleFileChange(
     const file = target.files?.[0] || null;
 
     if (file) {
-        form[type] = file;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            if (type === 'logo') {
-                logoPreview.value = e.target?.result as string;
-            }
+        cropperTargetField.value = type;
+        cropperImageSrc.value = URL.createObjectURL(file);
+        cropperOpen.value = true;
+        target.value = '';
+    }
+}
 
-            if (type === 'banner') {
-                bannerPreview.value = e.target?.result as string;
-            }
+function handleCroppedImage(data: { file: File; dataUrl: string }): void {
+    const type = cropperTargetField.value;
+    form[type] = data.file;
 
-            if (type === 'cover') {
-                coverPreview.value = e.target?.result as string;
-            }
-        };
-        reader.readAsDataURL(file);
+    if (type === 'logo') {
+        logoPreview.value = data.dataUrl;
+    } else if (type === 'banner') {
+        bannerPreview.value = data.dataUrl;
+    } else if (type === 'cover') {
+        coverPreview.value = data.dataUrl;
     }
 }
 
@@ -298,5 +329,17 @@ function submit() {
                 </Button>
             </div>
         </form>
+
+        <!-- Image Cropper Dialog -->
+        <ImageCropper
+            v-model:open="cropperOpen"
+            :src="cropperImageSrc"
+            :aspect-ratio="cropperAspectRatio"
+            :output-width="cropperOutputWidth"
+            :output-height="cropperOutputHeight"
+            mime-type="image/webp"
+            :quality="0.92"
+            @crop="handleCroppedImage"
+        />
     </div>
 </template>

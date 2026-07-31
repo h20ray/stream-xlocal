@@ -194,10 +194,8 @@ function submit() {
                                 >{{ $t('settings.pwa.pwa_display') }}</Label
                             >
                             <Select
-                                :default-value="form.pwa_display"
-                                @update:model-value="
-                                    form.pwa_display = $event as string
-                                "
+                                v-model="form.pwa_display"
+                                :key="form.pwa_display"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue
@@ -234,10 +232,8 @@ function submit() {
                                 >{{ $t('settings.pwa.pwa_orientation') }}</Label
                             >
                             <Select
-                                :default-value="form.pwa_orientation"
-                                @update:model-value="
-                                    form.pwa_orientation = $event as string
-                                "
+                                v-model="form.pwa_orientation"
+                                :key="form.pwa_orientation"
                             >
                                 <SelectTrigger class="w-full">
                                     <SelectValue

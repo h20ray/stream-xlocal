@@ -43,7 +43,7 @@ const isSuperAdmin = computed(
         />
 
         <Form
-            v-bind="ProfileController.update.form()"
+            v-bind="ProfileController.update()"
             class="space-y-6"
             v-slot="{ errors, processing }"
         >

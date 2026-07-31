@@ -117,7 +117,10 @@ defineProps<{
                             {{ $t('radio.stations.realtime_metadata_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_metadata" />
+                    <Checkbox
+                        v-model:checked="form.supports_metadata"
+                        :key="form.supports_metadata ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div
@@ -132,7 +135,10 @@ defineProps<{
                             {{ $t('radio.stations.history_tracking_desc') }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_history" />
+                    <Checkbox
+                        v-model:checked="form.supports_history"
+                        :key="form.supports_history ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div
@@ -150,7 +156,10 @@ defineProps<{
                             }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_artwork" />
+                    <Checkbox
+                        v-model:checked="form.supports_artwork"
+                        :key="form.supports_artwork ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div
@@ -167,7 +176,10 @@ defineProps<{
                             }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_listeners" />
+                    <Checkbox
+                        v-model:checked="form.supports_listeners"
+                        :key="form.supports_listeners ? 'enabled' : 'disabled'"
+                    />
                 </div>
 
                 <div
@@ -184,7 +196,10 @@ defineProps<{
                             }}
                         </p>
                     </div>
-                    <Checkbox v-model:checked="form.supports_requests" />
+                    <Checkbox
+                        v-model:checked="form.supports_requests"
+                        :key="form.supports_requests ? 'enabled' : 'disabled'"
+                    />
                 </div>
             </div>
         </div>

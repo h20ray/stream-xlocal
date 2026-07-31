@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Loader2, Music, RefreshCw, Search } from '@lucide/vue';
-import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -9,38 +7,61 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 defineProps<{
     form: any;
     collections: any;
-    songsSearch: string;
-    requestError: string | null;
-    requestSuccess: string | null;
-    isLoadingSongs: boolean;
-    filteredSongs: any[];
-    paginatedSongs: any[];
-    requestingSongId: string | null;
-    currentPage: number;
-    totalPages: number;
-    perPage: number;
-}>();
-
-const emit = defineEmits<{
-    (e: 'update:songsSearch', val: string): void;
-    (e: 'filterSongs'): void;
-    (e: 'loadRequestableSongs'): void;
-    (e: 'submitSongRequest', requestId: string): void;
-    (e: 'update:currentPage', page: number): void;
 }>();
 </script>
 
 <template>
     <div class="space-y-4">
+        <!-- Stream Proxy Configuration -->
+        <Card class="border-border bg-card">
+            <CardHeader class="border-b border-border">
+                <CardTitle>{{
+                    $t('radio.stations.stream_proxy_config')
+                }}</CardTitle>
+                <CardDescription>{{
+                    $t('radio.stations.stream_proxy_config_desc')
+                }}</CardDescription>
+            </CardHeader>
+            <CardContent class="pt-6">
+                <div class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10">
+                    <Checkbox
+                        id="stream_proxy_enabled"
+                        :checked="form.settings_json.stream_proxy_enabled"
+                        :key="
+                            form.settings_json.stream_proxy_enabled
+                                ? 'enabled'
+                                : 'disabled'
+                        "
+                        @update:checked="
+                            (checked: boolean | 'indeterminate') => {
+                                form.settings_json.stream_proxy_enabled =
+                                    checked === true;
+                            }
+                        "
+                    />
+                    <div class="space-y-1">
+                        <Label
+                            for="stream_proxy_enabled"
+                            class="cursor-pointer text-sm font-semibold"
+                        >
+                            {{ $t('radio.stations.enable_stream_proxy') }}
+                        </Label>
+                        <p class="text-xs text-muted-foreground">
+                            {{ $t('radio.stations.enable_stream_proxy_desc') }}
+                        </p>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
         <!-- Collections Management -->
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.collections_mapping')
                 }}</CardTitle>
@@ -57,6 +78,14 @@ const emit = defineEmits<{
                     <Checkbox
                         :id="'col-' + col.id"
                         :checked="form.collections.includes(col.id)"
+                        :key="
+                            'col-' +
+                            col.id +
+                            '-' +
+                            (form.collections.includes(col.id)
+                                ? 'checked'
+                                : 'unchecked')
+                        "
                         @update:checked="
                             (checked: boolean | 'indeterminate') => {
                                 if (checked === true) {
@@ -81,295 +110,6 @@ const emit = defineEmits<{
                                 $t('radio.stations.no_description')
                             }}
                         </p>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-
-        <!-- Song Requests Card -->
-        <Card class="border-border bg-card">
-            <CardHeader>
-                <CardTitle>{{ $t('radio.stations.song_requests') }}</CardTitle>
-                <CardDescription>{{
-                    $t('radio.stations.song_requests_desc')
-                }}</CardDescription>
-            </CardHeader>
-            <CardContent class="space-y-4">
-                <div class="flex items-center justify-between border-b pb-4">
-                    <div>
-                        <label class="text-sm font-semibold text-foreground">{{
-                            $t('radio.stations.enable_song_requests')
-                        }}</label>
-                        <p class="text-xs text-muted-foreground">
-                            {{
-                                $t('radio.stations.enable_song_requests_desc')
-                            }}
-                        </p>
-                    </div>
-                    <Checkbox
-                        v-model:checked="form.supports_requests"
-                        :key="form.supports_requests ? 'enabled' : 'disabled'"
-                    />
-                </div>
-
-                <div v-if="form.supports_requests" class="space-y-4 pt-4">
-                    <!-- Location Restriction Settings -->
-                    <div class="flex items-center justify-between border-b pb-4">
-                        <div>
-                            <Label
-                                class="text-sm font-semibold text-foreground"
-                                >{{
-                                    $t(
-                                        'radio.stations.enable_location_restriction',
-                                    )
-                                }}</Label
-                            >
-                            <p class="text-xs text-muted-foreground">
-                                {{
-                                    $t(
-                                        'radio.stations.enable_location_restriction_desc',
-                                    )
-                                }}
-                            </p>
-                        </div>
-                        <Checkbox
-                            v-model:checked="
-                                form.settings_json
-                                    .request_location_restriction_enabled
-                            "
-                            :key="
-                                form.settings_json
-                                    .request_location_restriction_enabled
-                                    ? 'enabled'
-                                    : 'disabled'
-                            "
-                        />
-                    </div>
-
-                    <div
-                        v-if="
-                            form.settings_json
-                                .request_location_restriction_enabled
-                        "
-                        class="grid grid-cols-1 gap-4 border-b pb-4 md:grid-cols-3"
-                    >
-                        <div class="space-y-2">
-                            <Label for="latitude">{{
-                                $t('radio.stations.latitude')
-                            }}</Label>
-                            <Input
-                                id="latitude"
-                                type="number"
-                                step="any"
-                                v-model="form.settings_json.latitude"
-                                :placeholder="
-                                    $t('radio.stations.latitude_placeholder')
-                                "
-                            />
-                        </div>
-                        <div class="space-y-2">
-                            <Label for="longitude">{{
-                                $t('radio.stations.longitude')
-                            }}</Label>
-                            <Input
-                                id="longitude"
-                                type="number"
-                                step="any"
-                                v-model="form.settings_json.longitude"
-                                :placeholder="
-                                    $t('radio.stations.longitude_placeholder')
-                                "
-                            />
-                        </div>
-                        <div class="space-y-2">
-                            <Label for="radius_meters">{{
-                                $t('radio.stations.radius_meters')
-                            }}</Label>
-                            <Input
-                                id="radius_meters"
-                                type="number"
-                                v-model="form.settings_json.radius_meters"
-                                :placeholder="
-                                    $t(
-                                        'radio.stations.radius_meters_placeholder',
-                                    )
-                                "
-                            />
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <div class="relative flex-1">
-                            <Search
-                                class="absolute top-2.5 left-3 size-4 text-muted-foreground"
-                            />
-                            <Input
-                                :model-value="songsSearch"
-                                :placeholder="
-                                    $t(
-                                        'radio.stations.search_requestable_placeholder',
-                                    )
-                                "
-                                class="pl-9"
-                                @update:model-value="
-                                    emit(
-                                        'update:songsSearch',
-                                        $event as string,
-                                    );
-                                    emit('filterSongs');
-                                "
-                            />
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            @click="emit('loadRequestableSongs')"
-                        >
-                            <RefreshCw class="size-4" />
-                        </Button>
-                    </div>
-
-                    <div
-                        v-if="requestError"
-                        class="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
-                    >
-                        {{ requestError }}
-                    </div>
-                    <div
-                        v-if="requestSuccess"
-                        class="rounded-lg bg-green-500/10 p-3 text-sm text-green-500"
-                    >
-                        {{ requestSuccess }}
-                    </div>
-
-                    <div v-if="isLoadingSongs" class="flex justify-center py-8">
-                        <Loader2 class="size-6 animate-spin text-primary" />
-                    </div>
-                    <div
-                        v-else-if="filteredSongs.length === 0"
-                        class="py-8 text-center text-sm text-muted-foreground"
-                    >
-                        {{ $t('radio.stations.requests.no_requests') }}
-                    </div>
-                    <div v-else class="space-y-4">
-                        <div
-                            class="divide-y divide-border overflow-hidden rounded-lg border bg-card"
-                        >
-                            <div
-                                v-for="song in paginatedSongs"
-                                :key="song.request_id"
-                                class="flex items-center justify-between gap-4 p-3 transition-colors hover:bg-muted/40"
-                            >
-                                <div
-                                    class="flex min-w-0 flex-1 items-center gap-3"
-                                >
-                                    <div
-                                        class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted"
-                                    >
-                                        <img
-                                            v-if="song.art"
-                                            :src="song.art"
-                                            :alt="song.title"
-                                            class="size-full object-cover"
-                                        />
-                                        <Music
-                                            v-else
-                                            class="size-5 text-muted-foreground/30"
-                                        />
-                                    </div>
-                                    <div class="min-w-0 flex-1">
-                                        <h4
-                                            class="truncate text-sm font-semibold text-foreground"
-                                        >
-                                            {{ song.title }}
-                                        </h4>
-                                        <p
-                                            class="truncate text-xs text-muted-foreground"
-                                        >
-                                            {{ song.artist }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    :disabled="
-                                        requestingSongId === song.request_id
-                                    "
-                                    @click="
-                                        emit(
-                                            'submitSongRequest',
-                                            song.request_id,
-                                        )
-                                    "
-                                >
-                                    <Loader2
-                                        v-if="
-                                            requestingSongId === song.request_id
-                                        "
-                                        class="size-3.5 animate-spin"
-                                    />
-                                    <Music v-else class="mr-1.5 size-3.5" />
-                                    <span>{{
-                                        $t('radio.stations.requests.submit')
-                                    }}</span>
-                                </Button>
-                            </div>
-                        </div>
-
-                        <!-- Pagination Controls -->
-                        <div
-                            v-if="totalPages > 1"
-                            class="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row"
-                        >
-                            <p class="text-xs text-muted-foreground">
-                                {{
-                                    $t(
-                                        'radio.stations.requests.pagination_showing',
-                                        {
-                                            from:
-                                                (currentPage - 1) * perPage + 1,
-                                            to: Math.min(
-                                                currentPage * perPage,
-                                                filteredSongs.length,
-                                            ),
-                                            total: filteredSongs.length,
-                                        },
-                                    )
-                                }}
-                            </p>
-                            <div class="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    :disabled="currentPage === 1"
-                                    @click="
-                                        emit('update:currentPage', currentPage - 1)
-                                    "
-                                >
-                                    {{ $t('common.pagination.previous') }}
-                                </Button>
-                                <span class="px-2 text-xs font-medium">{{
-                                    $t('common.pagination.page_of', {
-                                        page: currentPage,
-                                        total: totalPages,
-                                    })
-                                }}</span>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    :disabled="currentPage === totalPages"
-                                    @click="
-                                        emit('update:currentPage', currentPage + 1)
-                                    "
-                                >
-                                    {{ $t('common.pagination.next') }}
-                                </Button>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </CardContent>

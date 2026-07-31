@@ -23,7 +23,7 @@ class UpdateStationRequest extends FormRequest
         }
 
         if (isset($settings['lyrics_sync_offset']) && ($settings['lyrics_sync_offset'] === '' || $settings['lyrics_sync_offset'] === null)) {
-            $settings['lyrics_sync_offset'] = 2.0;
+            $settings['lyrics_sync_offset'] = 0.0;
         } elseif (isset($settings['lyrics_sync_offset'])) {
             $settings['lyrics_sync_offset'] = (float) $settings['lyrics_sync_offset'];
         }
@@ -38,20 +38,49 @@ class UpdateStationRequest extends FormRequest
             $settings['radius_meters'] = null;
         }
 
-        // Normalize empty date strings to null so after_or_equal rules don't fail
-        $this->merge([
+        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled', 'stream_proxy_enabled'] as $boolKey) {
+            if (isset($settings[$boolKey])) {
+                $settings[$boolKey] = filter_var($settings[$boolKey], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
+        // Normalize empty date strings and optional fields to null so validation rules don't fail
+        $merged = [
             'settings_json' => $settings,
+            'category_id' => $this->input('category_id') ?: null,
+            'bitrate' => $this->input('bitrate') !== '' && $this->input('bitrate') !== null ? (int) $this->input('bitrate') : null,
+            'custom_slug' => $this->input('custom_slug') ?: null,
+            'website' => $this->input('website') ?: null,
+            'api_base_url' => $this->input('api_base_url') ?: null,
+            'station_identifier' => $this->input('station_identifier') ?: null,
+            'mount_name' => $this->input('mount_name') ?: null,
+            'codec' => $this->input('codec') ?: null,
+            'genre' => $this->input('genre') ?: null,
+            'country' => $this->input('country') ?: null,
+            'city' => $this->input('city') ?: null,
+            'language' => $this->input('language') ?: null,
+            'description' => $this->input('description') ?: null,
+            'seo_title' => $this->input('seo_title') ?: null,
+            'seo_description' => $this->input('seo_description') ?: null,
             'premium_starts_at' => $this->input('premium_starts_at') ?: null,
             'premium_ends_at' => $this->input('premium_ends_at') ?: null,
             'verified_starts_at' => $this->input('verified_starts_at') ?: null,
             'verified_ends_at' => $this->input('verified_ends_at') ?: null,
-        ]);
+        ];
+
+        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
+            if ($this->has($boolField)) {
+                $merged[$boolField] = $this->boolean($boolField);
+            }
+        }
+
+        $this->merge($merged);
     }
 
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,manual'],
+            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
             'custom_slug' => [
@@ -120,7 +149,14 @@ class UpdateStationRequest extends FormRequest
             'settings_json.health_check_interval' => ['nullable', 'integer'],
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
+            'settings_json.metadata_method' => ['nullable', 'string', 'in:auto,websocket,sse,polling'],
+            'settings_json.metadata_source' => ['nullable', 'string', 'max:255'],
+            'settings_json.custom_title' => ['nullable', 'string', 'max:255'],
+            'settings_json.custom_artist' => ['nullable', 'string', 'max:255'],
+            'settings_json.listener_source' => ['nullable', 'string', 'max:255'],
+            'settings_json.listener_stats_url' => ['nullable', 'string', 'max:2048'],
             'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
+            'settings_json.stream_proxy_enabled' => ['nullable', 'boolean'],
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],
@@ -131,12 +167,7 @@ class UpdateStationRequest extends FormRequest
             'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
-            'social_links' => ['nullable', 'array'],
-            'social_links.*.id' => ['required', 'string', 'max:50'],
-            'social_links.*.icon' => ['required', 'string', 'max:50'],
-            'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
-            'social_links.*.label' => ['required', 'string', 'max:100'],
-            'social_links.*.url' => ['required', 'url', 'max:2048'],
+            'social_links' => ['nullable'],
         ];
     }
 }

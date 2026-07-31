@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
-import { usePlayerStore } from '@/composables/usePlayerStore';
-import type { PlayerStation } from '@/composables/usePlayerStore';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import type { PlayerStation } from '@/composables/useXlocalPlayer';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
     id: number;
@@ -19,6 +20,7 @@ interface Station {
     secondary_color: string | null;
     api_base_url: string | null;
     station_identifier: string | null;
+    provider?: string | null;
     followers_count: number;
     supports_requests?: boolean;
     is_premium?: boolean;
@@ -32,6 +34,7 @@ interface Station {
         radius_meters?: string | number | null;
         lyrics_sync_offset?: string | number | null;
         pwa_icon_url?: string | null;
+        metadata_method?: string | null;
     };
     metadata: {
         title: string;
@@ -46,16 +49,10 @@ defineProps<{
     filters: Record<string, string>;
 }>();
 
-const { play, isStationPlaying } = usePlayerStore();
+const { play, isStationPlaying, isStationLoading } = useXlocalPlayer();
 
 function stationUrl(station: Station): string {
-    if (station.is_premium) {
-        return `/${station.route_alias || station.slug}`;
-    }
-
-    const country = station.country?.toLowerCase() ?? 'intl';
-
-    return `/radio/${country}/${station.slug}`;
+    return getPublicStationUrl(station);
 }
 
 function playStation(station: Station): void {
@@ -68,10 +65,19 @@ function playStation(station: Station): void {
         logoUrl: station.logo_url,
         coverUrl: station.cover_url,
         cachedArtworkUrl: station.metadata?.artwork_url ?? null,
+        initialTitle:
+            station.metadata?.title && station.metadata.title !== 'Offline'
+                ? station.metadata.title
+                : '',
+        initialArtist:
+            station.metadata?.artist && station.metadata.artist !== 'Offline'
+                ? station.metadata.artist
+                : '',
         primaryColor: station.primary_color ?? null,
         secondaryColor: station.secondary_color ?? null,
         apiBaseUrl: station.api_base_url ?? null,
         stationIdentifier: station.station_identifier ?? null,
+        provider: station.provider ?? null,
         supportsRequests: station.supports_requests ?? false,
         lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
         requestLocationRestrictionEnabled:
@@ -98,7 +104,9 @@ function playStation(station: Station): void {
             station.settings_json?.lyrics_sync_offset !== undefined &&
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
-                : 2.0,
+                : 0,
+        metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
+
     };
     play(ps);
 }
@@ -134,14 +142,19 @@ function playStation(station: Station): void {
                 <!-- Play button: bottom-right -->
                 <div
                     class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
-                    :class="{ 'opacity-100': isStationPlaying(station.id) }"
+                    :class="{ 'opacity-100': isStationPlaying(station.id) || isStationLoading(station.id) }"
                 >
                     <button
                         class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                        :disabled="isStationLoading(station.id)"
                         @click.prevent.stop="playStation(station)"
                     >
+                        <Loader2
+                            v-if="isStationLoading(station.id)"
+                            class="size-4 animate-spin"
+                        />
                         <Pause
-                            v-if="isStationPlaying(station.id)"
+                            v-else-if="isStationPlaying(station.id)"
                             class="size-4"
                         />
                         <Play v-else class="size-4 translate-x-px" />

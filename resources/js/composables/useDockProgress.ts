@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue';
-import { state } from './usePlayerStore';
+import { state } from './useXlocalPlayer';
 
 // Module-level timer
 let timer: ReturnType<typeof setInterval> | null = null;

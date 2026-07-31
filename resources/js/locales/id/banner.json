@@ -81,11 +81,6 @@
         "updated": "Spanduk berhasil diperbarui.",
         "upload_image": "Unggah Gambar"
     },
-    "slider": {
-        "go_to_slide": "Pergi ke slide {n}",
-        "next": "Spanduk berikutnya",
-        "previous": "Spanduk sebelumnya"
-    },
     "settings": {
         "autoplay_interval": "Interval Putar Otomatis (ms)",
         "autoplay_interval_desc": "Waktu dalam milidetik antara transisi slide otomatis. Minimum 1000ms.",
@@ -103,5 +98,10 @@
         "transition_desc": "Animasi yang digunakan saat berpindah antara slide spanduk.",
         "transition_fade": "Pudar",
         "transition_slide": "Geser"
+    },
+    "slider": {
+        "go_to_slide": "Pergi ke slide {n}",
+        "next": "Spanduk berikutnya",
+        "previous": "Spanduk sebelumnya"
     }
 }

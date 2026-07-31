@@ -18,7 +18,7 @@ defineProps<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.automation_settings')
                 }}</CardTitle>
@@ -43,6 +43,11 @@ defineProps<{
                     <Checkbox
                         v-model:checked="
                             form.settings_json.health_check_enabled
+                        "
+                        :key="
+                            form.settings_json.health_check_enabled
+                                ? 'enabled'
+                                : 'disabled'
                         "
                     />
                 </div>
@@ -78,6 +83,11 @@ defineProps<{
                     <Checkbox
                         v-model:checked="
                             form.settings_json.metadata_sync_enabled
+                        "
+                        :key="
+                            form.settings_json.metadata_sync_enabled
+                                ? 'enabled'
+                                : 'disabled'
                         "
                     />
                 </div>
