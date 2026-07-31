@@ -41,8 +41,8 @@ class CanonicalTrackResolver
         // 2. iTunes Canonical Match Lookup
         $itunesMatch = $this->queryItunes($cleanTitle, $cleanArtist);
 
-        $finalTitle = $itunesMatch['title'] ?? $cleanTitle;
-        $finalArtist = $itunesMatch['artist'] ?? $cleanArtist;
+        $finalTitle = $this->sanitizer->formatCasing($itunesMatch['title'] ?? $cleanTitle);
+        $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist'] ?? $cleanArtist);
         $artworkUrl = $itunesMatch['artwork_url'] ?? $streamArtworkUrl;
         $itunesTrackId = $itunesMatch['itunes_track_id'] ?? null;
 
