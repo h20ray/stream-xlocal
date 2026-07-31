@@ -9,19 +9,25 @@
         "edit": "Edit",
         "save": "Simpan"
     },
+    "cancel": "Cancel",
     "date_time": {
         "now": "Sekarang",
         "placeholder": "Pilih tanggal & waktu",
         "time": "Waktu"
     },
+    "error": "Error",
+    "next": "Next",
     "pagination": {
         "next": "Berikutnya",
         "page_of": "Halaman {page} dari {total}",
         "previous": "Sebelumnya"
     },
+    "previous": "Previous",
+    "save": "Save",
     "states": {
         "loading": "Memuat...",
         "saved": "Tersimpan.",
         "saving": "Menyimpan..."
-    }
+    },
+    "success": "Success"
 }

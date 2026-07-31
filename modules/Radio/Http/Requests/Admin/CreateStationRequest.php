@@ -18,7 +18,7 @@ class CreateStationRequest extends FormRequest
             $settings['lyrics_provider'] = 'auto';
         }
         if (isset($settings['lyrics_sync_offset']) && ($settings['lyrics_sync_offset'] === '' || $settings['lyrics_sync_offset'] === null)) {
-            $settings['lyrics_sync_offset'] = 2.0;
+            $settings['lyrics_sync_offset'] = 0.0;
         } elseif (isset($settings['lyrics_sync_offset'])) {
             $settings['lyrics_sync_offset'] = (float) $settings['lyrics_sync_offset'];
         }
@@ -31,15 +31,29 @@ class CreateStationRequest extends FormRequest
         if (isset($settings['radius_meters']) && $settings['radius_meters'] === '') {
             $settings['radius_meters'] = null;
         }
-        $this->merge([
+        foreach (['lyrics_enabled', 'health_check_enabled', 'metadata_sync_enabled', 'request_location_restriction_enabled', 'stream_proxy_enabled'] as $boolKey) {
+            if (isset($settings[$boolKey])) {
+                $settings[$boolKey] = filter_var($settings[$boolKey], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+
+        $merged = [
             'settings_json' => $settings,
-        ]);
+        ];
+
+        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
+            if ($this->has($boolField)) {
+                $merged[$boolField] = $this->boolean($boolField);
+            }
+        }
+
+        $this->merge($merged);
     }
 
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,manual'],
+            'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,manual'],
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -96,7 +110,9 @@ class CreateStationRequest extends FormRequest
             'settings_json.health_check_interval' => ['nullable', 'integer'],
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
+            'settings_json.metadata_method' => ['nullable', 'string', 'in:auto,websocket,sse,polling'],
             'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
+            'settings_json.stream_proxy_enabled' => ['nullable', 'boolean'],
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'settings_json.longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'settings_json.radius_meters' => ['nullable', 'integer', 'min:1'],

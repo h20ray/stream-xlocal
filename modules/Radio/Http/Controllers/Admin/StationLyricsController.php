@@ -88,6 +88,7 @@ class StationLyricsController extends Controller
             'filters' => [
                 'search' => $search,
             ],
+            'max_file_uploads' => max((int) ini_get('max_file_uploads'), 1),
         ]);
     }
 
@@ -120,14 +121,14 @@ class StationLyricsController extends Controller
         }
 
         foreach ($filenames as $filename) {
-            $baseName = basename($filename);
+            $baseName = $this->sanitizeFilename($filename);
             if (isset($existingFilesMap[$baseName])) {
                 $duplicates[] = $baseName;
             }
         }
 
         return response()->json([
-            'duplicates' => $duplicates,
+            'duplicates' => array_values(array_unique($duplicates)),
         ]);
     }
 
@@ -178,14 +179,13 @@ class StationLyricsController extends Controller
         $failedCount = 0;
 
         foreach ($uploadedFiles as $file) {
-            if ($file->getClientOriginalExtension() !== 'lrc') {
+            if (strtolower($file->getClientOriginalExtension()) !== 'lrc') {
                 $failedCount++;
 
                 continue;
             }
 
-            $filename = basename($file->getClientOriginalName());
-            $filename = preg_replace('/[^a-zA-Z0-9\-_ .]/', '_', $filename);
+            $filename = $this->sanitizeFilename($file->getClientOriginalName());
             $filePath = 'lyrics/lrc/'.$filename;
 
             if (! $overwrite && isset($existingFilesMap[$filename])) {
@@ -251,6 +251,140 @@ class StationLyricsController extends Controller
         }
 
         return redirect()->back();
+    }
+
+    public function deleteLocalLyric(string $filename): RedirectResponse
+    {
+        return $this->deleteLyricFile($filename);
+    }
+
+    /**
+     * Get raw content and metadata of a specific .lrc file.
+     */
+    public function getLyricContent(string $filename): SymfonyResponse
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $filename = basename($filename);
+
+        if (pathinfo($filename, PATHINFO_EXTENSION) !== 'lrc') {
+            return response()->json(['error' => 'Invalid file format. Only .lrc files are accessible.'], 400);
+        }
+
+        $filePath = 'lyrics/lrc/'.$filename;
+
+        if (! Storage::disk('local')->exists($filePath)) {
+            return response()->json(['error' => 'File not found'], 404);
+        }
+
+        $size = Storage::disk('local')->size($filePath);
+        $maxBytes = 5 * 1024 * 1024;
+        $isTruncated = $size > $maxBytes;
+
+        $stream = Storage::disk('local')->readStream($filePath);
+        $content = $stream !== false ? stream_get_contents($stream, $maxBytes) : '';
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+
+        $lastModified = Carbon::createFromTimestamp(Storage::disk('local')->lastModified($filePath))->toIso8601String();
+
+        return response()->json([
+            'filename' => $filename,
+            'content' => $content,
+            'size' => $this->formatBytes($size),
+            'uploaded_at' => $lastModified,
+            'is_truncated' => $isTruncated,
+        ]);
+    }
+
+    /**
+     * Audit and scan all stored .lrc files for format validity and timestamp synchronization.
+     */
+    public function scanLyrics(): SymfonyResponse
+    {
+        if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
+            abort(403, 'Lyrics plugin is disabled.');
+        }
+
+        $storageFiles = Storage::disk('local')->files('lyrics/lrc');
+        $total = 0;
+        $valid = 0;
+        $static = 0;
+        $invalid = 0;
+        $results = [];
+
+        foreach ($storageFiles as $file) {
+            if (pathinfo($file, PATHINFO_EXTENSION) !== 'lrc') {
+                continue;
+            }
+
+            $total++;
+            $filename = pathinfo($file, PATHINFO_BASENAME);
+            $content = Storage::disk('local')->get($file);
+
+            if (empty(trim($content))) {
+                $invalid++;
+                $results[] = [
+                    'filename' => $filename,
+                    'status' => 'invalid',
+                    'synced_lines' => 0,
+                    'total_lines' => 0,
+                    'reason' => 'Empty file',
+                ];
+
+                continue;
+            }
+
+            $lines = preg_split('/\r\n|\r|\n/', $content);
+            $totalLines = count($lines);
+            $syncedLines = 0;
+
+            foreach ($lines as $line) {
+                if (preg_match('/\[\d{2,}:\d{2}(\.\d{1,3})?\]/', $line)) {
+                    $syncedLines++;
+                }
+            }
+
+            if ($syncedLines > 0) {
+                $valid++;
+                $status = 'valid';
+            } else {
+                $static++;
+                $status = 'static';
+            }
+
+            $results[] = [
+                'filename' => $filename,
+                'status' => $status,
+                'synced_lines' => $syncedLines,
+                'total_lines' => $totalLines,
+            ];
+        }
+
+        return response()->json([
+            'total' => $total,
+            'valid' => $valid,
+            'static' => $static,
+            'invalid' => $invalid,
+            'results' => $results,
+        ]);
+    }
+
+    protected function sanitizeFilename(string $name): string
+    {
+        $basename = basename($name);
+        // Strip control characters (\x00-\x1F, \x7F) and path traversal separators (/ and \)
+        $sanitized = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', $basename);
+        $sanitized = trim($sanitized ?? '');
+
+        if (empty($sanitized)) {
+            return 'unnamed_lyric.lrc';
+        }
+
+        return $sanitized;
     }
 
     protected function formatBytes(int $bytes, int $precision = 2): string

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    Loader2,
     Music,
     Pause,
     Play,
@@ -8,7 +9,7 @@ import {
     RefreshCw,
     Search,
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,9 +21,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { usePlayerStore } from '@/composables/usePlayerStore';
-import type { PlayerStation } from '@/composables/usePlayerStore';
-import { i18n } from '@/lib/i18n';
+import { useDateFormatter } from '@/composables/useDateFormatter';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import type { PlayerStation } from '@/composables/useXlocalPlayer';
 import {
     health as radioHealth,
     monitoring as radioMonitoring,
@@ -64,10 +65,8 @@ const props = defineProps<{
     filters: { search?: string; health?: string };
 }>();
 
-const page = usePage();
-
 const isMounted = ref(false);
-const { play, stop, state: playerState } = usePlayerStore();
+const { play, stop, state: playerState } = useXlocalPlayer();
 const playingStationId = ref<number | null>(playerState.station?.id ?? null);
 
 function refreshPage(): void {
@@ -115,66 +114,7 @@ watch(
     },
 );
 
-const siteSettings = computed(
-    () =>
-        (page.props.siteSettings as {
-            timezone?: string;
-            date_format?: string;
-            time_format?: string;
-        }) ?? {},
-);
-const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
-const timeFormat = computed(() => siteSettings.value.time_format || 'H:i');
-const timezone = computed(() => siteSettings.value.timezone || 'Asia/Jakarta');
-
-const i18nLocale = computed(() =>
-    i18n.global.locale.value === 'id' ? 'id-ID' : 'en-US',
-);
-
-function formatDate(iso: string): string {
-    try {
-        const date = new Date(iso);
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const monthLong = date.toLocaleString(i18nLocale.value, {
-            month: 'long',
-            timeZone: timezone.value,
-        });
-        const monthShort = date.toLocaleString(i18nLocale.value, {
-            month: 'short',
-            timeZone: timezone.value,
-        });
-
-        return dateFormat.value
-            .replace('F', monthLong)
-            .replace('M', monthShort)
-            .replace('j', String(date.getDate()))
-            .replace('d', pad(date.getDate()))
-            .replace('m', pad(date.getMonth() + 1))
-            .replace('Y', String(date.getFullYear()));
-    } catch {
-        return iso;
-    }
-}
-
-function formatTime(iso: string): string {
-    try {
-        const date = new Date(iso);
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const h24 = date.getHours();
-        const h12 = h24 % 12 || 12;
-
-        return timeFormat.value
-            .replace('H', pad(h24))
-            .replace('i', pad(date.getMinutes()))
-            .replace('s', pad(date.getSeconds()))
-            .replace('g', String(h12))
-            .replace('h', pad(h12))
-            .replace('A', h24 >= 12 ? 'PM' : 'AM')
-            .replace('a', h24 >= 12 ? 'pm' : 'am');
-    } catch {
-        return iso;
-    }
-}
+const { formatDate, formatTime } = useDateFormatter();
 
 const searchQuery = ref(props.filters.search || '');
 const healthFilter = ref(props.filters.health || 'all');
@@ -357,26 +297,26 @@ function healthDot(status: string) {
             class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm"
         >
             <table
-                class="w-full min-w-[700px] border-collapse text-left text-sm text-foreground"
+                class="w-full min-w-full border-collapse text-left text-sm text-foreground"
             >
                 <thead
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-12 whitespace-nowrap px-6 py-3"></th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="w-12 whitespace-nowrap px-4 py-3"></th>
+                        <th class="whitespace-nowrap px-4 py-3">
                             {{ $t('radio.stations.name') }}
                         </th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="whitespace-nowrap px-4 py-3">
                             {{ $t('radio.monitoring.health_status') }}
                         </th>
-                        <th class="w-20 whitespace-nowrap px-6 py-3 text-right">
+                        <th class="w-20 whitespace-nowrap px-4 py-3 text-right">
                             {{ $t('radio.stations.listeners') }}
                         </th>
-                        <th class="hidden whitespace-nowrap px-6 py-3 text-right lg:table-cell">
+                        <th class="hidden whitespace-nowrap px-4 py-3 text-right lg:table-cell">
                             {{ $t('radio.monitoring.time') }}
                         </th>
-                        <th class="w-28 whitespace-nowrap px-6 py-3 text-right">
+                        <th class="w-28 whitespace-nowrap px-4 py-3 text-right">
                             {{ $t('radio.stations.actions') }}
                         </th>
                     </tr>
@@ -407,9 +347,15 @@ function healthDot(status: string) {
                                             class="size-full object-cover"
                                             alt=""
                                         />
-                                        <Pause
+                                        <Loader2
                                             v-if="
-                                                playingStationId === station.id
+                                                playerState.station?.id === station.id && playerState.isLoading
+                                            "
+                                            class="absolute size-4 text-white animate-spin drop-shadow"
+                                        />
+                                        <Pause
+                                            v-else-if="
+                                                playerState.station?.id === station.id && playerState.isPlaying
                                             "
                                             class="absolute size-4 text-white drop-shadow"
                                         />

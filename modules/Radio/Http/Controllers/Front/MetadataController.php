@@ -17,11 +17,22 @@ class MetadataController extends Controller
     /**
      * JSON metadata endpoint for polling.
      */
-    public function metadata(int $id): JsonResponse
+    public function metadata(string $id): JsonResponse
     {
+        if (session()->isStarted()) {
+            session()->save();
+        }
+
         $station = RadioStation::public()
             ->with('metadataCache')
-            ->find($id);
+            ->where(function ($q) use ($id) {
+                if (is_numeric($id)) {
+                    $q->where('id', (int) $id);
+                }
+                $q->orWhere('slug', $id)
+                    ->orWhere('custom_slug', $id);
+            })
+            ->first();
 
         if (! $station) {
             return response()->json(['error' => 'Station not found'], 404);
@@ -31,7 +42,7 @@ class MetadataController extends Controller
         $isStale = ! $station->metadataCache || ! $station->metadataCache->updated_at || $station->metadataCache->updated_at->diffInSeconds(now()) > 15;
         $cache = app(MetadataService::class)->syncIfStale($station);
 
-        $cachePayload = Cache::get("radio:{$id}:metadata");
+        $cachePayload = Cache::get("radio:{$station->id}:metadata");
 
         $lyrics = null;
         if (($station->settings_json['lyrics_enabled'] ?? false) && $cache?->title && $cache->title !== 'Offline') {
@@ -43,7 +54,7 @@ class MetadataController extends Controller
 
         $queue = [];
         $history = [];
-        if ($station->supports_requests && $station->api_base_url && $station->station_identifier) {
+        if ($station->provider === 'azuracast' && $station->supports_requests && $station->api_base_url && $station->station_identifier) {
             $queueCacheKey = "radio:station:{$id}:queue";
             $queue = Cache::remember($queueCacheKey, 15, function () use ($station) {
                 try {
@@ -76,12 +87,13 @@ class MetadataController extends Controller
         }
 
         return response()->json([
+            'title' => $cache?->title,
             'song' => $cache?->title,
             'artist' => $cache?->artist,
             'artwork_url' => $cache?->artwork_url,
             'listeners' => $cache?->listeners ?? 0,
-            'played_at' => $cachePayload['played_at'] ?? null,
-            'duration' => $cachePayload['duration'] ?? null,
+            'played_at' => $cachePayload['played_at'] ?? $cache?->played_at,
+            'duration' => $cachePayload['duration'] ?? $cache?->duration,
             'health' => $station->health_status,
             'is_stale' => $isStale,
             'lyrics' => $lyrics,

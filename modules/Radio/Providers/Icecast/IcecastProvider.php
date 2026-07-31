@@ -14,17 +14,26 @@ class IcecastProvider implements ProviderContract
 {
     /**
      * Attempt automatic station discovery from a URL.
+     *
+     * Probes ICY headers from the stream to extract station name,
+     * genre, website, codec, and bitrate.
      */
     public function discover(string $url): DiscoveryResult
     {
         $normalizedBase = $this->normalizeUrl($url);
         $mount = $this->findMount($url);
 
+        // Probe ICY metadata headers from the actual stream
+        $icy = $this->probeIcyHeaders($url);
+
+        $codec = $icy['codec'] ?? 'mp3';
+        $bitrate = $icy['bitrate'] ?? 128;
+
         return new DiscoveryResult(
-            name: 'Icecast Stream',
+            name: $icy['name'] ?? 'Icecast Stream',
             streamUrl: $url,
-            codec: 'mp3',
-            bitrate: 128,
+            codec: $codec,
+            bitrate: $bitrate,
             mountName: $mount,
             apiBaseUrl: $normalizedBase,
             stationIdentifier: $mount ?? '',
@@ -33,7 +42,10 @@ class IcecastProvider implements ProviderContract
             supportsListeners: true,
             supportsArtwork: false,
             supportsRequests: false,
-            availableStations: []
+            availableStations: [],
+            genre: $icy['genre'] ?? null,
+            description: $icy['description'] ?? null,
+            website: $icy['url'] ?? null,
         );
     }
 
@@ -58,7 +70,7 @@ class IcecastProvider implements ProviderContract
     {
         try {
             $url = rtrim($apiBaseUrl, '/').'/status-json.xsl';
-            $response = Http::timeout(config('radio.request_timeout', 5))->get($url);
+            $response = Http::connectTimeout(1)->timeout(1.5)->get($url);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -167,5 +179,68 @@ class IcecastProvider implements ProviderContract
     public function submitSongRequest(string $apiBaseUrl, string $stationIdentifier, string $requestId): bool
     {
         return false;
+    }
+
+    /**
+     * Probe ICY headers from a stream URL to extract station metadata.
+     *
+     * @return array{name?: string, genre?: string, description?: string, url?: string, codec?: string, bitrate?: int}
+     */
+    protected function probeIcyHeaders(string $url): array
+    {
+        try {
+            $response = Http::connectTimeout(1)
+                ->timeout(1.5)
+                ->withHeaders(['Icy-MetaData' => '1'])
+                ->withOptions(['stream' => true])
+                ->get($url);
+
+            $headers = array_change_key_case($response->headers(), CASE_LOWER);
+            $result = [];
+
+            if (! empty($headers['icy-name'][0])) {
+                $result['name'] = $headers['icy-name'][0];
+            }
+
+            if (! empty($headers['icy-genre'][0])) {
+                $result['genre'] = $headers['icy-genre'][0];
+            }
+
+            if (! empty($headers['icy-description'][0])) {
+                $result['description'] = $headers['icy-description'][0];
+            }
+
+            if (! empty($headers['icy-url'][0])) {
+                $result['url'] = $headers['icy-url'][0];
+            }
+
+            // Detect codec from content-type
+            $contentType = $headers['content-type'][0] ?? '';
+            if (Str::contains($contentType, 'aac')) {
+                $result['codec'] = 'aac';
+            } elseif (Str::contains($contentType, 'ogg')) {
+                $result['codec'] = 'ogg';
+            } elseif (Str::contains($contentType, 'mpeg') || Str::contains($contentType, 'mp3')) {
+                $result['codec'] = 'mp3';
+            }
+
+            // Parse bitrate from icy-audio-info (e.g. "bitrate=64;samplerate=44100;channels=2")
+            $audioInfo = $headers['icy-audio-info'][0] ?? '';
+            if (preg_match('/bitrate=(\d+)/', $audioInfo, $matches)) {
+                $result['bitrate'] = (int) $matches[1];
+            }
+
+            // Also check icy-br header as fallback
+            if (! isset($result['bitrate']) && ! empty($headers['icy-br'][0])) {
+                $result['bitrate'] = (int) $headers['icy-br'][0];
+            }
+
+            // Close the streamed body so the socket isn't leaked until GC.
+            $response->toPsrResponse()->getBody()->close();
+
+            return $result;
+        } catch (\Throwable) {
+            return [];
+        }
     }
 }

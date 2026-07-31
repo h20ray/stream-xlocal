@@ -14,9 +14,11 @@ use Illuminate\Support\Carbon;
  * @property int $listeners
  * @property string|null $artwork_url
  * @property array|null $history_json
+ * @property int|null $played_at
+ * @property int|null $duration
  * @property Carbon|null $updated_at
  */
-#[Fillable(['station_id', 'title', 'artist', 'listeners', 'artwork_url', 'history_json'])]
+#[Fillable(['station_id', 'title', 'artist', 'listeners', 'artwork_url', 'history_json', 'played_at', 'duration'])]
 class RadioMetadataCache extends Model
 {
     /**
@@ -64,6 +66,8 @@ class RadioMetadataCache extends Model
         return [
             'history_json' => 'array',
             'listeners' => 'integer',
+            'played_at' => 'integer',
+            'duration' => 'integer',
             'updated_at' => 'datetime',
         ];
     }

@@ -35,7 +35,7 @@ const emit = defineEmits<{
     <div class="space-y-4">
         <!-- Premium Station -->
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{ $t('radio.stations.premium_station') }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.premium_station_desc')
@@ -87,7 +87,7 @@ const emit = defineEmits<{
 
         <!-- Premium PWA Manifest Settings -->
         <Card v-if="form.is_premium" class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.premium_pwa_title')
                 }}</CardTitle>
@@ -364,7 +364,7 @@ const emit = defineEmits<{
 
         <!-- Verified Station -->
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{
                     $t('radio.stations.verified_station')
                 }}</CardTitle>
@@ -427,7 +427,7 @@ const emit = defineEmits<{
 
         <!-- Custom Slug / Route Alias -->
         <Card class="border-border bg-card">
-            <CardHeader>
+            <CardHeader class="border-b border-border">
                 <CardTitle>{{ $t('radio.stations.custom_slug') }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.custom_slug_desc')

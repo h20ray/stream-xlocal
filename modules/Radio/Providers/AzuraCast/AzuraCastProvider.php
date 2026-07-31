@@ -9,6 +9,7 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\UrlNormalizationService;
 
 class AzuraCastProvider implements ProviderContract
 {
@@ -42,9 +43,8 @@ class AzuraCastProvider implements ProviderContract
 
         try {
             // Make a request to the global nowplaying endpoint
-            $response = Http::timeout(config('radio.request_timeout', 5))
-                ->connectTimeout(3)
-                ->retry(config('radio.retry_count', 3), 100)
+            $response = Http::connectTimeout(1)
+                ->timeout(2)
                 ->get($normalizedBase.'/api/nowplaying');
 
             if ($response->failed()) {
@@ -113,7 +113,11 @@ class AzuraCastProvider implements ProviderContract
             }
 
             $streamUrl = $selectedMount['url'] ?? ($station['listen_url'] ?? $url);
-            $mountName = $selectedMount['name'] ?? null;
+            if (! preg_match('~^(?:f|ht)tps?://~i', $streamUrl)) {
+                $streamUrl = rtrim($normalizedBase, '/').'/'.ltrim($streamUrl, '/');
+            }
+            $streamUrl = (new UrlNormalizationService)->normalizeStreamUrl($streamUrl);
+            $mountName = $selectedMount['path'] ?? ($selectedMount['name'] ?? null);
             $codec = $selectedMount['format'] ?? 'mp3';
             $bitrate = $selectedMount['bitrate'] ?? 128;
 
@@ -162,8 +166,8 @@ class AzuraCastProvider implements ProviderContract
     {
         try {
             $url = sprintf('%s/api/nowplaying/%s', rtrim($apiBaseUrl, '/'), urlencode($stationIdentifier));
-            $response = Http::timeout(config('radio.request_timeout', 5))
-                ->connectTimeout(3)
+            $response = Http::connectTimeout(1)
+                ->timeout(2)
                 ->get($url)
                 ->throw();
 
@@ -212,8 +216,8 @@ class AzuraCastProvider implements ProviderContract
             );
         } catch (\Throwable $e) {
             return new MetadataInfo(
-                title: 'Offline',
-                artist: 'Offline',
+                title: '',
+                artist: '',
                 listeners: 0
             );
         }

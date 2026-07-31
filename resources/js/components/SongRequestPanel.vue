@@ -1,36 +1,20 @@
 <script setup lang="ts">
 import { useHttp } from '@inertiajs/vue3';
-import {
-    AlertCircle,
-    CheckCircle2,
-    Music,
-    RefreshCw,
-    Search,
-    Send,
-    X,
-} from '@lucide/vue';
+import { AlertCircle, CheckCircle2 } from '@lucide/vue';
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
 import {
     requestableSongs,
     submitRequest,
 } from '@/actions/Modules/Radio/Http/Controllers/Front/SongRequestController';
+import SongRequestLocationBanner from '@/components/song-request/SongRequestLocationBanner.vue';
+import SongRequestSearch from '@/components/song-request/SongRequestSearch.vue';
+import SongRequestTrackList from '@/components/song-request/SongRequestTrackList.vue';
+import type {RequestableSong} from '@/components/song-request/SongRequestTrackList.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
-import { usePlayerStore } from '@/composables/usePlayerStore';
 import {
     useRequestPlayedNotification,
-    matchTrack,
 } from '@/composables/useRequestPlayedNotification';
-
-interface RequestableSong {
-    request_id: string;
-    title: string;
-    artist: string;
-    album: string;
-    art: string | null;
-}
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 
 const props = defineProps<{
     stationId: number;
@@ -43,8 +27,7 @@ const props = defineProps<{
 
 const { pendingRequest, registerRequest, requestNotificationPermission } =
     useRequestPlayedNotification();
-
-const { state: playerState } = usePlayerStore();
+const { state: playerState } = useXlocalPlayer();
 
 // Geofencing / Location validation state
 const locationState = ref<'idle' | 'prompt' | 'loading' | 'ready' | 'failed'>(
@@ -80,16 +63,16 @@ const allowedRadius = computed(() =>
 
 const isOutsideRadius = computed(() => {
     if (!locationRestricted.value) {
-        return false;
-    }
+return false;
+}
 
     if (locationState.value !== 'ready') {
-        return true;
-    }
+return true;
+}
 
     if (userDistance.value === null || allowedRadius.value === null) {
-        return true;
-    }
+return true;
+}
 
     return userDistance.value > allowedRadius.value;
 });
@@ -102,7 +85,7 @@ function calculateDistance(
     lat2: number,
     lng2: number,
 ): number {
-    const earthRadius = 6371000; // in meters
+    const earthRadius = 6371000;
     const lat1Rad = (lat1 * Math.PI) / 180;
     const lat2Rad = (lat2 * Math.PI) / 180;
     const deltaLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -179,28 +162,15 @@ function initLocation(): void {
     locationError.value = null;
 
     if (locationRestricted.value) {
+        // Show the prompt and let the user trigger the browser permission
+        // dialog via the "Share location" button, rather than auto-firing it.
         locationState.value = 'prompt';
-        handleShareLocation();
     } else {
         locationState.value = 'idle';
     }
 }
 
-// Local active metadata and queue for estimates
-const currentTrackPlayedAt = ref<number | null>(null);
-const currentTrackDuration = ref<number | null>(null);
-const currentTrackTitle = ref<string | null>(null);
-const currentTrackArtist = ref<string | null>(null);
-
-const queueItems = ref<any[]>([]);
-const currentTime = ref(Math.floor(Date.now() / 1000));
-
 const hasPending = computed(() => pendingRequest.value !== null);
-const pendingIsForThisStation = computed(
-    () =>
-        pendingRequest.value !== null &&
-        String(pendingRequest.value.stationId) === String(props.stationId),
-);
 
 const q = ref('');
 const page = ref(1);
@@ -214,9 +184,7 @@ const successMessage = ref<string | null>(null);
 
 const items = ref<RequestableSong[]>([]);
 const total = ref(0);
-const hasMore = ref(false);
 const hasLoaded = ref(false);
-
 const panelContainer = ref<HTMLElement | null>(null);
 
 function scrollToPanel(): void {
@@ -245,7 +213,10 @@ const submitHttp = useHttp({
 
 const totalPages = computed(() => Math.ceil(total.value / limit.value));
 
+let loadToken = 0;
+
 async function load(): Promise<void> {
+    const token = ++loadToken;
     isLoading.value = true;
     errorMessage.value = null;
     successMessage.value = null;
@@ -257,35 +228,43 @@ async function load(): Promise<void> {
 
     try {
         const response = (await searchHttp.submit(
-            requestableSongs(props.stationId),
+            requestableSongs['/api/radio/stations/{id}/requestable-songs'](props.stationId),
         )) as any;
+
+        // Ignore stale responses that resolved after a newer request started.
+        if (token !== loadToken) {
+            return;
+        }
 
         if (response && response.success) {
             items.value = response.items ?? [];
             total.value = response.total ?? 0;
-            hasMore.value = !!response.has_more;
             orderId.value = response.order_id || null;
             hasLoaded.value = true;
         } else {
             errorMessage.value =
-                response?.message ?? 'Failed to load requestable tracks.';
+                response?.message ?? 'front.station.requests_load_failed';
         }
     } catch (err: any) {
+        if (token !== loadToken) {
+            return;
+        }
+
         errorMessage.value =
-            err?.message ?? 'An error occurred while loading tracks.';
+            err?.message ?? 'front.station.requests_load_error';
     } finally {
-        isLoading.value = false;
+        if (token === loadToken) {
+            isLoading.value = false;
+        }
     }
 }
 
 async function handleRequest(song: RequestableSong): Promise<void> {
     if (hasPending.value || isOutsideRadius.value) {
-        return;
-    }
+return;
+}
 
-    // Ask for permission when requesting if not already granted
     await requestNotificationPermission();
-
     isSubmitting.value = song.request_id;
     errorMessage.value = null;
     successMessage.value = null;
@@ -295,7 +274,7 @@ async function handleRequest(song: RequestableSong): Promise<void> {
         submitHttp.latitude = userCoordinates.value?.latitude ?? null;
         submitHttp.longitude = userCoordinates.value?.longitude ?? null;
         const response = (await submitHttp.submit(
-            submitRequest(props.stationId),
+            submitRequest['/api/radio/stations/{id}/request'](props.stationId),
         )) as any;
 
         if (response && response.success) {
@@ -311,7 +290,7 @@ async function handleRequest(song: RequestableSong): Promise<void> {
             );
             scrollToPanel();
         } else {
-            errorMessage.value = response?.error ?? 'Failed to submit request.';
+            errorMessage.value = response?.error ?? 'front.station.requests_error';
             scrollToPanel();
         }
     } catch (err: any) {
@@ -319,33 +298,13 @@ async function handleRequest(song: RequestableSong): Promise<void> {
             errorMessage.value = 'front.station.requests_cooldown';
         } else {
             errorMessage.value =
-                err?.message ?? 'An error occurred while submitting request.';
+                err?.message ?? 'front.station.requests_submit_error';
         }
 
         scrollToPanel();
     } finally {
         isSubmitting.value = null;
     }
-}
-
-function handleSearchEnter(): void {
-    if (searchTimeout) {
-        clearTimeout(searchTimeout);
-    }
-
-    page.value = 1;
-    load();
-}
-
-function handleClearSearch(): void {
-    if (searchTimeout) {
-        clearTimeout(searchTimeout);
-    }
-
-    q.value = '';
-    orderId.value = null;
-    page.value = 1;
-    load();
 }
 
 function handleRefresh(): void {
@@ -358,148 +317,11 @@ function onPageChange(newPage: number): void {
     load();
 }
 
-async function fetchCurrentTrackMetadata() {
-    try {
-        const res = await fetch(`/radio/${props.stationId}/metadata`);
-
-        if (res.ok) {
-            const data = await res.json();
-            currentTrackPlayedAt.value = data.played_at ?? null;
-            currentTrackDuration.value = data.duration ?? null;
-            currentTrackTitle.value = data.song ?? null;
-            currentTrackArtist.value = data.artist ?? null;
-            queueItems.value = data.queue ?? [];
-        }
-    } catch {
-        // fail-silent
-    }
-}
-
-async function refreshEstimate() {
-    if (!pendingRequest.value) {
-        return;
-    }
-
-    await fetchCurrentTrackMetadata();
-}
-
-const estimateMessage = computed(() => {
-    if (!pendingRequest.value) {
-        return null;
-    }
-
-    const pending = pendingRequest.value;
-
-    if (
-        currentTrackTitle.value &&
-        currentTrackArtist.value &&
-        matchTrack(pending, currentTrackTitle.value, currentTrackArtist.value)
-    ) {
-        return 'Playing now!';
-    }
-
-    const queueIndex = queueItems.value.findIndex(
-        (item) =>
-            item.song && matchTrack(pending, item.song.title, item.song.artist),
-    );
-
-    if (queueIndex !== -1) {
-        let currentRemaining = 0;
-
-        if (currentTrackPlayedAt.value && currentTrackDuration.value) {
-            currentRemaining = Math.max(
-                0,
-                currentTrackPlayedAt.value +
-                    currentTrackDuration.value -
-                    currentTime.value,
-            );
-        }
-
-        const aheadTracks = queueItems.value.slice(0, queueIndex);
-        const aheadDuration = aheadTracks.reduce(
-            (sum, item) => sum + (item.duration ?? 0),
-            0,
-        );
-        const totalWaitSeconds = currentRemaining + aheadDuration;
-
-        if (totalWaitSeconds <= 0) {
-            return 'Playing next (starting momentarily)...';
-        }
-
-        const minutes = Math.ceil(totalWaitSeconds / 60);
-
-        if (queueIndex === 0) {
-            return `Playing next (estimated in ~${minutes} min)`;
-        } else {
-            return `Queued at position #${queueIndex + 1} (estimated in ~${minutes} min)`;
-        }
-    }
-
-    return 'Scheduled to play soon...';
-});
-
-let timeTimer: number | null = null;
-let pollTimer: number | null = null;
-
-onMounted(() => {
-    initLocation();
-    load();
-
-    timeTimer = window.setInterval(() => {
-        currentTime.value = Math.floor(Date.now() / 1000);
-    }, 1000);
-});
-
-onScopeDispose(() => {
-    if (timeTimer) {
-        clearInterval(timeTimer);
-    }
-
-    if (pollTimer) {
-        clearInterval(pollTimer);
-    }
-
-    if (searchTimeout) {
-        clearTimeout(searchTimeout);
-    }
-});
-
-watch(
-    () => [pendingRequest.value, props.stationId] as const,
-    ([newReq, stationId]) => {
-        if (newReq && String(newReq.stationId) === String(stationId)) {
-            refreshEstimate();
-
-            if (!pollTimer) {
-                pollTimer = window.setInterval(refreshEstimate, 15000);
-            }
-        } else {
-            if (pollTimer) {
-                clearInterval(pollTimer);
-                pollTimer = null;
-            }
-
-            queueItems.value = [];
-        }
-    },
-    { immediate: true },
-);
-
-watch(
-    () => playerState.metadata.title,
-    () => {
-        if (pendingRequest.value) {
-            refreshEstimate();
-        }
-    },
-);
-
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
-
 watch(q, () => {
     if (searchTimeout) {
-        clearTimeout(searchTimeout);
-    }
+clearTimeout(searchTimeout);
+}
 
     searchTimeout = setTimeout(() => {
         page.value = 1;
@@ -507,303 +329,66 @@ watch(q, () => {
     }, 300);
 });
 
-watch(
-    () => props.stationId,
-    () => {
-        q.value = '';
-        page.value = 1;
-        orderId.value = null;
-        items.value = [];
-        total.value = 0;
-        hasLoaded.value = false;
-        initLocation();
-        load();
-    },
-);
+onMounted(() => {
+    initLocation();
+    load();
+});
+
+onScopeDispose(() => {
+    if (searchTimeout) {
+clearTimeout(searchTimeout);
+}
+});
 </script>
 
 <template>
     <div ref="panelContainer" class="space-y-4">
-        <!-- Error Alerts -->
-        <Alert v-if="errorMessage" variant="destructive" class="mb-2">
-            <AlertCircle class="h-4 w-4" />
-            <AlertTitle>{{ $t('front.station.requests_error') }}</AlertTitle>
-            <AlertDescription>{{ $t(errorMessage) }}</AlertDescription>
-        </Alert>
+        <!-- Location Geofencing Banner -->
+        <SongRequestLocationBanner
+            :location-state="locationState"
+            :location-error="locationError"
+            :user-distance="userDistance"
+            :allowed-radius="allowedRadius"
+            :is-outside-radius="isOutsideRadius"
+            @share-location="handleShareLocation"
+        />
 
-        <!-- Success Alert -->
+        <!-- Success alert -->
         <Alert
             v-if="successMessage"
-            class="mb-2 border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            class="border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
         >
-            <CheckCircle2 class="h-4 w-4 text-green-500" />
-            <AlertTitle>{{ $t('front.station.requests_success') }}</AlertTitle>
+            <CheckCircle2 class="size-4 text-emerald-500" />
+            <AlertTitle>{{ $t('common.success') }}</AlertTitle>
             <AlertDescription>{{ $t(successMessage) }}</AlertDescription>
         </Alert>
 
-        <!-- Location Geofence Alerts -->
-        <div v-if="locationRestricted" class="mb-4">
-            <!-- Prompt State -->
-            <Alert
-                v-if="locationState === 'prompt'"
-                class="border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-            >
-                <AlertCircle class="h-4 w-4 text-blue-500" />
-                <AlertTitle>{{
-                    $t('front.station.location_required_title')
-                }}</AlertTitle>
-                <AlertDescription class="space-y-2 text-xs">
-                    <p>{{ $t('front.station.location_required_desc') }}</p>
-                    <Button
-                        size="sm"
-                        class="mt-2 text-xs"
-                        @click="handleShareLocation"
-                    >
-                        {{ $t('front.station.share_location') }}
-                    </Button>
-                </AlertDescription>
-            </Alert>
-
-            <!-- Loading State -->
-            <Alert
-                v-else-if="locationState === 'loading'"
-                class="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            >
-                <RefreshCw class="h-4 w-4 animate-spin text-amber-500" />
-                <AlertTitle>{{
-                    $t('front.station.location_loading_title')
-                }}</AlertTitle>
-                <AlertDescription class="text-xs">
-                    {{ $t('front.station.location_loading_desc') }}
-                </AlertDescription>
-            </Alert>
-
-            <!-- Ready State (Optional verification / distance display) -->
-            <Alert
-                v-else-if="locationState === 'ready'"
-                class="border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            >
-                <CheckCircle2 class="h-4 w-4 text-emerald-500" />
-                <AlertTitle>{{
-                    $t('front.station.location_verified_title')
-                }}</AlertTitle>
-                <AlertDescription class="text-xs">
-                    {{ $t('front.station.location_verified_desc') }}
-                </AlertDescription>
-            </Alert>
-
-            <!-- Failed / Outside Radius State -->
-            <Alert
-                v-else-if="locationState === 'failed'"
-                class="border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            >
-                <AlertCircle class="h-4 w-4 text-amber-500" />
-                <AlertTitle>{{
-                    $t('front.station.location_restriction_title')
-                }}</AlertTitle>
-                <AlertDescription class="space-y-2 text-xs">
-                    <p>
-                        {{
-                            $t(locationError || 'front.station.outside_radius')
-                        }}
-                    </p>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        class="mt-2 border-amber-500/20 text-xs text-amber-600 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
-                        @click="handleShareLocation"
-                    >
-                        {{ $t('front.station.try_again') }}
-                    </Button>
-                </AlertDescription>
-            </Alert>
-        </div>
-
-        <!-- Pending Request Banner -->
-        <Alert
-            v-if="pendingRequest && pendingIsForThisStation"
-            class="mb-2 border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-        >
-            <Music class="h-4 w-4 text-blue-500" />
-            <AlertTitle>{{ $t('front.station.now_playing') }}</AlertTitle>
-            <AlertDescription class="text-xs">
-                {{ $t('front.station.requests_limit') }}
-                <div class="mt-1 text-xs font-semibold opacity-90">
-                    Requested: {{ pendingRequest.artist }} –
-                    {{ pendingRequest.title }}
-                </div>
-                <div
-                    v-if="estimateMessage"
-                    class="mt-2 flex items-center gap-1.5 border-t border-blue-500/20 pt-1.5 text-xs font-medium opacity-95"
-                >
-                    <span
-                        class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500"
-                    ></span>
-                    Status: <span class="font-bold">{{ estimateMessage }}</span>
-                </div>
-            </AlertDescription>
-        </Alert>
-        <Alert
-            v-else-if="pendingRequest"
-            class="mb-2 border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-        >
-            <AlertCircle class="h-4 w-4 text-amber-500" />
-            <AlertTitle>Pending Request</AlertTitle>
-            <AlertDescription class="text-xs">
-                You have a pending request on **{{
-                    pendingRequest.stationName
-                }}**. You can't request on this station until that request plays
-                or expires.
-            </AlertDescription>
+        <!-- Error alert -->
+        <Alert v-if="errorMessage" variant="destructive">
+            <AlertCircle class="size-4" />
+            <AlertTitle>{{ $t('common.error') }}</AlertTitle>
+            <AlertDescription>{{ $t(errorMessage) }}</AlertDescription>
         </Alert>
 
-        <!-- Search Toolbar -->
-        <div
-            class="sticky top-0 z-10 flex items-center gap-2 border-b bg-background/95 py-2.5 backdrop-blur-md"
-        >
-            <div class="relative flex-1">
-                <Search
-                    class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                    v-model="q"
-                    :placeholder="
-                        $t('front.station.requests_search_placeholder')
-                    "
-                    class="h-9 pr-9 pl-9 text-sm"
-                    @keyup.enter="handleSearchEnter"
-                />
-                <Button
-                    v-if="q"
-                    variant="ghost"
-                    size="icon"
-                    class="absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-md text-muted-foreground hover:text-foreground"
-                    @click="handleClearSearch"
-                >
-                    <X class="h-3.5 w-3.5" />
-                </Button>
-            </div>
-            <Button
-                variant="outline"
-                size="icon"
-                class="h-9 w-9 shrink-0"
-                :disabled="isLoading"
-                @click="handleRefresh"
-            >
-                <RefreshCw
-                    class="h-4 w-4"
-                    :class="{ 'animate-spin': isLoading }"
-                />
-            </Button>
-        </div>
+        <!-- Search Bar -->
+        <SongRequestSearch
+            v-model:search-query="q"
+            :loading="isLoading"
+            @refresh="handleRefresh"
+        />
 
         <!-- Track List -->
-        <div
-            v-if="isLoading && items.length === 0"
-            class="flex flex-col items-center justify-center py-12 text-muted-foreground"
-        >
-            <Spinner class="h-6 w-6 text-primary" />
-            <p class="mt-2 text-xs">Loading track list...</p>
-        </div>
-
-        <div
-            v-else-if="hasLoaded && items.length === 0"
-            class="py-12 text-center text-xs text-muted-foreground"
-        >
-            {{ $t('front.station.requests_no_results') }}
-        </div>
-
-        <div
-            v-else
-            class="overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xs"
-        >
-            <div class="divide-y divide-border">
-                <div
-                    v-for="item in items"
-                    :key="item.request_id"
-                    class="flex items-center justify-between gap-4 p-3 transition-colors hover:bg-muted/40"
-                >
-                    <div class="flex min-w-0 flex-1 items-center gap-3">
-                        <!-- Album Art -->
-                        <div
-                            class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/40 bg-muted"
-                        >
-                            <img
-                                v-if="item.art"
-                                :src="item.art"
-                                :alt="item.title"
-                                class="size-full object-cover"
-                            />
-                            <Music
-                                v-else
-                                class="h-5 w-5 text-muted-foreground/30"
-                            />
-                        </div>
-
-                        <!-- Track Meta -->
-                        <div class="min-w-0 flex-1">
-                            <p
-                                class="truncate text-sm leading-none font-medium text-foreground"
-                            >
-                                {{ item.title }}
-                            </p>
-                            <p
-                                class="mt-1.5 truncate text-xs text-muted-foreground"
-                            >
-                                {{ item.artist }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Request Action Button -->
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        class="h-8 shrink-0 gap-1.5"
-                        :loading="isSubmitting === item.request_id"
-                        :disabled="
-                            hasPending ||
-                            isSubmitting !== null ||
-                            isOutsideRadius
-                        "
-                        @click="handleRequest(item)"
-                    >
-                        <Send class="h-3.5 w-3.5" />
-                        <span>Request</span>
-                    </Button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Pagination Controls -->
-        <div
-            v-if="totalPages > 1"
-            class="flex items-center justify-between border-t pt-4"
-        >
-            <p class="text-xs text-muted-foreground">
-                {{ $t('front.station.requests_total', { count: total }) }}
-            </p>
-            <div class="flex items-center gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    :disabled="page === 1 || isLoading"
-                    @click="onPageChange(page - 1)"
-                >
-                    Previous
-                </Button>
-                <span class="px-2 text-xs text-muted-foreground">
-                    Page {{ page }} of {{ totalPages }}
-                </span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    :disabled="page === totalPages || isLoading || !hasMore"
-                    @click="onPageChange(page + 1)"
-                >
-                    Next
-                </Button>
-            </div>
-        </div>
+        <SongRequestTrackList
+            :items="items"
+            :is-loading="isLoading"
+            :has-loaded="hasLoaded"
+            :is-submitting="isSubmitting"
+            :has-pending="hasPending"
+            :is-outside-radius="isOutsideRadius"
+            :page="page"
+            :total-pages="totalPages"
+            @request="handleRequest"
+            @page-change="onPageChange"
+        />
     </div>
 </template>

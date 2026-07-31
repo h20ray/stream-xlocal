@@ -212,90 +212,88 @@ return '-';
             </div>
 
             <!-- Filters & View Mode Switcher -->
-            <Card class="border-border bg-card shadow-sm">
-                <CardContent class="p-4">
-                    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <!-- Search & Dropdowns -->
-                        <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-                            <div class="relative flex-1">
-                                <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    v-model="search"
-                                    type="text"
-                                    :placeholder="t('users.search_placeholder')"
-                                    class="pl-9"
-                                />
-                            </div>
-
-                            <div class="w-full sm:w-44">
-                                <Select :model-value="selectedRole" @update:model-value="handleRoleChange">
-                                    <SelectTrigger>
-                                        <SelectValue :placeholder="t('users.all_roles')" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{{ t('users.all_roles') }}</SelectItem>
-                                        <SelectItem v-for="r in roles" :key="r.value" :value="r.value">
-                                            {{ t(`users.roles.${r.value}`) }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div class="w-full sm:w-44">
-                                <Select :model-value="selectedStatus" @update:model-value="handleStatusChange">
-                                    <SelectTrigger>
-                                        <SelectValue :placeholder="t('users.all_statuses')" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{{ t('users.all_statuses') }}</SelectItem>
-                                        <SelectItem value="verified">{{ t('users.verified') }}</SelectItem>
-                                        <SelectItem value="unverified">{{ t('users.unverified') }}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <Button
-                                v-if="hasActiveFilters"
-                                variant="ghost"
-                                size="sm"
-                                @click="clearFilters"
-                                class="h-9 px-2 text-xs"
-                            >
-                                <X class="mr-1 size-3.5" />
-                                {{ t('users.clear_filters') }}
-                            </Button>
-                        </div>
-
-                        <!-- View Switcher Toggle -->
-                        <div class="flex items-center gap-1 self-end border rounded-md p-0.5 bg-muted/20 sm:self-auto">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                :class="[
-                                    'h-8 px-2.5 text-xs',
-                                    viewMode === 'table' ? 'bg-background shadow-xs text-foreground font-medium' : 'text-muted-foreground',
-                                ]"
-                                @click="viewMode = 'table'"
-                            >
-                                <TableIcon class="mr-1.5 size-3.5" />
-                                {{ t('users.table_view') }}
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                :class="[
-                                    'h-8 px-2.5 text-xs',
-                                    viewMode === 'cards' ? 'bg-background shadow-xs text-foreground font-medium' : 'text-muted-foreground',
-                                ]"
-                                @click="viewMode = 'cards'"
-                            >
-                                <LayoutGrid class="mr-1.5 size-3.5" />
-                                {{ t('users.card_view') }}
-                            </Button>
-                        </div>
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <!-- Search & Dropdowns -->
+                <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                    <div class="relative flex-1">
+                        <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            v-model="search"
+                            type="text"
+                            :placeholder="t('users.search_placeholder')"
+                            class="pl-9"
+                        />
                     </div>
-                </CardContent>
-            </Card>
+
+                    <div class="w-full sm:w-44">
+                        <Select :model-value="selectedRole" @update:model-value="handleRoleChange">
+                            <SelectTrigger class="w-full">
+                                <SelectValue :placeholder="t('users.all_roles')" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{{ t('users.all_roles') }}</SelectItem>
+                                <SelectItem v-for="r in roles" :key="r.value" :value="r.value">
+                                    {{ t(`users.roles.${r.value}`) }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div class="w-full sm:w-44">
+                        <Select :model-value="selectedStatus" @update:model-value="handleStatusChange">
+                            <SelectTrigger class="w-full">
+                                <SelectValue :placeholder="t('users.all_statuses')" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{{ t('users.all_statuses') }}</SelectItem>
+                                <SelectItem value="verified">{{ t('users.verified') }}</SelectItem>
+                                <SelectItem value="unverified">{{ t('users.unverified') }}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <Button
+                        v-if="hasActiveFilters"
+                        variant="ghost"
+                        size="sm"
+                        @click="clearFilters"
+                        class="h-9 px-3 text-xs"
+                    >
+                        <X class="mr-1.5 size-3.5" />
+                        {{ t('users.clear_filters') }}
+                    </Button>
+                </div>
+
+                <!-- View Switcher Toggle -->
+                <div class="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-muted-foreground self-end sm:self-auto">
+                    <button
+                        type="button"
+                        class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                        :class="[
+                            viewMode === 'table'
+                                ? 'bg-background text-foreground shadow-xs'
+                                : 'hover:text-foreground',
+                        ]"
+                        @click="viewMode = 'table'"
+                    >
+                        <TableIcon class="mr-1.5 size-3.5" />
+                        {{ t('users.table_view') }}
+                    </button>
+                    <button
+                        type="button"
+                        class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                        :class="[
+                            viewMode === 'cards'
+                                ? 'bg-background text-foreground shadow-xs'
+                                : 'hover:text-foreground',
+                        ]"
+                        @click="viewMode = 'cards'"
+                    >
+                        <LayoutGrid class="mr-1.5 size-3.5" />
+                        {{ t('users.card_view') }}
+                    </button>
+                </div>
+            </div>
 
             <!-- Table View -->
             <Card v-if="viewMode === 'table'" class="border-border bg-card shadow-sm overflow-hidden">
@@ -518,7 +516,7 @@ return '-';
                             {{ t('users.confirm_delete_description') }}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter class="gap-2 sm:gap-0">
+                    <DialogFooter class="gap-2">
                         <DialogClose as-child>
                             <Button variant="outline" @click="isDeleteDialogOpen = false">
                                 {{ t('users.cancel') }}

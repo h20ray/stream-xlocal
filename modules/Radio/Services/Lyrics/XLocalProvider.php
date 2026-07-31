@@ -2,46 +2,91 @@
 
 namespace Modules\Radio\Services\Lyrics;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Contracts\LyricsProviderContract;
 
 class XLocalProvider implements LyricsProviderContract
 {
     /**
-     * Fetch lyrics locally from uploaded .lrc files.
+     * Fetch lyrics locally from uploaded .lrc files or mirror from production if missing locally.
      */
     public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
     {
         try {
             $files = Storage::disk('local')->files('lyrics/lrc');
-            if (empty($files)) {
-                return null;
-            }
+            if (! empty($files)) {
+                $searchArtist = $this->cleanString($artist);
+                $searchTitle = $this->cleanTitle($title);
 
-            $searchArtist = $this->cleanString($artist);
-            $searchTitle = $this->cleanTitle($title);
+                foreach ($files as $file) {
+                    if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'lrc') {
+                        continue;
+                    }
 
-            foreach ($files as $file) {
-                if (pathinfo($file, PATHINFO_EXTENSION) !== 'lrc') {
-                    continue;
-                }
+                    $filename = pathinfo($file, PATHINFO_FILENAME);
+                    $cleanedFilename = $this->cleanTitle($filename);
 
-                $filename = pathinfo($file, PATHINFO_FILENAME);
-                $cleanedFilename = $this->cleanTitle($filename);
+                    // Scenario 1: Filename contains both artist and title (e.g. "Pharrell Williams - Happy.lrc")
+                    if (str_contains($cleanedFilename, $searchArtist) && str_contains($cleanedFilename, $searchTitle)) {
+                        return Storage::disk('local')->get($file);
+                    }
 
-                // Scenario 1: Filename contains both artist and title (e.g. "Pharrell Williams - Happy.lrc")
-                if (str_contains($cleanedFilename, $searchArtist) && str_contains($cleanedFilename, $searchTitle)) {
-                    return Storage::disk('local')->get($file);
-                }
-
-                // Scenario 2: Filename is just the title (e.g. "Happy.lrc")
-                if ($cleanedFilename === $searchTitle) {
-                    return Storage::disk('local')->get($file);
+                    // Scenario 2: Filename is just the title (e.g. "Happy.lrc")
+                    if ($cleanedFilename === $searchTitle) {
+                        return Storage::disk('local')->get($file);
+                    }
                 }
             }
         } catch (\Throwable) {
             // fail-silent
         }
+
+        // Production Storage Mirroring:
+        // If missing in local storage, attempt to mirror lyrics from production (same as banners and images)
+        $prodUrl = config('filesystems.production_storage_url');
+        if (! empty($prodUrl)) {
+            $lyrics = $this->fetchFromProductionMirror((string) $prodUrl, $title, $artist);
+            if ($lyrics !== null) {
+                return $lyrics;
+            }
+        }
+
+        return null;
+    }
+
+    protected function fetchFromProductionMirror(string $prodUrl, string $title, string $artist): ?string
+    {
+        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$artist}|{$title}");
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
+            return $cached !== '' ? $cached : null;
+        }
+
+        try {
+            $baseUrl = rtrim($prodUrl, '/');
+            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/api/radio/lyrics", [
+                'title' => $title,
+                'artist' => $artist,
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                if (is_array($data) && ! empty($data['lyrics']) && is_string($data['lyrics'])) {
+                    $lyrics = $data['lyrics'];
+                    $safeFilename = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', "{$artist} - {$title}.lrc");
+                    Storage::disk('local')->put("lyrics/lrc/{$safeFilename}", $lyrics);
+                    Cache::put($cacheKey, $lyrics, 86400);
+
+                    return $lyrics;
+                }
+            }
+        } catch (\Throwable) {
+            // fail-silent on network errors
+        }
+
+        Cache::put($cacheKey, '', 3600);
 
         return null;
     }

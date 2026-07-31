@@ -15,17 +15,17 @@
         "current_icon": "Ikon saat ini",
         "date_format": "Format Tanggal",
         "date_formats": {
-            "j_F_Y": "15 Juli 2026 — j F Y",
             "F_j_Y": "Juli 15, 2026 — F j, Y",
             "Y_m_d": "2026-07-15 — Y-m-d (ISO)",
-            "m_d_Y": "07/15/2026 — m/d/Y",
             "d_m_Y": "15/07/2026 — d/m/Y",
-            "d_m_Y_dot": "15.07.2026 — d.m.Y"
+            "d_m_Y_dot": "15.07.2026 — d.m.Y",
+            "j_F_Y": "15 Juli 2026 — j F Y",
+            "m_d_Y": "07/15/2026 — m/d/Y"
         },
         "days": {
             "monday": "Senin",
-            "sunday": "Minggu",
-            "saturday": "Sabtu"
+            "saturday": "Sabtu",
+            "sunday": "Minggu"
         },
         "description": "Kelola konfigurasi umum seluruh situs",
         "formatting_defaults": "Pemformatan & Bawaan",
@@ -126,30 +126,30 @@
         "user": "Pengguna"
     },
     "theme": {
-        "title": "Pengaturan Tema",
-        "description": "Sesuaikan warna tema ruang kerja, gaya dasar, dan radius sudut.",
-        "base_color": "Warna Dasar",
         "accent_color": "Warna Aksen",
-        "radius": "Radius Sudut",
+        "base_color": "Warna Dasar",
+        "description": "Sesuaikan warna tema ruang kerja, gaya dasar, dan radius sudut.",
+        "presets": {
+            "blue": "Biru",
+            "gray": "Gray",
+            "green": "Hijau",
+            "neutral": "Neutral",
+            "orange": "Jingga",
+            "red": "Merah",
+            "rose": "Mawar",
+            "slate": "Slate",
+            "stone": "Stone",
+            "violet": "Violet",
+            "xlocal": "xLocal (Bawaan Brand)",
+            "yellow": "Kuning",
+            "zinc": "Zinc"
+        },
         "preview": "Pratinjau Tema",
         "preview_button": "Tombol Pratinjau",
         "preview_card": "Pratinjau Kartu Interaktif",
+        "radius": "Radius Sudut",
         "save_success": "Pengaturan tema berhasil diperbarui.",
-        "presets": {
-            "xlocal": "xLocal (Bawaan Brand)",
-            "zinc": "Zinc",
-            "slate": "Slate",
-            "stone": "Stone",
-            "gray": "Gray",
-            "neutral": "Neutral",
-            "red": "Merah",
-            "rose": "Mawar",
-            "orange": "Jingga",
-            "green": "Hijau",
-            "blue": "Biru",
-            "yellow": "Kuning",
-            "violet": "Violet"
-        }
+        "title": "Pengaturan Tema"
     },
     "title": "Pengaturan"
 }

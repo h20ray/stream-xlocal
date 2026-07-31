@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Radio\Services\Artwork\ArtworkStorageService;
+use Modules\Radio\Services\UrlSafetyGuard;
 
 /**
  * On-demand artwork proxy for the frontend.
@@ -24,7 +25,10 @@ use Modules\Radio\Services\Artwork\ArtworkStorageService;
  */
 class ArtworkProxyController extends Controller
 {
-    public function __construct(private readonly ArtworkStorageService $storage) {}
+    public function __construct(
+        private readonly ArtworkStorageService $storage,
+        private readonly UrlSafetyGuard $urlSafety,
+    ) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -35,7 +39,7 @@ class ArtworkProxyController extends Controller
         $remoteUrl = $validated['url'];
 
         // Block obviously non-image URLs and internal network requests
-        if (! $this->isAllowedUrl($remoteUrl)) {
+        if (! $this->urlSafety->isAllowed($remoteUrl)) {
             return response()->json(['error' => 'URL not allowed'], 422);
         }
 
@@ -53,40 +57,5 @@ class ArtworkProxyController extends Controller
             'local_url' => $localUrl,
             'proxied' => true,
         ]);
-    }
-
-    /**
-     * Basic SSRF guard — reject localhost, private IP ranges, and non-http(s).
-     */
-    private function isAllowedUrl(string $url): bool
-    {
-        $parsed = parse_url($url);
-
-        if (! isset($parsed['scheme']) || ! in_array($parsed['scheme'], ['http', 'https'], true)) {
-            return false;
-        }
-
-        $host = strtolower($parsed['host'] ?? '');
-
-        if (empty($host)) {
-            return false;
-        }
-
-        // Block localhost variants
-        if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)) {
-            return false;
-        }
-
-        // Block private IPv4 ranges (RFC 1918)
-        if (preg_match('/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/', $host)) {
-            return false;
-        }
-
-        // Block link-local
-        if (str_starts_with($host, '169.254.')) {
-            return false;
-        }
-
-        return true;
     }
 }
