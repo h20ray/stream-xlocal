@@ -1,6 +1,7 @@
 {
     "awesome": "Awesome!",
     "collapse": "Collapse player",
+    "connecting": "Connecting...",
     "enter_fullscreen": "Enter Fullscreen",
     "error": "Playback error. Please try again.",
     "exit_fullscreen": "Exit Fullscreen",

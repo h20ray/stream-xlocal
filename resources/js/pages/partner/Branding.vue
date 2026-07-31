@@ -51,7 +51,7 @@ const cropperImageSrc = ref('');
 const cropperTargetField = ref<'logo' | 'banner' | 'cover'>('logo');
 
 const cropperAspectRatio = computed(() => {
-    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
+    if (cropperTargetField.value === 'banner') {
         return 16 / 9;
     }
 
@@ -59,7 +59,7 @@ const cropperAspectRatio = computed(() => {
 });
 
 const cropperOutputWidth = computed(() => {
-    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
+    if (cropperTargetField.value === 'banner') {
         return 2660; // Spotify Studio high-res header width
     }
 
@@ -67,7 +67,7 @@ const cropperOutputWidth = computed(() => {
 });
 
 const cropperOutputHeight = computed(() => {
-    if (cropperTargetField.value === 'banner' || cropperTargetField.value === 'cover') {
+    if (cropperTargetField.value === 'banner') {
         return 1496;
     }
 

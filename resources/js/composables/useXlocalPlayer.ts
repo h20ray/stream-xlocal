@@ -93,7 +93,7 @@ export function useXlocalPlayer() {
                           normalized.cachedArtworkUrl ??
                           normalized.coverUrl ??
                           normalized.logoUrl,
-                      listeners: 0,
+                      listeners: station.listeners ?? 0,
                       playedAt: null,
                       duration: null,
                       lyrics: null,
@@ -152,7 +152,7 @@ export function useXlocalPlayer() {
             title: initTitle,
             artist: initArtist,
             artworkUrl: normalized.cachedArtworkUrl ?? normalized.logoUrl,
-            listeners: 0,
+            listeners: station.listeners ?? 0,
             playedAt: null,
             duration: null,
             lyrics: null,

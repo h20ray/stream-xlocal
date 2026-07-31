@@ -53,7 +53,7 @@ const emit = defineEmits<{
             :disabled="props.state.isLoading"
             :aria-label="
                 props.state.isLoading
-                    ? $t('player.reconnecting')
+                    ? $t('player.connecting')
                     : props.state.isPlaying
                       ? $t('player.pause')
                       : $t('player.play')
