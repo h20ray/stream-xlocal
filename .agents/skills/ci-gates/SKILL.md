@@ -10,9 +10,9 @@ metadata:
 
 Before merging `ongoing` → `main`, run every check from `.github/workflows/tests.yml` and confirm zero failures. The CI on `main` must be green — if it's already red from a prior merge, fix it before merging anything new.
 
-## The Seven Gates
+## The Eight Gates
 
-Run all seven in order. Do not skip any.
+Run all eight in order. Do not skip any.
 
 | # | Command | Pass criteria |
 |---|---|---|
@@ -22,10 +22,11 @@ Run all seven in order. Do not skip any.
 | 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 5 | `composer validate` | Exit 0 |
 | 6 | `composer audit` | 0 vulnerabilities |
-| 7 | `npm run types:check` | Exit 0 |
+| 7 | `npm run types:check` | Exit 0 (Vue TypeScript check) |
+| 8 | `vendor/bin/phpstan analyse` (or `composer types:check`) | Exit 0 (PHPStan / Larastan PHP type analysis) |
 
 ## Rules
 
-- **Do not run a subset.** All seven gates must pass.
+- **Do not run a subset.** All eight gates must pass.
 - **Do not dismiss failures as pre-existing** unless the file is confirmed untouched by the PR AND the CI was already failing on that exact check before your changes. When in doubt, fix it.
 - Report results clearly: which gates passed, which failed, and what to fix.

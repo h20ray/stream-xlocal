@@ -270,7 +270,8 @@ Before merging `ongoing` → `main`, run every check from `.github/workflows/tes
 | 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 5 | `composer validate` | Exit 0 |
 | 6 | `composer audit` | 0 vulnerabilities |
-| 7 | `npm run types:check` | Exit 0 |
+| 7 | `npm run types:check` | Exit 0 (Vue TypeScript check) |
+| 8 | `vendor/bin/phpstan analyse` (or `composer types:check`) | Exit 0 (PHPStan / Larastan PHP type analysis) |
 
 **Strong requirement:** Do not run a subset. Do not dismiss failures as pre-existing unless the file is confirmed untouched by the PR and the CI was already failing on that exact check before your changes. When in doubt, fix it.
 
