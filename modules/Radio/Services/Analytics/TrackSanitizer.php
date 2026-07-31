@@ -11,7 +11,8 @@ class TrackSanitizer
      */
     protected array $preserveUppercase = [
         'DJ', 'MC', 'UK', 'USA', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'X',
-        'EDM', 'EP', 'LP', 'VIP', 'VIP', 'ID', 'VIP', 'VIP',
+        'EDM', 'EP', 'LP', 'VIP', 'ID', 'XCX', 'SZA', 'BTS', 'LANY', 'RIIZE', 'NCT',
+        'AKMU', 'IDK', 'MF', 'MGK', 'LMFAO', 'DKI', 'FK', 'UNSU',
     ];
 
     /**
@@ -76,7 +77,7 @@ class TrackSanitizer
     }
 
     /**
-     * Apply smart title casing if the string is ALL CAPS or all lowercase.
+     * Apply smart title casing if the string is ALL CAPS, predominantly uppercase, or all lowercase.
      */
     public function formatCasing(string $text): string
     {
@@ -84,22 +85,28 @@ class TrackSanitizer
             return $text;
         }
 
-        // Check if string is ALL CAPS or all lowercase
-        $isUppercase = (mb_strtoupper($text) === $text && preg_match('/[A-Z]/', $text));
-        $isLowercase = (mb_strtolower($text) === $text && preg_match('/[a-z]/', $text));
+        // Count uppercase vs lowercase letters to detect ALL CAPS even when feature tokens like "ft." or "feat." are lowercase
+        $uppercaseCount = preg_match_all('/[A-Z]/', $text);
+        $lowercaseCount = preg_match_all('/[a-z]/', $text);
+        $totalLetters = $uppercaseCount + $lowercaseCount;
 
-        if (! $isUppercase && ! $isLowercase) {
-            return $text; // Already mixed casing, preserve as-is
-        }
+        $isPredominantlyUpper = ($totalLetters > 0 && ($uppercaseCount / $totalLetters) >= 0.65);
+        $isLowercase = ($totalLetters > 0 && $lowercaseCount === $totalLetters);
 
-        // Convert to Title Case
-        $words = explode(' ', mb_strtolower($text));
+        // Even if not predominantly upper or lower, check if individual words are ALL CAPS and need title-casing (e.g. "Icona Pop feat. Charli Xcx")
+        $words = explode(' ', $text);
         $formattedWords = [];
 
-        foreach ($words as $index => $word) {
-            $upperWord = mb_strtoupper($word);
+        foreach ($words as $word) {
+            $cleanWord = trim($word);
+            if ($cleanWord === '') {
+                continue;
+            }
 
-            // Check preserve list
+            $upperWord = mb_strtoupper($cleanWord);
+            $lowerWord = mb_strtolower($cleanWord);
+
+            // Check preserve list (e.g. XCX, SZA, BTS, DJ, MC, UK, USA)
             if (in_array($upperWord, $this->preserveUppercase, true)) {
                 $formattedWords[] = $upperWord;
 
@@ -107,14 +114,24 @@ class TrackSanitizer
             }
 
             // Handle feature tokens like "feat.", "ft.", "vs."
-            if (in_array($word, ['feat', 'feat.', 'ft', 'ft.', 'vs', 'vs.'], true)) {
-                $formattedWords[] = ($word === 'vs' || $word === 'vs.') ? 'vs.' : 'feat.';
+            if (in_array($lowerWord, ['feat', 'feat.', 'ft', 'ft.', 'featuring'], true)) {
+                $formattedWords[] = 'feat.';
 
                 continue;
             }
 
-            // Standard Title Case (capitalize first letter even if preceded by punctuation like "(" or "[")
-            $formattedWords[] = preg_replace_callback('/[a-zA-Z]/', fn ($m) => mb_strtoupper($m[0]), $word, 1);
+            if (in_array($lowerWord, ['vs', 'vs.'], true)) {
+                $formattedWords[] = 'vs.';
+
+                continue;
+            }
+
+            // If the whole string is predominantly upper or lower, format word
+            if ($isPredominantlyUpper || $isLowercase || mb_strtoupper($cleanWord) === $cleanWord) {
+                $formattedWords[] = preg_replace_callback('/[a-zA-Z]/', fn ($m) => mb_strtoupper($m[0]), $lowerWord, 1);
+            } else {
+                $formattedWords[] = $cleanWord;
+            }
         }
 
         return implode(' ', $formattedWords);
