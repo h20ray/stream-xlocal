@@ -282,6 +282,7 @@ class MetadataService
                     'title' => $cleanTitle,
                     'artist' => $cleanArtist,
                     'album' => $metadata->album,
+                    'genre' => $pipelineResult->genre,
                     'listeners_count' => $listeners,
                     'artwork_url' => $artworkUrl,
                     'played_at' => now(),

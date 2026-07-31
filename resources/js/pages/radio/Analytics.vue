@@ -16,6 +16,7 @@ import ContentClassificationCard from '@/pages/radio/analytics/ContentClassifica
 import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
 import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
 import TopArtistsCard from '@/pages/radio/analytics/TopArtistsCard.vue';
+import TopGenresCard, { GenreItem } from '@/pages/radio/analytics/TopGenresCard.vue';
 import TopSongsCard from '@/pages/radio/analytics/TopSongsCard.vue';
 
 interface StationOption {
@@ -45,6 +46,7 @@ interface Props {
     topSongs: Array<{
         title: string;
         artist: string;
+        genre?: string | null;
         artwork_url?: string | null;
         play_count: number;
     }>;
@@ -52,6 +54,7 @@ interface Props {
         artist: string;
         play_count: number;
     }>;
+    topGenres: GenreItem[];
     listenersTrend: Array<{
         time: string;
         listeners: number;
@@ -188,10 +191,11 @@ function refreshData() {
         <!-- Listener Trends Chart Card -->
         <ListenersTrendChart :data="props.listenersTrend" />
 
-        <!-- Top Songs & Top Artists Grid -->
-        <div class="grid gap-6 md:grid-cols-2">
+        <!-- Top Songs, Top Artists & Top Genres Grid -->
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             <TopSongsCard :songs="props.topSongs" />
             <TopArtistsCard :artists="props.topArtists" />
+            <TopGenresCard :genres="props.topGenres" />
         </div>
 
         <!-- Station Breakdown Table Card -->

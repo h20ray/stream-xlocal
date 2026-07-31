@@ -11,6 +11,7 @@ class ProcessedMetadataDTO
         public string $contentType,
         public string $cleanTitle,
         public string $cleanArtist,
+        public ?string $genre = null,
         public ?string $artworkUrl = null,
         public ?RadioTrack $parentTrack = null,
         public ?RadioTrackVariant $trackVariant = null,
@@ -38,25 +39,27 @@ class MetadataPipeline
             $resolved = $this->resolver->resolve($rawTitle, $rawArtist, $streamArtworkUrl);
 
             return new ProcessedMetadataDTO(
-                contentType: 'song',
+                contentType: $contentType,
                 cleanTitle: $resolved->variantTitle,
                 cleanArtist: $resolved->variantArtist,
+                genre: $resolved->genre,
                 artworkUrl: $resolved->artworkUrl,
                 parentTrack: $resolved->parentTrack,
-                trackVariant: $resolved->trackVariant
+                trackVariant: $resolved->trackVariant,
             );
         }
 
-        // 3. Non-song (Station ID, Ad Spot, Promo, Sweeper, Cue Code) -> Sanitize presentation string
+        // 3. Fallback for non-song items
         $sanitized = $this->sanitizer->sanitize($rawTitle, $rawArtist);
 
         return new ProcessedMetadataDTO(
             contentType: $contentType,
             cleanTitle: $sanitized['title'],
             cleanArtist: $sanitized['artist'],
+            genre: null,
             artworkUrl: $streamArtworkUrl,
             parentTrack: null,
-            trackVariant: null
+            trackVariant: null,
         );
     }
 }

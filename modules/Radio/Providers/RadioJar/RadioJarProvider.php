@@ -16,12 +16,11 @@ class RadioJarProvider implements ProviderContract
 {
     private const CACHE_TTL = 15;
 
-    private const REQUEST_TIMEOUT = 5;
+    private const REQUEST_TIMEOUT = 2;
 
-    /** Primary: www.radiojar.com. Fallback: appspot instance. */
+    /** Primary: www.radiojar.com. */
     private const NOW_PLAYING_URLS = [
         'https://www.radiojar.com/api/stations/%s/now_playing/',
-        'https://now-dot-playing-dot-radiojarcom.appspot.com/api/stations/%s/now_playing/',
     ];
 
     /**
@@ -154,6 +153,24 @@ class RadioJarProvider implements ProviderContract
                         listeners: $metadata['listeners']
                     );
                 }
+            }
+
+            // Fallback: Probe ICY stream headers directly if API returned null metadata
+            $streamUrl = sprintf('https://stream.radiojar.com/%s', $stationId);
+            $icy = $this->probeIcyHeaders($streamUrl);
+            if (! empty($icy['name'])) {
+                $metadata = [
+                    'title' => $icy['name'],
+                    'artist' => 'RadioJar Stream',
+                    'listeners' => 0,
+                ];
+                Cache::put($cacheKey, $metadata, self::CACHE_TTL);
+
+                return new MetadataInfo(
+                    title: $metadata['title'],
+                    artist: $metadata['artist'],
+                    listeners: 0
+                );
             }
         } catch (\Throwable $e) {
             Log::warning('[RadioJarProvider] Failed to fetch metadata', [

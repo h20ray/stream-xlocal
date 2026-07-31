@@ -15,6 +15,7 @@ class CanonicalTrackResult
         public string $variantTitle,
         public string $variantArtist,
         public string $versionType,
+        public ?string $genre = null,
         public ?string $itunesTrackId = null,
         public ?string $artworkUrl = null,
         public ?RadioTrack $parentTrack = null,
@@ -45,6 +46,7 @@ class CanonicalTrackResolver
         $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist'] ?? $cleanArtist);
         $artworkUrl = $itunesMatch['artwork_url'] ?? $streamArtworkUrl;
         $itunesTrackId = $itunesMatch['itunes_track_id'] ?? null;
+        $genre = $itunesMatch['genre'] ?? null;
 
         // 3. Extract Version Type & Base Title for Parent Track
         $versionType = $this->sanitizer->detectVersionType($finalTitle);
@@ -62,9 +64,14 @@ class CanonicalTrackResolver
             [
                 'canonical_title' => $baseTitle,
                 'canonical_artist' => $finalArtist,
+                'genre' => $genre,
                 'play_count' => 0,
             ]
         );
+
+        if ($genre && empty($parentTrack->genre)) {
+            $parentTrack->update(['genre' => $genre]);
+        }
 
         // 5. Find or Create Track Variant (radio_track_variants)
         /** @var RadioTrackVariant $trackVariant */
@@ -76,11 +83,16 @@ class CanonicalTrackResolver
             [
                 'variant_artist' => $finalArtist,
                 'version_type' => $versionType,
+                'genre' => $genre,
                 'itunes_track_id' => $itunesTrackId,
                 'artwork_url' => $artworkUrl,
                 'play_count' => 0,
             ]
         );
+
+        if ($genre && empty($trackVariant->genre)) {
+            $trackVariant->update(['genre' => $genre]);
+        }
 
         // Increment play counts
         $parentTrack->increment('play_count');
@@ -96,6 +108,7 @@ class CanonicalTrackResolver
             variantTitle: $finalTitle,
             variantArtist: $finalArtist,
             versionType: $versionType,
+            genre: $genre,
             itunesTrackId: $itunesTrackId,
             artworkUrl: $artworkUrl,
             parentTrack: $parentTrack,
@@ -106,7 +119,7 @@ class CanonicalTrackResolver
     /**
      * Query iTunes Search API for canonical metadata.
      *
-     * @return array{title?: string, artist?: string, artwork_url?: string, itunes_track_id?: string}|null
+     * @return array{title?: string, artist?: string, genre?: string, artwork_url?: string, itunes_track_id?: string}|null
      */
     protected function queryItunes(string $title, string $artist): ?array
     {
@@ -138,6 +151,7 @@ class CanonicalTrackResolver
                     return [
                         'title' => $result['trackName'] ?? $title,
                         'artist' => $result['artistName'] ?? $artist,
+                        'genre' => $result['primaryGenreName'] ?? null,
                         'artwork_url' => $art,
                         'itunes_track_id' => isset($result['trackId']) ? (string) $result['trackId'] : null,
                     ];

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 interface SongItem {
     title: string;
     artist: string;
+    genre?: string | null;
     artwork_url?: string | null;
     play_count: number;
 }
@@ -50,9 +51,14 @@ const props = defineProps<{
                                 </div>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <p class="truncate text-sm font-medium text-foreground">
-                                    {{ song.title }}
-                                </p>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="truncate text-sm font-medium text-foreground">
+                                        {{ song.title }}
+                                    </p>
+                                    <span v-if="song.genre" class="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                        {{ song.genre }}
+                                    </span>
+                                </div>
                                 <p class="truncate text-xs text-muted-foreground">
                                     {{ song.artist }}
                                 </p>
