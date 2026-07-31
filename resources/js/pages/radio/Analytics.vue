@@ -16,7 +16,8 @@ import ContentClassificationCard from '@/pages/radio/analytics/ContentClassifica
 import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
 import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
 import TopArtistsCard from '@/pages/radio/analytics/TopArtistsCard.vue';
-import TopGenresCard, { GenreItem } from '@/pages/radio/analytics/TopGenresCard.vue';
+import type { GenreItem } from '@/pages/radio/analytics/TopGenresCard.vue';
+import TopGenresCard from '@/pages/radio/analytics/TopGenresCard.vue';
 import TopSongsCard from '@/pages/radio/analytics/TopSongsCard.vue';
 
 interface StationOption {
