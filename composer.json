@@ -19,7 +19,7 @@
         "laravel/wayfinder": "^0.1.14"
     },
     "require-dev": {
-        "brianium/paratest": "*",
+        "brianium/paratest": "^7.0",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel-lang/common": "^6.8",
