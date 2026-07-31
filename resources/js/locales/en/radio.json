@@ -207,7 +207,7 @@
         "artwork_source": "Artwork Source",
         "auto_detecting": "Auto-detecting stream details...",
         "auto_generate_tags": "Smart Auto-Fill",
-        "auto_generate_tags_hint": "Auto-fill tags derived from station slug, name, genre, and city.",
+        "auto_generate_tags_hint": "Auto-fill tags derived from station name, genre, location, and description.",
         "auto_configure_magic": "Auto-Configure (Magic)",
         "auto_configure_success": "Metadata and API settings successfully auto-configured!",
         "auto_config_dialog_title": "Auto-Configure Metadata & API",

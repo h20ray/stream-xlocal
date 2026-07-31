@@ -73,6 +73,7 @@ function handleAutoGenerateTags() {
         genre: props.form.genre,
         city: props.form.city,
         country: props.form.country,
+        description: props.form.description,
     });
 
     if (generated.length > 0) {
@@ -296,6 +297,18 @@ watch(
                     <Input id="website" v-model="form.website" />
                 </div>
 
+                <div class="space-y-2">
+                    <Label for="desc">{{
+                        $t('radio.stations.description')
+                    }}</Label>
+                    <textarea
+                        id="desc"
+                        v-model="form.description"
+                        rows="4"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    ></textarea>
+                </div>
+
                 <!-- Tags & Smart Auto-Fill -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
@@ -326,18 +339,6 @@ watch(
                         {{ $t('radio.stations.auto_generate_tags_hint') }}
                     </p>
                     <InputError :message="form.errors.tags" />
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="desc">{{
-                        $t('radio.stations.description')
-                    }}</Label>
-                    <textarea
-                        id="desc"
-                        v-model="form.description"
-                        rows="4"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    ></textarea>
                 </div>
             </CardContent>
         </Card>

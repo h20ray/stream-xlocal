@@ -207,7 +207,7 @@
         "artwork_source": "Sumber Sampul",
         "auto_detecting": "Mendeteksi detail stream secara otomatis...",
         "auto_generate_tags": "Auto-Fill Pintar",
-        "auto_generate_tags_hint": "Isi otomatis tag berdasarkan slug, nama, genre, dan kota stasiun.",
+        "auto_generate_tags_hint": "Isi otomatis tag berdasarkan nama, genre, lokasi, dan deskripsi stasiun.",
         "auto_configure_magic": "Konfigurasi Otomatis (Ajaib)",
         "auto_configure_success": "Pengaturan metadata dan API berhasil dikonfigurasi otomatis!",
         "auto_config_dialog_title": "Konfigurasi Otomatis Metadata & API",
