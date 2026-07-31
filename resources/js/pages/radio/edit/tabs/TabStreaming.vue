@@ -23,6 +23,10 @@ defineProps<{
     isDiscoveringStream: boolean;
     availableProviders?: Record<string, boolean>;
 }>();
+
+const emit = defineEmits<{
+    (e: 'autoDiscover'): void;
+}>();
 </script>
 
 <template>
@@ -93,6 +97,7 @@ defineProps<{
                         id="stream-url"
                         v-model="form.stream_url"
                         required
+                        @blur="emit('autoDiscover')"
                     />
                     <p
                         v-if="isDiscoveringStream"

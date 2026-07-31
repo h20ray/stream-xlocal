@@ -121,6 +121,7 @@ export function useStationForm(station: { data: StationData }) {
 
     const rawTagsString = ref(station.data.tags.join(', '));
     const isDiscoveringStream = ref(false);
+    const lastDiscoveredUrl = ref(station.data.stream_url || '');
     const isCheckingHealth = ref(false);
     const isRefreshingMetadata = ref(false);
 
@@ -279,11 +280,18 @@ export function useStationForm(station: { data: StationData }) {
 
     async function autoDiscoverStreamDetails() {
         if (!form.stream_url) {
-            toast.error(t('radio.stations.stream_url_required_for_discovery'));
-
             return;
         }
 
+        if (isDiscoveringStream.value) {
+            return;
+        }
+
+        if (form.stream_url === lastDiscoveredUrl.value) {
+            return;
+        }
+
+        lastDiscoveredUrl.value = form.stream_url;
         isDiscoveringStream.value = true;
 
         try {
