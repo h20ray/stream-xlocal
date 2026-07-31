@@ -12,6 +12,8 @@ use Inertia\Response;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Models\RadioTrack;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
 
 class RadioSettingsController extends Controller
 {
@@ -89,28 +91,49 @@ class RadioSettingsController extends Controller
 
         $numericStationId = (is_numeric($stationIdParam) && (int) $stationIdParam > 0) ? (int) $stationIdParam : null;
 
-        // Base query for song history
+        // Base query for music song history (excluding station IDs, ads, promos, sweepers, cue codes)
         $songHistoryQuery = RadioSongHistory::where('played_at', '>=', $startDate);
         if ($numericStationId !== null) {
             $songHistoryQuery->where('station_id', $numericStationId);
         }
 
         $totalPlays = (clone $songHistoryQuery)->count();
-        $uniqueSongs = (clone $songHistoryQuery)->distinct('title')->count('title');
 
-        $topSongs = (clone $songHistoryQuery)
+        // Music-only query for music charts and track counts
+        $musicQuery = (clone $songHistoryQuery)->where('content_type', 'song');
+        $uniqueSongs = (clone $musicQuery)->distinct('title')->count('title');
+
+        $sanitizer = app(TrackSanitizer::class);
+
+        $topSongs = (clone $musicQuery)
             ->select('title', 'artist', 'artwork_url', DB::raw('count(*) as play_count'))
             ->groupBy('title', 'artist', 'artwork_url')
             ->orderBy('play_count', 'desc')
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                $sanitized = $sanitizer->sanitize($item->title, $item->artist);
 
-        $topArtists = (clone $songHistoryQuery)
+                return [
+                    'title' => $sanitized['title'],
+                    'artist' => $sanitized['artist'],
+                    'artwork_url' => $item->artwork_url,
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $topArtists = (clone $musicQuery)
             ->select('artist', DB::raw('count(*) as play_count'))
             ->groupBy('artist')
             ->orderBy('play_count', 'desc')
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                return [
+                    'artist' => $sanitizer->formatCasing($item->artist),
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
 
         // Base query for analytics trends
         $analyticsQuery = RadioStationAnalytics::where('recorded_at', '>=', $startDate);
@@ -155,6 +178,19 @@ class RadioSettingsController extends Controller
             ];
         });
 
+        $contentBreakdown = [
+            'song' => (clone $songHistoryQuery)->where('content_type', 'song')->count(),
+            'station_id' => (clone $songHistoryQuery)->where('content_type', 'station_id')->count(),
+            'ad_spot' => (clone $songHistoryQuery)->where('content_type', 'ad_spot')->count(),
+            'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
+            'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
+            'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+        ];
+
+        $topParentTracks = RadioTrack::orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get(['canonical_title', 'canonical_artist', 'play_count']);
+
         return Inertia::render('radio/Analytics', [
             'filters' => [
                 'timeframe' => $timeframe,
@@ -168,6 +204,8 @@ class RadioSettingsController extends Controller
             ],
             'topSongs' => $topSongs,
             'topArtists' => $topArtists,
+            'topParentTracks' => $topParentTracks,
+            'contentBreakdown' => $contentBreakdown,
             'listenersTrend' => $listenersTrend,
             'stationBreakdown' => $stationBreakdown,
             'stations' => $allStations->map(fn ($s) => [

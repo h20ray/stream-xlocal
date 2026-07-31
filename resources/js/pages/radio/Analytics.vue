@@ -12,6 +12,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AnalyticsOverview from '@/pages/radio/analytics/AnalyticsOverview.vue';
+import ContentClassificationCard from '@/pages/radio/analytics/ContentClassificationCard.vue';
 import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
 import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
 import TopArtistsCard from '@/pages/radio/analytics/TopArtistsCard.vue';
@@ -32,6 +33,14 @@ interface Props {
         unique_songs: number;
         peak_listeners: number;
         avg_listeners: number;
+    };
+    contentBreakdown: {
+        song: number;
+        station_id: number;
+        ad_spot: number;
+        promo: number;
+        sweeper: number;
+        cue_code: number;
     };
     topSongs: Array<{
         title: string;
@@ -172,6 +181,9 @@ function refreshData() {
 
         <!-- Metric KPI Cards Overview -->
         <AnalyticsOverview :metrics="props.metrics" />
+
+        <!-- Smart Metadata Classification Breakdown Card -->
+        <ContentClassificationCard :breakdown="props.contentBreakdown" />
 
         <!-- Listener Trends Chart Card -->
         <ListenersTrendChart :data="props.listenersTrend" />

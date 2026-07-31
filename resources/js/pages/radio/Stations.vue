@@ -161,6 +161,7 @@ function refreshMetadata(id: number) {
         <!-- Stations Datatable -->
         <StationTable
             :stations="stations.data"
+            :meta="stations.meta"
             :can-delete="canDelete"
             @quick-edit="openQuickEdit"
             @duplicate="duplicateStation"

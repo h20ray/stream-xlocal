@@ -18,7 +18,7 @@ Route::middleware(['web'])->group(function () {
         Route::get('stations/create', [RadioController::class, 'create'])->name('stations.create');
         Route::get('stations/export', [StationImportExportController::class, 'export'])->name('stations.export');
         Route::post('stations/import', [StationImportExportController::class, 'import'])->name('stations.import');
-        Route::get('imports', [StationImportExportController::class, 'index'])->name('imports');
+        Route::get('imports', [StationImportExportController::class, 'imports'])->name('imports');
         Route::get('stations/{id}/edit', [RadioController::class, 'edit'])->name('stations.edit');
         Route::post('stations', [RadioController::class, 'store'])->name('stations.store');
         Route::put('stations/{id}', [RadioController::class, 'update'])->name('stations.update');

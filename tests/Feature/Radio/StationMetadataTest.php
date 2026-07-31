@@ -13,6 +13,7 @@ use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\IcyMetadataExtractor;
 use Modules\Radio\Services\Lyrics\LyricsService;
@@ -56,6 +57,7 @@ class StationMetadataTest extends TestCase
                     ],
                 ],
             ], 200),
+            'itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
         ]);
 
         $station = RadioStation::create([
@@ -195,6 +197,7 @@ class StationMetadataTest extends TestCase
                 ],
                 'listeners' => ['total' => 5],
             ], 200),
+            'itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
         ]);
 
         $station = RadioStation::create([
@@ -222,6 +225,7 @@ class StationMetadataTest extends TestCase
     {
         Http::fake([
             'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response(null, 500),
+            'itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
         ]);
 
         $station = RadioStation::create([
@@ -241,6 +245,7 @@ class StationMetadataTest extends TestCase
                 app(ArtworkResolverManager::class),
                 app(LyricsService::class),
                 app(IcyMetadataExtractor::class),
+                app(MetadataPipeline::class),
             ])
             ->onlyMethods(['extractFromIcyStream'])
             ->getMock();
