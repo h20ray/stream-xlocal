@@ -162,14 +162,14 @@ function initLocation(): void {
     locationError.value = null;
 
     if (locationRestricted.value) {
+        // Show the prompt and let the user trigger the browser permission
+        // dialog via the "Share location" button, rather than auto-firing it.
         locationState.value = 'prompt';
-        handleShareLocation();
     } else {
         locationState.value = 'idle';
     }
 }
 
-const currentTime = ref(Math.floor(Date.now() / 1000));
 const hasPending = computed(() => pendingRequest.value !== null);
 
 const q = ref('');
@@ -213,7 +213,10 @@ const submitHttp = useHttp({
 
 const totalPages = computed(() => Math.ceil(total.value / limit.value));
 
+let loadToken = 0;
+
 async function load(): Promise<void> {
+    const token = ++loadToken;
     isLoading.value = true;
     errorMessage.value = null;
     successMessage.value = null;
@@ -228,6 +231,11 @@ async function load(): Promise<void> {
             requestableSongs['/api/radio/stations/{id}/requestable-songs'](props.stationId),
         )) as any;
 
+        // Ignore stale responses that resolved after a newer request started.
+        if (token !== loadToken) {
+            return;
+        }
+
         if (response && response.success) {
             items.value = response.items ?? [];
             total.value = response.total ?? 0;
@@ -235,13 +243,19 @@ async function load(): Promise<void> {
             hasLoaded.value = true;
         } else {
             errorMessage.value =
-                response?.message ?? 'Failed to load requestable tracks.';
+                response?.message ?? 'front.station.requests_load_failed';
         }
     } catch (err: any) {
+        if (token !== loadToken) {
+            return;
+        }
+
         errorMessage.value =
-            err?.message ?? 'An error occurred while loading tracks.';
+            err?.message ?? 'front.station.requests_load_error';
     } finally {
-        isLoading.value = false;
+        if (token === loadToken) {
+            isLoading.value = false;
+        }
     }
 }
 
@@ -276,7 +290,7 @@ return;
             );
             scrollToPanel();
         } else {
-            errorMessage.value = response?.error ?? 'Failed to submit request.';
+            errorMessage.value = response?.error ?? 'front.station.requests_error';
             scrollToPanel();
         }
     } catch (err: any) {
@@ -284,7 +298,7 @@ return;
             errorMessage.value = 'front.station.requests_cooldown';
         } else {
             errorMessage.value =
-                err?.message ?? 'An error occurred while submitting request.';
+                err?.message ?? 'front.station.requests_submit_error';
         }
 
         scrollToPanel();
@@ -315,21 +329,12 @@ clearTimeout(searchTimeout);
     }, 300);
 });
 
-let timeTimer: number | null = null;
-
 onMounted(() => {
     initLocation();
     load();
-    timeTimer = window.setInterval(() => {
-        currentTime.value = Math.floor(Date.now() / 1000);
-    }, 1000);
 });
 
 onScopeDispose(() => {
-    if (timeTimer) {
-clearInterval(timeTimer);
-}
-
     if (searchTimeout) {
 clearTimeout(searchTimeout);
 }

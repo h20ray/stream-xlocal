@@ -84,7 +84,11 @@ class IcyMetadataExtractor
                 $rawDur = urldecode($durMatches[1]);
                 if (str_contains($rawDur, ':')) {
                     $durParts = explode(':', $rawDur);
-                    $duration = ((int) $durParts[0] * 60) + (int) ($durParts[1] ?? 0);
+                    if (count($durParts) === 3) {
+                        $duration = ((int) $durParts[0] * 3600) + ((int) $durParts[1] * 60) + (int) $durParts[2];
+                    } else {
+                        $duration = ((int) $durParts[0] * 60) + (int) ($durParts[1] ?? 0);
+                    }
                 } elseif (is_numeric($rawDur)) {
                     $duration = (int) $rawDur;
                 }

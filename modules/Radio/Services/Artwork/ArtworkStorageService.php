@@ -64,6 +64,7 @@ class ArtworkStorageService
 
             $response = Http::timeout(self::DOWNLOAD_TIMEOUT)
                 ->withHeaders(['Accept' => 'image/*'])
+                ->withOptions(['allow_redirects' => false])
                 ->get($remoteUrl);
 
             if (! $response->successful()) {

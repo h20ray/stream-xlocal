@@ -9,7 +9,6 @@ use Modules\Radio\Http\Controllers\Admin\StationImportExportController;
 use Modules\Radio\Http\Controllers\Admin\StationLyricsController;
 use Modules\Radio\Http\Controllers\Admin\StationMonitoringController;
 use Modules\Radio\Http\Controllers\Front\SongRequestController;
-use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 
 Route::middleware(['web'])->group(function () {
     // Admin routes
@@ -78,9 +77,6 @@ Route::middleware(['web'])->group(function () {
         Route::get('stations/{id}/requestable-songs', [SongRequestController::class, 'requestableSongs'])->name('requests.list');
         Route::post('stations/{id}/request', [SongRequestController::class, 'submitRequest'])->name('requests.submit');
     });
-
-    // Audio stream proxy endpoint
-    Route::get('radio/stream-proxy', [StreamProxyController::class, 'proxy'])->name('radio.stream-proxy');
 
     // Radio SSE metadata event stream endpoint
     Route::get('radio/{id}/stream', [RadioController::class, 'stream'])->name('radio.stream');
