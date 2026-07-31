@@ -148,7 +148,7 @@ class MetadataService
                             }
                         }
                     }
-                } catch (Exception $e) {
+                } catch (\Throwable $e) {
                     logger()->warning('Decoupled listener count fetch failed for station '.$station->id.': '.$e->getMessage());
                 }
             }

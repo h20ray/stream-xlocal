@@ -84,7 +84,7 @@ class IcyMetadataExtractor
                 $rawDur = urldecode($durMatches[1]);
                 if (str_contains($rawDur, ':')) {
                     $durParts = explode(':', $rawDur);
-                    $duration = ((int) ($durParts[0] ?? 0) * 60) + (int) ($durParts[1] ?? 0);
+                    $duration = ((int) $durParts[0] * 60) + (int) ($durParts[1] ?? 0);
                 } elseif (is_numeric($rawDur)) {
                     $duration = (int) $rawDur;
                 }
@@ -106,12 +106,14 @@ class IcyMetadataExtractor
 
     /**
      * Read exact byte length from stream across TCP chunk boundaries.
+     *
+     * @param  resource  $stream
      */
     protected function readExact($stream, int $length): string
     {
         $data = '';
         while (strlen($data) < $length && ! feof($stream)) {
-            $chunk = @fread($stream, $length - strlen($data));
+            $chunk = @fread($stream, max(1, $length - strlen($data)));
             if ($chunk === false || $chunk === '') {
                 break;
             }

@@ -1561,12 +1561,6 @@ parameters:
 			path: modules/Radio/Services/MetadataService.php
 
 		-
-			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:readExact\(\) has parameter \$stream with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: modules/Radio/Services/MetadataService.php
-
-		-
 			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:syncIfStale\(\) should return Modules\\Radio\\Models\\RadioMetadataCache\|null but returns Illuminate\\Database\\Eloquent\\Model\.$#'
 			identifier: return.type
 			count: 1
@@ -1576,18 +1570,6 @@ parameters:
 			message: '#^Method Modules\\Radio\\Services\\MetadataService\:\:syncIfStale\(\) should return Modules\\Radio\\Models\\RadioMetadataCache\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
 			count: 2
-			path: modules/Radio/Services/MetadataService.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: modules/Radio/Services/MetadataService.php
-
-		-
-			message: '#^Parameter \#2 \$length of function fread expects int\<1, max\>, int given\.$#'
-			identifier: argument.type
-			count: 1
 			path: modules/Radio/Services/MetadataService.php
 
 		-
