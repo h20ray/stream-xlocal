@@ -29,20 +29,4 @@ class ArtworkResolverManager extends Manager
             new ArtworkStorageService,
         );
     }
-
-    /**
-     * Create Last.fm driver.
-     */
-    public function createLastfmDriver(): ArtworkResolverContract
-    {
-        return new LastfmArtworkResolver;
-    }
-
-    /**
-     * Create Spotify driver.
-     */
-    public function createSpotifyDriver(): ArtworkResolverContract
-    {
-        return new SpotifyArtworkResolver;
-    }
 }

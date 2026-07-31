@@ -43,9 +43,8 @@ class AzuraCastProvider implements ProviderContract
 
         try {
             // Make a request to the global nowplaying endpoint
-            $response = Http::timeout(config('radio.request_timeout', 5))
-                ->connectTimeout(3)
-                ->retry(config('radio.retry_count', 3), 100)
+            $response = Http::connectTimeout(1)
+                ->timeout(2)
                 ->get($normalizedBase.'/api/nowplaying');
 
             if ($response->failed()) {
@@ -217,8 +216,8 @@ class AzuraCastProvider implements ProviderContract
             );
         } catch (\Throwable $e) {
             return new MetadataInfo(
-                title: 'Offline',
-                artist: 'Offline',
+                title: '',
+                artist: '',
                 listeners: 0
             );
         }

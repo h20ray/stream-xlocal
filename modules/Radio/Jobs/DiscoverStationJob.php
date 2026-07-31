@@ -32,8 +32,8 @@ class DiscoverStationJob implements ShouldQueue
     {
         $fallbackOrder = ['azuracast', 'icecast', 'shoutcast', 'revma'];
 
-        // Put the selected provider first, then add remaining providers
-        $providersToTry = $this->provider
+        // If a specific non-generic provider was requested, try it first, otherwise run smart discovery order
+        $providersToTry = ($this->provider && ! in_array($this->provider, ['manual', 'revma'], true))
             ? array_unique(array_merge([$this->provider], $fallbackOrder))
             : $fallbackOrder;
 

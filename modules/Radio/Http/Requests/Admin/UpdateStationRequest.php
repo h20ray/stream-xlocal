@@ -150,6 +150,11 @@ class UpdateStationRequest extends FormRequest
             'settings_json.metadata_sync_enabled' => ['nullable', 'boolean'],
             'settings_json.metadata_sync_interval' => ['nullable', 'integer'],
             'settings_json.metadata_method' => ['nullable', 'string', 'in:auto,websocket,sse,polling'],
+            'settings_json.metadata_source' => ['nullable', 'string', 'max:255'],
+            'settings_json.custom_title' => ['nullable', 'string', 'max:255'],
+            'settings_json.custom_artist' => ['nullable', 'string', 'max:255'],
+            'settings_json.listener_source' => ['nullable', 'string', 'max:255'],
+            'settings_json.listener_stats_url' => ['nullable', 'string', 'max:2048'],
             'settings_json.request_location_restriction_enabled' => ['nullable', 'boolean'],
             'settings_json.stream_proxy_enabled' => ['nullable', 'boolean'],
             'settings_json.latitude' => ['nullable', 'numeric', 'between:-90,90'],
@@ -162,12 +167,7 @@ class UpdateStationRequest extends FormRequest
             'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
-            'social_links' => ['nullable', 'array'],
-            'social_links.*.id' => ['required', 'string', 'max:50'],
-            'social_links.*.icon' => ['required', 'string', 'max:50'],
-            'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
-            'social_links.*.label' => ['required', 'string', 'max:100'],
-            'social_links.*.url' => ['required', 'url', 'max:2048'],
+            'social_links' => ['nullable'],
         ];
     }
 }

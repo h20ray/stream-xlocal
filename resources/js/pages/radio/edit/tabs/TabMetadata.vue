@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Image as ImageIcon, Loader2, Music, RefreshCw, Search, Trash2, Upload } from '@lucide/vue';
+import { Image as ImageIcon, Loader2, Music, RefreshCw, Search, Trash2, Upload, Wand2 } from '@lucide/vue';
+import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -18,10 +19,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import AutoConfigureMetadataDialog from '../components/AutoConfigureMetadataDialog.vue';
 
-defineProps<{
+const props = defineProps<{
     form: any;
     station: any;
+    isDiscoveringStream?: boolean;
     coverPreview?: string | null;
     songsSearch?: string;
     requestError?: string | null;
@@ -36,6 +39,7 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
+    (e: 'autoDiscover'): void;
     (e: 'fileSelect', event: Event, field: string): void;
     (e: 'removeImage', field: string): void;
     (e: 'update:songsSearch', val: string): void;
@@ -44,28 +48,159 @@ const emit = defineEmits<{
     (e: 'submitSongRequest', requestId: string): void;
     (e: 'update:currentPage', page: number): void;
 }>();
+
+const showAutoConfigModal = ref(false);
+
+function handleApplyAutoConfig(config: any) {
+    if (config.api_base_url) {
+        props.form.api_base_url = config.api_base_url;
+    }
+
+    if (config.station_identifier) {
+        props.form.station_identifier = config.station_identifier;
+    }
+
+    if (typeof config.supports_history === 'boolean') {
+        props.form.supports_history = config.supports_history;
+    }
+
+    if (typeof config.supports_listeners === 'boolean') {
+        props.form.supports_listeners = config.supports_listeners;
+    }
+
+    if (typeof config.supports_artwork === 'boolean') {
+        props.form.supports_artwork = config.supports_artwork;
+    }
+
+    if (typeof config.supports_requests === 'boolean') {
+        props.form.supports_requests = config.supports_requests;
+    }
+
+    if (typeof config.supports_metadata === 'boolean') {
+        props.form.supports_metadata = config.supports_metadata;
+    }
+
+    if (config.provider) {
+        props.form.provider = config.provider;
+    }
+}
 </script>
 
 <template>
     <div class="space-y-4">
+        <!-- Auto-Configure Metadata Modal Dialog -->
+        <AutoConfigureMetadataDialog
+            v-model:open="showAutoConfigModal"
+            :stream-url="form.stream_url"
+            :api-base-url="form.api_base_url"
+            :provider="form.provider"
+            @apply="handleApplyAutoConfig"
+        />
+
         <!-- Metadata Sync Card -->
         <Card class="border-border bg-card">
-            <CardHeader class="border-b border-border">
-                <CardTitle>{{ $t('radio.stations.metadata_sync') }}</CardTitle>
-                <CardDescription>{{
-                    $t('radio.stations.metadata_sync_desc')
-                }}</CardDescription>
+            <CardHeader class="flex flex-row items-center justify-between border-b border-border py-4">
+                <div class="space-y-1">
+                    <CardTitle>{{ $t('radio.stations.metadata_sync') }}</CardTitle>
+                    <CardDescription>{{
+                        $t('radio.stations.metadata_sync_desc')
+                    }}</CardDescription>
+                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    class="size-9 shrink-0"
+                    :title="$t('radio.stations.auto_configure_magic')"
+                    :disabled="isDiscoveringStream"
+                    @click="showAutoConfigModal = true"
+                >
+                    <Loader2 v-if="isDiscoveringStream" class="size-4 animate-spin text-primary" />
+                    <Wand2 v-else class="size-4 text-primary" />
+                    <span class="sr-only">{{ $t('radio.stations.auto_configure_magic') }}</span>
+                </Button>
             </CardHeader>
             <CardContent class="space-y-4">
-                <!-- API Base URL -->
-                <div class="space-y-2 border-b pb-4">
-                    <Label for="api-base-url">{{
-                        $t('radio.stations.api_base_url')
-                    }}</Label>
-                    <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://azuracast.example.com" />
+                <!-- API Integration (Base URL & Station Shortcode) -->
+                <div class="grid grid-cols-1 gap-4 border-b pb-4 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <Label for="api-base-url">{{
+                            $t('radio.stations.api_base_url')
+                        }}</Label>
+                        <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://demo.azuracast.com" />
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="api-station-id">{{
+                            $t('radio.stations.identifier_shortcode')
+                        }}</Label>
+                        <Input id="api-station-id" v-model="form.station_identifier" placeholder="pjkt" />
+                    </div>
                 </div>
 
                 <div class="divide-y divide-border">
+                    <!-- Metadata Source Mode -->
+                    <div class="space-y-4 py-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <label class="text-sm font-semibold text-foreground">{{
+                                    $t('radio.stations.metadata_source_mode')
+                                }}</label>
+                                <p class="text-xs text-muted-foreground">
+                                    {{ $t('radio.stations.metadata_source_mode_desc') }}
+                                </p>
+                            </div>
+                            <Select
+                                :model-value="form.settings_json.metadata_source || 'auto'"
+                                @update:model-value="(v) => (form.settings_json.metadata_source = v)"
+                            >
+                                <SelectTrigger class="w-64 shrink-0">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="auto">{{
+                                        $t('radio.stations.metadata_source_auto')
+                                    }}</SelectItem>
+                                    <SelectItem value="api_base_url">{{
+                                        $t('radio.stations.metadata_source_api_base_url')
+                                    }}</SelectItem>
+                                    <SelectItem value="stream_url">{{
+                                        $t('radio.stations.metadata_source_stream_url')
+                                    }}</SelectItem>
+                                    <SelectItem value="custom">{{
+                                        $t('radio.stations.metadata_source_custom')
+                                    }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <!-- Custom Branding Fields if source === 'custom' -->
+                        <div
+                            v-if="form.settings_json.metadata_source === 'custom'"
+                            class="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/20 p-4 md:grid-cols-2"
+                        >
+                            <div class="space-y-2">
+                                <Label for="custom-song-title">{{
+                                    $t('radio.stations.custom_title')
+                                }}</Label>
+                                <Input
+                                    id="custom-song-title"
+                                    v-model="form.settings_json.custom_title"
+                                    placeholder="e.g. Prambors Live Stream"
+                                />
+                            </div>
+                            <div class="space-y-2">
+                                <Label for="custom-artist-name">{{
+                                    $t('radio.stations.custom_artist')
+                                }}</Label>
+                                <Input
+                                    id="custom-artist-name"
+                                    v-model="form.settings_json.custom_artist"
+                                    placeholder="e.g. Prambors FM"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex items-start justify-between gap-4 py-4">
                         <div>
                             <label class="text-sm font-semibold text-foreground">{{
@@ -114,19 +249,69 @@ const emit = defineEmits<{
                         />
                     </div>
 
-                    <div class="flex items-center justify-between py-4">
-                        <div>
-                            <label class="text-sm font-semibold text-foreground">{{
-                                $t('radio.stations.listeners_count_sync')
-                            }}</label>
-                            <p class="text-xs text-muted-foreground">
-                                {{ $t('radio.stations.listeners_count_sync_desc') }}
-                            </p>
+                    <div class="space-y-4 py-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label class="text-sm font-semibold text-foreground">{{
+                                    $t('radio.stations.listeners_count_sync')
+                                }}</label>
+                                <p class="text-xs text-muted-foreground">
+                                    {{ $t('radio.stations.listeners_count_sync_desc') }}
+                                </p>
+                            </div>
+                            <Checkbox
+                                v-model:checked="form.supports_listeners"
+                                :key="form.supports_listeners ? 'enabled' : 'disabled'"
+                            />
                         </div>
-                        <Checkbox
-                            v-model:checked="form.supports_listeners"
-                            :key="form.supports_listeners ? 'enabled' : 'disabled'"
-                        />
+
+                        <!-- Decoupled Listener Source & Stats URL -->
+                        <div
+                            v-if="form.supports_listeners"
+                            class="space-y-3 rounded-lg border border-border bg-muted/20 p-4"
+                        >
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <label class="text-xs font-semibold text-foreground">{{
+                                        $t('radio.stations.listener_source')
+                                    }}</label>
+                                </div>
+                                <Select
+                                    :model-value="form.settings_json.listener_source || 'api_base_url'"
+                                    @update:model-value="(v) => (form.settings_json.listener_source = v)"
+                                >
+                                    <SelectTrigger class="h-8 w-64 shrink-0 text-xs">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="api_base_url">{{
+                                            $t('radio.stations.listener_source_api')
+                                        }}</SelectItem>
+                                        <SelectItem value="stream_url">{{
+                                            $t('radio.stations.listener_source_stream')
+                                        }}</SelectItem>
+                                        <SelectItem value="custom">{{
+                                            $t('radio.stations.listener_source_custom')
+                                        }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div
+                                v-if="form.settings_json.listener_source === 'custom'"
+                                class="space-y-1.5 border-t border-border/60 pt-2"
+                            >
+                                <Label for="listener-stats-url" class="text-xs">{{
+                                    $t('radio.stations.listener_stats_url')
+                                }}</Label>
+                                <Input
+                                    id="listener-stats-url"
+                                    v-model="form.settings_json.listener_stats_url"
+                                    :placeholder="$t('radio.stations.listener_stats_url_placeholder')"
+                                    class="h-8 text-xs"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </CardContent>
@@ -162,7 +347,10 @@ const emit = defineEmits<{
                     <Label for="artwork-source">{{
                         $t('radio.stations.artwork_source')
                     }}</Label>
-                    <Select v-model="form.settings_json.artwork_source">
+                    <Select
+                        :model-value="form.settings_json.artwork_source || 'auto'"
+                        @update:model-value="(v) => (form.settings_json.artwork_source = v)"
+                    >
                         <SelectTrigger>
                             <SelectValue
                                 :placeholder="
@@ -174,14 +362,11 @@ const emit = defineEmits<{
                             <SelectItem value="auto">{{
                                 $t('radio.stations.artwork_auto')
                             }}</SelectItem>
+                            <SelectItem value="api_base_url">{{
+                                $t('radio.stations.artwork_api_base_url')
+                            }}</SelectItem>
                             <SelectItem value="itunes">{{
                                 $t('radio.stations.artwork_itunes')
-                            }}</SelectItem>
-                            <SelectItem value="spotify">{{
-                                $t('radio.stations.artwork_spotify')
-                            }}</SelectItem>
-                            <SelectItem value="lastfm">{{
-                                $t('radio.stations.artwork_lastfm')
                             }}</SelectItem>
                             <SelectItem value="custom">{{
                                 $t('radio.stations.artwork_custom')

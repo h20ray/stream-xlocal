@@ -19,6 +19,10 @@ class MetadataController extends Controller
      */
     public function metadata(string $id): JsonResponse
     {
+        if (session()->isStarted()) {
+            session()->save();
+        }
+
         $station = RadioStation::public()
             ->with('metadataCache')
             ->where(function ($q) use ($id) {
@@ -38,7 +42,7 @@ class MetadataController extends Controller
         $isStale = ! $station->metadataCache || ! $station->metadataCache->updated_at || $station->metadataCache->updated_at->diffInSeconds(now()) > 15;
         $cache = app(MetadataService::class)->syncIfStale($station);
 
-        $cachePayload = Cache::get("radio:{$id}:metadata");
+        $cachePayload = Cache::get("radio:{$station->id}:metadata");
 
         $lyrics = null;
         if (($station->settings_json['lyrics_enabled'] ?? false) && $cache?->title && $cache->title !== 'Offline') {

@@ -62,6 +62,10 @@ class ItunesArtworkResolver implements ArtworkResolverContract
             return null;
         }
 
+        if ($this->isNonMusicTrack($title, $artist)) {
+            return null;
+        }
+
         $strategy = $this->strategyBuilder->build($artist, $title);
         $ttl = (int) config('radio.artwork.itunes_cache_ttl', 2592000); // 30 days
 
@@ -90,6 +94,20 @@ class ItunesArtworkResolver implements ArtworkResolverContract
             $strategy['track_variants'],
             $ttl,
         );
+    }
+
+    private function isNonMusicTrack(string $title, string $artist): bool
+    {
+        $combined = mb_strtolower($title.' '.$artist);
+        $nonMusicTokens = ['spot promo', 'jingle', 'station id', 'commercial', 'advertisement', 'talk show', 'news update', 'offline', 'unknown'];
+
+        foreach ($nonMusicTokens as $token) {
+            if (str_contains($combined, $token)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ── Stage 1 ───────────────────────────────────────────────────────────────
@@ -376,7 +394,8 @@ class ItunesArtworkResolver implements ArtworkResolverContract
      */
     private function itunesGet(string $url, array $params): array
     {
-        $response = Http::timeout(8)
+        $response = Http::connectTimeout(2)
+            ->timeout(3)
             ->get($url, $params);
 
         if (! $response->successful()) {

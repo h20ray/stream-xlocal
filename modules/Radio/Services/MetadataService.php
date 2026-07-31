@@ -5,6 +5,7 @@ namespace Modules\Radio\Services;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\ListenersUpdated;
@@ -21,7 +22,8 @@ class MetadataService
     public function __construct(
         protected ProviderManager $providerManager,
         protected ArtworkResolverManager $artworkResolverManager,
-        protected LyricsService $lyricsService
+        protected LyricsService $lyricsService,
+        protected IcyMetadataExtractor $icyMetadataExtractor
     ) {}
 
     public function syncIfStale(RadioStation $station, int $seconds = 3): ?RadioMetadataCache
@@ -56,27 +58,45 @@ class MetadataService
 
     public function sync(RadioStation $station): ?RadioMetadataCache
     {
-        $metadata = null;
+        $sourceMode = $station->settings_json['metadata_source'] ?? 'auto';
 
-        try {
-            $driver = $this->providerManager->driver($station->provider);
-            $metadata = $driver->fetchMetadata(
-                $station->api_base_url ?? '',
-                $station->station_identifier ?? ''
+        // 1. Custom Static Branding Mode
+        if ($sourceMode === 'custom') {
+            $customTitle = $station->settings_json['custom_title'] ?? $station->name;
+            $customArtist = $station->settings_json['custom_artist'] ?? '';
+            $metadata = new MetadataInfo(
+                title: $customTitle ?: $station->name,
+                artist: $customArtist,
+                listeners: 0
             );
-        } catch (Exception $e) {
-            logger()->warning('Radio metadata fetch failed for station '.$station->id.': '.$e->getMessage());
+
+            return $this->processMetadataUpdate($station, $metadata);
         }
 
-        // If the provider fails or returns unknown values, trigger our robust stream headers fallback
+        $metadata = null;
+
+        // 2. Query Server API unless stream_url mode is selected
+        if ($sourceMode !== 'stream_url' && $sourceMode !== 'stream_only') {
+            try {
+                $driver = $this->providerManager->driver($station->provider);
+                $metadata = $driver->fetchMetadata(
+                    $station->api_base_url ?? '',
+                    $station->station_identifier ?? ''
+                );
+            } catch (Exception $e) {
+                logger()->warning('Radio metadata fetch failed for station '.$station->id.': '.$e->getMessage());
+            }
+        }
+
+        // 3. Fallback to ICY Stream Headers if mode is 'auto' or 'stream_url'
         $isGeneric = ! $metadata
             || empty($metadata->title)
             || in_array($metadata->title, ['Unknown', 'Offline', 'Station Stream'], true);
 
-        if ($isGeneric) {
+        if ($sourceMode === 'stream_url' || $sourceMode === 'stream_only' || ($sourceMode === 'auto' && $isGeneric)) {
             $fallback = $this->extractFallbackMetadata($station);
             if ($fallback) {
-                // Preserve listeners from previous cache if fallback doesn't provide them
+                // Preserve listeners from previous cache/API if fallback doesn't provide them
                 if ($metadata && $metadata->listeners > 0) {
                     $fallback->listeners = $metadata->listeners;
                 }
@@ -86,6 +106,52 @@ class MetadataService
 
         if (! $metadata) {
             return null;
+        }
+
+        // 4. Decoupled Listener Count Resolution
+        $listenerSource = $station->settings_json['listener_source'] ?? 'api_base_url';
+        if ($station->supports_listeners && in_array($listenerSource, ['stream_url', 'custom'], true)) {
+            $listenerUrl = ($listenerSource === 'custom')
+                ? ($station->settings_json['listener_stats_url'] ?? '')
+                : $station->stream_url;
+
+            if (! empty($listenerUrl)) {
+                try {
+                    // Try direct generic JSON endpoint extraction first for custom URLs
+                    if ($listenerSource === 'custom') {
+                        try {
+                            $res = Http::connectTimeout(2)->timeout(3)->get($listenerUrl);
+                            if ($res->successful()) {
+                                $data = $res->json();
+                                $count = $data['listeners'] ?? $data['listeners_count'] ?? $data['current_listeners'] ?? $data['total_listeners'] ?? null;
+                                if (is_numeric($count) && (int) $count > 0) {
+                                    $metadata->listeners = (int) $count;
+                                }
+                            }
+                        } catch (Exception $e) {
+                            // continue to driver fallbacks
+                        }
+                    }
+
+                    if ($metadata->listeners <= 0) {
+                        $driversToTry = ['revma', 'azuracast', 'icecast', 'shoutcast'];
+                        foreach ($driversToTry as $driverName) {
+                            try {
+                                $listenerDriver = $this->providerManager->driver($driverName);
+                                $listenerMeta = $listenerDriver->fetchMetadata($listenerUrl, $station->station_identifier ?? '');
+                                if ($listenerMeta && $listenerMeta->listeners > 0) {
+                                    $metadata->listeners = $listenerMeta->listeners;
+                                    break;
+                                }
+                            } catch (Exception $e) {
+                                // continue trying next driver
+                            }
+                        }
+                    }
+                } catch (Exception $e) {
+                    logger()->warning('Decoupled listener count fetch failed for station '.$station->id.': '.$e->getMessage());
+                }
+            }
         }
 
         return $this->processMetadataUpdate($station, $metadata);
@@ -105,31 +171,45 @@ class MetadataService
             $trackChanged = ($cache->title !== $title || $cache->artist !== $artist);
             $listenersChanged = ($cache->listeners !== $listeners);
 
-            // 1. Resolve cover art if supports_artwork is enabled
-            if ($station->supports_artwork && $title !== 'Offline' && $title !== 'Unknown') {
-                $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
+            // 1. Resolve cover art if supports_artwork is enabled or an artwork_source is configured
+            $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
+            if (($station->supports_artwork || $artworkSource !== 'none') && $title !== 'Offline' && $title !== 'Unknown') {
+                $isGenericArt = empty($artworkUrl) || str_contains($artworkUrl, 'album_art.');
 
-                if ($artworkSource === 'auto') {
-                    // Priority 1: Provider stream artwork ($artworkUrl already populated if present)
-                    // Priority 2: External artwork resolver (iTunes)
-                    if (empty($artworkUrl)) {
+                if ($artworkSource === 'custom') {
+                    $artworkUrl = $station->cover_url
+                        ?? $station->settings_json['default_artwork_url']
+                        ?? null;
+                } elseif ($artworkSource === 'itunes') {
+                    try {
+                        $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                        if (! empty($resolvedArt)) {
+                            $artworkUrl = $resolvedArt;
+                        }
+                    } catch (\Throwable $e) {
+                        // fail-silent
+                    }
+                } elseif ($artworkSource === 'auto') {
+                    // Priority 1: Provider stream artwork ($artworkUrl)
+                    // Priority 2: External artwork resolver (iTunes) if empty or generic default art
+                    if ($isGenericArt) {
                         try {
-                            $artworkUrl = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                            $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                            if (! empty($resolvedArt)) {
+                                $artworkUrl = $resolvedArt;
+                            }
                         } catch (\Throwable $e) {
                             // fail-silent
                         }
                     }
-                } elseif (empty($artworkUrl) && $artworkSource !== 'none') {
-                    try {
-                        $artworkUrl = $this->artworkResolverManager->driver($artworkSource)->resolve($title, $artist);
-                    } catch (\Throwable $e) {
-                        // fail-silent
-                    }
                 }
 
-                // Priority 3: Fallback default artwork URL if set
-                if (empty($artworkUrl) && ! empty($station->settings_json['default_artwork_url'])) {
-                    $artworkUrl = $station->settings_json['default_artwork_url'];
+                // Priority 3: Fallback custom cover URL or default artwork URL if set
+                if (empty($artworkUrl) || str_contains($artworkUrl, 'album_art.')) {
+                    $fallbackCover = $station->cover_url ?? $station->settings_json['default_artwork_url'] ?? null;
+                    if (! empty($fallbackCover)) {
+                        $artworkUrl = $fallbackCover;
+                    }
                 }
             }
 
@@ -143,11 +223,16 @@ class MetadataService
             $cache->artist = $artist;
             $cache->listeners = $listeners;
             $cache->artwork_url = $artworkUrl; // null clears stale artwork when provider stops sending it
-            if ($metadata->playedAt !== null) {
-                $cache->played_at = $metadata->playedAt;
-            }
-            if ($metadata->duration !== null) {
-                $cache->duration = $metadata->duration;
+            if ($trackChanged) {
+                $cache->played_at = $metadata->playedAt ?? time();
+                $cache->duration = $metadata->duration ?? 0;
+            } else {
+                if ($metadata->playedAt !== null) {
+                    $cache->played_at = $metadata->playedAt;
+                }
+                if ($metadata->duration !== null) {
+                    $cache->duration = $metadata->duration;
+                }
             }
             if (! empty($metadata->historyJson)) {
                 $cache->history_json = $metadata->historyJson;
@@ -254,113 +339,6 @@ class MetadataService
      */
     public function extractFromIcyStream(string $streamUrl): ?MetadataInfo
     {
-        $opts = [
-            'http' => [
-                'method' => 'GET',
-                'header' => "Icy-MetaData: 1\r\nUser-Agent: VLC/3.0.18",
-                'timeout' => 3,
-            ],
-        ];
-
-        $context = stream_context_create($opts);
-        $stream = @fopen($streamUrl, 'r', false, $context);
-
-        if (! $stream) {
-            return null;
-        }
-
-        $headers = stream_get_meta_data($stream);
-        $wrapperData = $headers['wrapper_data'] ?? [];
-
-        $metaint = null;
-        foreach ($wrapperData as $header) {
-            if (stripos($header, 'icy-metaint:') === 0) {
-                $parts = explode(':', $header);
-                $metaint = isset($parts[1]) ? (int) trim($parts[1]) : null;
-                break;
-            }
-        }
-
-        if (! $metaint || $metaint > 65536) {
-            fclose($stream);
-
-            return null;
-        }
-
-        // Read stream data up to the metaint block (capped for safety)
-        $this->readExact($stream, min($metaint, 65536));
-
-        // Read the metadata block length (1 byte)
-        $metaLengthByte = $this->readExact($stream, 1);
-        if (empty($metaLengthByte)) {
-            fclose($stream);
-
-            return null;
-        }
-
-        $metaLength = ord($metaLengthByte) * 16;
-        if ($metaLength <= 0) {
-            fclose($stream);
-
-            return null;
-        }
-
-        // Read the actual metadata string
-        $metadataString = $this->readExact($stream, $metaLength);
-        fclose($stream);
-
-        // Parse StreamTitle='Artist - Title';
-        if (preg_match('/StreamTitle=\'(.*?)\';/i', $metadataString, $matches)) {
-            $titleAndArtist = $matches[1];
-            $parts = explode(' - ', $titleAndArtist, 2);
-
-            if (count($parts) === 2) {
-                $artist = trim($parts[0]);
-                $title = trim($parts[1]);
-            } else {
-                $artist = 'Unknown';
-                $title = trim($parts[0]);
-            }
-
-            $duration = null;
-            if (preg_match('/duration=([\d%A-F:]+)/i', $metadataString, $durMatches)) {
-                $rawDur = urldecode($durMatches[1]);
-                if (str_contains($rawDur, ':')) {
-                    $durParts = explode(':', $rawDur);
-                    $duration = ((int) ($durParts[0] ?? 0) * 60) + (int) ($durParts[1] ?? 0);
-                } elseif (is_numeric($rawDur)) {
-                    $duration = (int) $rawDur;
-                }
-            }
-
-            return new MetadataInfo(
-                title: $title,
-                artist: $artist,
-                listeners: 0,
-                artworkUrl: null,
-                historyJson: [],
-                playedAt: time(),
-                duration: $duration
-            );
-        }
-
-        return null;
-    }
-
-    /**
-     * Read exact byte length from stream across TCP chunk boundaries.
-     */
-    protected function readExact($stream, int $length): string
-    {
-        $data = '';
-        while (strlen($data) < $length && ! feof($stream)) {
-            $chunk = @fread($stream, $length - strlen($data));
-            if ($chunk === false || $chunk === '') {
-                break;
-            }
-            $data .= $chunk;
-        }
-
-        return $data;
+        return $this->icyMetadataExtractor->extractFromIcyStream($streamUrl);
     }
 }

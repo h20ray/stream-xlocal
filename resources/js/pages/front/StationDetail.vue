@@ -26,7 +26,7 @@ const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
 
 const activeListeners = computed(() => {
-    if (isCurrentPlaying.value && state.metadata.listeners > 0) {
+    if (isCurrentPlaying.value && state.metadata.listeners !== undefined) {
         return state.metadata.listeners;
     }
 

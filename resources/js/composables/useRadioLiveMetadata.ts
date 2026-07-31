@@ -100,7 +100,14 @@ export function connectRadioLiveMetadata(
             const pusher = (echo.connector as any)?.pusher;
 
             if (pusher?.connection) {
+                let failureHandled = false;
                 const handleFailure = () => {
+                    if (failureHandled) {
+                        return;
+                    }
+
+                    failureHandled = true;
+
                     try {
                         echo.disconnect();
                     } catch {
