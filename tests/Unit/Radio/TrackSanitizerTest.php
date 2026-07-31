@@ -70,6 +70,21 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Slchld', $sanitized['artist']);
     }
 
+    public function test_sanitizes_mixed_caps_with_lowercase_ft_and_xcx_acronym(): void
+    {
+        $sanitized1 = $this->sanitizer->sanitize(
+            'I Love It',
+            'Icona Pop feat. Charli Xcx'
+        );
+        $this->assertSame('Icona Pop feat. Charli XCX', $sanitized1['artist']);
+
+        $sanitized2 = $this->sanitizer->sanitize(
+            'Penjaga Hati',
+            'RIZKY FEBIAN ft. ADRIAN KHALIF'
+        );
+        $this->assertSame('Rizky Febian feat. Adrian Khalif', $sanitized2['artist']);
+    }
+
     public function test_detects_version_type(): void
     {
         $this->assertSame('remix', $this->sanitizer->detectVersionType('Die For You (Remix)'));
