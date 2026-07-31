@@ -49,8 +49,21 @@ export interface Station {
     updated_at: string;
 }
 
+export interface PaginationMeta {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    links: Array<{
+        url: string | null;
+        label: string;
+        active: boolean;
+    }>;
+}
+
 interface Props {
     stations: Station[];
+    meta?: PaginationMeta;
     canDelete: boolean;
 }
 
@@ -231,5 +244,29 @@ const emit = defineEmits<{
                 </tr>
             </tbody>
         </table>
+
+        <!-- Pagination Controls Footer -->
+        <div
+            v-if="props.meta && props.meta.last_page > 1"
+            class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border px-4 py-3 text-xs"
+        >
+            <div class="text-muted-foreground">
+                Showing page {{ props.meta.current_page }} of {{ props.meta.last_page }} ({{ props.meta.total }} total stations)
+            </div>
+            <div class="flex items-center gap-1">
+                <Component
+                    :is="link.url ? Link : 'span'"
+                    v-for="(link, idx) in props.meta.links"
+                    :key="idx"
+                    :href="link.url || '#'"
+                    class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2.5 font-medium transition-colors select-none"
+                    :class="{
+                        'border-primary bg-primary text-primary-foreground': link.active,
+                        'border-border bg-card hover:bg-muted text-foreground': !link.active && link.url,
+                        'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50': !link.url,
+                    }"
+                ><span v-html="link.label" /></Component>
+            </div>
+        </div>
     </div>
 </template>
