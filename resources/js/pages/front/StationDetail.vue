@@ -26,11 +26,13 @@ const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
 
 const activeListeners = computed(() => {
-    if (isCurrentPlaying.value && state.metadata.listeners !== undefined) {
+    const staticCount = props.station.metadata?.listeners ?? props.station.listeners ?? 0;
+
+    if (isCurrentPlaying.value && typeof state.metadata.listeners === 'number') {
         return state.metadata.listeners;
     }
 
-    return props.station.metadata?.listeners ?? props.station.listeners ?? 0;
+    return staticCount;
 });
 
 const socialLinks = computed<SocialLink[]>(() => {
@@ -60,6 +62,7 @@ function getStationPayload() {
         cachedArtworkUrl: s.metadata?.artwork_url ?? null,
         initialTitle: s.metadata?.title && s.metadata.title !== 'Offline' ? s.metadata.title : '',
         initialArtist: s.metadata?.artist && s.metadata.artist !== 'Offline' ? s.metadata.artist : '',
+        listeners: s.metadata?.listeners ?? s.listeners ?? 0,
         primaryColor: s.primary_color ?? null, secondaryColor: s.secondary_color ?? null, apiBaseUrl: s.api_base_url ?? null,
         stationIdentifier: s.station_identifier ?? null, provider: s.provider ?? null, supportsRequests: s.supports_requests ?? false,
         lyricsEnabled: sj?.lyrics_enabled ?? false, requestLocationRestrictionEnabled: sj?.request_location_restriction_enabled ?? false,
@@ -128,8 +131,9 @@ play(payload);
         />
 
         <!-- Content Grid -->
-        <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-            <div class="grid gap-10 lg:grid-cols-3">
+        <div class="-mx-6">
+            <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+                <div class="grid gap-10 lg:grid-cols-3">
                 <!-- Left Column -->
                 <div class="space-y-8 lg:col-span-2">
                     <section v-if="station.description">
@@ -154,4 +158,5 @@ play(payload);
             </div>
         </div>
     </div>
+</div>
 </template>

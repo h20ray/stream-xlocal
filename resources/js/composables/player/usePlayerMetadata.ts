@@ -133,7 +133,7 @@ export function usePlayerMetadata() {
             state.metadata.artist = data.artist;
         }
 
-        if (data.listeners !== undefined) {
+        if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
             state.metadata.listeners = data.listeners;
         }
 
@@ -210,7 +210,10 @@ export function usePlayerMetadata() {
 
             state.metadata.title = title;
             state.metadata.artist = artist;
-            state.metadata.listeners = data.listeners ?? 0;
+
+            if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
+                state.metadata.listeners = data.listeners;
+            }
 
             const serverPlayedAt = data.played_at ?? null;
 

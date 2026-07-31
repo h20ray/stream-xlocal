@@ -2,7 +2,7 @@ export interface SSEMetadata {
     title: string;
     artist: string;
     artworkUrl: string | null;
-    listeners: number;
+    listeners?: number;
     playedAt: number | null;
     duration: number | null;
 }
@@ -101,7 +101,9 @@ function emitFromPayload(
     const title = song.title ?? np?.title ?? null;
     const artist = song.artist ?? np?.artist ?? null;
     const artworkUrl = song.art ?? np?.artwork_url ?? null;
-    const listeners = np?.listeners?.total ?? np?.listeners ?? 0;
+    const rawListeners = np?.listeners?.total ?? np?.listeners;
+    const hasListeners = rawListeners !== undefined && rawListeners !== null;
+    const listenersCount = hasListeners ? Number(rawListeners) : -1;
 
     // Timing
     const duration = np?.now_playing?.duration ?? np?.duration ?? null;
@@ -121,14 +123,19 @@ function emitFromPayload(
     }
 
     try {
-        onMetadata({
+        const result: SSEMetadata = {
             title: title ?? '',
             artist: artist ?? '',
             artworkUrl: artworkUrl ?? null,
-            listeners: Number(listeners) || 0,
             playedAt: computedPlayedAt,
             duration: duration ? Number(duration) : null,
-        });
+        };
+
+        if (hasListeners && !isNaN(listenersCount) && listenersCount >= 0) {
+            result.listeners = listenersCount;
+        }
+
+        onMetadata(result);
     } catch {
         // Skip if metadata handler throws (e.g. MediaSession unavailable)
     }

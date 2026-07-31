@@ -55,6 +55,7 @@ export interface PlayerStation {
     isVerified?: boolean;
     lyricsSyncOffset?: number;
     metadataMethod?: 'auto' | 'websocket' | 'sse' | 'polling' | null;
+    listeners?: number;
 }
 
 export interface PlayerMetadata {

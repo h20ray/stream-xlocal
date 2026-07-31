@@ -54,17 +54,24 @@ export function connectRadioLiveMetadata(
 
                 channel.listen('.TrackChanged', (e: any) => {
                     if (onMetadata && e.track) {
-                        onMetadata({
+                        const data: Partial<SSEMetadata> = {
                             title: e.track.title || '',
                             artist: e.track.artist || '',
                             artworkUrl: e.track.artwork_url || null,
-                            listeners: e.track.listeners_count || 0,
                             playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
-                        });
+                        };
+
+                        if (e.track.listeners_count !== undefined && e.track.listeners_count !== null && Number(e.track.listeners_count) >= 0) {
+                            data.listeners = Number(e.track.listeners_count);
+                        }
+
+                        onMetadata(data);
                     }
                 });
                 channel.listen('.ListenersUpdated', (e: any) => {
-                    onMetadata?.({ listeners: e.listenersCount || 0 });
+                    if (onMetadata && e.listenersCount !== undefined && e.listenersCount !== null && Number(e.listenersCount) >= 0) {
+                        onMetadata({ listeners: Number(e.listenersCount) });
+                    }
                 });
                 cleanups.push(() => {
  try {
@@ -123,22 +130,25 @@ export function connectRadioLiveMetadata(
 
             channel.listen('.TrackChanged', (e: any) => {
                 if (onMetadata && e.track) {
-                    onMetadata({
+                    const data: Partial<SSEMetadata> = {
                         title: e.track.title || '',
                         artist: e.track.artist || '',
                         artworkUrl: e.track.artwork_url || null,
-                        listeners: e.track.listeners_count || 0,
                         playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
-                        // duration is intentionally omitted — TrackChanged does not carry it.
-                        // applyMetadata guards against overwriting with undefined.
-                    });
+                    };
+
+                    if (e.track.listeners_count !== undefined && e.track.listeners_count !== null && Number(e.track.listeners_count) >= 0) {
+                        data.listeners = Number(e.track.listeners_count);
+                    }
+
+                    onMetadata(data);
                 }
             });
 
             channel.listen('.ListenersUpdated', (e: any) => {
-                if (onMetadata) {
+                if (onMetadata && e.listenersCount !== undefined && e.listenersCount !== null && Number(e.listenersCount) >= 0) {
                     onMetadata({
-                        listeners: e.listenersCount || 0,
+                        listeners: Number(e.listenersCount),
                     });
                 }
             });

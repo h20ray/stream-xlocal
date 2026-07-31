@@ -11,6 +11,7 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
+import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
 import type { StationProfile } from '../types';
 
@@ -122,7 +123,7 @@ const emit = defineEmits<{
                         <Button
                             variant="default"
                             size="lg"
-                            class="gap-2"
+                            class="min-w-[160px] justify-center gap-2"
                             :disabled="isCurrentLoading"
                             @click="emit('toggle-play')"
                         >
@@ -142,7 +143,7 @@ const emit = defineEmits<{
                             />
                             {{
                                 isCurrentLoading
-                                    ? $t('player.reconnecting')
+                                    ? $t('player.connecting')
                                     : isCurrentPlaying
                                       ? $t('player.pause')
                                       : $t('player.play')
@@ -177,18 +178,23 @@ const emit = defineEmits<{
                         </Button>
                         <div
                             v-if="activeListeners > 0"
-                            class="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white shadow-xs backdrop-blur-md"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 text-sm font-medium text-white"
                         >
-                            <Users class="size-3.5 text-white/80" />
-                            <span class="font-bold text-white">{{ activeListeners }}</span>
-                            <span class="text-white/80">{{ $t('front.station.listeners_unit') }}</span>
+                            <Users class="size-4 text-white/80" />
+                            <AnimatedNumber
+                                :value="activeListeners"
+                                class="font-bold text-white"
+                            />
+                            <span class="text-white/80">{{
+                                $t('front.station.listeners_unit')
+                            }}</span>
                         </div>
                         <Button
                             v-if="editUrl"
                             as-child
                             variant="secondary"
                             size="lg"
-                            class="gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
+                            class="ml-auto gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
                         >
                             <Link :href="editUrl" class="flex items-center gap-2">
                                 <Edit class="size-4" />
@@ -256,7 +262,7 @@ const emit = defineEmits<{
                 <Button
                     variant="default"
                     size="lg"
-                    class="min-w-[120px] flex-1 gap-2"
+                    class="min-w-[160px] flex-1 justify-center gap-2"
                     :disabled="isCurrentLoading"
                     @click="emit('toggle-play')"
                 >
@@ -273,7 +279,7 @@ const emit = defineEmits<{
                     />
                     {{
                         isCurrentLoading
-                            ? $t('player.reconnecting')
+                            ? $t('player.connecting')
                             : isCurrentPlaying
                               ? $t('player.pause')
                               : $t('player.play')
@@ -304,11 +310,16 @@ const emit = defineEmits<{
                 </Button>
                 <div
                     v-if="activeListeners > 0"
-                    class="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-border/60 bg-muted/60 px-3.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-md"
+                    class="inline-flex h-10 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium shadow-xs dark:border-input dark:bg-input/30"
                 >
-                    <Users class="size-3.5 text-muted-foreground" />
-                    <span class="font-bold text-foreground">{{ activeListeners }}</span>
-                    <span class="text-muted-foreground">{{ $t('front.station.listeners_unit') }}</span>
+                    <Users class="size-4 text-muted-foreground" />
+                    <AnimatedNumber
+                        :value="activeListeners"
+                        class="font-bold text-foreground"
+                    />
+                    <span class="text-muted-foreground">{{
+                        $t('front.station.listeners_unit')
+                    }}</span>
                 </div>
                 <Button
                     v-if="editUrl"

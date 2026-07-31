@@ -124,7 +124,7 @@ class MetadataService
                             if ($res->successful()) {
                                 $data = $res->json();
                                 $count = $data['listeners'] ?? $data['listeners_count'] ?? $data['current_listeners'] ?? $data['total_listeners'] ?? null;
-                                if (is_numeric($count) && (int) $count > 0) {
+                                if (is_numeric($count) && (int) $count >= 0) {
                                     $metadata->listeners = (int) $count;
                                 }
                             }
@@ -140,7 +140,7 @@ class MetadataService
                                 $listenerDriver = $this->providerManager->driver($driverName);
                                 $listenerMeta = $listenerDriver->fetchMetadata($listenerUrl, $station->station_identifier ?? '');
                                 if ($listenerMeta && $listenerMeta->listeners > 0) {
-                                    $metadata->listeners = $listenerMeta->listeners;
+                                    $metadata->listeners = max($metadata->listeners, $listenerMeta->listeners);
                                     break;
                                 }
                             } catch (Exception $e) {

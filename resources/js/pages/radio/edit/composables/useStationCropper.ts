@@ -21,10 +21,7 @@ export function useStationCropper(
     const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>('logo');
 
     const cropperAspectRatio = computed(() => {
-        if (
-            cropperTargetField.value === 'banner' ||
-            cropperTargetField.value === 'cover'
-        ) {
+        if (cropperTargetField.value === 'banner') {
             return 16 / 9;
         }
 
@@ -32,10 +29,7 @@ export function useStationCropper(
     });
 
     const cropperOutputWidth = computed(() => {
-        if (
-            cropperTargetField.value === 'banner' ||
-            cropperTargetField.value === 'cover'
-        ) {
+        if (cropperTargetField.value === 'banner') {
             return 2660;
         }
 
@@ -43,10 +37,7 @@ export function useStationCropper(
     });
 
     const cropperOutputHeight = computed(() => {
-        if (
-            cropperTargetField.value === 'banner' ||
-            cropperTargetField.value === 'cover'
-        ) {
+        if (cropperTargetField.value === 'banner') {
             return 1496;
         }
 
