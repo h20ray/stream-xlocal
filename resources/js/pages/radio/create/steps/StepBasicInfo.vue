@@ -152,18 +152,6 @@ const emit = defineEmits<{
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
-                    <Input
-                        id="tags"
-                        :model-value="rawTagsString"
-                        :placeholder="$t('radio.stations.tags_placeholder')"
-                        @update:model-value="
-                            emit('update:rawTagsString', $event as string)
-                        "
-                    />
-                </div>
-
-                <div class="space-y-2">
                     <Label for="desc">{{
                         $t('radio.stations.description')
                     }}</Label>
@@ -173,6 +161,18 @@ const emit = defineEmits<{
                         rows="3"
                         class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     ></textarea>
+                </div>
+
+                <div class="space-y-2">
+                    <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
+                    <Input
+                        id="tags"
+                        :model-value="rawTagsString"
+                        :placeholder="$t('radio.stations.tags_placeholder')"
+                        @update:model-value="
+                            emit('update:rawTagsString', $event as string)
+                        "
+                    />
                 </div>
             </div>
 

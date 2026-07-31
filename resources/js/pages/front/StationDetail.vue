@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
+import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { Card } from '@/components/ui/card';
 import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
@@ -24,6 +25,40 @@ const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));
 const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
+
+const isDescriptionExpanded = ref(false);
+
+const descriptionParagraphs = computed(() => {
+    if (!props.station.description) {
+        return [];
+    }
+
+    return props.station.description
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+});
+
+const isMultiParagraph = computed(() => {
+    // Premium stations display their full description without truncation
+    if (props.station.is_premium) {
+        return false;
+    }
+
+    if (descriptionParagraphs.value.length > 1) {
+        return true;
+    }
+
+    return (props.station.description?.length ?? 0) > 240;
+});
+
+const displayedDescription = computed(() => {
+    if (!isMultiParagraph.value || isDescriptionExpanded.value) {
+        return props.station.description;
+    }
+
+    return descriptionParagraphs.value[0] || props.station.description;
+});
 
 const activeListeners = computed(() => {
     const staticCount = props.station.metadata?.listeners ?? props.station.listeners ?? 0;
@@ -137,13 +172,33 @@ play(payload);
                 <!-- Left Column -->
                 <div class="space-y-8 lg:col-span-2">
                     <section v-if="station.description">
-                        <h2 v-if="!station.is_premium" class="mb-4 text-lg font-semibold text-foreground">
-                            {{ $t('front.station.about') }}
-                        </h2>
-                        <Card class="p-6">
+                        <Card class="p-6 transition-all duration-300">
                             <p class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                                {{ station.description }}
+                                {{ displayedDescription }}
                             </p>
+
+                            <div
+                                v-if="isMultiParagraph"
+                                class="mt-4 flex items-center justify-end border-t border-border/40 pt-3"
+                            >
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-colors hover:text-primary/80 focus:outline-none"
+                                    @click="isDescriptionExpanded = !isDescriptionExpanded"
+                                >
+                                    <component
+                                        :is="isDescriptionExpanded ? ChevronUp : ChevronDown"
+                                        class="size-4"
+                                    />
+                                    <span>
+                                        {{
+                                            isDescriptionExpanded
+                                                ? $t('front.station.show_less')
+                                                : $t('front.station.read_more')
+                                        }}
+                                    </span>
+                                </button>
+                            </div>
                         </Card>
                     </section>
 
