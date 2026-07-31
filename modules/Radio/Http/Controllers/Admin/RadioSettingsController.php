@@ -13,6 +13,7 @@ use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioTrack;
+use Modules\Radio\Services\Analytics\ContentClassifier;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 
 class RadioSettingsController extends Controller
