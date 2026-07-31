@@ -295,8 +295,8 @@ export function usePlayerMetadata() {
 
         closeSSE = connectRadioLiveMetadata(
             station.id,
-            station.provider === 'azuracast' ? (station.apiBaseUrl ?? undefined) : undefined,
-            station.provider === 'azuracast' ? (station.stationIdentifier ?? undefined) : undefined,
+            station.apiBaseUrl ?? undefined,
+            station.stationIdentifier ?? undefined,
             (data: Partial<SSEMetadata>) => applyMetadata(data, state, getAudio, onPlayRequested),
             () => {
                 closeSSE = null;
@@ -304,6 +304,9 @@ export function usePlayerMetadata() {
             },
             metadataMethod,
         );
+
+        // Always run background heartbeat polling to trigger server-side sync & fallback updates
+        startPolling(station.id, state, getAudio, onPlayRequested, 5000);
     }
 
     function watchLyrics(state: PlayerState): void {

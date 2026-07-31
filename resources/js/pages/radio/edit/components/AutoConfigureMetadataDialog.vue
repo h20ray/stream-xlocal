@@ -193,7 +193,7 @@ function handleApply() {
                         <Input
                             id="metadata-target-url"
                             v-model="targetUrl"
-                            placeholder="https://relay.mrn.co.id or https://prambors.live"
+                            placeholder="https://stream.xlocal.id or https://radio.tujuhcahaya.com"
                             class="flex-1"
                             @keydown.enter.prevent="runProbe"
                         />
