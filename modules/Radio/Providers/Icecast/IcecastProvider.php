@@ -235,6 +235,9 @@ class IcecastProvider implements ProviderContract
                 $result['bitrate'] = (int) $headers['icy-br'][0];
             }
 
+            // Close the streamed body so the socket isn't leaked until GC.
+            $response->toPsrResponse()->getBody()->close();
+
             return $result;
         } catch (\Throwable) {
             return [];

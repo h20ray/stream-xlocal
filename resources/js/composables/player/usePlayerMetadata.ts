@@ -109,6 +109,18 @@ export function usePlayerMetadata() {
         });
     }
 
+    function updateMediaSessionSafe(
+        state: PlayerState,
+        getAudio: () => HTMLAudioElement | null,
+        onPlayRequested?: () => void,
+    ): void {
+        try {
+            updateMediaSession(state, getAudio, onPlayRequested);
+        } catch {
+            // MediaMetadata / setActionHandler can throw on some platforms — non-critical.
+        }
+    }
+
     function applyMetadata(
         data: Partial<SSEMetadata>,
         state: PlayerState,
@@ -148,6 +160,10 @@ export function usePlayerMetadata() {
         }
 
         if (!('artworkUrl' in data)) {
+            // No artwork field in this update, but title/artist may have changed —
+            // refresh MediaSession so lock-screen/notification stays in sync.
+            updateMediaSessionSafe(state, getAudio, onPlayRequested);
+
             return;
         }
 
@@ -170,7 +186,7 @@ export function usePlayerMetadata() {
                     state.metadata.title === expectedTitle
                 ) {
                     state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                    updateMediaSession(state, getAudio, onPlayRequested);
+                    updateMediaSessionSafe(state, getAudio, onPlayRequested);
                 }
             })
             .catch(() => {
@@ -229,7 +245,7 @@ export function usePlayerMetadata() {
                 .then((localUrl) => {
                     if (state.station && stationId === state.station.id) {
                         state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                        updateMediaSession(state, getAudio, onPlayRequested);
+                        updateMediaSessionSafe(state, getAudio, onPlayRequested);
                     }
                 })
                 .catch(() => {

@@ -60,7 +60,9 @@ export function useAudioPlayback() {
         state: PlayerState,
         stopLiveness: () => void,
     ): void {
-        if (!state.station || isReconnecting) {
+        // Guard against a failure fired for a station the user has already
+        // switched away from (stale play()/error from the previous stream).
+        if (!state.station || state.station.id !== station.id || isReconnecting) {
             return;
         }
 
@@ -93,7 +95,7 @@ export function useAudioPlayback() {
         retryTimer = setTimeout(() => {
             retryTimer = null;
 
-            if (state.station && isReconnecting) {
+            if (state.station && state.station.id === station.id && isReconnecting) {
                 isReconnecting = false;
                 initAudio(station, state, stopLiveness);
             }
@@ -188,7 +190,13 @@ export function useAudioPlayback() {
 
         startLoadTimeout();
 
-        audio.play().catch(() => {
+        audio.play().catch((err: unknown) => {
+            // pause()/destroyAudio() abort a still-pending play() → AbortError.
+            // That is an intentional stop, not a stream failure; ignore it.
+            if (err instanceof DOMException && err.name === 'AbortError') {
+                return;
+            }
+
             clearLoadTimeout();
             handleStreamFailure(station, state, stopLiveness);
         });

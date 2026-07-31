@@ -129,7 +129,7 @@ class StationCrudController extends Controller
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = [];
             }
-            $validated['settings_json']['pwa_icon'] = Storage::url($path);
+            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
         }
 
         $station = $action->handle($validated);
@@ -171,11 +171,12 @@ class StationCrudController extends Controller
         }
 
         if ($request->hasFile('pwa_icon')) {
+            $this->deleteFile($station->settings_json['pwa_icon_url'] ?? null);
             $path = $request->file('pwa_icon')->store('radio/pwa_icons', 'public');
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = $station->settings_json ?? [];
             }
-            $validated['settings_json']['pwa_icon'] = Storage::url($path);
+            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
         }
 
         $action->handle($station, $validated);

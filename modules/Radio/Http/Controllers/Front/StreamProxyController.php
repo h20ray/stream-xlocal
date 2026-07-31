@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\UrlSafetyGuard;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StreamProxyController extends Controller
@@ -145,6 +146,10 @@ class StreamProxyController extends Controller
                     'follow_location' => 1,
                     'max_redirects' => 5,
                 ],
+                // Note: peer verification is intentionally relaxed here because many
+                // Icecast/Shoutcast origins serve self-signed or expired certs. The
+                // upstream URL is admin-configured (not user input), so the SSRF surface
+                // is limited to the initial-URL guard in isAllowedUrl().
                 'ssl' => [
                     'verify_peer' => false,
                     'verify_peer_name' => false,
@@ -218,42 +223,10 @@ class StreamProxyController extends Controller
     }
 
     /**
-     * Basic SSRF guard — reject localhost, private IP ranges, and non-http(s).
+     * SSRF guard — reject localhost, private/reserved IPs, and non-http(s).
      */
     private function isAllowedUrl(string $url): bool
     {
-        $parsed = parse_url($url);
-
-        if (! isset($parsed['scheme']) || ! in_array($parsed['scheme'], ['http', 'https'], true)) {
-            return false;
-        }
-
-        $host = strtolower($parsed['host'] ?? '');
-
-        if (empty($host)) {
-            return false;
-        }
-
-        // Allow internal dev URLs during local testing if explicitly configured
-        if (app()->environment('local', 'testing')) {
-            return true;
-        }
-
-        // Block localhost variants in production
-        if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)) {
-            return false;
-        }
-
-        // Block private IPv4 ranges (RFC 1918)
-        if (preg_match('/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/', $host)) {
-            return false;
-        }
-
-        // Block link-local
-        if (str_starts_with($host, '169.254.')) {
-            return false;
-        }
-
-        return true;
+        return app(UrlSafetyGuard::class)->isAllowed($url);
     }
 }
