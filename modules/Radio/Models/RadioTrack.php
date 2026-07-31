@@ -12,11 +12,12 @@ use Illuminate\Support\Carbon;
  * @property string $canonical_title
  * @property string $canonical_artist
  * @property string $slug
+ * @property string|null $genre
  * @property int $play_count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['canonical_title', 'canonical_artist', 'slug', 'play_count'])]
+#[Fillable(['canonical_title', 'canonical_artist', 'slug', 'genre', 'play_count'])]
 class RadioTrack extends Model
 {
     /**

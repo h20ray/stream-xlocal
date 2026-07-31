@@ -138,8 +138,8 @@ class RadioSettingsController extends Controller
         $sanitizer = app(TrackSanitizer::class);
 
         $topSongs = (clone $musicQuery)
-            ->select('title', 'artist', 'artwork_url', DB::raw('count(*) as play_count'))
-            ->groupBy('title', 'artist', 'artwork_url')
+            ->select('title', 'artist', 'genre', 'artwork_url', DB::raw('count(*) as play_count'))
+            ->groupBy('title', 'artist', 'genre', 'artwork_url')
             ->orderBy('play_count', 'desc')
             ->limit(10)
             ->get()
@@ -149,6 +149,7 @@ class RadioSettingsController extends Controller
                 return [
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
+                    'genre' => $item->genre,
                     'artwork_url' => $item->artwork_url,
                     'play_count' => (int) $item->play_count,
                 ];
@@ -163,6 +164,22 @@ class RadioSettingsController extends Controller
             ->map(function ($item) use ($sanitizer) {
                 return [
                     'artist' => $sanitizer->formatCasing($item->artist),
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        // Query Top Genres distribution
+        $topGenres = (clone $musicQuery)
+            ->whereNotNull('genre')
+            ->where('genre', '!=', '')
+            ->select('genre', DB::raw('count(*) as play_count'))
+            ->groupBy('genre')
+            ->orderBy('play_count', 'desc')
+            ->limit(6)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'genre' => $item->genre,
                     'play_count' => (int) $item->play_count,
                 ];
             });
@@ -236,6 +253,7 @@ class RadioSettingsController extends Controller
             ],
             'topSongs' => $topSongs,
             'topArtists' => $topArtists,
+            'topGenres' => $topGenres,
             'topParentTracks' => $topParentTracks,
             'contentBreakdown' => $contentBreakdown,
             'listenersTrend' => $listenersTrend,

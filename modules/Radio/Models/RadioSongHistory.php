@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string $artist
  * @property string|null $album
+ * @property string|null $genre
  * @property int $listeners_count
  * @property string|null $artwork_url
  * @property Carbon $played_at
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property int $play_count Populated only on aggregate queries (count(*) as play_count)
  */
-#[Fillable(['station_id', 'content_type', 'track_id', 'track_variant_id', 'title', 'artist', 'album', 'listeners_count', 'artwork_url', 'played_at'])]
+#[Fillable(['station_id', 'content_type', 'track_id', 'track_variant_id', 'title', 'artist', 'album', 'genre', 'listeners_count', 'artwork_url', 'played_at'])]
 class RadioSongHistory extends Model
 {
     /**

@@ -14,13 +14,14 @@ use Illuminate\Support\Carbon;
  * @property string $variant_title
  * @property string $variant_artist
  * @property string $version_type
+ * @property string|null $genre
  * @property string|null $itunes_track_id
  * @property string|null $artwork_url
  * @property int $play_count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['track_id', 'variant_title', 'variant_artist', 'version_type', 'itunes_track_id', 'artwork_url', 'play_count'])]
+#[Fillable(['track_id', 'variant_title', 'variant_artist', 'version_type', 'genre', 'itunes_track_id', 'artwork_url', 'play_count'])]
 class RadioTrackVariant extends Model
 {
     /**
