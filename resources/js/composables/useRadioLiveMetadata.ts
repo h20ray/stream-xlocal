@@ -88,6 +88,7 @@ export function connectRadioLiveMetadata(
     onMetadata?: (data: Partial<SSEMetadata>) => void,
     onError?: () => void,
     metadataMethod: 'auto' | 'websocket' | 'sse' | 'polling' = 'auto',
+    provider?: string | null,
 ): () => void {
     const cleanups: Array<() => void> = [];
     const teardown = () => {
@@ -132,9 +133,12 @@ export function connectRadioLiveMetadata(
     // SSE fallback — Echo unavailable / setup threw.
     // Centrifugo SSE (/api/live/nowplaying/sse) is an AzuraCast-specific protocol endpoint.
     // For non-AzuraCast providers (RadioJar, Revma, Icecast, Shoutcast, Manual), do not attempt external SSE.
-    const isAzuraCastHost = apiBaseUrl && (apiBaseUrl.includes('azuracast') || apiBaseUrl.includes(':8000') || apiBaseUrl.includes(':8080'));
+    // Use the explicit provider field; fall back to URL-based hint only when provider is unknown.
+    const isAzuraCast =
+        provider === 'azuracast' ||
+        (provider == null && apiBaseUrl && apiBaseUrl.includes('azuracast'));
 
-    if (apiBaseUrl && stationIdentifier && isAzuraCastHost) {
+    if (apiBaseUrl && stationIdentifier && isAzuraCast) {
         cleanups.push(
             connectRadioSSE(apiBaseUrl, stationIdentifier, (data) => onMetadata?.(data), onError),
         );
