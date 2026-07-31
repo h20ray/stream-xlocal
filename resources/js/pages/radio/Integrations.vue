@@ -37,6 +37,8 @@ const form = useForm({
     provider_shoutcast_enabled:
         props.providers?.stream?.shoutcast?.enabled ?? true,
     provider_revma_enabled: props.providers?.stream?.revma?.enabled ?? true,
+    provider_radiojar_enabled:
+        props.providers?.stream?.radiojar?.enabled ?? true,
     provider_manual_enabled: props.providers?.stream?.manual?.enabled ?? true,
     provider_genius_enabled:
         props.providers?.metadata?.genius?.enabled ?? true,

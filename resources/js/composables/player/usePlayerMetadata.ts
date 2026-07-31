@@ -137,11 +137,11 @@ export function usePlayerMetadata() {
             (state.metadata.title !== (data.title ?? state.metadata.title) ||
                 state.metadata.artist !== (data.artist ?? state.metadata.artist));
 
-        if (data.title !== undefined) {
+        if (data.title !== undefined && data.title !== null && data.title.trim() !== '') {
             state.metadata.title = data.title;
         }
 
-        if (data.artist !== undefined) {
+        if (data.artist !== undefined && data.artist !== null && data.artist.trim() !== '') {
             state.metadata.artist = data.artist;
         }
 
@@ -178,20 +178,22 @@ export function usePlayerMetadata() {
         const expectedArtist = data.artist ?? state.metadata.artist;
         const expectedTitle = data.title ?? state.metadata.title;
 
-        proxyArtwork(data.artworkUrl)
-            .then((localUrl) => {
-                if (
-                    state.metadata &&
-                    state.metadata.artist === expectedArtist &&
-                    state.metadata.title === expectedTitle
-                ) {
-                    state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                    updateMediaSessionSafe(state, getAudio, onPlayRequested);
-                }
-            })
-            .catch(() => {
-                // Artwork proxying failure is non-critical
-            });
+        if (data.artworkUrl) {
+            proxyArtwork(data.artworkUrl)
+                .then((localUrl) => {
+                    if (
+                        state.metadata &&
+                        state.metadata.artist === expectedArtist &&
+                        state.metadata.title === expectedTitle
+                    ) {
+                        state.metadata.artworkUrl = toRelativeUrl(localUrl);
+                        updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                    }
+                })
+                .catch(() => {
+                    // Artwork proxying failure is non-critical
+                });
+        }
     }
 
     async function fetchMetadata(
@@ -217,40 +219,49 @@ export function usePlayerMetadata() {
                 return;
             }
 
-            const title = data.title || data.song || '';
-            const artist = data.artist || '';
+            const title = (data.title || data.song || '').trim();
+            const artist = (data.artist || '').trim();
 
-            const isTrackChanged =
-                state.metadata.title !== title ||
-                state.metadata.artist !== artist;
+            if (title || artist) {
+                const isTrackChanged =
+                    state.metadata.title !== title ||
+                    state.metadata.artist !== artist;
 
-            state.metadata.title = title;
-            state.metadata.artist = artist;
+                if (title) {
+                    state.metadata.title = title;
+                }
 
-            if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
-                state.metadata.listeners = data.listeners;
+                if (artist) {
+                    state.metadata.artist = artist;
+                }
+
+                if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
+                    state.metadata.listeners = data.listeners;
+                }
+
+                const serverPlayedAt = data.played_at ?? null;
+
+                if (serverPlayedAt) {
+                    state.metadata.playedAt = serverPlayedAt;
+                } else if (isTrackChanged || !state.metadata.playedAt) {
+                    state.metadata.playedAt = Math.floor(Date.now() / 1000);
+                }
+
+                state.metadata.duration = data.duration ?? null;
+
+                if (data.artwork_url) {
+                    proxyArtwork(data.artwork_url)
+                        .then((localUrl) => {
+                            if (state.station && stationId === state.station.id) {
+                                state.metadata.artworkUrl = toRelativeUrl(localUrl);
+                                updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                            }
+                        })
+                        .catch(() => {
+                            // Ignore non-critical artwork failure
+                        });
+                }
             }
-
-            const serverPlayedAt = data.played_at ?? null;
-
-            if (serverPlayedAt) {
-                state.metadata.playedAt = serverPlayedAt;
-            } else if (isTrackChanged || !state.metadata.playedAt) {
-                state.metadata.playedAt = Math.floor(Date.now() / 1000);
-            }
-
-            state.metadata.duration = data.duration ?? null;
-
-            proxyArtwork(data.artwork_url || null)
-                .then((localUrl) => {
-                    if (state.station && stationId === state.station.id) {
-                        state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                        updateMediaSessionSafe(state, getAudio, onPlayRequested);
-                    }
-                })
-                .catch(() => {
-                    // Ignore non-critical artwork failure
-                });
         } catch {
             // Silently ignore poll failures
         }
@@ -306,7 +317,7 @@ export function usePlayerMetadata() {
         );
 
         // Always run background heartbeat polling to trigger server-side sync & fallback updates
-        startPolling(station.id, state, getAudio, onPlayRequested, 5000);
+        startPolling(station.id, state, getAudio, onPlayRequested, 15000);
     }
 
     function watchLyrics(state: PlayerState): void {

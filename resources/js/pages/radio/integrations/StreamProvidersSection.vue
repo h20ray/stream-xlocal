@@ -15,6 +15,7 @@ interface FormState {
     provider_icecast_enabled: boolean;
     provider_shoutcast_enabled: boolean;
     provider_revma_enabled: boolean;
+    provider_radiojar_enabled: boolean;
     provider_manual_enabled: boolean;
 }
 
@@ -164,6 +165,39 @@ const props = defineProps<{
                 </CardHeader>
                 <CardContent class="pt-0 text-xs text-muted-foreground">
                     {{ $t('radio.integrations.revma_desc') }}
+                </CardContent>
+            </Card>
+
+            <!-- RadioJar -->
+            <Card class="flex flex-col justify-between border-border bg-card">
+                <CardHeader class="flex flex-row items-start justify-between space-y-0 pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="rounded-lg bg-pink-500/10 p-2.5 text-pink-500">
+                            <RadioIcon class="size-5" />
+                        </div>
+                        <div>
+                            <CardTitle class="text-base font-semibold">
+                                {{ $t('radio.integrations.radiojar_name') }}
+                            </CardTitle>
+                            <Badge
+                                :variant="props.form.provider_radiojar_enabled ? 'default' : 'secondary'"
+                                class="mt-1"
+                            >
+                                {{
+                                    props.form.provider_radiojar_enabled
+                                        ? $t('radio.integrations.status_active')
+                                        : $t('radio.integrations.status_disabled')
+                                }}
+                            </Badge>
+                        </div>
+                    </div>
+                    <Checkbox
+                        :key="props.form.provider_radiojar_enabled ? 'enabled' : 'disabled'"
+                        v-model:checked="props.form.provider_radiojar_enabled"
+                    />
+                </CardHeader>
+                <CardContent class="pt-0 text-xs text-muted-foreground">
+                    {{ $t('radio.integrations.radiojar_desc') }}
                 </CardContent>
             </Card>
 
