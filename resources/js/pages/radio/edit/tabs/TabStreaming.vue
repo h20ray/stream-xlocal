@@ -109,19 +109,6 @@ const emit = defineEmits<{
                     <InputError :message="form.errors.stream_url" />
                 </div>
 
-                <!-- API Base URL (For AzuraCast or API supported hosts) -->
-                <div v-if="form.provider === 'azuracast' || form.provider === 'revma'" class="space-y-2">
-                    <Label for="api-base-url">{{
-                        $t('radio.stations.api_base_url')
-                    }}</Label>
-                    <Input
-                        id="api-base-url"
-                        v-model="form.api_base_url"
-                        :placeholder="$t('radio.stations.wizard.api_base_url_placeholder')"
-                    />
-                    <InputError :message="form.errors.api_base_url" />
-                </div>
-
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
                         <Label for="station-id">{{

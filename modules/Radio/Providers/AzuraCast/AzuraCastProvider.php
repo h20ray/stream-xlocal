@@ -9,6 +9,7 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\UrlNormalizationService;
 
 class AzuraCastProvider implements ProviderContract
 {
@@ -113,6 +114,10 @@ class AzuraCastProvider implements ProviderContract
             }
 
             $streamUrl = $selectedMount['url'] ?? ($station['listen_url'] ?? $url);
+            if (! preg_match('~^(?:f|ht)tps?://~i', $streamUrl)) {
+                $streamUrl = rtrim($normalizedBase, '/').'/'.ltrim($streamUrl, '/');
+            }
+            $streamUrl = (new UrlNormalizationService)->normalizeStreamUrl($streamUrl);
             $mountName = $selectedMount['path'] ?? ($selectedMount['name'] ?? null);
             $codec = $selectedMount['format'] ?? 'mp3';
             $bitrate = $selectedMount['bitrate'] ?? 128;

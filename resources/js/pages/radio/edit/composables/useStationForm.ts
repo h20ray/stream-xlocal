@@ -311,6 +311,10 @@ export function useStationForm(station: { data: StationData }) {
                 if (data.status === 'success' && data.result) {
                     const res = data.result;
 
+                    if (res.stream_url || res.streamUrl) {
+                        form.stream_url = res.stream_url || res.streamUrl;
+                    }
+
                     if (res.bitrate) {
 form.bitrate = res.bitrate;
 }
