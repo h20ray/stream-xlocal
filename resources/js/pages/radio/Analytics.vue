@@ -1,40 +1,188 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { BarChart3 } from '@lucide/vue';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, router } from '@inertiajs/vue3';
+import { RefreshCw } from '@lucide/vue';
+import { ref } from 'vue';
+import { analytics as radioAnalytics } from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
+import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import AnalyticsOverview from '@/pages/radio/analytics/AnalyticsOverview.vue';
+import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
+import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
+import TopArtistsCard from '@/pages/radio/analytics/TopArtistsCard.vue';
+import TopSongsCard from '@/pages/radio/analytics/TopSongsCard.vue';
+
+interface StationOption {
+    id: string;
+    name: string;
+}
+
+interface Props {
+    filters: {
+        timeframe: string;
+        station_id: string;
+    };
+    metrics: {
+        total_plays: number;
+        unique_songs: number;
+        peak_listeners: number;
+        avg_listeners: number;
+    };
+    topSongs: Array<{
+        title: string;
+        artist: string;
+        artwork_url?: string | null;
+        play_count: number;
+    }>;
+    topArtists: Array<{
+        artist: string;
+        play_count: number;
+    }>;
+    listenersTrend: Array<{
+        time: string;
+        listeners: number;
+    }>;
+    stationBreakdown: Array<{
+        id: number;
+        name: string;
+        health_status: 'healthy' | 'warning' | 'offline';
+        total_plays: number;
+        peak_listeners: number;
+        current_listeners: number;
+    }>;
+    stations: StationOption[];
+}
+
+const props = defineProps<Props>();
+
+const timeframe = ref(props.filters.timeframe);
+const stationId = ref(props.filters.station_id);
+const isRefreshing = ref(false);
+
+function applyFilter() {
+    isRefreshing.value = true;
+    router.get(
+        radioAnalytics.url({
+            query: {
+                timeframe: timeframe.value,
+                station_id: stationId.value,
+            },
+        }),
+        {},
+        {
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => {
+                isRefreshing.value = false;
+            },
+        },
+    );
+}
+
+function handleTimeframeChange(val: any) {
+    if (typeof val === 'string') {
+        timeframe.value = val;
+        applyFilter();
+    }
+}
+
+function handleStationChange(val: any) {
+    if (typeof val === 'string') {
+        stationId.value = val;
+        applyFilter();
+    }
+}
+
+function refreshData() {
+    applyFilter();
+}
 </script>
 
 <template>
     <Head :title="$t('radio.analytics.page_title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between">
+        <!-- Header & Action Controls Bar -->
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">
                     {{ $t('radio.analytics.page_title') }}
                 </h1>
-                <p class="text-muted-foreground">
+                <p class="text-sm text-muted-foreground">
                     {{ $t('radio.analytics.page_subtitle') }}
                 </p>
             </div>
+
+            <!-- Filters & Actions Top Right -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Station Selector -->
+                <Select :model-value="stationId" @update:model-value="handleStationChange">
+                    <SelectTrigger class="w-[180px]">
+                        <SelectValue :placeholder="$t('radio.analytics.all_stations')" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">
+                            {{ $t('radio.analytics.all_stations') }}
+                        </SelectItem>
+                        <SelectItem
+                            v-for="station in props.stations"
+                            :key="station.id"
+                            :value="station.id"
+                        >
+                            {{ station.name }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+
+                <!-- Timeframe Selector -->
+                <Select :model-value="timeframe" @update:model-value="handleTimeframeChange">
+                    <SelectTrigger class="w-[140px]">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="24h">
+                            {{ $t('radio.analytics.timeframe_24h') }}
+                        </SelectItem>
+                        <SelectItem value="7d">
+                            {{ $t('radio.analytics.timeframe_7d') }}
+                        </SelectItem>
+                        <SelectItem value="30d">
+                            {{ $t('radio.analytics.timeframe_30d') }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+
+                <!-- Refresh Button -->
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="isRefreshing"
+                    @click="refreshData"
+                >
+                    <RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': isRefreshing }" />
+                    {{ $t('radio.analytics.refresh') }}
+                </Button>
+            </div>
         </div>
 
-        <Card class="border-border bg-card">
-            <CardHeader>
-                <CardTitle class="flex items-center gap-2">
-                    <BarChart3 class="size-5 text-primary" />
-                    {{ $t('radio.analytics.card_title') }}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div
-                    class="flex h-[300px] items-center justify-center rounded-lg border border-dashed border-border bg-muted/20"
-                >
-                    <p class="text-muted-foreground">
-                        {{ $t('radio.analytics.coming_soon') }}
-                    </p>
-                </div>
-            </CardContent>
-        </Card>
+        <!-- Metric KPI Cards Overview -->
+        <AnalyticsOverview :metrics="props.metrics" />
+
+        <!-- Listener Trends Chart Card -->
+        <ListenersTrendChart :data="props.listenersTrend" />
+
+        <!-- Top Songs & Top Artists Grid -->
+        <div class="grid gap-6 md:grid-cols-2">
+            <TopSongsCard :songs="props.topSongs" />
+            <TopArtistsCard :artists="props.topArtists" />
+        </div>
+
+        <!-- Station Breakdown Table Card -->
+        <StationBreakdownTable :stations="props.stationBreakdown" />
     </div>
 </template>

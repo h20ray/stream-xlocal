@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 
 class RadioSettingsController extends Controller
@@ -75,23 +76,53 @@ class RadioSettingsController extends Controller
         return redirect()->back();
     }
 
-    public function analytics(): Response
+    public function analytics(Request $request): Response
     {
-        $topSongs = RadioSongHistory::select('title', 'artist', DB::raw('count(*) as play_count'))
-            ->groupBy('title', 'artist')
+        $timeframe = $request->query('timeframe', '24h');
+        $stationIdParam = $request->query('station_id');
+
+        $startDate = match ($timeframe) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => now()->subHours(24),
+        };
+
+        $numericStationId = (is_numeric($stationIdParam) && (int) $stationIdParam > 0) ? (int) $stationIdParam : null;
+
+        // Base query for song history
+        $songHistoryQuery = RadioSongHistory::where('played_at', '>=', $startDate);
+        if ($numericStationId !== null) {
+            $songHistoryQuery->where('station_id', $numericStationId);
+        }
+
+        $totalPlays = (clone $songHistoryQuery)->count();
+        $uniqueSongs = (clone $songHistoryQuery)->distinct('title')->count('title');
+
+        $topSongs = (clone $songHistoryQuery)
+            ->select('title', 'artist', 'artwork_url', DB::raw('count(*) as play_count'))
+            ->groupBy('title', 'artist', 'artwork_url')
             ->orderBy('play_count', 'desc')
             ->limit(10)
             ->get();
 
-        $topArtists = RadioSongHistory::select('artist', DB::raw('count(*) as play_count'))
+        $topArtists = (clone $songHistoryQuery)
+            ->select('artist', DB::raw('count(*) as play_count'))
             ->groupBy('artist')
             ->orderBy('play_count', 'desc')
             ->limit(10)
             ->get();
 
-        // Fetch aggregated listener trends for the last 24 hours
-        $listenersTrend = RadioStationAnalytics::select('recorded_at', 'listeners_count')
-            ->where('recorded_at', '>=', now()->subHours(24))
+        // Base query for analytics trends
+        $analyticsQuery = RadioStationAnalytics::where('recorded_at', '>=', $startDate);
+        if ($numericStationId !== null) {
+            $analyticsQuery->where('station_id', $numericStationId);
+        }
+
+        $peakListeners = (int) ((clone $analyticsQuery)->max('listeners_count') ?? 0);
+        $avgListeners = (int) round((float) ((clone $analyticsQuery)->avg('listeners_count') ?? 0));
+
+        $listenersTrend = (clone $analyticsQuery)
+            ->select('recorded_at', 'listeners_count')
             ->orderBy('recorded_at', 'asc')
             ->get()
             ->map(fn ($item) => [
@@ -99,10 +130,50 @@ class RadioSettingsController extends Controller
                 'listeners' => $item->listeners_count,
             ]);
 
+        $allStations = RadioStation::select('id', 'name', 'health_status')->get();
+
+        $stationBreakdown = $allStations->map(function ($station) use ($startDate) {
+            $plays = RadioSongHistory::where('station_id', $station->id)
+                ->where('played_at', '>=', $startDate)
+                ->count();
+
+            $peak = RadioStationAnalytics::where('station_id', $station->id)
+                ->where('recorded_at', '>=', $startDate)
+                ->max('listeners_count') ?? 0;
+
+            $current = RadioStationAnalytics::where('station_id', $station->id)
+                ->latest('recorded_at')
+                ->value('listeners_count') ?? 0;
+
+            return [
+                'id' => $station->id,
+                'name' => $station->name,
+                'health_status' => $station->health_status,
+                'total_plays' => $plays,
+                'peak_listeners' => (int) $peak,
+                'current_listeners' => (int) $current,
+            ];
+        });
+
         return Inertia::render('radio/Analytics', [
+            'filters' => [
+                'timeframe' => $timeframe,
+                'station_id' => $numericStationId ? (string) $numericStationId : 'all',
+            ],
+            'metrics' => [
+                'total_plays' => $totalPlays,
+                'unique_songs' => $uniqueSongs,
+                'peak_listeners' => $peakListeners,
+                'avg_listeners' => $avgListeners,
+            ],
             'topSongs' => $topSongs,
             'topArtists' => $topArtists,
             'listenersTrend' => $listenersTrend,
+            'stationBreakdown' => $stationBreakdown,
+            'stations' => $allStations->map(fn ($s) => [
+                'id' => (string) $s->id,
+                'name' => $s->name,
+            ]),
         ]);
     }
 
