@@ -33,9 +33,13 @@ const props = defineProps<{
     bannerPageBreakdown: BannerPagePoint[];
     totalClicks: number;
     selectedBannerId: number | null;
+    filters?: {
+        timeframe?: string;
+    };
 }>();
 
 const selectedFilter = ref<string>(props.selectedBannerId ? String(props.selectedBannerId) : 'all');
+const timeframe = ref<string>(props.filters?.timeframe || '30d');
 
 watch(
     () => props.selectedBannerId,
@@ -44,15 +48,34 @@ watch(
     }
 );
 
-function handleFilterChange(val: any) {
-    const bannerIdStr = String(val);
-    selectedFilter.value = bannerIdStr;
+function applyBannerFilters() {
+    const query: Record<string, any> = {};
 
-    const query = bannerIdStr !== 'all' ? { banner_id: bannerIdStr } : {};
+    if (selectedFilter.value !== 'all') {
+        query.banner_id = selectedFilter.value;
+    }
+
+    if (timeframe.value !== '30d') {
+        query.timeframe = timeframe.value;
+    }
+
     router.get(analyticsRoute.url(), query, {
         preserveState: true,
         preserveScroll: true,
     });
+}
+
+function handleFilterChange(val: any) {
+    const bannerIdStr = String(val);
+    selectedFilter.value = bannerIdStr;
+    applyBannerFilters();
+}
+
+function handleTimeframeChange(val: any) {
+    if (typeof val === 'string') {
+        timeframe.value = val;
+        applyBannerFilters();
+    }
 }
 
 const activeBannerObject = computed(() => {
@@ -112,7 +135,12 @@ function exportPdfForBanner(bannerId?: number) {
     if (bannerId && bannerId !== props.selectedBannerId) {
         const bannerIdStr = String(bannerId);
         selectedFilter.value = bannerIdStr;
-        const query = bannerIdStr !== 'all' ? { banner_id: bannerIdStr } : {};
+        const query: Record<string, any> = { banner_id: bannerIdStr };
+
+        if (timeframe.value !== '30d') {
+            query.timeframe = timeframe.value;
+        }
+
         router.get(analyticsRoute.url(), query, {
             preserveState: true,
             preserveScroll: true,
@@ -143,7 +171,7 @@ function exportPdfForBanner(bannerId?: number) {
                 </p>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <!-- Filter by Banner Select -->
                 <div class="w-64">
                     <Select :model-value="selectedFilter" @update:model-value="handleFilterChange">
@@ -161,6 +189,29 @@ function exportPdfForBanner(bannerId?: number) {
                                 :value="String(b.id)"
                             >
                                 {{ b.title }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <!-- Filter by Timeframe Select -->
+                <div class="w-40">
+                    <Select :model-value="timeframe" @update:model-value="handleTimeframeChange">
+                        <SelectTrigger class="w-full bg-card">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="24h">
+                                {{ $t('banner.analytics.timeframe_24h') }}
+                            </SelectItem>
+                            <SelectItem value="7d">
+                                {{ $t('banner.analytics.timeframe_7d') }}
+                            </SelectItem>
+                            <SelectItem value="30d">
+                                {{ $t('banner.analytics.timeframe_30d') }}
+                            </SelectItem>
+                            <SelectItem value="90d">
+                                {{ $t('banner.analytics.timeframe_90d') }}
                             </SelectItem>
                         </SelectContent>
                     </Select>

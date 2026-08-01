@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
+use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Models\RadioStation;
@@ -115,6 +116,7 @@ class RadioServiceProvider extends ServiceProvider
 
             $this->commands([
                 ClassifyHistoryCommand::class,
+                PruneAnalyticsCommand::class,
             ]);
         }
 
@@ -209,6 +211,10 @@ class RadioServiceProvider extends ServiceProvider
 
         Gate::define('radio.monitor', function (User $user) {
             return in_array($user->role, [UserRole::Editor, UserRole::Admin, UserRole::SuperAdmin], true);
+        });
+
+        Gate::define('radio.manage', function (User $user) {
+            return in_array($user->role, [UserRole::RadioManager, UserRole::Admin, UserRole::SuperAdmin], true);
         });
 
         Gate::define('radio.manage-station', function (User $user, RadioStation $station) {

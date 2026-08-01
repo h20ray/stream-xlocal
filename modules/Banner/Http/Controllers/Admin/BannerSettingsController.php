@@ -68,7 +68,15 @@ class BannerSettingsController extends Controller
     {
         Gate::authorize('banner.manage');
 
+        $timeframe = $request->query('timeframe', '30d');
         $bannerId = $request->query('banner_id') ? (int) $request->query('banner_id') : null;
+
+        $startDate = match ($timeframe) {
+            '24h' => now()->subHours(24),
+            '7d' => now()->subDays(7),
+            '90d' => now()->subDays(90),
+            default => now()->subDays(30),
+        };
 
         /** @var array<int, array{id: int, title: string, image_url: string|null, link_url: string|null, placement: array<int, string>, starts_at: string|null, ends_at: string|null, click_count: int, is_active: bool}> $topBanners */
         $topBanners = Banner::select('id', 'title', 'image_url', 'link_url', 'placement', 'starts_at', 'ends_at', 'click_count', 'is_active')
@@ -92,7 +100,7 @@ class BannerSettingsController extends Controller
             DB::raw('DATE(clicked_at) as date'),
             DB::raw('count(*) as clicks')
         )
-            ->where('clicked_at', '>=', now()->subDays(30));
+            ->where('clicked_at', '>=', $startDate);
 
         if ($bannerId !== null) {
             $dailyTrendQuery->where('banner_id', $bannerId);
@@ -108,7 +116,8 @@ class BannerSettingsController extends Controller
             ]);
 
         // Per-page breakdown query
-        $pageBreakdownQuery = BannerClickLog::select('page', DB::raw('count(*) as clicks'));
+        $pageBreakdownQuery = BannerClickLog::select('page', DB::raw('count(*) as clicks'))
+            ->where('clicked_at', '>=', $startDate);
         if ($bannerId !== null) {
             $pageBreakdownQuery->where('banner_id', $bannerId);
         }
@@ -122,11 +131,17 @@ class BannerSettingsController extends Controller
             ]);
 
         // Per-banner per-page breakdown
-        $bannerPageBreakdown = BannerClickLog::select(
+        $bannerPageBreakdownQuery = BannerClickLog::select(
             'banner_id',
             'page',
             DB::raw('count(*) as clicks')
         )
+            ->where('clicked_at', '>=', $startDate);
+        if ($bannerId !== null) {
+            $bannerPageBreakdownQuery->where('banner_id', $bannerId);
+        }
+
+        $bannerPageBreakdown = $bannerPageBreakdownQuery
             ->groupBy('banner_id', 'page')
             ->with('banner:id,title')
             ->get()
@@ -137,9 +152,11 @@ class BannerSettingsController extends Controller
                 'clicks' => (int) $row->clicks,
             ]);
 
-        $totalClicksCount = $bannerId !== null
-            ? BannerClickLog::where('banner_id', $bannerId)->count()
-            : BannerClickLog::count();
+        $totalClicksQuery = BannerClickLog::where('clicked_at', '>=', $startDate);
+        if ($bannerId !== null) {
+            $totalClicksQuery->where('banner_id', $bannerId);
+        }
+        $totalClicksCount = $totalClicksQuery->count();
 
         return Inertia::render('banner/Analytics', [
             'topBanners' => $topBanners,
@@ -148,6 +165,9 @@ class BannerSettingsController extends Controller
             'bannerPageBreakdown' => $bannerPageBreakdown,
             'totalClicks' => $totalClicksCount,
             'selectedBannerId' => $bannerId,
+            'filters' => [
+                'timeframe' => $timeframe,
+            ],
         ]);
     }
 }

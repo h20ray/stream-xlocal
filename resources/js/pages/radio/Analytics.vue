@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { RefreshCw } from '@lucide/vue';
+import { Download, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
-import { analytics as radioAnalytics } from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
+import { analytics as radioAnalytics, exportAnalytics } from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -12,7 +12,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AnalyticsOverview from '@/pages/radio/analytics/AnalyticsOverview.vue';
+import ClassificationDetailModal from '@/pages/radio/analytics/ClassificationDetailModal.vue';
 import ContentClassificationCard from '@/pages/radio/analytics/ContentClassificationCard.vue';
+import HourlyDistributionCard from '@/pages/radio/analytics/HourlyDistributionCard.vue';
 import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
 import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
 import TopArtistsCard from '@/pages/radio/analytics/TopArtistsCard.vue';
@@ -59,6 +61,10 @@ interface Props {
     listenersTrend: Array<{
         time: string;
         listeners: number;
+    }>;
+    hourlyDistribution?: Array<{
+        hour: number;
+        avg_listeners: number;
     }>;
     stationBreakdown: Array<{
         id: number;
@@ -113,6 +119,28 @@ function handleStationChange(val: any) {
 
 function refreshData() {
     applyFilter();
+}
+
+function handleExportCsv() {
+    const url = exportAnalytics.url({
+        query: {
+            timeframe: timeframe.value,
+            station_id: stationId.value,
+        },
+    });
+    window.open(url, '_blank');
+}
+
+const selectedClassificationType = ref<string>('');
+const isClassificationModalOpen = ref(false);
+
+function openClassificationModal(type: string): void {
+    selectedClassificationType.value = type;
+    isClassificationModalOpen.value = true;
+}
+
+function handleClassificationUpdated(): void {
+    refreshData();
 }
 </script>
 
@@ -180,14 +208,38 @@ function refreshData() {
                     <RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': isRefreshing }" />
                     {{ $t('radio.analytics.refresh') }}
                 </Button>
+
+                <!-- Export CSV Button -->
+                <Button
+                    variant="default"
+                    size="sm"
+                    @click="handleExportCsv"
+                >
+                    <Download class="mr-2 size-4" />
+                    {{ $t('radio.analytics.export_csv') }}
+                </Button>
             </div>
         </div>
 
         <!-- Metric KPI Cards Overview -->
         <AnalyticsOverview :metrics="props.metrics" />
 
+        <!-- Peak Listening Hours Distribution Card -->
+        <HourlyDistributionCard v-if="props.hourlyDistribution" :data="props.hourlyDistribution" />
+
         <!-- Smart Metadata Classification Breakdown Card -->
-        <ContentClassificationCard :breakdown="props.contentBreakdown" />
+        <ContentClassificationCard
+            :breakdown="props.contentBreakdown"
+            @select="openClassificationModal"
+        />
+
+        <!-- Classification Inspector Modal -->
+        <ClassificationDetailModal
+            :is-open="isClassificationModalOpen"
+            :content-type="selectedClassificationType"
+            @close="isClassificationModalOpen = false"
+            @updated="handleClassificationUpdated"
+        />
 
         <!-- Listener Trends Chart Card -->
         <ListenersTrendChart :data="props.listenersTrend" />

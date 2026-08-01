@@ -108,5 +108,10 @@ return [
             'disayang' => 'di sayang',
             'kuteringin' => 'ku teringin',
         ],
+
+        'sanitization_overrides' => [
+            // Explicit metadata corrections for stream encoding bugs
+            'tulu' => 'Tulus',
+        ],
     ],
 ];

@@ -5,12 +5,16 @@ namespace Modules\Radio\Http\Controllers\Partner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
 
 class PartnerDashboardController extends Controller
 {
@@ -142,8 +146,91 @@ class PartnerDashboardController extends Controller
         $station = $this->resolveStation($request);
         $station->load(['activePromotions']);
 
+        $timeframe = $request->query('timeframe', '24h');
+        $startDate = match ($timeframe) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => now()->subHours(24),
+        };
+
+        $songHistoryQuery = RadioSongHistory::where('station_id', $station->id)
+            ->where('played_at', '>=', $startDate);
+
+        $totalPlays = (clone $songHistoryQuery)->count();
+
+        $musicQuery = (clone $songHistoryQuery)->where('content_type', 'song');
+        $uniqueSongs = (clone $musicQuery)->distinct('title')->count('title');
+
+        $sanitizer = app(TrackSanitizer::class);
+
+        $topSongs = (clone $musicQuery)
+            ->select('title', 'artist', 'genre', 'artwork_url', DB::raw('count(*) as play_count'))
+            ->groupBy('title', 'artist', 'genre', 'artwork_url')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                $sanitized = $sanitizer->sanitize($item->title, $item->artist);
+
+                return [
+                    'title' => $sanitized['title'],
+                    'artist' => $sanitized['artist'],
+                    'genre' => $item->genre,
+                    'artwork_url' => $item->artwork_url,
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $topArtists = (clone $musicQuery)
+            ->select('artist', DB::raw('count(*) as play_count'))
+            ->groupBy('artist')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(fn ($item) => [
+                'artist' => $sanitizer->formatCasing($item->artist),
+                'play_count' => (int) $item->play_count,
+            ]);
+
+        $analyticsQuery = RadioStationAnalytics::where('station_id', $station->id)
+            ->where('recorded_at', '>=', $startDate);
+
+        $peakListeners = (int) ((clone $analyticsQuery)->max('listeners_count') ?? 0);
+        $avgListeners = (int) round((float) ((clone $analyticsQuery)->avg('listeners_count') ?? 0));
+
+        $listenersTrend = (clone $analyticsQuery)
+            ->select('recorded_at', 'listeners_count')
+            ->orderBy('recorded_at', 'asc')
+            ->get()
+            ->map(fn ($item) => [
+                'time' => $item->recorded_at->toIso8601String(),
+                'listeners' => $item->listeners_count,
+            ]);
+
+        $contentBreakdown = [
+            'song' => (clone $songHistoryQuery)->where('content_type', 'song')->count(),
+            'station_id' => (clone $songHistoryQuery)->where('content_type', 'station_id')->count(),
+            'ad_spot' => (clone $songHistoryQuery)->where('content_type', 'ad_spot')->count(),
+            'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
+            'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
+            'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+        ];
+
         return Inertia::render('partner/Analytics', [
             'station' => new StationResource($station),
+            'filters' => [
+                'timeframe' => $timeframe,
+            ],
+            'metrics' => [
+                'total_plays' => $totalPlays,
+                'unique_songs' => $uniqueSongs,
+                'peak_listeners' => $peakListeners,
+                'avg_listeners' => $avgListeners,
+            ],
+            'topSongs' => $topSongs,
+            'topArtists' => $topArtists,
+            'contentBreakdown' => $contentBreakdown,
+            'listenersTrend' => $listenersTrend,
         ]);
     }
 
