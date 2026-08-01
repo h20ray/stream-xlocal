@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Http\Controllers\Admin\RadioSettingsController;
+use Modules\Radio\Http\Controllers\Admin\SanitizationRuleController;
 use Modules\Radio\Http\Controllers\Admin\StationCategoryController;
 use Modules\Radio\Http\Controllers\Admin\StationDiscoveryController;
 use Modules\Radio\Http\Controllers\Admin\StationImportExportController;
@@ -67,9 +68,22 @@ Route::middleware(['web'])->group(function () {
         Route::post('plugins/lyrics/upload', [StationLyricsController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
         Route::delete('plugins/lyrics/{filename}', [StationLyricsController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');
 
+        // Dynamic Metadata Sanitization Plugin
+        Route::get('plugins/sanitization', [SanitizationRuleController::class, 'index'])->name('plugins.sanitization');
+        Route::post('plugins/sanitization', [SanitizationRuleController::class, 'store'])->name('plugins.sanitization.store');
+        Route::put('plugins/sanitization/{rule}', [SanitizationRuleController::class, 'update'])->name('plugins.sanitization.update');
+        Route::delete('plugins/sanitization/{rule}', [SanitizationRuleController::class, 'destroy'])->name('plugins.sanitization.destroy');
+        Route::get('plugins/sanitization/export', [SanitizationRuleController::class, 'exportJson'])->name('plugins.sanitization.export');
+        Route::post('plugins/sanitization/import', [SanitizationRuleController::class, 'importJson'])->name('plugins.sanitization.import');
+        Route::post('plugins/sanitization/test', [SanitizationRuleController::class, 'testRule'])->name('plugins.sanitization.test');
+
         // Monitoring & Analytics
         Route::get('monitoring', [StationMonitoringController::class, 'monitoring'])->name('monitoring');
         Route::get('analytics', [RadioSettingsController::class, 'analytics'])->name('analytics');
+        Route::get('analytics/export', [RadioSettingsController::class, 'exportAnalytics'])->name('analytics.export');
+        Route::get('analytics/classification-items', [RadioSettingsController::class, 'getClassificationItems'])->name('analytics.classification-items');
+        Route::post('analytics/recategorize', [RadioSettingsController::class, 'recategorizeMetadata'])->name('analytics.recategorize');
+        Route::post('analytics/merge-tracks', [RadioSettingsController::class, 'mergeTracks'])->name('analytics.merge-tracks');
     });
 
     // Public / Front station song requests API (client side)

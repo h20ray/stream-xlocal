@@ -99,4 +99,14 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Starboy', $this->sanitizer->extractBaseTitle('Starboy (Radio Edit)'));
         $this->assertSame('Save Your Tears', $this->sanitizer->extractBaseTitle('Save Your Tears (feat. Ariana Grande)'));
     }
+
+    public function test_sanitizes_tulus_gajah_correctly(): void
+    {
+        $sanitized = $this->sanitizer->sanitize('Tulus - Gajah', 'Tulus');
+        $this->assertSame('Gajah', $sanitized['title']);
+        $this->assertSame('Tulus', $sanitized['artist']);
+
+        $sanitizedOverride = $this->sanitizer->sanitize('Gajah', 'Tulu');
+        $this->assertSame('Tulus', $sanitizedOverride['artist']);
+    }
 }

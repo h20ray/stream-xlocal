@@ -72,17 +72,21 @@ const items = computed(() => [
     },
 ]);
 
+const emit = defineEmits<{
+    (e: 'select', key: string): void;
+}>();
+
 function getPercentage(count: number): number {
     if (totalItems.value === 0) {
-return 0;
-}
+        return 0;
+    }
 
     return Math.round((count / totalItems.value) * 100);
 }
 </script>
 
 <template>
-    <Card class="border-border bg-card">
+    <Card class="border-border bg-card shadow-xs">
         <CardHeader>
             <CardTitle class="text-base font-semibold text-foreground">
                 {{ $t('radio.analytics.content_classification_title') }}
@@ -96,11 +100,12 @@ return 0;
                 <div
                     v-for="item in items"
                     :key="item.key"
-                    class="flex items-center justify-between rounded-lg border p-3"
+                    class="group flex cursor-pointer items-center justify-between rounded-lg border p-3.5 transition-all hover:scale-[1.02] hover:shadow-md"
                     :class="item.color"
+                    @click="emit('select', item.key)"
                 >
                     <div class="flex items-center gap-3">
-                        <div class="rounded-md p-2" :class="item.color">
+                        <div class="rounded-md p-2 transition-transform group-hover:scale-110" :class="item.color">
                             <component :is="item.icon" class="size-4" />
                         </div>
                         <div>
@@ -112,9 +117,14 @@ return 0;
                             </p>
                         </div>
                     </div>
-                    <span class="text-xs font-semibold opacity-80">
-                        {{ getPercentage(item.count) }}%
-                    </span>
+                    <div class="flex flex-col items-end">
+                        <span class="text-xs font-semibold opacity-80">
+                            {{ getPercentage(item.count) }}%
+                        </span>
+                        <span class="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ $t('radio.analytics.inspect') }}
+                        </span>
+                    </div>
                 </div>
             </div>
         </CardContent>

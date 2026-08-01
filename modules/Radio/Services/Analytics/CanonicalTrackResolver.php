@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Services\Analytics;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Radio\Models\RadioTrack;
@@ -39,25 +40,50 @@ class CanonicalTrackResolver
         $cleanTitle = $sanitized['title'];
         $cleanArtist = $sanitized['artist'];
 
-        // 2. iTunes Canonical Match Lookup
-        $itunesMatch = $this->queryItunes($cleanTitle, $cleanArtist);
+        // 2. Extract Version Type & Base Title for Parent Track
+        $versionType = $this->sanitizer->detectVersionType($cleanTitle);
+        $baseTitle = $this->sanitizer->extractBaseTitle($cleanTitle);
 
-        $finalTitle = $this->sanitizer->formatCasing($itunesMatch['title'] ?? $cleanTitle);
-        $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist'] ?? $cleanArtist);
-        $artworkUrl = $itunesMatch['artwork_url'] ?? $streamArtworkUrl;
-        $itunesTrackId = $itunesMatch['itunes_track_id'] ?? null;
-        $genre = $itunesMatch['genre'] ?? null;
-
-        // 3. Extract Version Type & Base Title for Parent Track
-        $versionType = $this->sanitizer->detectVersionType($finalTitle);
-        $baseTitle = $this->sanitizer->extractBaseTitle($finalTitle);
-
-        // 4. Find or Create Parent Canonical Track (radio_tracks)
-        $parentSlug = Str::slug($finalArtist.'-'.$baseTitle);
+        $parentSlug = Str::slug($cleanArtist.'-'.$baseTitle);
         if (empty($parentSlug)) {
-            $parentSlug = 'track-'.md5($finalArtist.':'.$baseTitle);
+            $parentSlug = 'track-'.md5($cleanArtist.':'.$baseTitle);
         }
 
+        // 3. Local-First Database Lookup to avoid unnecessary external HTTP calls
+        $existingTrack = RadioTrack::where('slug', $parentSlug)->first();
+        $existingVariant = null;
+        if ($existingTrack) {
+            $existingVariant = RadioTrackVariant::where('track_id', $existingTrack->id)
+                ->where('variant_title', $cleanTitle)
+                ->first();
+        }
+
+        $finalTitle = $cleanTitle;
+        $finalArtist = $cleanArtist;
+        $artworkUrl = $existingVariant->artwork_url ?? $streamArtworkUrl;
+        $itunesTrackId = $existingVariant?->itunes_track_id;
+        $genre = $existingVariant->genre ?? $existingTrack?->genre;
+
+        // 4. iTunes Search Lookup only if missing complete local metadata
+        if (! $existingVariant || empty($artworkUrl) || empty($genre)) {
+            $itunesMatch = $this->queryItunesCached($cleanTitle, $cleanArtist);
+
+            if ($itunesMatch) {
+                // String Similarity Guard: Protect against iTunes returning low-confidence/mismatched artist names (e.g. Tulu vs Tulus)
+                if ($this->isSimilarString($cleanArtist, $itunesMatch['artist'])) {
+                    $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist']);
+                }
+                if ($this->isSimilarString($cleanTitle, $itunesMatch['title'])) {
+                    $finalTitle = $this->sanitizer->formatCasing($itunesMatch['title']);
+                }
+
+                $artworkUrl = $artworkUrl ?: ($itunesMatch['artwork_url'] ?? null);
+                $itunesTrackId = $itunesTrackId ?: ($itunesMatch['itunes_track_id'] ?? null);
+                $genre = $genre ?: ($itunesMatch['genre'] ?? null);
+            }
+        }
+
+        // 5. Find or Create Parent Canonical Track (radio_tracks)
         /** @var RadioTrack $parentTrack */
         $parentTrack = RadioTrack::firstOrCreate(
             ['slug' => $parentSlug],
@@ -73,7 +99,7 @@ class CanonicalTrackResolver
             $parentTrack->update(['genre' => $genre]);
         }
 
-        // 5. Find or Create Track Variant (radio_track_variants)
+        // 6. Find or Create Track Variant (radio_track_variants)
         /** @var RadioTrackVariant $trackVariant */
         $trackVariant = RadioTrackVariant::firstOrCreate(
             [
@@ -117,9 +143,23 @@ class CanonicalTrackResolver
     }
 
     /**
+     * Query iTunes with 24-hour cache layer.
+     *
+     * @return array{title: string, artist: string, genre: string|null, artwork_url: string|null, itunes_track_id: string|null}|null
+     */
+    protected function queryItunesCached(string $title, string $artist): ?array
+    {
+        $cacheKey = 'itunes_search:'.md5(mb_strtolower($artist.':'.$title));
+
+        return Cache::remember($cacheKey, now()->addHours(24), function () use ($title, $artist) {
+            return $this->queryItunes($title, $artist);
+        });
+    }
+
+    /**
      * Query iTunes Search API for canonical metadata.
      *
-     * @return array{title?: string, artist?: string, genre?: string, artwork_url?: string, itunes_track_id?: string}|null
+     * @return array{title: string, artist: string, genre: string|null, artwork_url: string|null, itunes_track_id: string|null}|null
      */
     protected function queryItunes(string $title, string $artist): ?array
     {
@@ -149,9 +189,9 @@ class CanonicalTrackResolver
                     }
 
                     return [
-                        'title' => $result['trackName'] ?? $title,
-                        'artist' => $result['artistName'] ?? $artist,
-                        'genre' => $result['primaryGenreName'] ?? null,
+                        'title' => (string) ($result['trackName'] ?? $title),
+                        'artist' => (string) ($result['artistName'] ?? $artist),
+                        'genre' => isset($result['primaryGenreName']) ? (string) $result['primaryGenreName'] : null,
                         'artwork_url' => $art,
                         'itunes_track_id' => isset($result['trackId']) ? (string) $result['trackId'] : null,
                     ];
@@ -162,5 +202,31 @@ class CanonicalTrackResolver
         }
 
         return null;
+    }
+
+    /**
+     * Calculate string similarity threshold (minimum match or prefix match for featured artists) to guard against bad external replacements.
+     */
+    protected function isSimilarString(string $source, string $target): bool
+    {
+        $normSource = mb_strtolower(trim($source));
+        $normTarget = mb_strtolower(trim($target));
+
+        if ($normSource === $normTarget) {
+            return true;
+        }
+
+        if (empty($normSource) || empty($normTarget)) {
+            return false;
+        }
+
+        // Allow featured artist extensions e.g. "The Weeknd" -> "The Weeknd & Ariana Grande"
+        if (str_starts_with($normTarget, $normSource) || str_starts_with($normSource, $normTarget)) {
+            return true;
+        }
+
+        similar_text($normSource, $normTarget, $percent);
+
+        return $percent >= 60.0;
     }
 }
