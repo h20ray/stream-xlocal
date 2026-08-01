@@ -118,21 +118,26 @@ class TopChartService
             $query->where('played_at', '<', $to);
         }
 
-        return $query
+        $records = $query
             ->select('title', 'artist', DB::raw('MAX(genre) as genre'), DB::raw('MAX(artwork_url) as artwork_url'), DB::raw('count(*) as play_count'))
             ->groupBy('title', 'artist')
             ->orderBy('play_count', 'desc')
             ->orderBy('title')
             ->limit($limit)
-            ->get()
-            ->map(fn ($item) => [
+            ->get();
+
+        $result = [];
+        foreach ($records as $item) {
+            $result[] = [
                 'title' => (string) $item->title,
                 'artist' => (string) $item->artist,
-                'genre' => $item->genre,
-                'artwork_url' => $item->artwork_url,
+                'genre' => $item->genre !== null ? (string) $item->genre : null,
+                'artwork_url' => $item->artwork_url !== null ? (string) $item->artwork_url : null,
                 'play_count' => (int) $item->play_count,
-            ])
-            ->all();
+            ];
+        }
+
+        return $result;
     }
 
     /**
