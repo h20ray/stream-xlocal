@@ -60,6 +60,7 @@ Route::middleware(['web'])->group(function () {
         Route::get('integrations', [RadioSettingsController::class, 'integrations'])->name('integrations');
         Route::post('integrations', [RadioSettingsController::class, 'updateIntegrations'])->name('integrations.update');
         Route::get('plugins', [RadioSettingsController::class, 'plugins'])->name('plugins');
+        Route::post('plugins/toggle', [RadioSettingsController::class, 'togglePlugin'])->name('plugins.toggle');
 
         // Lyrics Plugin Settings
         Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');
