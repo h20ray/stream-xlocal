@@ -288,6 +288,13 @@
             "track_variant": "Varian Lagu",
             "track_variants": "Varian Judul"
         },
+        "status": "Status",
+        "top_chart": {
+            "analytics_hint": "Membutuhkan plugin Analitik. Jika Analitik dinonaktifkan, Top Chart tidak tersedia.",
+            "desc": "Tampilkan Top 40 seluruh situs berisi lagu yang paling banyak diputar di semua stasiun selama 7 hari terakhir, lengkap dengan menu di halaman depan dan pratinjau streaming.",
+            "title": "Top Chart",
+            "view": "Lihat Chart"
+        },
         "page_subtitle": "Kelola plugin ekstensi untuk modul Radio CMS.",
         "page_title": "Plugin",
         "title": "Plugin"

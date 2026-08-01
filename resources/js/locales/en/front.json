@@ -9,6 +9,26 @@
     "curated": {
         "title": "Curated Channels"
     },
+    "chart": {
+        "badge": "Live Rankings",
+        "empty_subtitle": "Once stations start playing tracks, the Top 40 will appear here.",
+        "empty_title": "The chart is warming up",
+        "listen_on": "Listen on",
+        "movement": {
+            "down": "Down from last week",
+            "new": "New entry",
+            "new_short": "New",
+            "steady": "No change",
+            "up": "Up from last week"
+        },
+        "plays": "Plays",
+        "preview_label": "30-second preview",
+        "preview_toggle": "Play or pause preview",
+        "preview_unavailable": "Preview not available for this track.",
+        "subtitle": "The 40 most-played songs across all stations over the last 7 days.",
+        "title": "Top Chart",
+        "tracked": "{count} tracks charting"
+    },
     "discovery": {
         "clear_filters": "Clear Filters",
         "featured": "Featured",
@@ -38,7 +58,8 @@
         "discover": "Discover",
         "home": "Home",
         "login": "Log In",
-        "register": "Sign Up"
+        "register": "Sign Up",
+        "top_chart": "Top Chart"
     },
     "partners": {
         "title": "Premium Partners"

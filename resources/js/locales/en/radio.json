@@ -288,6 +288,13 @@
             "track_variant": "Track Variant",
             "track_variants": "Track Variants"
         },
+        "status": "Status",
+        "top_chart": {
+            "analytics_hint": "Requires the Analytics plugin. If Analytics is disabled, the Top Chart is unavailable.",
+            "desc": "Publish a site-wide Top 40 chart of the most-played songs across all stations over the last 7 days, with a public front-page menu and streaming previews.",
+            "title": "Top Chart",
+            "view": "View Chart"
+        },
         "page_subtitle": "Manage extension plugins for the Radio CMS module.",
         "page_title": "Plugins",
         "title": "Plugins"

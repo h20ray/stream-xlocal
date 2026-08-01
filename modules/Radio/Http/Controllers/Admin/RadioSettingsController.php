@@ -607,7 +607,7 @@ class RadioSettingsController extends Controller
     public function togglePlugin(Request $request): RedirectResponse
     {
         $request->validate([
-            'plugin' => 'required|string|in:lyrics',
+            'plugin' => 'required|string|in:lyrics,top_chart',
             'enabled' => 'required|boolean',
         ]);
 

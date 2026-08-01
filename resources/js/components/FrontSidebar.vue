@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Compass, Home, LogIn, Radio, UserPlus, X } from '@lucide/vue';
+import { Compass, Home, LogIn, Radio, TrendingUp, UserPlus, X } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
@@ -24,6 +24,11 @@ const { t } = useI18n();
 const { showIosPrompt, closeIosPrompt } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const isTopChartEnabled = computed(
+    () =>
+        !!(page.props.siteSettings as { top_chart_enabled?: boolean })
+            ?.top_chart_enabled,
+);
 </script>
 
 <template>
@@ -53,6 +58,14 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
                             <Link href="/discover">
                                 <Compass class="size-4" />
                                 <span>{{ t('front.nav.discover') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem v-if="isTopChartEnabled">
+                        <SidebarMenuButton as-child>
+                            <Link href="/top-chart">
+                                <TrendingUp class="size-4" />
+                                <span>{{ t('front.nav.top_chart') }}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
