@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Http;
 
 class TrackLinkResolver
 {
+    public function __construct(
+        protected TrackSanitizer $sanitizer,
+    ) {}
+
     /**
      * Resolve a 30-second preview URL and streaming deep links for a track.
      *
@@ -98,7 +102,7 @@ class TrackLinkResolver
                         ->connectTimeout(2)
                         ->timeout(3)
                         ->get('https://itunes.apple.com/search', [
-                            'term' => trim($miss['artist'].' '.$miss['title']),
+                            'term' => $this->searchTerm($miss['title'], $miss['artist']),
                             'media' => 'music',
                             'entity' => 'song',
                             'limit' => 1,
@@ -153,6 +157,20 @@ class TrackLinkResolver
     protected function cacheKey(string $title, string $artist): string
     {
         return 'itunes_preview:'.md5(mb_strtolower($artist.':'.$title));
+    }
+
+    /**
+     * Build the iTunes search term for a track.
+     *
+     * Uses the primary artist only: full multi-artist strings (e.g. "The Lantis,
+     * Kunto Aji") return zero results from the iTunes Search API because the
+     * feature token poisons the AND-matching term.
+     */
+    protected function searchTerm(string $title, string $artist): string
+    {
+        $primaryArtist = $this->sanitizer->extractPrimaryArtist($artist);
+
+        return trim($primaryArtist.' '.$title);
     }
 
     /**
