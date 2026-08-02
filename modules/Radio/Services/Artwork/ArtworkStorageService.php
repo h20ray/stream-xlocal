@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Services\Artwork;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -62,37 +63,11 @@ class ArtworkStorageService
                 return $this->relativePath($storagePath);
             }
 
-            $response = Http::timeout(self::DOWNLOAD_TIMEOUT)
-                ->withHeaders(['Accept' => 'image/*'])
-                ->withOptions(['allow_redirects' => false])
-                ->get($remoteUrl);
+            $body = $this->downloadAndValidate($remoteUrl);
 
-            if (! $response->successful()) {
+            if ($body === null) {
                 Log::warning('[ArtworkStorageService] Download failed', [
                     'url' => $remoteUrl,
-                    'status' => $response->status(),
-                ]);
-
-                return null;
-            }
-
-            // Validate content type
-            $contentType = $response->header('Content-Type', '');
-            if ($contentType && ! str_starts_with($contentType, 'image/')) {
-                Log::warning('[ArtworkStorageService] Non-image content type', [
-                    'url' => $remoteUrl,
-                    'content_type' => $contentType,
-                ]);
-
-                return null;
-            }
-
-            // Guard against suspiciously large files
-            $body = $response->body();
-            if (strlen($body) > self::MAX_BYTES) {
-                Log::warning('[ArtworkStorageService] File too large', [
-                    'url' => $remoteUrl,
-                    'bytes' => strlen($body),
                 ]);
 
                 return null;
@@ -109,6 +84,75 @@ class ArtworkStorageService
 
             return null;
         }
+    }
+
+    /**
+     * Download multiple remote artwork images concurrently and return their local public URLs.
+     *
+     * @param  array<string|int, string>  $remoteUrls
+     * @return array<string|int, string|null> Keyed by original array keys.
+     */
+    public function storeMany(array $remoteUrls): array
+    {
+        $results = [];
+        $misses = [];
+
+        foreach ($remoteUrls as $key => $remoteUrl) {
+            if (empty($remoteUrl)) {
+                $results[$key] = null;
+
+                continue;
+            }
+
+            $local = $this->localUrl($remoteUrl);
+            if ($local !== null) {
+                $results[$key] = $local;
+            } else {
+                $misses[$key] = $remoteUrl;
+            }
+        }
+
+        if (empty($misses)) {
+            return $results;
+        }
+
+        $responses = Http::pool(function ($pool) use ($misses) {
+            return collect($misses)->map(function (string $remoteUrl, string|int $key) use ($pool) {
+                return $pool->as((string) $key)
+                    ->timeout(self::DOWNLOAD_TIMEOUT)
+                    ->withHeaders(['Accept' => 'image/*'])
+                    ->withOptions(['allow_redirects' => false])
+                    ->get($remoteUrl);
+            })->all();
+        });
+
+        foreach ($misses as $key => $remoteUrl) {
+            $response = $responses[(string) $key] ?? null;
+
+            if ($response instanceof Response && $response->successful()) {
+                $body = $this->validateResponse($response);
+
+                if ($body !== null) {
+                    $normalized = $this->normalizeUrl($remoteUrl);
+                    $hash = md5($normalized);
+                    $extension = $this->extensionFromUrl($normalized);
+                    $storagePath = self::DIRECTORY.'/'.$hash.'.'.$extension;
+
+                    Storage::disk(self::DISK)->put($storagePath, $body);
+                    $results[$key] = $this->relativePath($storagePath);
+
+                    continue;
+                }
+
+                // Invalid content: purge any file already stored at this path so
+                // a later localUrl() check never resurrects the bad body.
+                $this->delete($remoteUrl);
+            }
+
+            $results[$key] = null;
+        }
+
+        return $results;
     }
 
     /**
@@ -154,6 +198,48 @@ class ArtworkStorageService
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Download a single image with the shared timeout/headers and validate the
+     * content is an image within the size limit.
+     *
+     * Returns the raw body on success, null otherwise. Never throws.
+     */
+    private function downloadAndValidate(string $remoteUrl): ?string
+    {
+        try {
+            $response = Http::timeout(self::DOWNLOAD_TIMEOUT)
+                ->withHeaders(['Accept' => 'image/*'])
+                ->withOptions(['allow_redirects' => false])
+                ->get($remoteUrl);
+
+            return $this->validateResponse($response);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Validate a downloaded response: 2xx, image content type, size within limit.
+     */
+    private function validateResponse(Response $response): ?string
+    {
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $contentType = $response->header('Content-Type', '');
+        if ($contentType && ! str_starts_with($contentType, 'image/')) {
+            return null;
+        }
+
+        $body = $response->body();
+        if (strlen($body) > self::MAX_BYTES) {
+            return null;
+        }
+
+        return $body;
+    }
 
     /**
      * Build a root-relative path that is always same-origin.
