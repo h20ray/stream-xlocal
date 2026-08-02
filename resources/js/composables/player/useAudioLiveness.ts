@@ -1,4 +1,3 @@
-import { getCurrentInstance, onUnmounted } from 'vue';
 import type { PlayerStation } from './types';
 
 export function useAudioLiveness() {
@@ -92,12 +91,6 @@ export function useAudioLiveness() {
     function dispose(): void {
         stopLivenessCheck();
         cleanupNetworkListeners();
-    }
-
-    if (getCurrentInstance()) {
-        onUnmounted(() => {
-            dispose();
-        });
     }
 
     return {

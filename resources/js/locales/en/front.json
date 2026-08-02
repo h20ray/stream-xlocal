@@ -22,10 +22,9 @@
             "up": "Up from last week"
         },
         "plays": "Plays",
-        "preview_label": "30-second preview",
         "preview_toggle": "Play or pause preview",
         "preview_unavailable": "Preview not available for this track.",
-        "subtitle": "The 40 most-played songs across all stations over the last 7 days.",
+        "subtitle": "The 40 most-played songs across all stations this week.",
         "title": "Top Chart",
         "tracked": "{count} tracks charting"
     },

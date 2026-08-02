@@ -9,6 +9,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import ServiceIcon from './ServiceIcon.vue';
+import type { ServiceName } from './ServiceIcon.vue';
 import type { ChartTrack } from './types';
 
 const props = defineProps<{
@@ -20,11 +23,22 @@ const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
 }>();
 
+const { state, duck, unDuck } = useXlocalPlayer();
+
 const audio = ref<HTMLAudioElement | null>(null);
 const isPlaying = ref(false);
+const isStarting = ref(false);
 const progress = ref(0);
+const pendingAutoPlay = ref(false);
 
-const services = computed(() => {
+interface Service {
+    key: ServiceName;
+    label: string;
+    href: string;
+    classes: string;
+}
+
+const services = computed<Service[]>(() => {
     if (!props.track) {
         return [];
     }
@@ -52,6 +66,9 @@ const services = computed(() => {
 });
 
 function stopPreview(): void {
+    isStarting.value = false;
+    pendingAutoPlay.value = false;
+
     if (audio.value) {
         audio.value.pause();
         audio.value.currentTime = 0;
@@ -59,21 +76,73 @@ function stopPreview(): void {
 
     isPlaying.value = false;
     progress.value = 0;
+    unDuck();
 }
 
-function togglePreview(): void {
-    if (!audio.value) {
+function playPreview(): void {
+    if (!audio.value || isPlaying.value || isStarting.value) {
         return;
     }
 
-    if (isPlaying.value) {
-        audio.value.pause();
-        isPlaying.value = false;
-    } else {
-        void audio.value.play();
-        isPlaying.value = true;
-    }
+    isStarting.value = true;
+
+    void audio.value
+        .play()
+        .then(() => {
+            if (!isStarting.value) {
+                // Preview was stopped while play() was pending (e.g. dialog closed).
+                return;
+            }
+
+            isStarting.value = false;
+            isPlaying.value = true;
+            duck();
+        })
+        .catch(() => {
+            // play() can reject if the src is swapped or the element is unloaded.
+            stopPreview();
+        });
 }
+
+function togglePreview(): void {
+    if (isPlaying.value || isStarting.value) {
+        stopPreview();
+
+        return;
+    }
+
+    playPreview();
+}
+
+// Reset the player whenever the dialog closes, re-opens, or the track changes.
+// `immediate` also covers mounting the dialog already open. After resetting,
+// auto-start the preview when the dialog opens — but only while no radio stream
+// is playing. If the user is already listening to a station, leave the stream
+// untouched and require an explicit play.
+watch(
+    () => [props.open, props.track?.rank] as const,
+    () => {
+        stopPreview();
+
+        if (props.open && props.track?.preview_url && !(state.station && state.isPlaying)) {
+            if (audio.value) {
+                playPreview();
+            } else {
+                pendingAutoPlay.value = true;
+            }
+        }
+    },
+    { immediate: true },
+);
+
+// The <audio> element mounts asynchronously with the dialog content, so start
+// the pending preview once the element is present.
+watch(audio, (el) => {
+    if (el && pendingAutoPlay.value) {
+        pendingAutoPlay.value = false;
+        playPreview();
+    }
+});
 
 function onTimeUpdate(): void {
     if (audio.value && audio.value.duration > 0) {
@@ -84,20 +153,12 @@ function onTimeUpdate(): void {
 function onEnded(): void {
     isPlaying.value = false;
     progress.value = 0;
+    unDuck();
 }
 
-// Reset the player whenever the dialog closes or the track changes.
+// Reset the player whenever the dialog closes, re-opens, or the track changes.
 watch(
-    () => props.open,
-    (open) => {
-        if (!open) {
-            stopPreview();
-        }
-    },
-);
-
-watch(
-    () => props.track?.rank,
+    () => [props.open, props.track?.rank] as const,
     () => {
         stopPreview();
     },
@@ -153,14 +214,20 @@ watch(
                         <Play v-else class="size-4 translate-x-px" />
                     </button>
                     <div class="min-w-0 flex-1">
-                        <p class="mb-1.5 text-xs font-medium text-muted-foreground">
-                            {{ $t('front.chart.preview_label') }}
+                        <p class="mb-1.5 truncate text-xs font-medium text-muted-foreground">
+                            {{ track.artist }} — {{ track.title }}
                         </p>
-                        <div class="h-1.5 overflow-hidden rounded-full bg-border">
-                            <div
-                                class="h-full rounded-full bg-primary transition-[width] duration-150"
-                                :style="{ width: `${progress}%` }"
+                        <div class="flex items-center gap-1.5">
+                            <ServiceIcon
+                                name="apple_music"
+                                icon-class="size-3.5 shrink-0 text-muted-foreground"
                             />
+                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                                <div
+                                    class="h-full rounded-full bg-primary transition-[width] duration-150"
+                                    :style="{ width: `${progress}%` }"
+                                />
+                            </div>
                         </div>
                     </div>
                     <audio
@@ -197,7 +264,9 @@ watch(
                                 :href="service.href"
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                class="flex items-center justify-center gap-2"
                             >
+                                <ServiceIcon :name="service.key" icon-class="size-4 shrink-0" />
                                 {{ service.label }}
                             </a>
                         </Button>

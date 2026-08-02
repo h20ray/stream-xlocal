@@ -8,10 +8,13 @@ defineProps<{
 
 <template>
     <header
-        class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-8"
+        class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-bl from-primary/15 via-card/90 to-card p-6 backdrop-blur-md sm:p-8"
     >
         <div
-            class="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/10 blur-3xl"
+            class="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-primary/15 blur-3xl"
+        />
+        <div
+            class="pointer-events-none absolute -top-24 -left-24 size-64 rounded-full bg-primary/5 blur-3xl"
         />
         <div class="relative flex flex-col gap-3">
             <div

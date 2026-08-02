@@ -37,6 +37,14 @@ export function usePlayerMetadata() {
         stopPolling();
     }
 
+    /**
+     * Stop metadata tracking and release the SSE connection. Idempotent —
+     * safe to call on a composable that never tracked anything.
+     */
+    function dispose(): void {
+        stopMetadata();
+    }
+
     function updateMediaSession(
         state: PlayerState,
         getAudio: () => HTMLAudioElement | null,
@@ -418,5 +426,6 @@ export function usePlayerMetadata() {
         updateMediaSession,
         watchLyrics,
         retryLyrics,
+        dispose,
     };
 }

@@ -1,3 +1,4 @@
+import { EffectScope } from 'vue';
 import { translate } from '@/lib/i18n';
 import { state, toRelativeUrl } from './player/types';
 import type { PlayerMetadata, PlayerStation, PlayerState } from './player/types';
@@ -14,8 +15,23 @@ const liveness = useAudioLiveness();
 const crossTab = useCrossTabSync();
 const metadata = usePlayerMetadata();
 
-// Initialize lyrics watcher
-metadata.watchLyrics(state);
+// The lyrics watcher is scoped to its own effect scope so it can be stopped
+// independently of any component lifecycle (the player is a module singleton).
+let lyricsEffectScope: EffectScope | null = null;
+
+function watchLyricsScoped(): void {
+    stopLyricsWatcher();
+
+    lyricsEffectScope = new EffectScope();
+    lyricsEffectScope.run(() => {
+        metadata.watchLyrics(state);
+    });
+}
+
+function stopLyricsWatcher(): void {
+    lyricsEffectScope?.stop();
+    lyricsEffectScope = null;
+}
 
 // Setup network online/offline listeners
 liveness.setupNetworkListeners(
@@ -99,6 +115,8 @@ export function useXlocalPlayer() {
                       lyrics: null,
                   };
 
+        watchLyricsScoped();
+
         playback.initAudio(
             normalized,
             state,
@@ -158,6 +176,7 @@ export function useXlocalPlayer() {
             lyrics: null,
         };
 
+        watchLyricsScoped();
         metadata.startMetadata(
             normalized,
             state,
@@ -193,6 +212,7 @@ export function useXlocalPlayer() {
         playback.stopPlayback(state, () => liveness.stopLivenessCheck());
         metadata.stopMetadata();
 
+        state.isDucked = false;
         state.lyricsLoading = false;
         state.metadata = {
             title: '',
@@ -207,12 +227,52 @@ export function useXlocalPlayer() {
         state.isFullscreen = false;
     }
 
+    /**
+     * Tear down the whole player: stop playback, close the metadata stream,
+     * release the cross-tab channel, and stop the lyrics watcher. Intended for
+     * the layout's unmount (SPA page teardown); restores the module state so a
+     * later mount starts clean.
+     */
+    function dispose(): void {
+        playback.dispose();
+        liveness.dispose();
+        metadata.dispose();
+        crossTab.dispose();
+        stopLyricsWatcher();
+
+        state.isPlaying = false;
+        state.isLoading = false;
+        state.error = null;
+        state.isDucked = false;
+        state.isExpanded = false;
+        state.isFullscreen = false;
+        state.lyricsLoading = false;
+        state.metadata = {
+            title: '',
+            artist: '',
+            artworkUrl: null,
+            listeners: 0,
+            playedAt: null,
+            duration: null,
+            lyrics: null,
+        };
+        state.station = null;
+    }
+
     function setVolume(v: number): void {
         playback.setVolume(v, state);
     }
 
     function toggleMute(): void {
         playback.toggleMute(state);
+    }
+
+    function duck(): void {
+        playback.duck(state);
+    }
+
+    function unDuck(): void {
+        playback.unDuck(state);
     }
 
     function toggleExpanded(): void {
@@ -246,8 +306,11 @@ export function useXlocalPlayer() {
         resume,
         stop,
         load,
+        dispose,
         setVolume,
         toggleMute,
+        duck,
+        unDuck,
         toggleExpanded,
         toggleFullscreen,
         isStationPlaying,
