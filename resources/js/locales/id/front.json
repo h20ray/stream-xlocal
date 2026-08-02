@@ -22,10 +22,9 @@
             "up": "Naik dari minggu lalu"
         },
         "plays": "Putar",
-        "preview_label": "Pratinjau 30 detik",
         "preview_toggle": "Putar atau jeda pratinjau",
         "preview_unavailable": "Pratinjau tidak tersedia untuk lagu ini.",
-        "subtitle": "40 lagu yang paling banyak diputar di semua stasiun selama 7 hari terakhir.",
+        "subtitle": "40 lagu yang paling banyak diputar di semua stasiun minggu ini.",
         "title": "Top Chart",
         "tracked": "{count} lagu masuk chart"
     },
