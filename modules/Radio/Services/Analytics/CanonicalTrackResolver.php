@@ -2,8 +2,6 @@
 
 namespace Modules\Radio\Services\Analytics;
 
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Models\RadioTrackVariant;
@@ -27,7 +25,8 @@ class CanonicalTrackResult
 class CanonicalTrackResolver
 {
     public function __construct(
-        protected TrackSanitizer $sanitizer
+        protected TrackSanitizer $sanitizer,
+        protected ItunesTrackLookup $trackLookup,
     ) {}
 
     /**
@@ -64,11 +63,22 @@ class CanonicalTrackResolver
         $itunesTrackId = $existingVariant?->itunes_track_id;
         $genre = $existingVariant->genre ?? $existingTrack?->genre;
 
-        // 4. iTunes Search Lookup only if missing complete local metadata
+        // 4. iTunes Search Lookup only if missing complete local metadata.
+        //    Shared pooled lookup — same 24h cache as the chart and previews.
         if (! $existingVariant || empty($artworkUrl) || empty($genre)) {
-            $itunesMatch = $this->queryItunesCached($cleanTitle, $cleanArtist);
+            $raw = $this->trackLookup->lookup($cleanTitle, $cleanArtist);
 
-            if ($itunesMatch) {
+            if (is_array($raw)) {
+                $itunesMatch = [
+                    'title' => (string) ($raw['trackName'] ?? $cleanTitle),
+                    'artist' => (string) ($raw['artistName'] ?? $cleanArtist),
+                    'genre' => isset($raw['primaryGenreName']) ? (string) $raw['primaryGenreName'] : null,
+                    'artwork_url' => ! empty($raw['artworkUrl100'])
+                        ? $this->trackLookup->upgradeArtworkUrl((string) $raw['artworkUrl100'])
+                        : null,
+                    'itunes_track_id' => isset($raw['trackId']) ? (string) $raw['trackId'] : null,
+                ];
+
                 // String Similarity Guard: Protect against iTunes returning low-confidence/mismatched artist names (e.g. Tulu vs Tulus)
                 if ($this->isSimilarString($cleanArtist, $itunesMatch['artist'])) {
                     $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist']);
@@ -77,9 +87,9 @@ class CanonicalTrackResolver
                     $finalTitle = $this->sanitizer->formatCasing($itunesMatch['title']);
                 }
 
-                $artworkUrl = $artworkUrl ?: ($itunesMatch['artwork_url'] ?? null);
-                $itunesTrackId = $itunesTrackId ?: ($itunesMatch['itunes_track_id'] ?? null);
-                $genre = $genre ?: ($itunesMatch['genre'] ?? null);
+                $artworkUrl = $artworkUrl ?: $itunesMatch['artwork_url'];
+                $itunesTrackId = $itunesTrackId ?: $itunesMatch['itunes_track_id'];
+                $genre = $genre ?: $itunesMatch['genre'];
             }
         }
 
@@ -140,70 +150,6 @@ class CanonicalTrackResolver
             parentTrack: $parentTrack,
             trackVariant: $trackVariant,
         );
-    }
-
-    /**
-     * Query iTunes with 24-hour cache layer.
-     *
-     * @return array{title: string, artist: string, genre: string|null, artwork_url: string|null, itunes_track_id: string|null}|null
-     */
-    protected function queryItunesCached(string $title, string $artist): ?array
-    {
-        $cacheKey = 'itunes_search:'.md5(mb_strtolower($artist.':'.$title));
-
-        return Cache::remember($cacheKey, now()->addHours(24), function () use ($title, $artist) {
-            return $this->queryItunes($title, $artist);
-        });
-    }
-
-    /**
-     * Query iTunes Search API for canonical metadata.
-     *
-     * @return array{title: string, artist: string, genre: string|null, artwork_url: string|null, itunes_track_id: string|null}|null
-     */
-    protected function queryItunes(string $title, string $artist): ?array
-    {
-        if (empty($title) || empty($artist)) {
-            return null;
-        }
-
-        try {
-            // Use the primary artist only — full multi-artist strings (e.g.
-            // "The Lantis, Kunto Aji") return zero iTunes results.
-            $term = trim($this->sanitizer->extractPrimaryArtist($artist).' '.$title);
-            $response = Http::connectTimeout(2)->timeout(3)->get('https://itunes.apple.com/search', [
-                'term' => $term,
-                'media' => 'music',
-                'entity' => 'song',
-                'limit' => 1,
-            ]);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $result = $data['results'][0] ?? null;
-
-                if ($result) {
-                    $art = $result['artworkUrl100'] ?? null;
-                    if (is_string($art) && $art !== '') {
-                        $art = (string) str_replace('100x100bb', '600x600bb', $art);
-                    } else {
-                        $art = null;
-                    }
-
-                    return [
-                        'title' => (string) ($result['trackName'] ?? $title),
-                        'artist' => (string) ($result['artistName'] ?? $artist),
-                        'genre' => isset($result['primaryGenreName']) ? (string) $result['primaryGenreName'] : null,
-                        'artwork_url' => $art,
-                        'itunes_track_id' => isset($result['trackId']) ? (string) $result['trackId'] : null,
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
-            // Fail silent on network/timeout errors
-        }
-
-        return null;
     }
 
     /**

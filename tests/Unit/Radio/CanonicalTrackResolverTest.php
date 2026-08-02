@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Models\RadioTrackVariant;
 use Modules\Radio\Services\Analytics\CanonicalTrackResolver;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Tests\TestCase;
 
@@ -18,7 +19,7 @@ class CanonicalTrackResolverTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->resolver = new CanonicalTrackResolver(new TrackSanitizer);
+        $this->resolver = new CanonicalTrackResolver(new TrackSanitizer, new ItunesTrackLookup(new TrackSanitizer));
     }
 
     public function test_resolves_local_track_first_without_mangling_artist(): void

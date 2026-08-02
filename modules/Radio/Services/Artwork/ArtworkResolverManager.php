@@ -4,6 +4,7 @@ namespace Modules\Radio\Services\Artwork;
 
 use Illuminate\Support\Manager;
 use Modules\Radio\Contracts\ArtworkResolverContract;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 
 class ArtworkResolverManager extends Manager
 {
@@ -27,6 +28,7 @@ class ArtworkResolverManager extends Manager
             new ArtistMatcher($normalizer),
             new TrackMatcher($normalizer),
             new ArtworkStorageService,
+            app(ItunesTrackLookup::class),
         );
     }
 }

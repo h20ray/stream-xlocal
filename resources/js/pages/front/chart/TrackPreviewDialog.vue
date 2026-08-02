@@ -124,7 +124,11 @@ watch(
     () => {
         stopPreview();
 
-        if (props.open && props.track?.preview_url && !(state.station && state.isPlaying)) {
+        if (
+            props.open &&
+            props.track?.preview_url &&
+            !(state.station && state.isPlaying)
+        ) {
             if (audio.value) {
                 playPreview();
             } else {
@@ -155,14 +159,6 @@ function onEnded(): void {
     progress.value = 0;
     unDuck();
 }
-
-// Reset the player whenever the dialog closes, re-opens, or the track changes.
-watch(
-    () => [props.open, props.track?.rank] as const,
-    () => {
-        stopPreview();
-    },
-);
 </script>
 
 <template>
@@ -214,7 +210,9 @@ watch(
                         <Play v-else class="size-4 translate-x-px" />
                     </button>
                     <div class="min-w-0 flex-1">
-                        <p class="mb-1.5 truncate text-xs font-medium text-muted-foreground">
+                        <p
+                            class="mb-1.5 truncate text-xs font-medium text-muted-foreground"
+                        >
                             {{ track.artist }} — {{ track.title }}
                         </p>
                         <div class="flex items-center gap-1.5">
@@ -222,7 +220,9 @@ watch(
                                 name="apple_music"
                                 icon-class="size-3.5 shrink-0 text-muted-foreground"
                             />
-                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                            <div
+                                class="h-1.5 flex-1 overflow-hidden rounded-full bg-border"
+                            >
                                 <div
                                     class="h-full rounded-full bg-primary transition-[width] duration-150"
                                     :style="{ width: `${progress}%` }"
@@ -266,7 +266,10 @@ watch(
                                 rel="noopener noreferrer"
                                 class="flex items-center justify-center gap-2"
                             >
-                                <ServiceIcon :name="service.key" icon-class="size-4 shrink-0" />
+                                <ServiceIcon
+                                    :name="service.key"
+                                    icon-class="size-4 shrink-0"
+                                />
                                 {{ service.label }}
                             </a>
                         </Button>

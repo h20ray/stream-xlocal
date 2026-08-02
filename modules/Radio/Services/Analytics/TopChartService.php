@@ -6,7 +6,6 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Radio\Models\RadioSongHistory;
-use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Artwork\ArtworkStorageService;
 
 class TopChartService
@@ -14,7 +13,7 @@ class TopChartService
     public function __construct(
         protected TrackSanitizer $sanitizer,
         protected TrackLinkResolver $linkResolver,
-        protected ArtworkResolverManager $artworkResolver,
+        protected ItunesTrackLookup $lookup,
         protected ArtworkStorageService $artworkStorage,
     ) {}
 
@@ -65,8 +64,9 @@ class TopChartService
                 $previousRanks[$this->songKey($item['title'], $item['artist'])] = $index + 1;
             }
 
-            // Sanitize first, then resolve every track's links in one batch so
-            // cold-cache preview lookups fan out concurrently instead of serially.
+            // Sanitize first, then resolve every track's artwork, links, and
+            // genre in batch pools so cold-cache lookups fan out concurrently
+            // instead of serially.
             $rows = [];
             foreach ($current as $index => $item) {
                 $sanitized = $this->sanitizer->sanitize($item['title'], $item['artist']);
@@ -75,27 +75,39 @@ class TopChartService
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
-                    'artwork_url' => $this->resolveArtwork($sanitized['title'], $sanitized['artist']),
                     'play_count' => (int) $item['play_count'],
                     'previous_rank' => $previousRanks[$this->songKey($item['title'], $item['artist'])] ?? null,
                 ];
             }
 
-            $links = $this->linkResolver->resolveMany(array_map(
+            $tracks = array_map(
                 fn (array $row) => ['title' => $row['title'], 'artist' => $row['artist']],
                 $rows,
-            ));
+            );
+
+            // One pooled iTunes lookup feeds both artwork resolution and the
+            // link resolver (whose second fan-out is served from this cache).
+            $lookupResults = $this->lookup->lookupMany($tracks);
+            $artworks = $this->resolveArtworkMany($lookupResults);
+            $links = $this->linkResolver->resolveMany($tracks);
 
             $chart = [];
             foreach ($rows as $index => $row) {
                 [$movement, $delta] = $this->resolveMovement($row['rank'], $row['previous_rank']);
 
+                // Fill a missing DB genre from the iTunes lookup when available.
+                $genre = $row['genre'];
+                $lookupResult = $lookupResults[$index] ?? null;
+                if ($genre === null && is_array($lookupResult) && ! empty($lookupResult['primaryGenreName'])) {
+                    $genre = (string) $lookupResult['primaryGenreName'];
+                }
+
                 $chart[] = [
                     'rank' => $row['rank'],
                     'title' => $row['title'],
                     'artist' => $row['artist'],
-                    'genre' => $row['genre'],
-                    'artwork_url' => $row['artwork_url'],
+                    'genre' => $genre,
+                    'artwork_url' => $artworks[$index] ?? $this->brandFallback(),
                     'play_count' => $row['play_count'],
                     'movement' => $movement,
                     'movement_delta' => $delta,
@@ -165,49 +177,40 @@ class TopChartService
     }
 
     /**
-     * Resolve a track's album art with local-first priority.
+     * Resolve album art for multiple tracks concurrently.
      *
-     * Order: (1) locally cached copy of a previously resolved image,
-     * (2) iTunes canonical artwork (downloaded and stored locally),
-     * (3) the app's site icon as a brand fallback.
+     * iTunes Search API results (already fetched by the caller's pooled lookup)
+     * are upgraded to 600×600, downloaded concurrently, and stored locally so
+     * charts never hot-link an external CDN.
      *
-     * Station artwork is deliberately NOT used: it is often stale, generic
-     * (e.g. "album_art." placeholders), or points at a remote CDN that may be
-     * slow or blocked in the browser. The per-track cache key guards against
-     * repeat iTunes lookups on every chart rebuild.
+     * @param  array<int, array<string, mixed>|null>  $results  Keyed by original track index.
+     * @return array<int, string>
      */
-    protected function resolveArtwork(string $title, string $artist): ?string
+    public function resolveArtworkMany(array $results): array
     {
-        if ($title === '' || $artist === '') {
-            return $this->brandFallback();
-        }
+        $artworks = [];
+        $remoteUrlsToDownload = [];
 
-        $cacheKey = 'top_chart_artwork:'.md5(mb_strtolower($artist.':'.$title));
-
-        $cached = Cache::get($cacheKey);
-        if ($cached !== null) {
-            return $cached !== '' ? $cached : $this->brandFallback();
-        }
-
-        try {
-            $resolved = $this->artworkResolver->driver('itunes')->resolve($title, $artist);
-
-            if (! empty($resolved)) {
-                // Ensure the resolved image is stored locally so charts never
-                // hot-link an external CDN.
-                $local = $this->artworkStorage->localUrl($resolved) ?? $this->artworkStorage->store($resolved);
-                $result = $local ?? $resolved;
-                Cache::put($cacheKey, $result, now()->addDays(7));
-
-                return $result;
+        foreach ($results as $index => $result) {
+            if (is_array($result) && ! empty($result['artworkUrl100'])) {
+                $remoteUrlsToDownload[$index] = $this->lookup->upgradeArtworkUrl((string) $result['artworkUrl100']);
+            } else {
+                $artworks[$index] = $this->brandFallback();
             }
-        } catch (\Throwable) {
-            // Fail-silent — fall back to the brand icon below.
         }
 
-        Cache::put($cacheKey, '', now()->addDays(7));
+        if ($remoteUrlsToDownload !== []) {
+            $stored = $this->artworkStorage->storeMany($remoteUrlsToDownload);
 
-        return $this->brandFallback();
+            foreach ($remoteUrlsToDownload as $index => $remoteUrl) {
+                $artworks[$index] = $stored[$index] ?? $remoteUrl;
+            }
+        }
+
+        // Every track gets a non-null artwork_url; keys are sequential ints.
+        ksort($artworks);
+
+        return $artworks;
     }
 
     /**

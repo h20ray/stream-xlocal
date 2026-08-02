@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
+use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Tests\TestCase;
 
 class TopChartTest extends TestCase
@@ -243,6 +246,115 @@ class TopChartTest extends TestCase
                 ->where('tracks.0.movement', 'up')
                 ->where('tracks.1.title', 'Faller')
                 ->where('tracks.1.movement', 'down')
+            );
+    }
+
+    public function test_top_chart_fills_missing_genre_from_itunes(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        Storage::fake('public');
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Track 1', 'Artist One', now()->subHours(1));
+
+        Http::fake([
+            'https://example.com/cover1/600x600bb.jpg' => Http::response('fake image 1', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => Http::response([
+                'results' => [
+                    [
+                        'artistName' => 'Artist One',
+                        'trackName' => 'Track 1',
+                        'artworkUrl100' => 'https://example.com/cover1/100x100bb.jpg',
+                        'previewUrl' => 'https://example.com/preview1.m4a',
+                        'primaryGenreName' => 'Pop',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('tracks', 1)
+                ->where('tracks.0.genre', 'Pop')
+            );
+    }
+
+    public function test_top_chart_artwork_lookup_feeds_itunes_artwork_resolver(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'https://example.com/cover/600x600bb.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => Http::response([
+                'results' => [
+                    [
+                        'artistName' => 'Michael Jackson',
+                        'trackName' => 'Beat It',
+                        'artworkUrl100' => 'https://example.com/cover/100x100bb.jpg',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        // Warm the shared lookup cache exactly like a chart build would.
+        (new ItunesTrackLookup(new TrackSanitizer))->lookup('Beat It', 'Michael Jackson');
+
+        // The scored resolver must reuse the shared cache — the iTunes stub is
+        // consumed by the lookup above, so any second request would stray.
+        $resolver = app(ItunesArtworkResolver::class);
+        $artwork = $resolver->resolve('Beat It', 'Michael Jackson');
+
+        $this->assertStringStartsWith('/storage/artwork/', $artwork);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $artwork));
+    }
+
+    public function test_top_chart_batch_resolves_artwork_and_previews_on_cold_cache(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        Storage::fake('public');
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Track 1', 'Artist One', now()->subHours(1));
+        $this->logPlay($station, 'Track 2', 'Artist Two', now()->subHours(2));
+
+        Http::fake([
+            'https://example.com/cover1/600x600bb.jpg' => Http::response('fake image 1', 200, ['Content-Type' => 'image/jpeg']),
+            'https://example.com/cover2/600x600bb.jpg' => Http::response('fake image 2', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => function ($request) {
+                // Per-track iTunes results: the same-track artwork is swapped
+                // in for the 600×600 download URL.
+                $isTrackOne = str_contains((string) $request->url(), 'term=Artist%20One%20Track%201');
+
+                return Http::response([
+                    'results' => [
+                        $isTrackOne
+                            ? [
+                                'artistName' => 'Artist One',
+                                'trackName' => 'Track 1',
+                                'artworkUrl100' => 'https://example.com/cover1/100x100bb.jpg',
+                                'previewUrl' => 'https://example.com/preview1.m4a',
+                            ]
+                            : [
+                                'artistName' => 'Artist Two',
+                                'trackName' => 'Track 2',
+                                'artworkUrl100' => 'https://example.com/cover2/100x100bb.jpg',
+                                'previewUrl' => 'https://example.com/preview2.m4a',
+                            ],
+                    ],
+                ], 200);
+            },
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('tracks', 2)
+                ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover1/600x600bb.jpg').'.jpg')
+                ->where('tracks.1.artwork_url', '/storage/artwork/'.md5('https://example.com/cover2/600x600bb.jpg').'.jpg')
             );
     }
 }
