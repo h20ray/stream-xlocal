@@ -316,7 +316,7 @@ All user-visible text must use `t("key")` or `$t("key")` — no raw strings in t
 
 ## File Structure (Namespaced, Two Locales)
 
-Translations are split into per-namespace files under `resources/js/locales/` (loaded by [resources/js/lib/i18n.ts](resources/js/lib/i18n.ts) via `import.meta.glob('../locales/*/*.json')`). Do **not** collapse them into a single monolithic JSON.
+Translations are split into per-namespace files under `resources/js/locales/` (loaded by [resources/js/lib/i18n.ts](resources/js/lib/i18n.ts) via `import.meta.glob(['../locales/*/*.json', '../locales/*/*/*.json'])`). Do **not** collapse them into a single monolithic JSON. The `radio` namespace is split into per-domain files inside `locales/{locale}/radio/` and merged back under `messages[locale].radio`.
 
 ```
 resources/js/locales/
@@ -329,7 +329,16 @@ resources/js/locales/
     menu.json
     partner.json
     player.json
-    radio.json
+    radio/              ← radio/ subfolder namespace
+      admin.json        ← maps to radio.admin.*
+      analytics.json    ← maps to radio.analytics.*
+      categories.json   ← maps to radio.categories.*
+      imports.json      ← maps to radio.imports.*
+      integrations.json ← maps to radio.integrations.*
+      monitoring.json   ← maps to radio.monitoring.*
+      plugins.json      ← maps to radio.plugins.*
+      settings.json     ← maps to radio.settings.*
+      stations.json     ← maps to radio.stations.*
     settings.json
     users.json
   id/                   ← Indonesian
@@ -337,17 +346,17 @@ resources/js/locales/
     ...
 ```
 
-Key format: **`$t('namespace.key')`**. The first segment before `.` is the filename (`{namespace}.json`), the rest is the JSON path into that file. Examples:
+Key format: **`$t('namespace.key')`**. The first segment before `.` is either the filename (`{namespace}.json`) or root subfolder (`radio/{domain}.json` -> `radio.{domain}.*`), the rest is the JSON path. Examples:
 
 | `$t()` call | File resolved | JSON path |
 |---|---|---|
 | `$t('menu.home')` | `en/menu.json` | `.home` |
 | `$t('front.chart.title')` | `en/front.json` | `.chart.title` |
-| `$t('radio.plugins.top_chart.desc')` | `en/radio.json` | `.plugins.top_chart.desc` |
+| `$t('radio.plugins.top_chart.desc')` | `en/radio/plugins.json` | `.top_chart.desc` |
 
 ## Adding a New Key
 
-1. Identify the correct namespace file (e.g., `front.json` for public-facing site text, `radio.json` for the Radio admin CMS, `common.json` for shared labels/actions, `menu.json` for navigation).
+1. Identify the correct namespace file (e.g., `front.json` for public-facing site text, `radio/stations.json` for radio stations in admin CMS, `common.json` for shared labels/actions, `menu.json` for navigation).
 2. Add the key to **both** `en/{namespace}.json` and `id/{namespace}.json` in the same change.
 3. Keys within each file are **alphabetically sorted**. Insert the new key at the correct position.
 4. Use the key with the namespace prefix: `$t('namespace.new_key')`.

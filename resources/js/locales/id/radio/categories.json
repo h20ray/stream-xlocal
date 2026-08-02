@@ -1,0 +1,16 @@
+{
+    "actions": "Aksi",
+    "cancel": "Batal",
+    "confirm_delete": "Apakah Anda yakin ingin menghapus kategori ini?",
+    "create_help": "Buat kategori baru untuk stasiun.",
+    "create_title": "Buat Kategori",
+    "created": "Dibuat",
+    "description": "Deskripsi",
+    "edit_help": "Edit kategori yang sudah ada.",
+    "edit_title": "Edit Kategori",
+    "manage_subtitle": "Kelola kategori stasiun radio Anda.",
+    "name": "Nama Kategori",
+    "no_categories": "Kategori tidak ditemukan.",
+    "save_changes": "Simpan Perubahan",
+    "title": "Kategori Radio"
+}
