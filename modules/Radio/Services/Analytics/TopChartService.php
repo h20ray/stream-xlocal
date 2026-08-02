@@ -6,12 +6,16 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Artwork\ArtworkStorageService;
 
 class TopChartService
 {
     public function __construct(
         protected TrackSanitizer $sanitizer,
         protected TrackLinkResolver $linkResolver,
+        protected ArtworkResolverManager $artworkResolver,
+        protected ArtworkStorageService $artworkStorage,
     ) {}
 
     /**
@@ -71,7 +75,7 @@ class TopChartService
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
-                    'artwork_url' => $item['artwork_url'],
+                    'artwork_url' => $this->resolveArtwork($sanitized['title'], $sanitized['artist']),
                     'play_count' => (int) $item['play_count'],
                     'previous_rank' => $previousRanks[$this->songKey($item['title'], $item['artist'])] ?? null,
                 ];
@@ -158,6 +162,64 @@ class TopChartService
             $delta < 0 => ['down', abs($delta)],
             default => ['steady', 0],
         };
+    }
+
+    /**
+     * Resolve a track's album art with local-first priority.
+     *
+     * Order: (1) locally cached copy of a previously resolved image,
+     * (2) iTunes canonical artwork (downloaded and stored locally),
+     * (3) the app's site icon as a brand fallback.
+     *
+     * Station artwork is deliberately NOT used: it is often stale, generic
+     * (e.g. "album_art." placeholders), or points at a remote CDN that may be
+     * slow or blocked in the browser. The per-track cache key guards against
+     * repeat iTunes lookups on every chart rebuild.
+     */
+    protected function resolveArtwork(string $title, string $artist): ?string
+    {
+        if ($title === '' || $artist === '') {
+            return $this->brandFallback();
+        }
+
+        $cacheKey = 'top_chart_artwork:'.md5(mb_strtolower($artist.':'.$title));
+
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
+            return $cached !== '' ? $cached : $this->brandFallback();
+        }
+
+        try {
+            $resolved = $this->artworkResolver->driver('itunes')->resolve($title, $artist);
+
+            if (! empty($resolved)) {
+                // Ensure the resolved image is stored locally so charts never
+                // hot-link an external CDN.
+                $local = $this->artworkStorage->localUrl($resolved) ?? $this->artworkStorage->store($resolved);
+                $result = $local ?? $resolved;
+                Cache::put($cacheKey, $result, now()->addDays(7));
+
+                return $result;
+            }
+        } catch (\Throwable) {
+            // Fail-silent — fall back to the brand icon below.
+        }
+
+        Cache::put($cacheKey, '', now()->addDays(7));
+
+        return $this->brandFallback();
+    }
+
+    /**
+     * The app's brand icon, used when no iTunes artwork can be resolved.
+     */
+    protected function brandFallback(): ?string
+    {
+        try {
+            return Setting::get('site_icon') ?: Setting::get('pwa_icon');
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

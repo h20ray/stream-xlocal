@@ -227,6 +227,24 @@ class TrackSanitizer
     }
 
     /**
+     * Extract the primary artist from a multi-artist string.
+     *
+     * Full artist strings like "The Lantis, Kunto Aji" or "Icona Pop feat. Charli XCX"
+     * return 0 results from the iTunes search API because the feature token poisons
+     * the AND-matching term. Searches must use only the primary artist.
+     */
+    public function extractPrimaryArtist(string $artist): string
+    {
+        $parts = preg_split('/\s*[,&]\s*|\s+(?:and|feat\.?|featuring|ft\.?|vs\.?|x)\s+/i', trim($artist));
+
+        if (! is_array($parts) || $parts === []) {
+            return trim($artist);
+        }
+
+        return trim($parts[0]);
+    }
+
+    /**
      * Extract the version type from a track title (e.g., 'remix', 'radio_edit', 'acoustic', 'live', 'clean', 'original').
      */
     public function detectVersionType(string $title): string

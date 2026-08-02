@@ -5,7 +5,10 @@ namespace Tests\Feature\Radio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
+use Modules\Radio\Services\Artwork\ArtworkSearchStrategyBuilder;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
+use Modules\Radio\Services\Artwork\TextNormalizer;
 use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
 use Modules\Radio\Services\Lyrics\XLocalProvider;
 use Tests\TestCase;
@@ -35,6 +38,28 @@ class ArtworkAndLyricsResolversTest extends TestCase
 
         $this->assertStringStartsWith('/storage/artwork/', $artwork);
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $artwork));
+    }
+
+    public function test_artwork_strategy_builder_splits_comma_joined_artist_variants(): void
+    {
+        $builder = new ArtworkSearchStrategyBuilder(new TextNormalizer);
+
+        $strategy = $builder->build('The Lantis, Kunto Aji', 'Ambang Rindu');
+
+        // The full artist string poisons iTunes AND-matching, so the split
+        // primary artist must be present as a standalone search variant.
+        $this->assertContains('The Lantis', $strategy['artist_variants']);
+        $this->assertContains('Ambang Rindu', $strategy['search_terms']);
+    }
+
+    public function test_track_sanitizer_extracts_primary_artist_from_multi_artist_strings(): void
+    {
+        $sanitizer = app(TrackSanitizer::class);
+
+        $this->assertSame('The Lantis', $sanitizer->extractPrimaryArtist('The Lantis, Kunto Aji'));
+        $this->assertSame('Icona Pop', $sanitizer->extractPrimaryArtist('Icona Pop feat. Charli XCX'));
+        $this->assertSame('Lady Gaga', $sanitizer->extractPrimaryArtist('Lady Gaga & Bruno Mars'));
+        $this->assertSame('Billie Eilish', $sanitizer->extractPrimaryArtist('Billie Eilish'));
     }
 
     public function test_chartlyrics_provider_resolves_lyrics_from_xml(): void

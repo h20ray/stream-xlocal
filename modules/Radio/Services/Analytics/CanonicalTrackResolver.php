@@ -168,7 +168,9 @@ class CanonicalTrackResolver
         }
 
         try {
-            $term = trim($artist.' '.$title);
+            // Use the primary artist only — full multi-artist strings (e.g.
+            // "The Lantis, Kunto Aji") return zero iTunes results.
+            $term = trim($this->sanitizer->extractPrimaryArtist($artist).' '.$title);
             $response = Http::connectTimeout(2)->timeout(3)->get('https://itunes.apple.com/search', [
                 'term' => $term,
                 'media' => 'music',
