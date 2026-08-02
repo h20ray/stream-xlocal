@@ -73,23 +73,47 @@ function loadLocaleData() {
             continue;
         }
 
-        const files = fs
-            .readdirSync(localeDir)
-            .filter((f) => f.endsWith('.json'));
+        const entries = fs.readdirSync(localeDir, { withFileTypes: true });
 
-        for (const file of files) {
-            const namespace = path.basename(file, '.json');
-            const filePath = path.join(localeDir, file);
+        for (const entry of entries) {
+            if (entry.isFile() && entry.name.endsWith('.json')) {
+                const namespace = path.basename(entry.name, '.json');
+                const filePath = path.join(localeDir, entry.name);
 
-            try {
-                data[locale][namespace] = JSON.parse(
-                    fs.readFileSync(filePath, 'utf-8'),
-                );
-            } catch (err) {
-                console.error(
-                    `  ✖ Failed to parse ${filePath}: ${err.message}`,
-                );
-                process.exit(1);
+                try {
+                    data[locale][namespace] = JSON.parse(
+                        fs.readFileSync(filePath, 'utf-8'),
+                    );
+                } catch (err) {
+                    console.error(
+                        `  ✖ Failed to parse ${filePath}: ${err.message}`,
+                    );
+                    process.exit(1);
+                }
+            } else if (entry.isDirectory()) {
+                const namespace = entry.name;
+                const subDir = path.join(localeDir, namespace);
+                data[locale][namespace] ??= {};
+
+                const subEntries = fs
+                    .readdirSync(subDir)
+                    .filter((f) => f.endsWith('.json'));
+
+                for (const subFile of subEntries) {
+                    const subName = path.basename(subFile, '.json');
+                    const filePath = path.join(subDir, subFile);
+
+                    try {
+                        data[locale][namespace][subName] = JSON.parse(
+                            fs.readFileSync(filePath, 'utf-8'),
+                        );
+                    } catch (err) {
+                        console.error(
+                            `  ✖ Failed to parse ${filePath}: ${err.message}`,
+                        );
+                        process.exit(1);
+                    }
+                }
             }
         }
     }

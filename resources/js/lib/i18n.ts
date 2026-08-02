@@ -5,15 +5,29 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 const STORAGE_KEY = 'locale';
 
-// Load resources/js/locales/{locale}/{namespace}.json into { locale: { namespace: messages } }
-const files = import.meta.glob<Record<string, unknown>>('../locales/*/*.json', {
-    eager: true,
-    import: 'default',
-});
+// Load resources/js/locales/{locale}/{namespace}.json or {locale}/{namespace}/{subnamespace}.json
+const files = import.meta.glob<Record<string, unknown>>(
+    ['../locales/*/*.json', '../locales/*/*/*.json'],
+    {
+        eager: true,
+        import: 'default',
+    },
+);
 
 const messages: Record<string, Record<string, unknown>> = {};
 
 for (const [path, content] of Object.entries(files)) {
+    const subMatch = path.match(/locales\/([^/]+)\/([^/]+)\/([^/]+)\.json$/);
+
+    if (subMatch) {
+        const [, locale, namespace, subName] = subMatch;
+        messages[locale] ??= {};
+        messages[locale][namespace] ??= {};
+        (messages[locale][namespace] as Record<string, unknown>)[subName] =
+            content;
+        continue;
+    }
+
     const match = path.match(/locales\/([^/]+)\/([^/]+)\.json$/);
 
     if (!match) {
