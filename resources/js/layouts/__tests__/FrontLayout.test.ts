@@ -47,11 +47,11 @@ describe('FrontLayout player lifecycle', () => {
         expect(dispose).not.toHaveBeenCalled();
     });
 
-    it('disposes the player when the layout unmounts', () => {
+    it('does not dispose the player when the layout unmounts', () => {
         const wrapper = mount(FrontLayout, { shallow: true });
 
         wrapper.unmount();
 
-        expect(dispose).toHaveBeenCalledTimes(1);
+        expect(dispose).not.toHaveBeenCalled();
     });
 });

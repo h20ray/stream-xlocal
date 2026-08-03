@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { onUnmounted, watchEffect } from 'vue';
+import { watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
@@ -11,13 +11,7 @@ import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
 const page = usePage();
-const { state: playerState, dispose: disposePlayer } = useXlocalPlayer();
-
-// The player is a module singleton with module-level timers/streams. Tear it
-// down when the front layout unmounts so nothing leaks across SPA pages.
-onUnmounted(() => {
-    disposePlayer();
-});
+const { state: playerState } = useXlocalPlayer();
 
 watchEffect(() => {
     const props = page.props as any;
