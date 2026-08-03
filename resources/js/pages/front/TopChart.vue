@@ -9,9 +9,15 @@ import ChartWheel from '@/pages/front/chart/ChartWheel.vue';
 import TrackPreviewDialog from '@/pages/front/chart/TrackPreviewDialog.vue';
 import type { ChartTrack } from '@/pages/front/chart/types';
 
-const props = defineProps<{
-    tracks?: ChartTrack[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        tracks?: ChartTrack[];
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
 const selectedTrack = ref<ChartTrack | null>(null);
 const dialogOpen = ref(false);
@@ -32,7 +38,7 @@ function selectTrack(track: ChartTrack): void {
 <template>
     <Head :title="$t('front.chart.title')" />
 
-    <TopChartSkeleton v-if="!props.tracks" />
+    <TopChartSkeleton v-if="props.isLoading" />
 
     <div v-else class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
         <ChartWheel :artworks="topArtworks" />
@@ -40,9 +46,9 @@ function selectTrack(track: ChartTrack): void {
         <div
             class="relative mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pb-16 md:pt-24"
         >
-            <ChartHeader :count="props.tracks.length" />
+            <ChartHeader :count="props.tracks?.length ?? 0" />
 
-            <section v-if="props.tracks.length" class="flex flex-col gap-2">
+            <section v-if="props.tracks?.length" class="flex flex-col gap-2">
                 <ChartRow
                     v-for="track in props.tracks"
                     :key="`${track.rank}-${track.title}-${track.artist}`"

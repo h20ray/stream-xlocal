@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
+import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import type { PlayerStation } from '@/composables/useXlocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
@@ -44,10 +45,16 @@ interface Station {
     };
 }
 
-defineProps<{
-    stations: { data: Station[] };
-    filters: Record<string, string>;
-}>();
+withDefaults(
+    defineProps<{
+        stations: { data: Station[] };
+        filters: Record<string, string>;
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
 const { play, isStationPlaying, isStationLoading } = useXlocalPlayer();
 
@@ -120,7 +127,10 @@ function playStation(station: Station): void {
 
     <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
 
+    <StationGridSkeleton v-if="isLoading" />
+
     <div
+        v-else
         class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
     >
         <div
@@ -193,7 +203,10 @@ function playStation(station: Station): void {
         </div>
     </div>
 
-    <p v-if="!stations.data.length" class="text-sm text-muted-foreground">
+    <p
+        v-if="!isLoading && !stations.data.length"
+        class="text-sm text-muted-foreground"
+    >
         {{ $t('front.discovery.no_results') }}
     </p>
 </template>

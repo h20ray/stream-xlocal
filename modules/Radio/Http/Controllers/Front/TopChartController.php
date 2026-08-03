@@ -24,6 +24,7 @@ class TopChartController extends Controller
 
         return Inertia::render('front/TopChart', [
             'tracks' => $this->topChart->getChart(),
+            'isLoading' => false,
         ]);
     }
 }
