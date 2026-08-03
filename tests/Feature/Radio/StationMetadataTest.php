@@ -390,6 +390,13 @@ class StationMetadataTest extends TestCase
 
     public function test_revma_station_page_renders_fast_without_hanging(): void
     {
+        // The station page dispatches FetchStationMetadataJob synchronously when
+        // QUEUE_CONNECTION=sync, which would otherwise hit the real Revma host.
+        // Fake it so this test measures page render cost, not live network latency.
+        Http::fake([
+            'n09-us.rcs.revma.com/*' => Http::response([], 404),
+        ]);
+
         $station = RadioStation::create([
             'provider' => 'revma',
             'name' => 'Revma Test Station',

@@ -2,6 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
+import StationProfileSkeleton from '@/components/skeleton/StationProfileSkeleton.vue';
 import { Card } from '@/components/ui/card';
 import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import type { SocialLink } from '@/types';
@@ -15,13 +16,19 @@ import type {
     StationProfile,
 } from './station/types';
 
-const props = defineProps<{
-    station: StationProfile;
-    gallery: GalleryImage[];
-    related: RelatedStation[];
-    isFollowing: boolean;
-    editUrl: string | null;
-}>();
+const props = withDefaults(
+    defineProps<{
+        station: StationProfile;
+        gallery: GalleryImage[];
+        related: RelatedStation[];
+        isFollowing: boolean;
+        editUrl: string | null;
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
 const { state, play, pause, load, isStationPlaying, isStationLoading } =
     useXlocalPlayer();
@@ -216,8 +223,12 @@ function handleRequestClick(): void {
             />
         </Head>
 
+        <!-- Profile loading skeleton -->
+        <StationProfileSkeleton v-if="isLoading" />
+
         <!-- Header Banner & Mobile Header -->
         <StationHeroHeader
+            v-else
             :station="station"
             :is-followed="isFollowed"
             :is-current-playing="isCurrentPlaying"

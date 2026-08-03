@@ -100,8 +100,8 @@ class RadioImageUploadService
 
                     if ($width > $maxWidth || $height > $maxHeight) {
                         $ratio = min($maxWidth / $width, $maxHeight / $height);
-                        $targetWidth = (int) max(1, round($width * $ratio));
-                        $targetHeight = (int) max(1, round($height * $ratio));
+                        $targetWidth = max(1, (int) round($width * $ratio));
+                        $targetHeight = max(1, (int) round($height * $ratio));
                     }
 
                     $targetImage = imagecreatetruecolor($targetWidth, $targetHeight);
@@ -128,13 +128,13 @@ class RadioImageUploadService
                         );
 
                         ob_start();
-                        imagewebp($targetImage, null, $quality);
+                        $webpWritten = imagewebp($targetImage, null, $quality);
                         $webpData = ob_get_clean();
 
                         imagedestroy($sourceImage);
                         imagedestroy($targetImage);
 
-                        if ($webpData !== false && strlen($webpData) > 0) {
+                        if ($webpWritten && strlen($webpData) > 0) {
                             return $webpData;
                         }
                     }

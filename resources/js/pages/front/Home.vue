@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
+import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 import type { PlayerStation } from '@/composables/useXlocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
@@ -46,10 +47,16 @@ interface Station {
     };
 }
 
-const props = defineProps<{
-    featured: Station[];
-    latest: Station[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        featured: Station[];
+        latest: Station[];
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
 const { play, pause, isStationPlaying, isStationLoading } = useXlocalPlayer();
 
@@ -144,7 +151,7 @@ const stations = props.featured.concat(props.latest);
     <BannerSlider page="home" />
 
     <!-- Station Grid -->
-    <section v-if="stations.length">
+    <section v-if="!isLoading && stations.length">
         <h2 class="mb-4 text-lg font-semibold">
             {{ $t('front.discovery.title') }}
         </h2>
@@ -231,4 +238,7 @@ const stations = props.featured.concat(props.latest);
             </div>
         </div>
     </section>
+
+    <!-- Station grid loading skeleton -->
+    <StationGridSkeleton v-else-if="isLoading" />
 </template>
