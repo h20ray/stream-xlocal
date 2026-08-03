@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioTrack;
 use Tests\TestCase;
 
 class RadioSettingsAndIntegrationsTest extends TestCase
@@ -111,6 +112,48 @@ class RadioSettingsAndIntegrationsTest extends TestCase
             ->has('topSongs')
             ->has('topArtists')
             ->has('listenersTrend')
+        );
+    }
+
+    public function test_analytics_falls_back_to_track_and_variant_genre(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Genre Analytics Station',
+            'slug' => 'genre-analytics-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        // History entry without a genre, but linked to a canonical track with one.
+        $track = RadioTrack::create([
+            'canonical_title' => 'Effective Genre Song',
+            'canonical_artist' => 'Effective Genre Artist',
+            'slug' => 'effective-genre-song',
+            'genre' => 'Jazz',
+            'play_count' => 1,
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'track_id' => $track->id,
+            'title' => 'Effective Genre Song',
+            'artist' => 'Effective Genre Artist',
+            'content_type' => 'song',
+            'genre' => null,
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.radio.analytics'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->has('topSongs', 1)
+            ->where('topSongs.0.genre', 'Jazz')
+            ->where('topSongs.0.title', 'Effective Genre Song')
+            ->has('topGenres', 1)
+            ->where('topGenres.0.genre', 'Jazz')
         );
     }
 

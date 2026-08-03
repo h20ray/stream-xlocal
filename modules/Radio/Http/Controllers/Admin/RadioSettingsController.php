@@ -110,9 +110,23 @@ class RadioSettingsController extends Controller
 
         $sanitizer = app(TrackSanitizer::class);
 
+        $effectiveGenreRaw = "COALESCE(NULLIF(radio_song_history.genre, ''), NULLIF(radio_tracks.genre, ''), NULLIF(radio_track_variants.genre, ''))";
+
+        // MySQL/MariaDB strict mode (ONLY_FULL_GROUP_BY) requires every column
+        // referenced in the COALESCE below to appear in GROUP BY.
+        $genreGroupBy = ['radio_song_history.genre', 'radio_tracks.genre', 'radio_track_variants.genre'];
+
         $topSongs = (clone $musicQuery)
-            ->select('title', 'artist', 'genre', 'artwork_url', DB::raw('count(*) as play_count'))
-            ->groupBy('title', 'artist', 'genre', 'artwork_url')
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->select(
+                'radio_song_history.title',
+                'radio_song_history.artist',
+                'radio_song_history.artwork_url',
+                DB::raw("{$effectiveGenreRaw} as genre"),
+                DB::raw('count(*) as play_count')
+            )
+            ->groupBy('radio_song_history.title', 'radio_song_history.artist', 'radio_song_history.artwork_url', ...$genreGroupBy)
             ->orderBy('play_count', 'desc')
             ->limit(10)
             ->get()
@@ -143,10 +157,11 @@ class RadioSettingsController extends Controller
 
         // Query Top Genres distribution
         $topGenres = (clone $musicQuery)
-            ->whereNotNull('genre')
-            ->where('genre', '!=', '')
-            ->select('genre', DB::raw('count(*) as play_count'))
-            ->groupBy('genre')
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->whereNotNull(DB::raw($effectiveGenreRaw))
+            ->select(DB::raw("{$effectiveGenreRaw} as genre"), DB::raw('count(*) as play_count'))
+            ->groupBy(...$genreGroupBy)
             ->orderBy('play_count', 'desc')
             ->limit(6)
             ->get()
