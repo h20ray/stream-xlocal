@@ -105,40 +105,48 @@ class ItunesTrackLookup
             return $results;
         }
 
-        $responses = Http::pool(function ($pool) use ($misses) {
-            return collect($misses)
-                ->map(function (array $miss, int $index) use ($pool) {
-                    return $pool->as((string) $index)
-                        ->connectTimeout(2)
-                        ->timeout(3)
-                        ->get('https://itunes.apple.com/search', [
-                            'term' => $this->searchTerm($miss['title'], $miss['artist']),
-                            'media' => 'music',
-                            'entity' => 'song',
-                            'limit' => 1,
-                        ]);
-                })
-                ->all();
-        });
+        // Bound concurrent iTunes requests: a single cold 15-item page must not
+        // open 15 simultaneous connections. Chunking caps each batch at 4, so
+        // worst-case first-page latency drops from one-timeout × every-item to
+        // ceil(count / 4) × one-timeout.
+        $chunks = array_chunk($misses, 4, true);
 
-        foreach ($misses as $index => $miss) {
-            $response = $responses[(string) $index] ?? null;
-            $result = $this->parse($response);
+        foreach ($chunks as $chunk) {
+            $responses = Http::pool(function ($pool) use ($chunk) {
+                return collect($chunk)
+                    ->map(function (array $miss, int $index) use ($pool) {
+                        return $pool->as((string) $index)
+                            ->connectTimeout(2)
+                            ->timeout(3)
+                            ->get('https://itunes.apple.com/search', [
+                                'term' => $this->searchTerm($miss['title'], $miss['artist']),
+                                'media' => 'music',
+                                'entity' => 'song',
+                                'limit' => 1,
+                            ]);
+                    })
+                    ->all();
+            });
 
-            if ($result === null) {
-                // Only a successful-but-empty response is a definitive miss
-                // worth caching; failed requests are retried on the next build.
-                if ($response instanceof Response && $response->successful()) {
-                    Cache::put($miss['cache_key'], '', now()->addHours(24));
+            foreach ($chunk as $index => $miss) {
+                $response = $responses[(string) $index] ?? null;
+                $result = $this->parse($response);
+
+                if ($result === null) {
+                    // Only a successful-but-empty response is a definitive miss
+                    // worth caching; failed requests are retried on the next build.
+                    if ($response instanceof Response && $response->successful()) {
+                        Cache::put($miss['cache_key'], '', now()->addHours(24));
+                    }
+
+                    $results[$index] = null;
+
+                    continue;
                 }
 
-                $results[$index] = null;
-
-                continue;
+                Cache::put($miss['cache_key'], $result, now()->addHours(24));
+                $results[$index] = $result;
             }
-
-            Cache::put($miss['cache_key'], $result, now()->addHours(24));
-            $results[$index] = $result;
         }
 
         return $results;

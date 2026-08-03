@@ -40,13 +40,6 @@ class MetadataClassificationOperationsTest extends TestCase
 
     public function test_admin_can_fetch_classification_items(): void
     {
-        Http::fake([
-            'https://itunes.apple.com/search*' => Http::response([
-                'resultCount' => 0,
-                'results' => [],
-            ]),
-        ]);
-
         RadioSongHistory::create([
             'station_id' => $this->station->id,
             'title' => 'SPOT BAPENDA 2026',
@@ -58,12 +51,50 @@ class MetadataClassificationOperationsTest extends TestCase
         $response = $this->actingAs($this->admin)
             ->getJson('/admin/radio/analytics/classification-items?type=ad_spot');
 
+        // The items payload renders immediately and never blocks on the iTunes
+        // catalog lookup; suggestion fields start null and hydrate via the
+        // dedicated suggestions endpoint.
         $response->assertOk()
             ->assertJsonFragment([
                 'title' => 'SPOT BAPENDA 2026',
                 'content_type' => 'ad_spot',
                 'play_count' => 1,
-                'catalog_match_found' => false,
+                'catalog_match_found' => null,
+                'suggested_type' => null,
+            ]);
+    }
+
+    public function test_admin_can_fetch_async_classification_suggestions(): void
+    {
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'resultCount' => 1,
+                'results' => [
+                    [
+                        'trackName' => 'Gajah',
+                        'artistName' => 'Tulus',
+                    ],
+                ],
+            ]),
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Gajah',
+            'artist' => 'Tulus',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson('/admin/radio/analytics/classification-suggestions?type=song');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'title' => 'Gajah',
+                'artist' => 'Tulus',
+                'catalog_match_found' => true,
+                'suggested_type' => null,
             ]);
     }
 

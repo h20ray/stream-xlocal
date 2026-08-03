@@ -75,4 +75,28 @@ class ContentClassifierTest extends TestCase
 
         $this->assertSame('song', $type);
     }
+
+    public function test_classifies_indonesian_song_versions_as_songs(): void
+    {
+        $type1 = $this->classifier->classify(
+            'SEMPURNA (VERSI AKUSTIK)',
+            'ANDRA AND THE BACKBONE'
+        );
+        $this->assertSame('song', $type1);
+
+        $type2 = $this->classifier->classify(
+            'KANGEN (VERSI BARU)',
+            'DEWA 19'
+        );
+        $this->assertSame('song', $type2);
+    }
+
+    public function test_classifies_version_automation_sweepers(): void
+    {
+        $type = $this->classifier->classify(
+            'ZENON VERSI JINGLE SHORT',
+            'AUTOMATION CUT'
+        );
+        $this->assertSame('sweeper', $type);
+    }
 }
