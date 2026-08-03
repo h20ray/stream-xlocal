@@ -7,6 +7,8 @@ use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -17,6 +19,7 @@ use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Models\RadioTrackVariant;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -370,7 +373,49 @@ class RadioSettingsController extends Controller
 
         $items = $query->orderByDesc('play_count')->paginate(15);
 
-        return response()->json($items);
+        // Perform batch iTunes catalog verification lookup for items on the current page
+        $tracks = [];
+        foreach ($items->items() as $item) {
+            $tracks[] = [
+                'title' => $item->title,
+                'artist' => $item->artist,
+            ];
+        }
+
+        $lookupResults = app(ItunesTrackLookup::class)->lookupMany($tracks);
+
+        $enhancedCollection = [];
+        foreach ($items->items() as $index => $item) {
+            $rawResult = $lookupResults[$index] ?? null;
+            $hasCatalogMatch = is_array($rawResult) && ! empty($rawResult['trackName']);
+
+            $suggestedType = null;
+            if ($type === 'song' && ! $hasCatalogMatch) {
+                $suggestedType = 'ad_spot';
+            } elseif ($type !== 'song' && $hasCatalogMatch) {
+                $suggestedType = 'song';
+            }
+
+            $enhancedCollection[] = [
+                'title' => $item->title,
+                'artist' => $item->artist,
+                'content_type' => $item->content_type,
+                'track_id' => $item->track_id,
+                'play_count' => (int) $item->play_count,
+                'last_played' => $item->getAttribute('last_played'),
+                'catalog_match_found' => $hasCatalogMatch,
+                'suggested_type' => $suggestedType,
+                'matched_track_name' => $rawResult['trackName'] ?? null,
+            ];
+        }
+
+        return response()->json([
+            'data' => $enhancedCollection,
+            'current_page' => $items->currentPage(),
+            'last_page' => $items->lastPage(),
+            'total' => $items->total(),
+            'per_page' => $items->perPage(),
+        ]);
     }
 
     /**
@@ -613,7 +658,22 @@ class RadioSettingsController extends Controller
      */
     public function plugins(): Response
     {
-        return Inertia::render('radio/Plugins');
+        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        $lastRun = $lastRunStr ? Carbon::parse($lastRunStr) : null;
+        $cronStatus = 'never';
+        if ($lastRun) {
+            $cronStatus = ($lastRun->diffInMinutes(now()) <= 10) ? 'healthy' : 'warning';
+        }
+
+        return Inertia::render('radio/Plugins', [
+            'autoProbeSettings' => [
+                'enabled' => filter_var(Setting::get('auto_probe_plugin_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                'interval' => Setting::get('auto_probe_interval', '2m'),
+                'scope' => Setting::get('auto_probe_scope', 'all'),
+                'last_run_at' => $lastRun?->toIso8601String(),
+                'cron_status' => $cronStatus,
+            ],
+        ]);
     }
 
     /**
@@ -622,7 +682,7 @@ class RadioSettingsController extends Controller
     public function togglePlugin(Request $request): RedirectResponse
     {
         $request->validate([
-            'plugin' => 'required|string|in:lyrics,top_chart',
+            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe',
             'enabled' => 'required|boolean',
         ]);
 
@@ -634,6 +694,42 @@ class RadioSettingsController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $enabled ? __('Plugin enabled successfully.') : __('Plugin disabled successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Update Metadata Harvester plugin settings.
+     */
+    public function updateHarvesterSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'interval' => 'required|string|in:1m,2m,5m',
+            'scope' => 'required|string|in:all,promoted_only',
+        ]);
+
+        Setting::set('auto_probe_interval', $validated['interval']);
+        Setting::set('auto_probe_scope', $validated['scope']);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Metadata Harvester settings updated successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Manually trigger Metadata Harvester execution.
+     */
+    public function triggerManualHarvest(): RedirectResponse
+    {
+        Artisan::call('radio:harvest-metadata', ['--force' => true]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Metadata Harvester triggered successfully for all published stations.'),
         ]);
 
         return redirect()->back();

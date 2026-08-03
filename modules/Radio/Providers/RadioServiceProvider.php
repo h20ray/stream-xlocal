@@ -11,6 +11,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
 use Modules\Radio\Console\Commands\EnrichGenresCommand;
+use Modules\Radio\Console\Commands\HarvestMetadataCommand;
 use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
@@ -109,18 +110,21 @@ class RadioServiceProvider extends ServiceProvider
             ->middleware(['api', 'throttle:60,1'])
             ->group(__DIR__.'/../Routes/api.php');
 
-        // Allow publishing the config file & register commands
+        // Allow publishing the config file
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../Config/radio.php' => config_path('radio.php'),
             ], 'radio-config');
-
-            $this->commands([
-                ClassifyHistoryCommand::class,
-                EnrichGenresCommand::class,
-                PruneAnalyticsCommand::class,
-            ]);
         }
+
+        // Register commands unconditionally so they can also be triggered from
+        // HTTP (e.g. the admin "Harvest All Now" button via Artisan::call()).
+        $this->commands([
+            ClassifyHistoryCommand::class,
+            EnrichGenresCommand::class,
+            HarvestMetadataCommand::class,
+            PruneAnalyticsCommand::class,
+        ]);
 
         // Register authorization gates
         $this->registerGates();

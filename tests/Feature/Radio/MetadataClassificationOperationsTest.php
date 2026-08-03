@@ -5,6 +5,7 @@ namespace Tests\Feature\Radio;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Tests\TestCase;
@@ -39,6 +40,13 @@ class MetadataClassificationOperationsTest extends TestCase
 
     public function test_admin_can_fetch_classification_items(): void
     {
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'resultCount' => 0,
+                'results' => [],
+            ]),
+        ]);
+
         RadioSongHistory::create([
             'station_id' => $this->station->id,
             'title' => 'SPOT BAPENDA 2026',
@@ -55,6 +63,7 @@ class MetadataClassificationOperationsTest extends TestCase
                 'title' => 'SPOT BAPENDA 2026',
                 'content_type' => 'ad_spot',
                 'play_count' => 1,
+                'catalog_match_found' => false,
             ]);
     }
 

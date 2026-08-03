@@ -10,7 +10,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $adKeywords = [
-        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'ADS', 'ADVERT', 'OPTIK',
+        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP',
     ];
 
     /**
@@ -23,14 +23,14 @@ class ContentClassifier
     ];
 
     /**
-     * Keywords indicating a Sweeper / Jingle / Station Bumper.
+     * Keywords indicating a Sweeper / Jingle / Station Bumper / Talk Cut.
      *
      * @var list<string>
      */
     protected array $sweeperKeywords = [
         'SWEEPER', 'TAGLINE', 'STATION ID', 'JINGLE', 'VOICEOVER', 'BUMPER', 'IDENT',
         'TALK', 'INTRO', 'OUTRO', 'BED', 'LINER', 'STATION IDENT', 'STATION TAG',
-        'DRY MALE', 'DRY FEMALE', 'MID MALE',
+        'DRY MALE', 'DRY FEMALE', 'MID MALE', 'BEST CUT', 'VERSI', 'STUDIO CUT', 'TALKSHOW', 'AIR CHECK',
     ];
 
     /**
