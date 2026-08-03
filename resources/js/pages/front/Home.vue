@@ -103,8 +103,8 @@ function toPlayerStation(station: Station): PlayerStation {
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
                 : 0,
-        metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
-
+        metadataMethod: (station.settings_json?.metadata_method || 'auto') as
+            'auto' | 'websocket' | 'sse' | 'polling',
     };
 }
 
@@ -177,9 +177,9 @@ const stations = props.featured.concat(props.latest);
                     <div
                         class="absolute right-3 bottom-3 translate-y-2 opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100"
                         :class="{
-                            'translate-y-0 opacity-100': isStationPlaying(
-                                station.id,
-                            ) || isStationLoading(station.id),
+                            'translate-y-0 opacity-100':
+                                isStationPlaying(station.id) ||
+                                isStationLoading(station.id),
                         }"
                     >
                         <button

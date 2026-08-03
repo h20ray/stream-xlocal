@@ -21,7 +21,9 @@ const uploadProgressPercent = computed(() => {
     }
 
     const processed =
-        props.uploadedFilesCount + props.failedFilesCount + props.skippedFilesCount;
+        props.uploadedFilesCount +
+        props.failedFilesCount +
+        props.skippedFilesCount;
 
     return Math.min(100, Math.round((processed / props.totalFilesCount) * 100));
 });
@@ -69,7 +71,9 @@ const uploadProgressPercent = computed(() => {
             ></div>
         </div>
 
-        <div class="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+        <div
+            class="mt-2 flex items-center justify-between text-[11px] text-muted-foreground"
+        >
             <span>
                 {{
                     $t('radio.plugins.lyrics.upload_stats', {
@@ -79,7 +83,9 @@ const uploadProgressPercent = computed(() => {
                     })
                 }}
             </span>
-            <span class="font-mono font-medium">{{ uploadProgressPercent }}%</span>
+            <span class="font-mono font-medium"
+                >{{ uploadProgressPercent }}%</span
+            >
         </div>
     </div>
 </template>

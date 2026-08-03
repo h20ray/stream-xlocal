@@ -58,8 +58,8 @@ watch(
 
 async function fetchItems(): Promise<void> {
     if (!props.contentType) {
-return;
-}
+        return;
+    }
 
     loading.value = true;
 
@@ -84,14 +84,18 @@ function handleSearch(): void {
 
 async function recategorizeItem(item: Item, newType: string): Promise<void> {
     if (newType === item.content_type) {
-return;
-}
+        return;
+    }
 
     recategorizingItem.value = `${item.artist}-${item.title}`;
 
     try {
         const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
 
         const res = await fetch('/admin/radio/analytics/recategorize', {
             method: 'POST',
@@ -156,14 +160,18 @@ const formattedTypeTitle = computed(() => {
             <CardHeader class="pb-3">
                 <div class="flex items-center justify-between">
                     <div class="space-y-1">
-                        <CardTitle class="flex items-center gap-2.5 text-lg font-bold">
+                        <CardTitle
+                            class="flex items-center gap-2.5 text-lg font-bold"
+                        >
                             {{ formattedTypeTitle }}
                             <Badge variant="outline" class="text-xs capitalize">
                                 {{ contentType }}
                             </Badge>
                         </CardTitle>
                         <p class="text-xs text-muted-foreground">
-                            {{ $t('radio.analytics.classification_modal.desc') }}
+                            {{
+                                $t('radio.analytics.classification_modal.desc')
+                            }}
                         </p>
                     </div>
 
@@ -190,7 +198,11 @@ const formattedTypeTitle = computed(() => {
                         <input
                             v-model="searchQuery"
                             type="text"
-                            :placeholder="$t('radio.analytics.classification_modal.search_placeholder')"
+                            :placeholder="
+                                $t(
+                                    'radio.analytics.classification_modal.search_placeholder',
+                                )
+                            "
                             class="w-full rounded-md border border-input bg-background py-1.5 pr-3 pl-8 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                             @keyup.enter="handleSearch"
                         />
@@ -205,9 +217,12 @@ const formattedTypeTitle = computed(() => {
                         >
                             <GitMerge class="size-3.5" />
                             {{
-                                $t('radio.analytics.classification_modal.merge_selected', {
-                                    count: selectedItems.length,
-                                })
+                                $t(
+                                    'radio.analytics.classification_modal.merge_selected',
+                                    {
+                                        count: selectedItems.length,
+                                    },
+                                )
                             }}
                         </Button>
 
@@ -227,29 +242,49 @@ const formattedTypeTitle = computed(() => {
                 </div>
 
                 <!-- Items Data Table -->
-                <div class="max-h-96 overflow-y-auto rounded-lg border border-border/60">
+                <div
+                    class="max-h-96 overflow-y-auto rounded-lg border border-border/60"
+                >
                     <table class="w-full text-left text-xs">
                         <thead
-                            class="sticky top-0 z-10 border-b border-border bg-muted/80 backdrop-blur-xs text-muted-foreground"
+                            class="sticky top-0 z-10 border-b border-border bg-muted/80 text-muted-foreground backdrop-blur-xs"
                         >
                             <tr>
-                                <th class="w-8 py-2 px-3 text-center">
-                                    #
+                                <th class="w-8 px-3 py-2 text-center">#</th>
+                                <th class="px-3 py-2 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.table_title',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2 px-3 font-medium">
-                                    {{ $t('radio.analytics.classification_modal.table_title') }}
+                                <th class="px-3 py-2 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.table_artist',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2 px-3 font-medium">
-                                    {{ $t('radio.analytics.classification_modal.table_artist') }}
+                                <th class="px-3 py-2 text-center font-medium">
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.table_plays',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2 px-3 font-medium text-center">
-                                    {{ $t('radio.analytics.classification_modal.table_plays') }}
+                                <th class="px-3 py-2 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.table_last_played',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2 px-3 font-medium">
-                                    {{ $t('radio.analytics.classification_modal.table_last_played') }}
-                                </th>
-                                <th class="py-2 px-3 font-medium text-right">
-                                    {{ $t('radio.analytics.classification_modal.table_actions') }}
+                                <th class="px-3 py-2 text-right font-medium">
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.table_actions',
+                                        )
+                                    }}
                                 </th>
                             </tr>
                         </thead>
@@ -260,7 +295,7 @@ const formattedTypeTitle = computed(() => {
                                 class="hover:bg-muted/20"
                                 :class="isSelected(item) ? 'bg-primary/5' : ''"
                             >
-                                <td class="py-2 px-3 text-center">
+                                <td class="px-3 py-2 text-center">
                                     <input
                                         type="checkbox"
                                         :checked="isSelected(item)"
@@ -268,37 +303,84 @@ const formattedTypeTitle = computed(() => {
                                         @change="toggleSelectItem(item)"
                                     />
                                 </td>
-                                <td class="py-2 px-3 font-medium text-foreground">
+                                <td
+                                    class="px-3 py-2 font-medium text-foreground"
+                                >
                                     {{ item.title }}
                                 </td>
-                                <td class="py-2 px-3 text-muted-foreground">
+                                <td class="px-3 py-2 text-muted-foreground">
                                     {{ item.artist }}
                                 </td>
-                                <td class="py-2 px-3 text-center font-mono font-semibold">
+                                <td
+                                    class="px-3 py-2 text-center font-mono font-semibold"
+                                >
                                     {{ item.play_count }}
                                 </td>
-                                <td class="py-2 px-3 text-muted-foreground">
-                                    {{ item.last_played ? new Date(item.last_played).toLocaleString() : '—' }}
+                                <td class="px-3 py-2 text-muted-foreground">
+                                    {{
+                                        item.last_played
+                                            ? new Date(
+                                                  item.last_played,
+                                              ).toLocaleString()
+                                            : '—'
+                                    }}
                                 </td>
-                                <td class="py-2 px-3 text-right">
+                                <td class="px-3 py-2 text-right">
                                     <select
                                         :value="item.content_type"
-                                        :disabled="recategorizingItem === `${item.artist}-${item.title}`"
+                                        :disabled="
+                                            recategorizingItem ===
+                                            `${item.artist}-${item.title}`
+                                        "
                                         class="rounded border border-input bg-background px-2 py-1 text-[11px] focus:ring-1 focus:ring-primary focus:outline-none"
                                         @change="
                                             (e) =>
                                                 recategorizeItem(
                                                     item,
-                                                    (e.target as HTMLSelectElement).value,
+                                                    (
+                                                        e.target as HTMLSelectElement
+                                                    ).value,
                                                 )
                                         "
                                     >
-                                        <option value="song">{{ $t('radio.analytics.type_song') }}</option>
-                                        <option value="ad_spot">{{ $t('radio.analytics.type_ad_spot') }}</option>
-                                        <option value="sweeper">{{ $t('radio.analytics.type_sweeper') }}</option>
-                                        <option value="station_id">{{ $t('radio.analytics.type_station_id') }}</option>
-                                        <option value="promo">{{ $t('radio.analytics.type_promo') }}</option>
-                                        <option value="cue_code">{{ $t('radio.analytics.type_cue_code') }}</option>
+                                        <option value="song">
+                                            {{
+                                                $t('radio.analytics.type_song')
+                                            }}
+                                        </option>
+                                        <option value="ad_spot">
+                                            {{
+                                                $t(
+                                                    'radio.analytics.type_ad_spot',
+                                                )
+                                            }}
+                                        </option>
+                                        <option value="sweeper">
+                                            {{
+                                                $t(
+                                                    'radio.analytics.type_sweeper',
+                                                )
+                                            }}
+                                        </option>
+                                        <option value="station_id">
+                                            {{
+                                                $t(
+                                                    'radio.analytics.type_station_id',
+                                                )
+                                            }}
+                                        </option>
+                                        <option value="promo">
+                                            {{
+                                                $t('radio.analytics.type_promo')
+                                            }}
+                                        </option>
+                                        <option value="cue_code">
+                                            {{
+                                                $t(
+                                                    'radio.analytics.type_cue_code',
+                                                )
+                                            }}
+                                        </option>
                                     </select>
                                 </td>
                             </tr>
@@ -307,7 +389,11 @@ const formattedTypeTitle = computed(() => {
                                     colspan="6"
                                     class="py-8 text-center text-xs text-muted-foreground"
                                 >
-                                    {{ $t('radio.analytics.classification_modal.no_items') }}
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.no_items',
+                                        )
+                                    }}
                                 </td>
                             </tr>
                         </tbody>
@@ -317,9 +403,12 @@ const formattedTypeTitle = computed(() => {
                 <div class="flex items-center justify-between pt-1">
                     <span class="text-xs text-muted-foreground">
                         {{
-                            $t('radio.analytics.classification_modal.item_count', {
-                                count: items.length,
-                            })
+                            $t(
+                                'radio.analytics.classification_modal.item_count',
+                                {
+                                    count: items.length,
+                                },
+                            )
                         }}
                     </span>
 

@@ -50,7 +50,9 @@ function submit() {
             <!-- Header -->
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-3xl font-bold tracking-tight text-foreground"
+                    >
                         {{ $t('banner.settings.page_title') }}
                     </h1>
                     <p class="text-muted-foreground">
@@ -87,14 +89,20 @@ function submit() {
                             <Checkbox
                                 id="banner-enabled"
                                 :checked="form.banner_enabled"
-                                :key="form.banner_enabled ? 'enabled' : 'disabled'"
+                                :key="
+                                    form.banner_enabled ? 'enabled' : 'disabled'
+                                "
                                 class="mt-0.5"
-                                @update:checked="(val) => (form.banner_enabled = !!val)"
+                                @update:checked="
+                                    (val) => (form.banner_enabled = !!val)
+                                "
                             />
                             <div class="space-y-1">
-                                <Label for="banner-enabled" class="cursor-pointer text-sm font-medium text-foreground/90">{{
-                                    $t('banner.settings.enabled')
-                                }}</Label>
+                                <Label
+                                    for="banner-enabled"
+                                    class="cursor-pointer text-sm font-medium text-foreground/90"
+                                    >{{ $t('banner.settings.enabled') }}</Label
+                                >
                                 <p class="text-xs text-muted-foreground">
                                     {{ $t('banner.settings.enabled_desc') }}
                                 </p>
@@ -103,27 +111,37 @@ function submit() {
 
                         <!-- Autoplay interval -->
                         <div class="space-y-2">
-                            <Label for="banner-interval" class="text-sm font-medium text-foreground/90">{{
-                                $t('banner.settings.autoplay_interval')
-                            }}</Label>
+                            <Label
+                                for="banner-interval"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{
+                                    $t('banner.settings.autoplay_interval')
+                                }}</Label
+                            >
                             <Input
                                 id="banner-interval"
-                                v-model.number="form.banner_autoplay_interval_ms"
+                                v-model.number="
+                                    form.banner_autoplay_interval_ms
+                                "
                                 type="number"
                                 min="1000"
                                 max="30000"
                                 step="500"
                             />
                             <p class="text-xs text-muted-foreground">
-                                {{ $t('banner.settings.autoplay_interval_desc') }}
+                                {{
+                                    $t('banner.settings.autoplay_interval_desc')
+                                }}
                             </p>
                         </div>
 
                         <!-- Transition -->
                         <div class="space-y-2">
-                            <Label for="banner-transition" class="text-sm font-medium text-foreground/90">{{
-                                $t('banner.settings.transition')
-                            }}</Label>
+                            <Label
+                                for="banner-transition"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('banner.settings.transition') }}</Label
+                            >
                             <Select v-model="form.banner_transition">
                                 <SelectTrigger id="banner-transition">
                                     <SelectValue />
@@ -157,16 +175,31 @@ function submit() {
                             <Checkbox
                                 id="banner-indicators"
                                 :checked="form.banner_show_indicators"
-                                :key="form.banner_show_indicators ? 'enabled' : 'disabled'"
+                                :key="
+                                    form.banner_show_indicators
+                                        ? 'enabled'
+                                        : 'disabled'
+                                "
                                 class="mt-0.5"
-                                @update:checked="(val) => (form.banner_show_indicators = !!val)"
+                                @update:checked="
+                                    (val) =>
+                                        (form.banner_show_indicators = !!val)
+                                "
                             />
                             <div class="space-y-1">
-                                <Label for="banner-indicators" class="cursor-pointer text-sm font-medium text-foreground/90">{{
-                                    $t('banner.settings.show_indicators')
-                                }}</Label>
+                                <Label
+                                    for="banner-indicators"
+                                    class="cursor-pointer text-sm font-medium text-foreground/90"
+                                    >{{
+                                        $t('banner.settings.show_indicators')
+                                    }}</Label
+                                >
                                 <p class="text-xs text-muted-foreground">
-                                    {{ $t('banner.settings.show_indicators_desc') }}
+                                    {{
+                                        $t(
+                                            'banner.settings.show_indicators_desc',
+                                        )
+                                    }}
                                 </p>
                             </div>
                         </div>
@@ -176,14 +209,24 @@ function submit() {
                             <Checkbox
                                 id="banner-arrows"
                                 :checked="form.banner_show_arrows"
-                                :key="form.banner_show_arrows ? 'enabled' : 'disabled'"
+                                :key="
+                                    form.banner_show_arrows
+                                        ? 'enabled'
+                                        : 'disabled'
+                                "
                                 class="mt-0.5"
-                                @update:checked="(val) => (form.banner_show_arrows = !!val)"
+                                @update:checked="
+                                    (val) => (form.banner_show_arrows = !!val)
+                                "
                             />
                             <div class="space-y-1">
-                                <Label for="banner-arrows" class="cursor-pointer text-sm font-medium text-foreground/90">{{
-                                    $t('banner.settings.show_arrows')
-                                }}</Label>
+                                <Label
+                                    for="banner-arrows"
+                                    class="cursor-pointer text-sm font-medium text-foreground/90"
+                                    >{{
+                                        $t('banner.settings.show_arrows')
+                                    }}</Label
+                                >
                                 <p class="text-xs text-muted-foreground">
                                     {{ $t('banner.settings.show_arrows_desc') }}
                                 </p>

@@ -154,7 +154,7 @@ watch(
                         id="desc"
                         v-model="form.description"
                         rows="4"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     ></textarea>
                 </div>
 
@@ -169,11 +169,15 @@ watch(
                             variant="ghost"
                             size="sm"
                             class="h-6 gap-1 px-2 text-xs font-medium text-primary hover:bg-primary/10"
-                            :title="$t('radio.stations.auto_generate_tags_hint')"
+                            :title="
+                                $t('radio.stations.auto_generate_tags_hint')
+                            "
                             @click="handleAutoGenerateTags"
                         >
                             <Wand2 class="size-3 text-primary" />
-                            <span>{{ $t('radio.stations.auto_generate_tags') }}</span>
+                            <span>{{
+                                $t('radio.stations.auto_generate_tags')
+                            }}</span>
                         </Button>
                     </div>
                     <TagInput

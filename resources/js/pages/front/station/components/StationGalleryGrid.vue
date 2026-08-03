@@ -26,7 +26,9 @@ function nextImage(): void {
 
 function prevImage(): void {
     if (selectedIndex.value !== null && props.gallery.length > 0) {
-        selectedIndex.value = (selectedIndex.value - 1 + props.gallery.length) % props.gallery.length;
+        selectedIndex.value =
+            (selectedIndex.value - 1 + props.gallery.length) %
+            props.gallery.length;
     }
 }
 
@@ -71,7 +73,9 @@ onUnmounted(() => {
                         :alt="img.alt || $t('front.station.gallery')"
                         class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    <div class="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />
+                    <div
+                        class="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20"
+                    />
                 </div>
             </div>
 
@@ -90,7 +94,9 @@ onUnmounted(() => {
                         @click="closeLightbox"
                     >
                         <X class="size-6" />
-                        <span class="sr-only">{{ $t('common.actions.close') }}</span>
+                        <span class="sr-only">{{
+                            $t('common.actions.close')
+                        }}</span>
                     </Button>
 
                     <!-- Prev button -->
@@ -102,14 +108,21 @@ onUnmounted(() => {
                         @click.stop="prevImage"
                     >
                         <ChevronLeft class="size-8" />
-                        <span class="sr-only">{{ $t('common.pagination.previous') }}</span>
+                        <span class="sr-only">{{
+                            $t('common.pagination.previous')
+                        }}</span>
                     </Button>
 
                     <!-- Image container -->
-                    <div class="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-lg">
+                    <div
+                        class="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-lg"
+                    >
                         <img
                             :src="gallery[selectedIndex].url"
-                            :alt="gallery[selectedIndex].alt || $t('front.station.gallery')"
+                            :alt="
+                                gallery[selectedIndex].alt ||
+                                $t('front.station.gallery')
+                            "
                             class="max-h-[85vh] max-w-[90vw] object-contain"
                         />
                         <div
@@ -129,7 +142,9 @@ onUnmounted(() => {
                         @click.stop="nextImage"
                     >
                         <ChevronRight class="size-8" />
-                        <span class="sr-only">{{ $t('common.pagination.next') }}</span>
+                        <span class="sr-only">{{
+                            $t('common.pagination.next')
+                        }}</span>
                     </Button>
                 </div>
             </Teleport>

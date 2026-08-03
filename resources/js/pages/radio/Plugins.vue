@@ -157,7 +157,11 @@ function togglePlugin(plugin: 'lyrics' | 'top_chart', checked: boolean): void {
                                 >
                                     <Sparkles class="size-5" />
                                 </div>
-                                {{ $t('radio.plugins.sanitization.manager_title') }}
+                                {{
+                                    $t(
+                                        'radio.plugins.sanitization.manager_title',
+                                    )
+                                }}
                             </CardTitle>
                         </div>
                     </CardHeader>
@@ -224,9 +228,7 @@ function togglePlugin(plugin: 'lyrics' | 'top_chart', checked: boolean): void {
                         >
                             {{ $t('radio.plugins.top_chart.desc') }}
                         </p>
-                        <p
-                            class="text-[11px] leading-relaxed text-amber-500"
-                        >
+                        <p class="text-[11px] leading-relaxed text-amber-500">
                             {{ $t('radio.plugins.top_chart.analytics_hint') }}
                         </p>
                     </CardContent>

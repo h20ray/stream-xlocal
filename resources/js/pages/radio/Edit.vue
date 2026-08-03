@@ -152,7 +152,9 @@ const {
         />
 
         <!-- Sticky Horizontal Tab Navigation Bar -->
-        <div class="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 pb-2 backdrop-blur">
+        <div
+            class="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 pb-2 backdrop-blur"
+        >
             <div class="no-scrollbar flex overflow-x-auto">
                 <button
                     v-for="tab in tabs"
@@ -170,7 +172,12 @@ const {
                 </button>
             </div>
 
-            <Button size="sm" class="h-9 shrink-0 shadow-xs" :disabled="form.processing" @click="submit">
+            <Button
+                size="sm"
+                class="h-9 shrink-0 shadow-xs"
+                :disabled="form.processing"
+                @click="submit"
+            >
                 {{ $t('radio.stations.save_changes') }}
             </Button>
         </div>
@@ -215,7 +222,10 @@ const {
 
                 <TabSeo v-show="activeTab === 'seo'" :form="form" />
 
-                <TabAutomation v-show="activeTab === 'automation'" :form="form" />
+                <TabAutomation
+                    v-show="activeTab === 'automation'"
+                    :form="form"
+                />
 
                 <TabMonitoring
                     v-show="activeTab === 'monitoring'"

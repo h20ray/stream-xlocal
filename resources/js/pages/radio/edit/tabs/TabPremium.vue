@@ -36,7 +36,9 @@ const emit = defineEmits<{
         <!-- Premium Station -->
         <Card class="border-border bg-card">
             <CardHeader class="border-b border-border">
-                <CardTitle>{{ $t('radio.stations.premium_station') }}</CardTitle>
+                <CardTitle>{{
+                    $t('radio.stations.premium_station')
+                }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.premium_station_desc')
                 }}</CardDescription>
@@ -145,7 +147,7 @@ const emit = defineEmits<{
                         id="pwa_description"
                         v-model="form.settings_json.pwa_description"
                         rows="3"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                         placeholder="Description of the premium PWA station"
                     ></textarea>
                     <p class="text-xs text-muted-foreground/80">
@@ -268,9 +270,7 @@ const emit = defineEmits<{
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     {{
-                                        $t(
-                                            'radio.stations.pwa_theme_color_tip',
-                                        )
+                                        $t('radio.stations.pwa_theme_color_tip')
                                     }}
                                 </TooltipContent>
                             </Tooltip>
@@ -400,9 +400,7 @@ const emit = defineEmits<{
                             id="verified-starts-at"
                             v-model="form.verified_starts_at"
                         />
-                        <InputError
-                            :message="form.errors.verified_starts_at"
-                        />
+                        <InputError :message="form.errors.verified_starts_at" />
                     </div>
                     <div class="space-y-2">
                         <Label for="verified-ends-at">{{

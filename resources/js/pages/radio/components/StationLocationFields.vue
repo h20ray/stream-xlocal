@@ -61,10 +61,16 @@ function handleCitySelect(value: any) {
             <Label for="country">{{ $t('radio.stations.country') }}</Label>
             <Select v-model="props.form.country">
                 <SelectTrigger id="country" class="w-full">
-                    <SelectValue :placeholder="$t('radio.stations.select_country')" />
+                    <SelectValue
+                        :placeholder="$t('radio.stations.select_country')"
+                    />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem v-for="c in COUNTRIES" :key="c.code" :value="c.code">
+                    <SelectItem
+                        v-for="c in COUNTRIES"
+                        :key="c.code"
+                        :value="c.code"
+                    >
                         {{ c.name }}
                     </SelectItem>
                 </SelectContent>
@@ -88,7 +94,9 @@ function handleCitySelect(value: any) {
                     + {{ $t('radio.stations.custom_city') }}
                 </button>
                 <button
-                    v-else-if="props.form.country === 'Indonesia' && isCustomCity"
+                    v-else-if="
+                        props.form.country === 'Indonesia' && isCustomCity
+                    "
                     type="button"
                     class="text-[11px] font-medium text-primary hover:underline"
                     @click="isCustomCity = false"
@@ -103,13 +111,22 @@ function handleCitySelect(value: any) {
                 @update:model-value="handleCitySelect"
             >
                 <SelectTrigger id="city" class="w-full">
-                    <SelectValue :placeholder="$t('radio.stations.select_city')" />
+                    <SelectValue
+                        :placeholder="$t('radio.stations.select_city')"
+                    />
                 </SelectTrigger>
                 <SelectContent class="max-h-60">
-                    <SelectItem v-for="city in availableCities" :key="city" :value="city">
+                    <SelectItem
+                        v-for="city in availableCities"
+                        :key="city"
+                        :value="city"
+                    >
                         {{ city }}
                     </SelectItem>
-                    <SelectItem value="__custom__" class="font-medium text-primary">
+                    <SelectItem
+                        value="__custom__"
+                        class="font-medium text-primary"
+                    >
                         + {{ $t('radio.stations.other_custom_city') }}
                     </SelectItem>
                 </SelectContent>
@@ -128,10 +145,16 @@ function handleCitySelect(value: any) {
             <Label for="language">{{ $t('radio.stations.language') }}</Label>
             <Select v-model="props.form.language">
                 <SelectTrigger id="language" class="w-full">
-                    <SelectValue :placeholder="$t('radio.stations.select_language')" />
+                    <SelectValue
+                        :placeholder="$t('radio.stations.select_language')"
+                    />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem v-for="lang in LANGUAGES" :key="lang.code" :value="lang.code">
+                    <SelectItem
+                        v-for="lang in LANGUAGES"
+                        :key="lang.code"
+                        :value="lang.code"
+                    >
                         {{ lang.name }}
                     </SelectItem>
                 </SelectContent>

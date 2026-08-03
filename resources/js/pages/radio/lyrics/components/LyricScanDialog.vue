@@ -29,8 +29,21 @@ const emit = defineEmits<{
 
 const isScanning = ref(false);
 const activeScanTab = ref<'all' | 'valid' | 'static' | 'invalid'>('all');
-const scanSummary = ref<{ total: number; valid: number; static: number; invalid: number } | null>(null);
-const scanResults = ref<Array<{ filename: string; status: 'valid' | 'static' | 'invalid'; synced_lines: number; total_lines: number; reason?: string }>>([]);
+const scanSummary = ref<{
+    total: number;
+    valid: number;
+    static: number;
+    invalid: number;
+} | null>(null);
+const scanResults = ref<
+    Array<{
+        filename: string;
+        status: 'valid' | 'static' | 'invalid';
+        synced_lines: number;
+        total_lines: number;
+        reason?: string;
+    }>
+>([]);
 
 const filteredScanResults = computed(() => {
     if (!scanResults.value) {
@@ -41,7 +54,9 @@ const filteredScanResults = computed(() => {
         return scanResults.value;
     }
 
-    return scanResults.value.filter((item) => item.status === activeScanTab.value);
+    return scanResults.value.filter(
+        (item) => item.status === activeScanTab.value,
+    );
 });
 
 async function runScan() {
@@ -52,8 +67,11 @@ async function runScan() {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                    '',
+                    (
+                        document.querySelector(
+                            'meta[name="csrf-token"]',
+                        ) as HTMLMetaElement
+                    )?.content || '',
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
             },
@@ -101,12 +119,20 @@ watch(
                 </DialogDescription>
             </DialogHeader>
 
-            <div v-if="isScanning" class="flex h-64 flex-col items-center justify-center gap-3">
+            <div
+                v-if="isScanning"
+                class="flex h-64 flex-col items-center justify-center gap-3"
+            >
                 <Loader2 class="size-8 animate-spin text-primary" />
-                <p class="text-xs text-muted-foreground">{{ $t('radio.plugins.lyrics.scanning') }}</p>
+                <p class="text-xs text-muted-foreground">
+                    {{ $t('radio.plugins.lyrics.scanning') }}
+                </p>
             </div>
 
-            <div v-else-if="scanSummary" class="my-2 flex-1 space-y-4 overflow-y-auto">
+            <div
+                v-else-if="scanSummary"
+                class="my-2 flex-1 space-y-4 overflow-y-auto"
+            >
                 <!-- Summary Stats Badges -->
                 <div class="grid grid-cols-4 gap-3 text-center select-none">
                     <div
@@ -118,7 +144,9 @@ watch(
                         "
                         @click="activeScanTab = 'all'"
                     >
-                        <div class="text-xl font-bold text-foreground">{{ scanSummary.total }}</div>
+                        <div class="text-xl font-bold text-foreground">
+                            {{ scanSummary.total }}
+                        </div>
                         <div class="text-[11px] text-muted-foreground">
                             {{ $t('radio.plugins.lyrics.status_all') }}
                         </div>
@@ -132,7 +160,9 @@ watch(
                         "
                         @click="activeScanTab = 'valid'"
                     >
-                        <div class="text-xl font-bold text-emerald-500">{{ scanSummary.valid }}</div>
+                        <div class="text-xl font-bold text-emerald-500">
+                            {{ scanSummary.valid }}
+                        </div>
                         <div class="text-[11px] text-muted-foreground">
                             {{ $t('radio.plugins.lyrics.status_valid') }}
                         </div>
@@ -146,7 +176,9 @@ watch(
                         "
                         @click="activeScanTab = 'static'"
                     >
-                        <div class="text-xl font-bold text-amber-500">{{ scanSummary.static }}</div>
+                        <div class="text-xl font-bold text-amber-500">
+                            {{ scanSummary.static }}
+                        </div>
                         <div class="text-[11px] text-muted-foreground">
                             {{ $t('radio.plugins.lyrics.status_static') }}
                         </div>
@@ -172,16 +204,28 @@ watch(
                 <!-- Results List Table -->
                 <div class="overflow-x-auto rounded-lg border border-border/50">
                     <table class="w-full text-left text-xs">
-                        <thead class="border-b border-border bg-muted/40 font-semibold text-muted-foreground">
+                        <thead
+                            class="border-b border-border bg-muted/40 font-semibold text-muted-foreground"
+                        >
                             <tr>
                                 <th class="w-1/2 px-4 py-2.5">
-                                    {{ $t('radio.plugins.lyrics.table_filename') }}
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_filename',
+                                        )
+                                    }}
                                 </th>
                                 <th class="w-1/4 px-4 py-2.5 text-center">
-                                    {{ $t('radio.plugins.lyrics.table_status') }}
+                                    {{
+                                        $t('radio.plugins.lyrics.table_status')
+                                    }}
                                 </th>
                                 <th class="w-1/4 px-4 py-2.5 text-right">
-                                    {{ $t('radio.plugins.lyrics.table_synced_total') }}
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_synced_total',
+                                        )
+                                    }}
                                 </th>
                             </tr>
                         </thead>
@@ -191,7 +235,9 @@ watch(
                                 :key="item.filename"
                                 class="hover:bg-muted/20"
                             >
-                                <td class="max-w-xs truncate px-4 py-2.5 font-mono font-medium text-foreground">
+                                <td
+                                    class="max-w-xs truncate px-4 py-2.5 font-mono font-medium text-foreground"
+                                >
                                     {{ item.filename }}
                                 </td>
                                 <td class="px-4 py-2.5 text-center">
@@ -201,7 +247,11 @@ watch(
                                         class="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                                     >
                                         <CheckCircle2 class="mr-1 size-3" />
-                                        {{ $t('radio.plugins.lyrics.status_valid') }}
+                                        {{
+                                            $t(
+                                                'radio.plugins.lyrics.status_valid',
+                                            )
+                                        }}
                                     </Badge>
                                     <Badge
                                         v-else-if="item.status === 'static'"
@@ -209,7 +259,11 @@ watch(
                                         class="border-amber-500/30 bg-amber-500/10 text-amber-500"
                                     >
                                         <AlertTriangle class="mr-1 size-3" />
-                                        {{ $t('radio.plugins.lyrics.status_static') }}
+                                        {{
+                                            $t(
+                                                'radio.plugins.lyrics.status_static',
+                                            )
+                                        }}
                                     </Badge>
                                     <Badge
                                         v-else
@@ -217,15 +271,25 @@ watch(
                                         class="border-destructive/30 bg-destructive/10 text-destructive"
                                     >
                                         <XCircle class="mr-1 size-3" />
-                                        {{ $t('radio.plugins.lyrics.status_invalid') }}
+                                        {{
+                                            $t(
+                                                'radio.plugins.lyrics.status_invalid',
+                                            )
+                                        }}
                                     </Badge>
                                 </td>
-                                <td class="px-4 py-2.5 text-right font-mono text-muted-foreground">
-                                    {{ item.synced_lines }} / {{ item.total_lines }}
+                                <td
+                                    class="px-4 py-2.5 text-right font-mono text-muted-foreground"
+                                >
+                                    {{ item.synced_lines }} /
+                                    {{ item.total_lines }}
                                 </td>
                             </tr>
                             <tr v-if="filteredScanResults.length === 0">
-                                <td colspan="3" class="px-4 py-6 text-center text-muted-foreground">
+                                <td
+                                    colspan="3"
+                                    class="px-4 py-6 text-center text-muted-foreground"
+                                >
                                     No files match the selected filter.
                                 </td>
                             </tr>
@@ -239,7 +303,10 @@ watch(
                     {{ $t('radio.plugins.lyrics.close') }}
                 </Button>
                 <Button :disabled="isScanning" @click="runScan">
-                    <Loader2 v-if="isScanning" class="mr-1.5 size-4 animate-spin" />
+                    <Loader2
+                        v-if="isScanning"
+                        class="mr-1.5 size-4 animate-spin"
+                    />
                     {{ $t('radio.plugins.lyrics.scan_button') }}
                 </Button>
             </DialogFooter>

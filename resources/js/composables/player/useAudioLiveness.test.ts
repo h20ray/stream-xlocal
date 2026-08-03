@@ -15,21 +15,25 @@ describe('useAudioLiveness dispose', () => {
         // Capture listeners added/removed on the window.
         windowAddSpy = vi
             .spyOn(window, 'addEventListener')
-            .mockImplementation((type: string, cb: EventListenerOrEventListenerObject) => {
-                const list = originalListeners.get(type) ?? [];
-                list.push(cb as EventListener);
-                originalListeners.set(type, list);
-            });
+            .mockImplementation(
+                (type: string, cb: EventListenerOrEventListenerObject) => {
+                    const list = originalListeners.get(type) ?? [];
+                    list.push(cb as EventListener);
+                    originalListeners.set(type, list);
+                },
+            );
 
         windowRemoveSpy = vi
             .spyOn(window, 'removeEventListener')
-            .mockImplementation((type: string, cb: EventListenerOrEventListenerObject) => {
-                const list = originalListeners.get(type) ?? [];
-                originalListeners.set(
-                    type,
-                    list.filter((fn) => fn !== cb),
-                );
-            });
+            .mockImplementation(
+                (type: string, cb: EventListenerOrEventListenerObject) => {
+                    const list = originalListeners.get(type) ?? [];
+                    originalListeners.set(
+                        type,
+                        list.filter((fn) => fn !== cb),
+                    );
+                },
+            );
 
         liveness = useAudioLiveness();
     });
@@ -41,7 +45,10 @@ describe('useAudioLiveness dispose', () => {
     });
 
     it('removes network listeners on dispose', () => {
-        liveness.setupNetworkListeners(() => undefined, () => undefined);
+        liveness.setupNetworkListeners(
+            () => undefined,
+            () => undefined,
+        );
 
         expect(originalListeners.get('online')?.length).toBe(1);
         expect(originalListeners.get('offline')?.length).toBe(1);

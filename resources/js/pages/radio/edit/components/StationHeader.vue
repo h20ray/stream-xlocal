@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ArrowLeft, ExternalLink, Info, Loader2, RefreshCw, ShieldCheck } from '@lucide/vue';
+import {
+    ArrowLeft,
+    ExternalLink,
+    Info,
+    Loader2,
+    RefreshCw,
+    ShieldCheck,
+} from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,7 +56,10 @@ const { formatDateTime } = useDateFormatter();
                     :disabled="isCheckingHealth"
                     @click="emit('check-health')"
                 >
-                    <Loader2 v-if="isCheckingHealth" class="size-3.5 animate-spin" />
+                    <Loader2
+                        v-if="isCheckingHealth"
+                        class="size-3.5 animate-spin"
+                    />
                     <ShieldCheck v-else class="size-3.5 text-emerald-500" />
                     {{ $t('radio.stations.check_health') }}
                 </Button>
@@ -62,7 +72,10 @@ const { formatDateTime } = useDateFormatter();
                     :disabled="isRefreshingMetadata"
                     @click="emit('refresh-metadata')"
                 >
-                    <Loader2 v-if="isRefreshingMetadata" class="size-3.5 animate-spin" />
+                    <Loader2
+                        v-if="isRefreshingMetadata"
+                        class="size-3.5 animate-spin"
+                    />
                     <RefreshCw v-else class="size-3.5 text-blue-500" />
                     {{ $t('radio.stations.refresh_metadata') }}
                 </Button>
@@ -81,14 +94,22 @@ const { formatDateTime } = useDateFormatter();
         </div>
 
         <!-- Title & Status Header -->
-        <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div
+            class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between"
+        >
             <div>
                 <div class="flex items-center gap-2.5">
-                    <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         {{ station.name }}
                     </h1>
                     <Badge
-                        :variant="station.status === 'published' ? 'default' : 'secondary'"
+                        :variant="
+                            station.status === 'published'
+                                ? 'default'
+                                : 'secondary'
+                        "
                         class="text-xs uppercase"
                     >
                         {{ station.status }}
@@ -110,7 +131,11 @@ const { formatDateTime } = useDateFormatter();
                         v-if="station.city || station.country"
                         class="inline-flex items-center rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
                     >
-                        {{ [station.city, station.country].filter(Boolean).join(', ') }}
+                        {{
+                            [station.city, station.country]
+                                .filter(Boolean)
+                                .join(', ')
+                        }}
                     </span>
                 </div>
             </div>
@@ -119,7 +144,7 @@ const { formatDateTime } = useDateFormatter();
             <div class="flex items-center gap-4 text-xs text-muted-foreground">
                 <Tooltip v-if="station.last_health_check">
                     <TooltipTrigger as-child>
-                        <div class="flex items-center gap-1.5 cursor-help">
+                        <div class="flex cursor-help items-center gap-1.5">
                             <span
                                 class="size-2 rounded-full"
                                 :class="{
@@ -136,7 +161,12 @@ const { formatDateTime } = useDateFormatter();
                                         station.health_status === 'unknown',
                                 }"
                             ></span>
-                            <span>Health: {{ formatDateTime(station.last_health_check) }}</span>
+                            <span
+                                >Health:
+                                {{
+                                    formatDateTime(station.last_health_check)
+                                }}</span
+                            >
                         </div>
                     </TooltipTrigger>
                     <TooltipContent>
@@ -146,9 +176,14 @@ const { formatDateTime } = useDateFormatter();
 
                 <Tooltip v-if="station.last_metadata_sync">
                     <TooltipTrigger as-child>
-                        <div class="flex items-center gap-1.5 cursor-help">
+                        <div class="flex cursor-help items-center gap-1.5">
                             <Info class="size-3.5 text-primary" />
-                            <span>Sync: {{ formatDateTime(station.last_metadata_sync) }}</span>
+                            <span
+                                >Sync:
+                                {{
+                                    formatDateTime(station.last_metadata_sync)
+                                }}</span
+                            >
                         </div>
                     </TooltipTrigger>
                     <TooltipContent>

@@ -10,7 +10,11 @@ const isVisible = ref(true);
 let observer: IntersectionObserver | null = null;
 
 onMounted(() => {
-    if (typeof window !== 'undefined' && 'IntersectionObserver' in window && containerRef.value) {
+    if (
+        typeof window !== 'undefined' &&
+        'IntersectionObserver' in window &&
+        containerRef.value
+    ) {
         observer = new IntersectionObserver(
             ([entry]) => {
                 isVisible.value = entry.isIntersecting;
@@ -75,7 +79,7 @@ const positionedArtworks = computed<PositionedArtwork[]>(() => {
             class="pointer-events-none absolute top-[20px] left-1/2 -ml-[600px] size-[1200px] origin-top scale-[0.65] sm:top-[40px] sm:scale-[0.85] md:top-[56px] md:scale-100"
         >
             <div
-                class="pointer-events-none size-full animate-wheel-spin"
+                class="animate-wheel-spin pointer-events-none size-full"
                 :class="{ 'is-paused': !isVisible }"
             >
                 <img

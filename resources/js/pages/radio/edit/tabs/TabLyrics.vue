@@ -27,7 +27,9 @@ defineProps<{
     <div class="space-y-4">
         <Card class="border-border bg-card">
             <CardHeader class="border-b border-border">
-                <CardTitle>{{ $t('radio.stations.lyrics_settings') }}</CardTitle>
+                <CardTitle>{{
+                    $t('radio.stations.lyrics_settings')
+                }}</CardTitle>
                 <CardDescription>{{
                     $t('radio.stations.lyrics_settings_desc')
                 }}</CardDescription>
@@ -44,7 +46,11 @@ defineProps<{
                     </div>
                     <Checkbox
                         v-model:checked="form.settings_json.lyrics_enabled"
-                        :key="form.settings_json.lyrics_enabled ? 'enabled' : 'disabled'"
+                        :key="
+                            form.settings_json.lyrics_enabled
+                                ? 'enabled'
+                                : 'disabled'
+                        "
                     />
                 </div>
 
@@ -65,7 +71,9 @@ defineProps<{
                                 $t('radio.stations.lyrics_auto')
                             }}</SelectItem>
                             <SelectItem
-                                v-if="(siteSettings as any)?.lyrics_plugin_enabled"
+                                v-if="
+                                    (siteSettings as any)?.lyrics_plugin_enabled
+                                "
                                 value="xlocal"
                                 >{{
                                     $t('radio.stations.lyrics_xlocal')

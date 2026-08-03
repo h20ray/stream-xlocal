@@ -30,11 +30,7 @@ defineProps<{
         during registration.
     </div>
 
-    <Form
-        v-bind="send()"
-        class="space-y-6 text-center"
-        v-slot="{ processing }"
-    >
+    <Form v-bind="send()" class="space-y-6 text-center" v-slot="{ processing }">
         <Button :disabled="processing" variant="secondary">
             <Spinner v-if="processing" />
             Resend verification email

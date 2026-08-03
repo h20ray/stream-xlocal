@@ -13,9 +13,11 @@ interface ChannelStub {
 }
 
 function channel(): ChannelStub | undefined {
-    const instances = (globalThis.BroadcastChannel as unknown as {
-        instances: ChannelStub[];
-    }).instances;
+    const instances = (
+        globalThis.BroadcastChannel as unknown as {
+            instances: ChannelStub[];
+        }
+    ).instances;
 
     return instances[instances.length - 1];
 }
@@ -23,7 +25,11 @@ function channel(): ChannelStub | undefined {
 describe('useCrossTabSync dispose', () => {
     beforeEach(() => {
         vi.resetModules();
-        (globalThis.BroadcastChannel as unknown as { instances: ChannelStub[] }).instances = [];
+        (
+            globalThis.BroadcastChannel as unknown as {
+                instances: ChannelStub[];
+            }
+        ).instances = [];
     });
 
     it('releases the channel and its handler on dispose', async () => {

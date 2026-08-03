@@ -13,7 +13,7 @@ import {
 } from '@/routes/admin/banner/banners';
 import BannerFormDialog from './components/BannerFormDialog.vue';
 import BannerListItem from './components/BannerListItem.vue';
-import type {Banner} from './components/BannerListItem.vue';
+import type { Banner } from './components/BannerListItem.vue';
 
 const props = defineProps<{
     banners: Banner[];
@@ -39,12 +39,18 @@ function openEdit(banner: Banner) {
 }
 
 function toggleActive(banner: Banner) {
-    router.post(bannersToggle.url({ id: banner.id }), {}, { preserveScroll: true });
+    router.post(
+        bannersToggle.url({ id: banner.id }),
+        {},
+        { preserveScroll: true },
+    );
 }
 
 function deleteBanner(banner: Banner) {
     if (confirm(t('banner.banners.confirm_delete'))) {
-        router.delete(bannersDestroy.url({ id: banner.id }), { preserveScroll: true });
+        router.delete(bannersDestroy.url({ id: banner.id }), {
+            preserveScroll: true,
+        });
     }
 }
 
@@ -85,12 +91,16 @@ function reorderBanners(idA: number, idB: number) {
     });
 
     isReordering.value = true;
-    router.post(bannersReorder.url(), { order: orderPayload }, {
-        preserveScroll: true,
-        onFinish: () => {
-            isReordering.value = false;
+    router.post(
+        bannersReorder.url(),
+        { order: orderPayload },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                isReordering.value = false;
+            },
         },
-    });
+    );
 }
 </script>
 
@@ -102,7 +112,9 @@ function reorderBanners(idA: number, idB: number) {
             <!-- Header -->
             <div class="flex items-start justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-3xl font-bold tracking-tight text-foreground"
+                    >
                         {{ $t('banner.banners.page_title') }}
                     </h1>
                     <p class="text-muted-foreground">
@@ -120,22 +132,21 @@ function reorderBanners(idA: number, idB: number) {
             </div>
 
             <!-- Limit warning -->
-            <p
-                v-if="isAtLimit"
-                class="text-sm text-amber-500"
-            >
-                {{
-                    $t('banner.banners.limit_reached', { max: maxBanners })
-                }}
+            <p v-if="isAtLimit" class="text-sm text-amber-500">
+                {{ $t('banner.banners.limit_reached', { max: maxBanners }) }}
             </p>
 
             <!-- Banner List Card -->
             <Card v-if="banners.length" class="border-border bg-card shadow-sm">
                 <CardHeader class="border-b border-border">
-                    <CardTitle class="flex items-center gap-2 text-lg font-semibold">
+                    <CardTitle
+                        class="flex items-center gap-2 text-lg font-semibold"
+                    >
                         <Image class="size-4 text-muted-foreground" />
                         {{ $t('banner.banners.title') }}
-                        <Badge variant="secondary">{{ banners.length }}/{{ maxBanners }}</Badge>
+                        <Badge variant="secondary"
+                            >{{ banners.length }}/{{ maxBanners }}</Badge
+                        >
                     </CardTitle>
                 </CardHeader>
                 <CardContent class="p-0">
@@ -174,9 +185,6 @@ function reorderBanners(idA: number, idB: number) {
         </div>
 
         <!-- Add/Edit Dialog -->
-        <BannerFormDialog
-            v-model:open="showDialog"
-            :banner="editingBanner"
-        />
+        <BannerFormDialog v-model:open="showDialog" :banner="editingBanner" />
     </div>
 </template>

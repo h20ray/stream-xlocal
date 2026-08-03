@@ -130,15 +130,15 @@ function handleFileImport(event: Event): void {
     const file = target.files?.[0];
 
     if (!file) {
-return;
-}
+        return;
+    }
 
     const importForm = useForm({ file });
     importForm.post('/admin/radio/plugins/sanitization/import', {
         onFinish: () => {
             if (target) {
-target.value = '';
-}
+                target.value = '';
+            }
         },
     });
 }
@@ -148,7 +148,11 @@ async function runSandboxTest(): Promise<void> {
 
     try {
         const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
 
         const res = await fetch('/admin/radio/plugins/sanitization/test', {
             method: 'POST',
@@ -164,7 +168,9 @@ async function runSandboxTest(): Promise<void> {
         });
 
         if (res.ok) {
-            const data = (await res.json()) as { output: { title: string; artist: string } };
+            const data = (await res.json()) as {
+                output: { title: string; artist: string };
+            };
             testResult.value = data.output;
         }
     } catch (err) {
@@ -200,12 +206,7 @@ function getRuleTypeBadgeClass(type: string): string {
         >
             <div>
                 <div class="flex items-center gap-2">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="size-8"
-                        as-child
-                    >
+                    <Button variant="ghost" size="icon" class="size-8" as-child>
                         <Link href="/admin/radio/plugins">
                             <ArrowLeft class="size-4" />
                         </Link>
@@ -213,9 +214,7 @@ function getRuleTypeBadgeClass(type: string): string {
                     <h1
                         class="text-2xl font-bold tracking-tight text-foreground"
                     >
-                        {{
-                            $t('radio.plugins.sanitization.manager_title')
-                        }}
+                        {{ $t('radio.plugins.sanitization.manager_title') }}
                     </h1>
                 </div>
                 <p class="mt-1 text-xs text-muted-foreground">
@@ -228,7 +227,11 @@ function getRuleTypeBadgeClass(type: string): string {
                     href="/admin/radio/plugins/sanitization/export"
                     download="sanitization.json"
                 >
-                    <Button variant="outline" size="sm" class="h-8 gap-1.5 text-xs">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        class="h-8 gap-1.5 text-xs"
+                    >
                         <Download class="size-3.5" />
                         {{ $t('radio.plugins.sanitization.export_json') }}
                     </Button>
@@ -315,7 +318,11 @@ function getRuleTypeBadgeClass(type: string): string {
                         @click="runSandboxTest"
                     >
                         <Sparkles class="size-3 text-amber-500" />
-                        {{ testLoading ? '...' : $t('radio.plugins.sanitization.test_button') }}
+                        {{
+                            testLoading
+                                ? '...'
+                                : $t('radio.plugins.sanitization.test_button')
+                        }}
                     </Button>
 
                     <div
@@ -323,10 +330,13 @@ function getRuleTypeBadgeClass(type: string): string {
                         class="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-1 text-xs"
                     >
                         <span class="font-medium text-muted-foreground"
-                            >{{ $t('radio.plugins.sanitization.sandbox_result') }}:</span
+                            >{{
+                                $t('radio.plugins.sanitization.sandbox_result')
+                            }}:</span
                         >
                         <span class="font-semibold text-primary"
-                            >{{ testResult.artist }} – {{ testResult.title }}</span
+                            >{{ testResult.artist }} –
+                            {{ testResult.title }}</span
                         >
                     </div>
                 </div>
@@ -343,15 +353,42 @@ function getRuleTypeBadgeClass(type: string): string {
                     <div class="flex flex-wrap gap-1.5">
                         <Button
                             v-for="tab in [
-                                { id: 'all', label: $t('radio.plugins.sanitization.all_rules') },
-                                { id: 'artist_variant', label: $t('radio.plugins.sanitization.artist_variants') },
-                                { id: 'track_variant', label: $t('radio.plugins.sanitization.track_variants') },
-                                { id: 'noise_pattern', label: $t('radio.plugins.sanitization.noise_patterns') },
-                                { id: 'preserve_acronym', label: $t('radio.plugins.sanitization.acronyms') },
+                                {
+                                    id: 'all',
+                                    label: $t(
+                                        'radio.plugins.sanitization.all_rules',
+                                    ),
+                                },
+                                {
+                                    id: 'artist_variant',
+                                    label: $t(
+                                        'radio.plugins.sanitization.artist_variants',
+                                    ),
+                                },
+                                {
+                                    id: 'track_variant',
+                                    label: $t(
+                                        'radio.plugins.sanitization.track_variants',
+                                    ),
+                                },
+                                {
+                                    id: 'noise_pattern',
+                                    label: $t(
+                                        'radio.plugins.sanitization.noise_patterns',
+                                    ),
+                                },
+                                {
+                                    id: 'preserve_acronym',
+                                    label: $t(
+                                        'radio.plugins.sanitization.acronyms',
+                                    ),
+                                },
                             ]"
                             :key="tab.id"
                             size="sm"
-                            :variant="activeTab === tab.id ? 'default' : 'ghost'"
+                            :variant="
+                                activeTab === tab.id ? 'default' : 'ghost'
+                            "
                             class="h-7 text-xs"
                             @click="activeTab = tab.id"
                         >
@@ -367,7 +404,11 @@ function getRuleTypeBadgeClass(type: string): string {
                         <input
                             v-model="searchQuery"
                             type="text"
-                            :placeholder="$t('radio.plugins.sanitization.search_placeholder')"
+                            :placeholder="
+                                $t(
+                                    'radio.plugins.sanitization.search_placeholder',
+                                )
+                            "
                             class="w-full rounded-md border border-input bg-background py-1 pr-3 pl-8 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                         />
                     </div>
@@ -381,16 +422,34 @@ function getRuleTypeBadgeClass(type: string): string {
                             class="border-y border-border bg-muted/40 text-muted-foreground"
                         >
                             <tr>
-                                <th class="py-2.5 px-4 font-medium">{{ $t('radio.plugins.sanitization.rule_type') }}</th>
-                                <th class="py-2.5 px-4 font-medium">
-                                    {{ $t('radio.plugins.sanitization.pattern_from') }}
+                                <th class="px-4 py-2.5 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.plugins.sanitization.rule_type',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2.5 px-4 font-medium">
-                                    {{ $t('radio.plugins.sanitization.replacement_to') }}
+                                <th class="px-4 py-2.5 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.plugins.sanitization.pattern_from',
+                                        )
+                                    }}
                                 </th>
-                                <th class="py-2.5 px-4 font-medium">{{ $t('radio.plugins.sanitization.notes') }}</th>
-                                <th class="py-2.5 px-4 font-medium text-right">
-                                    {{ $t('radio.plugins.sanitization.actions') }}
+                                <th class="px-4 py-2.5 font-medium">
+                                    {{
+                                        $t(
+                                            'radio.plugins.sanitization.replacement_to',
+                                        )
+                                    }}
+                                </th>
+                                <th class="px-4 py-2.5 font-medium">
+                                    {{ $t('radio.plugins.sanitization.notes') }}
+                                </th>
+                                <th class="px-4 py-2.5 text-right font-medium">
+                                    {{
+                                        $t('radio.plugins.sanitization.actions')
+                                    }}
                                 </th>
                             </tr>
                         </thead>
@@ -400,35 +459,47 @@ function getRuleTypeBadgeClass(type: string): string {
                                 :key="rule.id"
                                 class="hover:bg-muted/20"
                             >
-                                <td class="py-2.5 px-4">
+                                <td class="px-4 py-2.5">
                                     <Badge
                                         variant="outline"
                                         :class="
-                                            getRuleTypeBadgeClass(rule.rule_type)
+                                            getRuleTypeBadgeClass(
+                                                rule.rule_type,
+                                            )
                                         "
                                         class="text-[10px] capitalize"
                                     >
                                         {{ rule.rule_type.replace('_', ' ') }}
                                     </Badge>
                                 </td>
-                                <td class="py-2.5 px-4 font-mono font-medium text-foreground">
+                                <td
+                                    class="px-4 py-2.5 font-mono font-medium text-foreground"
+                                >
                                     {{ rule.pattern_from }}
                                 </td>
-                                <td class="py-2.5 px-4 font-mono text-muted-foreground">
+                                <td
+                                    class="px-4 py-2.5 font-mono text-muted-foreground"
+                                >
                                     {{ rule.replacement_to || '—' }}
                                 </td>
-                                <td class="py-2.5 px-4 text-muted-foreground">
+                                <td class="px-4 py-2.5 text-muted-foreground">
                                     {{ rule.notes || '—' }}
                                 </td>
-                                <td class="py-2.5 px-4 text-right">
-                                    <div class="flex items-center justify-end gap-1">
+                                <td class="px-4 py-2.5 text-right">
+                                    <div
+                                        class="flex items-center justify-end gap-1"
+                                    >
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             class="h-6 px-2 text-[10px]"
                                             @click="openEditModal(rule)"
                                         >
-                                            {{ $t('radio.plugins.sanitization.edit_rule') }}
+                                            {{
+                                                $t(
+                                                    'radio.plugins.sanitization.edit_rule',
+                                                )
+                                            }}
                                         </Button>
                                         <Button
                                             variant="ghost"
@@ -446,7 +517,11 @@ function getRuleTypeBadgeClass(type: string): string {
                                     colspan="5"
                                     class="py-8 text-center text-xs text-muted-foreground"
                                 >
-                                    {{ $t('radio.plugins.sanitization.no_rules') }}
+                                    {{
+                                        $t(
+                                            'radio.plugins.sanitization.no_rules',
+                                        )
+                                    }}
                                 </td>
                             </tr>
                         </tbody>
@@ -464,27 +539,53 @@ function getRuleTypeBadgeClass(type: string): string {
         <Card class="w-full max-w-md border-border bg-card shadow-lg">
             <CardHeader class="pb-3">
                 <CardTitle class="text-base font-semibold">
-                    {{ editingRule ? $t('radio.plugins.sanitization.edit_title') : $t('radio.plugins.sanitization.add_title') }}
+                    {{
+                        editingRule
+                            ? $t('radio.plugins.sanitization.edit_title')
+                            : $t('radio.plugins.sanitization.add_title')
+                    }}
                 </CardTitle>
             </CardHeader>
             <CardContent class="space-y-4">
                 <div>
-                    <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    <label
+                        class="mb-1 block text-xs font-medium text-muted-foreground"
+                    >
                         {{ $t('radio.plugins.sanitization.rule_type') }}
                     </label>
                     <select
                         v-model="form.rule_type"
                         class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                     >
-                        <option value="artist_variant">{{ $t('radio.plugins.sanitization.artist_variant') }} (e.g. tulu -> Tulus)</option>
-                        <option value="track_variant">{{ $t('radio.plugins.sanitization.track_variant') }} (e.g. kuta baly -> Kuta Bali)</option>
-                        <option value="noise_pattern">{{ $t('radio.plugins.sanitization.noise_pattern') }} (e.g. [Official Video])</option>
-                        <option value="preserve_acronym">{{ $t('radio.plugins.sanitization.preserve_acronym') }} (e.g. XCX, SZA, BTS)</option>
+                        <option value="artist_variant">
+                            {{
+                                $t('radio.plugins.sanitization.artist_variant')
+                            }}
+                            (e.g. tulu -> Tulus)
+                        </option>
+                        <option value="track_variant">
+                            {{ $t('radio.plugins.sanitization.track_variant') }}
+                            (e.g. kuta baly -> Kuta Bali)
+                        </option>
+                        <option value="noise_pattern">
+                            {{ $t('radio.plugins.sanitization.noise_pattern') }}
+                            (e.g. [Official Video])
+                        </option>
+                        <option value="preserve_acronym">
+                            {{
+                                $t(
+                                    'radio.plugins.sanitization.preserve_acronym',
+                                )
+                            }}
+                            (e.g. XCX, SZA, BTS)
+                        </option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    <label
+                        class="mb-1 block text-xs font-medium text-muted-foreground"
+                    >
                         {{ $t('radio.plugins.sanitization.pattern_from') }}
                     </label>
                     <input
@@ -492,31 +593,50 @@ function getRuleTypeBadgeClass(type: string): string {
                         type="text"
                         required
                         class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                        :placeholder="$t('radio.plugins.sanitization.pattern_from_placeholder')"
+                        :placeholder="
+                            $t(
+                                'radio.plugins.sanitization.pattern_from_placeholder',
+                            )
+                        "
                     />
                 </div>
 
-                <div v-if="form.rule_type === 'artist_variant' || form.rule_type === 'track_variant'">
-                    <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                <div
+                    v-if="
+                        form.rule_type === 'artist_variant' ||
+                        form.rule_type === 'track_variant'
+                    "
+                >
+                    <label
+                        class="mb-1 block text-xs font-medium text-muted-foreground"
+                    >
                         {{ $t('radio.plugins.sanitization.replacement_to') }}
                     </label>
                     <input
                         v-model="form.replacement_to"
                         type="text"
                         class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                        :placeholder="$t('radio.plugins.sanitization.replacement_to_placeholder')"
+                        :placeholder="
+                            $t(
+                                'radio.plugins.sanitization.replacement_to_placeholder',
+                            )
+                        "
                     />
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-xs font-medium text-muted-foreground">
+                    <label
+                        class="mb-1 block text-xs font-medium text-muted-foreground"
+                    >
                         {{ $t('radio.plugins.sanitization.notes') }}
                     </label>
                     <input
                         v-model="form.notes"
                         type="text"
                         class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                        :placeholder="$t('radio.plugins.sanitization.notes_placeholder')"
+                        :placeholder="
+                            $t('radio.plugins.sanitization.notes_placeholder')
+                        "
                     />
                 </div>
 

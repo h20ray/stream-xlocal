@@ -39,14 +39,14 @@ if (typeof window !== 'undefined') {
         const pending = localStorage.getItem(PENDING_KEY);
 
         if (pending) {
-pendingRequest.value = JSON.parse(pending);
-}
+            pendingRequest.value = JSON.parse(pending);
+        }
 
         const played = localStorage.getItem(PLAYED_KEY);
 
         if (played) {
-playedRequest.value = JSON.parse(played);
-}
+            playedRequest.value = JSON.parse(played);
+        }
     } catch {
         // fail-silent
     }
@@ -58,10 +58,10 @@ function savePending(request: PendingRequest | null): void {
     if (typeof window !== 'undefined') {
         try {
             if (request) {
-localStorage.setItem(PENDING_KEY, JSON.stringify(request));
-} else {
-localStorage.removeItem(PENDING_KEY);
-}
+                localStorage.setItem(PENDING_KEY, JSON.stringify(request));
+            } else {
+                localStorage.removeItem(PENDING_KEY);
+            }
         } catch {
             // fail-silent
         }
@@ -74,10 +74,10 @@ function savePlayed(request: PlayedRequest | null): void {
     if (typeof window !== 'undefined') {
         try {
             if (request) {
-localStorage.setItem(PLAYED_KEY, JSON.stringify(request));
-} else {
-localStorage.removeItem(PLAYED_KEY);
-}
+                localStorage.setItem(PLAYED_KEY, JSON.stringify(request));
+            } else {
+                localStorage.removeItem(PLAYED_KEY);
+            }
         } catch {
             // fail-silent
         }
@@ -94,8 +94,8 @@ export function matchTrack(
     artist: string | null | undefined,
 ): boolean {
     if (!title && !artist) {
-return false;
-}
+        return false;
+    }
 
     const a = normalize(pending.artist);
     const t = normalize(pending.title);
@@ -103,11 +103,13 @@ return false;
     const mt = normalize(title);
 
     if (!a && !t) {
-return false;
-}
+        return false;
+    }
 
-    const artistMatch = !a || !ma || a === ma || ma.includes(a) || a.includes(ma);
-    const titleMatch = !t || !mt || t === mt || mt.includes(t) || t.includes(mt);
+    const artistMatch =
+        !a || !ma || a === ma || ma.includes(a) || a.includes(ma);
+    const titleMatch =
+        !t || !mt || t === mt || mt.includes(t) || t.includes(mt);
 
     return artistMatch && titleMatch;
 }
@@ -120,8 +122,8 @@ function checkAndSetPlayed(
     isPastPlayed?: boolean,
 ): boolean {
     if (!matchTrack(pending, title, artist)) {
-return false;
-}
+        return false;
+    }
 
     const payload: PlayedRequest = {
         stationId: pending.stationId,
@@ -167,29 +169,29 @@ function runMatchForStation(
     const pending = pendingRequest.value;
 
     if (!pending) {
-return false;
-}
+        return false;
+    }
 
     return checkAndSetPlayed(pending, title, artist, artworkUrl, isPastPlayed);
 }
 
 function startBackgroundPoll(): void {
     if (backgroundTimer) {
-return;
-}
+        return;
+    }
 
     const pending = pendingRequest.value;
 
     if (!pending) {
-return;
-}
+        return;
+    }
 
     async function poll() {
         const p = pendingRequest.value;
 
         if (!p) {
-return;
-}
+            return;
+        }
 
         if (
             playerState.station &&
@@ -206,34 +208,63 @@ return;
                 const data = await res.json();
 
                 if (data) {
-                    if (data.song && runMatchForStation(data.song, data.artist, data.artwork_url, false)) {
+                    if (
+                        data.song &&
+                        runMatchForStation(
+                            data.song,
+                            data.artist,
+                            data.artwork_url,
+                            false,
+                        )
+                    ) {
                         return;
                     }
 
                     if (Array.isArray(data.history)) {
                         for (const hist of data.history) {
                             if (!hist) {
-continue;
-}
+                                continue;
+                            }
 
                             const song = hist.song;
-                            const title = typeof song === 'string' ? song : (song?.title ?? hist.title ?? hist.text);
-                            const artist = typeof song === 'object' ? (song?.artist ?? hist.artist) : (hist.artist ?? '');
-                            const artwork = typeof song === 'object' ? (song?.art || song?.artwork_url || data.artwork_url) : data.artwork_url;
+                            const title =
+                                typeof song === 'string'
+                                    ? song
+                                    : (song?.title ?? hist.title ?? hist.text);
+                            const artist =
+                                typeof song === 'object'
+                                    ? (song?.artist ?? hist.artist)
+                                    : (hist.artist ?? '');
+                            const artwork =
+                                typeof song === 'object'
+                                    ? song?.art ||
+                                      song?.artwork_url ||
+                                      data.artwork_url
+                                    : data.artwork_url;
 
-                            if ((title || artist) && runMatchForStation(title, artist, artwork, true)) {
+                            if (
+                                (title || artist) &&
+                                runMatchForStation(title, artist, artwork, true)
+                            ) {
                                 return;
                             }
                         }
                     }
 
-                    const isQueued = Array.isArray(data.queue) && data.queue.some((qItem: any) => {
-                        const song = qItem?.song;
+                    const isQueued =
+                        Array.isArray(data.queue) &&
+                        data.queue.some((qItem: any) => {
+                            const song = qItem?.song;
 
-                        return song && matchTrack(p, song.title, song.artist);
-                    });
+                            return (
+                                song && matchTrack(p, song.title, song.artist)
+                            );
+                        });
 
-                    if (!isQueued && Date.now() - p.registeredAt > 20 * 60 * 1000) {
+                    if (
+                        !isQueued &&
+                        Date.now() - p.registeredAt > 20 * 60 * 1000
+                    ) {
                         const payload: PlayedRequest = {
                             stationId: p.stationId,
                             stationName: p.stationName,
@@ -276,8 +307,8 @@ watch(
         const pending = pendingRequest.value;
 
         if (!pending || String(pending.stationId) !== String(stationId)) {
-return;
-}
+            return;
+        }
 
         runMatchForStation(title, artist, artworkUrl);
     },
@@ -294,10 +325,10 @@ watch(
             !playerState.isPlaying;
 
         if (hasPending && onOther) {
-startBackgroundPoll();
-} else {
-stopBackgroundPoll();
-}
+            startBackgroundPoll();
+        } else {
+            stopBackgroundPoll();
+        }
     },
     { deep: true },
 );
@@ -313,8 +344,8 @@ export function useRequestPlayedNotification() {
         stationLogoUrl?: string | null,
     ) {
         if (pendingRequest.value !== null) {
-return;
-}
+            return;
+        }
 
         savePending({
             stationId,

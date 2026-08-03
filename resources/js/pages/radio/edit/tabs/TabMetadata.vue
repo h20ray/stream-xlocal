@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { Image as ImageIcon, Loader2, Music, RefreshCw, Search, Trash2, Upload, Wand2 } from '@lucide/vue';
+import {
+    Image as ImageIcon,
+    Loader2,
+    Music,
+    RefreshCw,
+    Search,
+    Trash2,
+    Upload,
+    Wand2,
+} from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -99,9 +108,13 @@ function handleApplyAutoConfig(config: any) {
 
         <!-- Metadata Sync Card -->
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between border-b border-border py-4">
+            <CardHeader
+                class="flex flex-row items-center justify-between border-b border-border py-4"
+            >
                 <div class="space-y-1">
-                    <CardTitle>{{ $t('radio.stations.metadata_sync') }}</CardTitle>
+                    <CardTitle>{{
+                        $t('radio.stations.metadata_sync')
+                    }}</CardTitle>
                     <CardDescription>{{
                         $t('radio.stations.metadata_sync_desc')
                     }}</CardDescription>
@@ -115,25 +128,40 @@ function handleApplyAutoConfig(config: any) {
                     :disabled="isDiscoveringStream"
                     @click="showAutoConfigModal = true"
                 >
-                    <Loader2 v-if="isDiscoveringStream" class="size-4 animate-spin text-primary" />
+                    <Loader2
+                        v-if="isDiscoveringStream"
+                        class="size-4 animate-spin text-primary"
+                    />
                     <Wand2 v-else class="size-4 text-primary" />
-                    <span class="sr-only">{{ $t('radio.stations.auto_configure_magic') }}</span>
+                    <span class="sr-only">{{
+                        $t('radio.stations.auto_configure_magic')
+                    }}</span>
                 </Button>
             </CardHeader>
             <CardContent class="space-y-4">
                 <!-- API Integration (Base URL & Station Shortcode) -->
-                <div class="grid grid-cols-1 gap-4 border-b pb-4 md:grid-cols-2">
+                <div
+                    class="grid grid-cols-1 gap-4 border-b pb-4 md:grid-cols-2"
+                >
                     <div class="space-y-2">
                         <Label for="api-base-url">{{
                             $t('radio.stations.api_base_url')
                         }}</Label>
-                        <Input id="api-base-url" v-model="form.api_base_url" placeholder="https://stream.xlocal.id" />
+                        <Input
+                            id="api-base-url"
+                            v-model="form.api_base_url"
+                            placeholder="https://stream.xlocal.id"
+                        />
                     </div>
                     <div class="space-y-2">
                         <Label for="api-station-id">{{
                             $t('radio.stations.identifier_shortcode')
                         }}</Label>
-                        <Input id="api-station-id" v-model="form.station_identifier" placeholder="xlocal" />
+                        <Input
+                            id="api-station-id"
+                            v-model="form.station_identifier"
+                            placeholder="xlocal"
+                        />
                     </div>
                 </div>
 
@@ -142,32 +170,54 @@ function handleApplyAutoConfig(config: any) {
                     <div class="space-y-4 py-4">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <label class="text-sm font-semibold text-foreground">{{
-                                    $t('radio.stations.metadata_source_mode')
-                                }}</label>
+                                <label
+                                    class="text-sm font-semibold text-foreground"
+                                    >{{
+                                        $t(
+                                            'radio.stations.metadata_source_mode',
+                                        )
+                                    }}</label
+                                >
                                 <p class="text-xs text-muted-foreground">
-                                    {{ $t('radio.stations.metadata_source_mode_desc') }}
+                                    {{
+                                        $t(
+                                            'radio.stations.metadata_source_mode_desc',
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <Select
-                                :model-value="form.settings_json.metadata_source || 'auto'"
-                                @update:model-value="(v) => (form.settings_json.metadata_source = v)"
+                                :model-value="
+                                    form.settings_json.metadata_source || 'auto'
+                                "
+                                @update:model-value="
+                                    (v) =>
+                                        (form.settings_json.metadata_source = v)
+                                "
                             >
                                 <SelectTrigger class="w-64 shrink-0">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="auto">{{
-                                        $t('radio.stations.metadata_source_auto')
+                                        $t(
+                                            'radio.stations.metadata_source_auto',
+                                        )
                                     }}</SelectItem>
                                     <SelectItem value="api_base_url">{{
-                                        $t('radio.stations.metadata_source_api_base_url')
+                                        $t(
+                                            'radio.stations.metadata_source_api_base_url',
+                                        )
                                     }}</SelectItem>
                                     <SelectItem value="stream_url">{{
-                                        $t('radio.stations.metadata_source_stream_url')
+                                        $t(
+                                            'radio.stations.metadata_source_stream_url',
+                                        )
                                     }}</SelectItem>
                                     <SelectItem value="custom">{{
-                                        $t('radio.stations.metadata_source_custom')
+                                        $t(
+                                            'radio.stations.metadata_source_custom',
+                                        )
                                     }}</SelectItem>
                                 </SelectContent>
                             </Select>
@@ -175,7 +225,9 @@ function handleApplyAutoConfig(config: any) {
 
                         <!-- Custom Branding Fields if source === 'custom' -->
                         <div
-                            v-if="form.settings_json.metadata_source === 'custom'"
+                            v-if="
+                                form.settings_json.metadata_source === 'custom'
+                            "
                             class="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/20 p-4 md:grid-cols-2"
                         >
                             <div class="space-y-2">
@@ -203,16 +255,25 @@ function handleApplyAutoConfig(config: any) {
 
                     <div class="flex items-start justify-between gap-4 py-4">
                         <div>
-                            <label class="text-sm font-semibold text-foreground">{{
-                                $t('radio.stations.realtime_metadata')
-                            }}</label>
+                            <label
+                                class="text-sm font-semibold text-foreground"
+                                >{{
+                                    $t('radio.stations.realtime_metadata')
+                                }}</label
+                            >
                             <p class="text-xs text-muted-foreground">
-                                {{ $t('radio.stations.realtime_metadata_desc') }}
+                                {{
+                                    $t('radio.stations.realtime_metadata_desc')
+                                }}
                             </p>
                         </div>
                         <Select
-                            :model-value="form.settings_json.metadata_method || 'auto'"
-                            @update:model-value="(v) => (form.settings_json.metadata_method = v)"
+                            :model-value="
+                                form.settings_json.metadata_method || 'auto'
+                            "
+                            @update:model-value="
+                                (v) => (form.settings_json.metadata_method = v)
+                            "
                         >
                             <SelectTrigger class="w-40 shrink-0">
                                 <SelectValue />
@@ -222,7 +283,9 @@ function handleApplyAutoConfig(config: any) {
                                     $t('radio.stations.metadata_method_auto')
                                 }}</SelectItem>
                                 <SelectItem value="websocket">{{
-                                    $t('radio.stations.metadata_method_websocket')
+                                    $t(
+                                        'radio.stations.metadata_method_websocket',
+                                    )
                                 }}</SelectItem>
                                 <SelectItem value="sse">{{
                                     $t('radio.stations.metadata_method_sse')
@@ -236,32 +299,50 @@ function handleApplyAutoConfig(config: any) {
 
                     <div class="flex items-center justify-between py-4">
                         <div>
-                            <label class="text-sm font-semibold text-foreground">{{
-                                $t('radio.stations.history_tracking')
-                            }}</label>
+                            <label
+                                class="text-sm font-semibold text-foreground"
+                                >{{
+                                    $t('radio.stations.history_tracking')
+                                }}</label
+                            >
                             <p class="text-xs text-muted-foreground">
                                 {{ $t('radio.stations.history_tracking_desc') }}
                             </p>
                         </div>
                         <Checkbox
                             v-model:checked="form.supports_history"
-                            :key="form.supports_history ? 'enabled' : 'disabled'"
+                            :key="
+                                form.supports_history ? 'enabled' : 'disabled'
+                            "
                         />
                     </div>
 
                     <div class="space-y-4 py-4">
                         <div class="flex items-center justify-between">
                             <div>
-                                <label class="text-sm font-semibold text-foreground">{{
-                                    $t('radio.stations.listeners_count_sync')
-                                }}</label>
+                                <label
+                                    class="text-sm font-semibold text-foreground"
+                                    >{{
+                                        $t(
+                                            'radio.stations.listeners_count_sync',
+                                        )
+                                    }}</label
+                                >
                                 <p class="text-xs text-muted-foreground">
-                                    {{ $t('radio.stations.listeners_count_sync_desc') }}
+                                    {{
+                                        $t(
+                                            'radio.stations.listeners_count_sync_desc',
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <Checkbox
                                 v-model:checked="form.supports_listeners"
-                                :key="form.supports_listeners ? 'enabled' : 'disabled'"
+                                :key="
+                                    form.supports_listeners
+                                        ? 'enabled'
+                                        : 'disabled'
+                                "
                             />
                         </div>
 
@@ -272,42 +353,73 @@ function handleApplyAutoConfig(config: any) {
                         >
                             <div class="flex items-start justify-between gap-4">
                                 <div>
-                                    <label class="text-xs font-semibold text-foreground">{{
-                                        $t('radio.stations.listener_source')
-                                    }}</label>
+                                    <label
+                                        class="text-xs font-semibold text-foreground"
+                                        >{{
+                                            $t('radio.stations.listener_source')
+                                        }}</label
+                                    >
                                 </div>
                                 <Select
-                                    :model-value="form.settings_json.listener_source || 'api_base_url'"
-                                    @update:model-value="(v) => (form.settings_json.listener_source = v)"
+                                    :model-value="
+                                        form.settings_json.listener_source ||
+                                        'api_base_url'
+                                    "
+                                    @update:model-value="
+                                        (v) =>
+                                            (form.settings_json.listener_source =
+                                                v)
+                                    "
                                 >
-                                    <SelectTrigger class="h-8 w-64 shrink-0 text-xs">
+                                    <SelectTrigger
+                                        class="h-8 w-64 shrink-0 text-xs"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="api_base_url">{{
-                                            $t('radio.stations.listener_source_api')
+                                            $t(
+                                                'radio.stations.listener_source_api',
+                                            )
                                         }}</SelectItem>
                                         <SelectItem value="stream_url">{{
-                                            $t('radio.stations.listener_source_stream')
+                                            $t(
+                                                'radio.stations.listener_source_stream',
+                                            )
                                         }}</SelectItem>
                                         <SelectItem value="custom">{{
-                                            $t('radio.stations.listener_source_custom')
+                                            $t(
+                                                'radio.stations.listener_source_custom',
+                                            )
                                         }}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
 
                             <div
-                                v-if="form.settings_json.listener_source === 'custom'"
+                                v-if="
+                                    form.settings_json.listener_source ===
+                                    'custom'
+                                "
                                 class="space-y-1.5 border-t border-border/60 pt-2"
                             >
-                                <Label for="listener-stats-url" class="text-xs">{{
-                                    $t('radio.stations.listener_stats_url')
-                                }}</Label>
+                                <Label
+                                    for="listener-stats-url"
+                                    class="text-xs"
+                                    >{{
+                                        $t('radio.stations.listener_stats_url')
+                                    }}</Label
+                                >
                                 <Input
                                     id="listener-stats-url"
-                                    v-model="form.settings_json.listener_stats_url"
-                                    :placeholder="$t('radio.stations.listener_stats_url_placeholder')"
+                                    v-model="
+                                        form.settings_json.listener_stats_url
+                                    "
+                                    :placeholder="
+                                        $t(
+                                            'radio.stations.listener_stats_url_placeholder',
+                                        )
+                                    "
                                     class="h-8 text-xs"
                                 />
                             </div>
@@ -348,8 +460,12 @@ function handleApplyAutoConfig(config: any) {
                         $t('radio.stations.artwork_source')
                     }}</Label>
                     <Select
-                        :model-value="form.settings_json.artwork_source || 'auto'"
-                        @update:model-value="(v) => (form.settings_json.artwork_source = v)"
+                        :model-value="
+                            form.settings_json.artwork_source || 'auto'
+                        "
+                        @update:model-value="
+                            (v) => (form.settings_json.artwork_source = v)
+                        "
                     >
                         <SelectTrigger>
                             <SelectValue
@@ -419,11 +535,7 @@ function handleApplyAutoConfig(config: any) {
                                         accept="image/*"
                                         class="absolute inset-0 cursor-pointer opacity-0"
                                         @change="
-                                            emit(
-                                                'fileSelect',
-                                                $event,
-                                                'cover',
-                                            )
+                                            emit('fileSelect', $event, 'cover')
                                         "
                                     />
                                 </Button>
@@ -443,9 +555,7 @@ function handleApplyAutoConfig(config: any) {
                             </div>
                             <Input
                                 id="default-artwork"
-                                v-model="
-                                    form.settings_json.default_artwork_url
-                                "
+                                v-model="form.settings_json.default_artwork_url"
                                 :placeholder="
                                     $t(
                                         'radio.stations.default_artwork_placeholder',
@@ -473,9 +583,7 @@ function handleApplyAutoConfig(config: any) {
                             $t('radio.stations.enable_song_requests')
                         }}</label>
                         <p class="text-xs text-muted-foreground">
-                            {{
-                                $t('radio.stations.enable_song_requests_desc')
-                            }}
+                            {{ $t('radio.stations.enable_song_requests_desc') }}
                         </p>
                     </div>
                     <Checkbox
@@ -486,7 +594,9 @@ function handleApplyAutoConfig(config: any) {
 
                 <div v-if="form.supports_requests" class="space-y-4 pt-4">
                     <!-- Location Restriction Settings -->
-                    <div class="flex items-center justify-between border-b pb-4">
+                    <div
+                        class="flex items-center justify-between border-b pb-4"
+                    >
                         <div>
                             <Label
                                 class="text-sm font-semibold text-foreground"
@@ -701,9 +811,12 @@ function handleApplyAutoConfig(config: any) {
                                         'radio.stations.requests.pagination_showing',
                                         {
                                             from:
-                                                ((currentPage || 1) - 1) * (perPage || 10) + 1,
+                                                ((currentPage || 1) - 1) *
+                                                    (perPage || 10) +
+                                                1,
                                             to: Math.min(
-                                                (currentPage || 1) * (perPage || 10),
+                                                (currentPage || 1) *
+                                                    (perPage || 10),
                                                 filteredSongs.length,
                                             ),
                                             total: filteredSongs.length,
@@ -718,7 +831,10 @@ function handleApplyAutoConfig(config: any) {
                                     size="sm"
                                     :disabled="currentPage === 1"
                                     @click="
-                                        emit('update:currentPage', (currentPage || 1) - 1)
+                                        emit(
+                                            'update:currentPage',
+                                            (currentPage || 1) - 1,
+                                        )
                                     "
                                 >
                                     {{ $t('common.pagination.previous') }}
@@ -735,7 +851,10 @@ function handleApplyAutoConfig(config: any) {
                                     size="sm"
                                     :disabled="currentPage === totalPages"
                                     @click="
-                                        emit('update:currentPage', (currentPage || 1) + 1)
+                                        emit(
+                                            'update:currentPage',
+                                            (currentPage || 1) + 1,
+                                        )
                                     "
                                 >
                                     {{ $t('common.pagination.next') }}
@@ -758,7 +877,7 @@ function handleApplyAutoConfig(config: any) {
                 <div class="grid grid-cols-2 gap-4">
                     <div class="rounded-lg border bg-muted/10 p-4">
                         <span
-                            class="block text-xs font-semibold uppercase text-muted-foreground"
+                            class="block text-xs font-semibold text-muted-foreground uppercase"
                             >{{ $t('radio.stations.title_field') }}</span
                         >
                         <span class="mt-1 block text-lg font-bold">{{
@@ -768,7 +887,7 @@ function handleApplyAutoConfig(config: any) {
                     </div>
                     <div class="rounded-lg border bg-muted/10 p-4">
                         <span
-                            class="block text-xs font-semibold uppercase text-muted-foreground"
+                            class="block text-xs font-semibold text-muted-foreground uppercase"
                             >{{ $t('radio.stations.artist_field') }}</span
                         >
                         <span class="mt-1 block text-lg font-bold">{{

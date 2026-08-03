@@ -114,7 +114,9 @@ function formatUrlDomain(url: string): string {
                             </template>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium text-foreground">
+                            <p
+                                class="truncate text-sm font-medium text-foreground"
+                            >
                                 {{ link.label }}
                             </p>
                             <p class="truncate text-xs text-muted-foreground">

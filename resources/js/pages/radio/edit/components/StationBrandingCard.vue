@@ -32,7 +32,9 @@ const emit = defineEmits<{
                     <Label>{{ $t('radio.stations.logo') }}</Label>
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Info class="size-3.5 cursor-help text-muted-foreground" />
+                            <Info
+                                class="size-3.5 cursor-help text-muted-foreground"
+                            />
                         </TooltipTrigger>
                         <TooltipContent>
                             {{ $t('radio.stations.logo_hint') }}
@@ -49,7 +51,10 @@ const emit = defineEmits<{
                             class="size-full object-cover"
                             alt="Logo preview"
                         />
-                        <ImageIcon v-else class="size-6 text-muted-foreground" />
+                        <ImageIcon
+                            v-else
+                            class="size-6 text-muted-foreground"
+                        />
                     </div>
                     <div class="flex-1 space-y-1.5">
                         <div class="flex gap-2">
@@ -60,7 +65,9 @@ const emit = defineEmits<{
                                 class="relative cursor-pointer overflow-hidden"
                             >
                                 <Upload class="mr-1 size-3" />
-                                <span>{{ $t('radio.stations.upload_logo') }}</span>
+                                <span>{{
+                                    $t('radio.stations.upload_logo')
+                                }}</span>
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -89,7 +96,9 @@ const emit = defineEmits<{
                     <Label>{{ $t('radio.stations.banner') }}</Label>
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Info class="size-3.5 cursor-help text-muted-foreground" />
+                            <Info
+                                class="size-3.5 cursor-help text-muted-foreground"
+                            />
                         </TooltipTrigger>
                         <TooltipContent>
                             {{ $t('radio.stations.banner_hint') }}
@@ -106,7 +115,10 @@ const emit = defineEmits<{
                             class="size-full object-cover"
                             alt="Banner preview"
                         />
-                        <ImageIcon v-else class="size-8 text-muted-foreground" />
+                        <ImageIcon
+                            v-else
+                            class="size-8 text-muted-foreground"
+                        />
                     </div>
                     <div class="flex gap-2">
                         <Button
@@ -116,7 +128,9 @@ const emit = defineEmits<{
                             class="relative cursor-pointer overflow-hidden"
                         >
                             <Upload class="mr-1 size-3" />
-                            <span>{{ $t('radio.stations.upload_banner') }}</span>
+                            <span>{{
+                                $t('radio.stations.upload_banner')
+                            }}</span>
                             <input
                                 type="file"
                                 accept="image/*"

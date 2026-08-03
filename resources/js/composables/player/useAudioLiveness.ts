@@ -58,7 +58,10 @@ export function useAudioLiveness() {
         }, 3000);
     }
 
-    function setupNetworkListeners(onOnline: () => void, onOffline: () => void): void {
+    function setupNetworkListeners(
+        onOnline: () => void,
+        onOffline: () => void,
+    ): void {
         cleanupNetworkListeners();
 
         if (typeof window === 'undefined') {

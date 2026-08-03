@@ -17,9 +17,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    edit as radioStationsEdit,
-} from '@/routes/admin/radio/stations';
+import { edit as radioStationsEdit } from '@/routes/admin/radio/stations';
 
 export interface Category {
     id: number;
@@ -78,37 +76,54 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <div class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-        <table class="w-full min-w-full border-collapse text-left text-sm text-foreground">
-            <thead class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase">
+    <div
+        class="overflow-x-auto rounded-lg border border-border bg-card shadow-sm"
+    >
+        <table
+            class="w-full min-w-full border-collapse text-left text-sm text-foreground"
+        >
+            <thead
+                class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
+            >
                 <tr>
-                    <th class="w-12 whitespace-nowrap px-4 py-3">
+                    <th class="w-12 px-4 py-3 whitespace-nowrap">
                         {{ $t('radio.stations.logo') }}
                     </th>
-                    <th class="whitespace-nowrap px-4 py-3">
+                    <th class="px-4 py-3 whitespace-nowrap">
                         {{ $t('radio.stations.name') }}
                     </th>
-                    <th class="hidden md:table-cell whitespace-nowrap px-4 py-3">
+                    <th
+                        class="hidden px-4 py-3 whitespace-nowrap md:table-cell"
+                    >
                         {{ $t('radio.stations.category') }}
                     </th>
-                    <th class="w-24 whitespace-nowrap px-4 py-3">
+                    <th class="w-24 px-4 py-3 whitespace-nowrap">
                         {{ $t('radio.stations.status') }}
                     </th>
-                    <th class="w-24 whitespace-nowrap px-4 py-3">
+                    <th class="w-24 px-4 py-3 whitespace-nowrap">
                         {{ $t('radio.stations.health') }}
                     </th>
-                    <th class="hidden sm:table-cell w-20 whitespace-nowrap px-4 py-3 text-right">
+                    <th
+                        class="hidden w-20 px-4 py-3 text-right whitespace-nowrap sm:table-cell"
+                    >
                         {{ $t('radio.stations.listeners') }}
                     </th>
-                    <th class="hidden lg:table-cell max-w-[200px] whitespace-nowrap px-4 py-3">
+                    <th
+                        class="hidden max-w-[200px] px-4 py-3 whitespace-nowrap lg:table-cell"
+                    >
                         {{ $t('radio.stations.current_song') }}
                     </th>
-                    <th class="w-10 whitespace-nowrap px-4 py-3 text-right"></th>
+                    <th
+                        class="w-10 px-4 py-3 text-right whitespace-nowrap"
+                    ></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
                 <tr v-if="props.stations.length === 0">
-                    <td colspan="8" class="px-4 py-10 text-center text-muted-foreground">
+                    <td
+                        colspan="8"
+                        class="px-4 py-10 text-center text-muted-foreground"
+                    >
                         {{ $t('radio.stations.no_stations') }}
                     </td>
                 </tr>
@@ -118,20 +133,30 @@ const emit = defineEmits<{
                     class="transition-colors hover:bg-muted/30"
                 >
                     <td class="px-4 py-3">
-                        <div class="flex size-9 items-center justify-center overflow-hidden rounded border border-border bg-muted shadow-inner">
+                        <div
+                            class="flex size-9 items-center justify-center overflow-hidden rounded border border-border bg-muted shadow-inner"
+                        >
                             <img
                                 v-if="station.logo_url"
                                 :src="station.logo_url"
                                 class="size-full object-cover"
                                 :alt="$t('radio.stations.logo')"
                             />
-                            <Activity v-else class="size-4 text-muted-foreground" />
+                            <Activity
+                                v-else
+                                class="size-4 text-muted-foreground"
+                            />
                         </div>
                     </td>
                     <td class="px-4 py-3 font-medium">
                         <div class="flex flex-col">
-                            <span class="text-sm font-semibold text-foreground">{{ station.name }}</span>
-                            <span class="text-xs text-muted-foreground">{{ station.genre || '-' }}</span>
+                            <span
+                                class="text-sm font-semibold text-foreground"
+                                >{{ station.name }}</span
+                            >
+                            <span class="text-xs text-muted-foreground">{{
+                                station.genre || '-'
+                            }}</span>
                             <a
                                 v-if="station.website"
                                 :href="station.website"
@@ -143,15 +168,22 @@ const emit = defineEmits<{
                             </a>
                         </div>
                     </td>
-                    <td class="hidden md:table-cell px-4 py-3">
-                        <Badge variant="secondary" class="bg-muted text-foreground hover:bg-muted">
+                    <td class="hidden px-4 py-3 md:table-cell">
+                        <Badge
+                            variant="secondary"
+                            class="bg-muted text-foreground hover:bg-muted"
+                        >
                             {{ station.category ? station.category.name : '-' }}
                         </Badge>
                     </td>
                     <td class="px-4 py-3">
                         <Badge
-                            :variant="station.status === 'published' ? 'default' : 'secondary'"
-                            class="capitalize text-xs"
+                            :variant="
+                                station.status === 'published'
+                                    ? 'default'
+                                    : 'secondary'
+                            "
+                            class="text-xs capitalize"
                         >
                             {{ station.status }}
                         </Badge>
@@ -160,75 +192,120 @@ const emit = defineEmits<{
                         <span
                             class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
                             :class="{
-                                'bg-green-500/10 text-green-500': station.health_status === 'healthy',
-                                'bg-yellow-500/10 text-yellow-500': station.health_status === 'warning',
-                                'bg-red-500/10 text-red-500': station.health_status === 'offline',
+                                'bg-green-500/10 text-green-500':
+                                    station.health_status === 'healthy',
+                                'bg-yellow-500/10 text-yellow-500':
+                                    station.health_status === 'warning',
+                                'bg-red-500/10 text-red-500':
+                                    station.health_status === 'offline',
                             }"
                         >
                             <span
                                 class="size-1.5 rounded-full"
                                 :class="{
-                                    'bg-green-500': station.health_status === 'healthy',
-                                    'bg-yellow-500': station.health_status === 'warning',
-                                    'bg-red-500': station.health_status === 'offline',
+                                    'bg-green-500':
+                                        station.health_status === 'healthy',
+                                    'bg-yellow-500':
+                                        station.health_status === 'warning',
+                                    'bg-red-500':
+                                        station.health_status === 'offline',
                                 }"
                             ></span>
                             {{ station.health_status }}
                         </span>
                     </td>
-                    <td class="hidden sm:table-cell px-4 py-3 text-right font-mono font-semibold text-sm">
+                    <td
+                        class="hidden px-4 py-3 text-right font-mono text-sm font-semibold sm:table-cell"
+                    >
                         {{ station.metadata?.listeners ?? 0 }}
                     </td>
-                    <td class="hidden lg:table-cell max-w-[200px] px-4 py-3">
+                    <td class="hidden max-w-[200px] px-4 py-3 lg:table-cell">
                         <div
                             v-if="station.metadata?.title"
                             class="flex max-w-full flex-col overflow-hidden"
-                            :title="station.metadata.artist ? `${station.metadata.title} — ${station.metadata.artist}` : station.metadata.title"
+                            :title="
+                                station.metadata.artist
+                                    ? `${station.metadata.title} — ${station.metadata.artist}`
+                                    : station.metadata.title
+                            "
                         >
-                            <span class="truncate text-xs font-medium text-foreground">{{ station.metadata.title }}</span>
-                            <span class="truncate text-[11px] text-muted-foreground">{{ station.metadata.artist || 'Unknown Artist' }}</span>
+                            <span
+                                class="truncate text-xs font-medium text-foreground"
+                                >{{ station.metadata.title }}</span
+                            >
+                            <span
+                                class="truncate text-[11px] text-muted-foreground"
+                                >{{
+                                    station.metadata.artist || 'Unknown Artist'
+                                }}</span
+                            >
                         </div>
-                        <span v-else class="text-xs text-muted-foreground italic">
+                        <span
+                            v-else
+                            class="text-xs text-muted-foreground italic"
+                        >
                             {{ $t('radio.stations.offline') }}
                         </span>
                     </td>
-                    <td class="w-10 whitespace-nowrap px-4 py-3 text-right">
+                    <td class="w-10 px-4 py-3 text-right whitespace-nowrap">
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
-                                <Button variant="ghost" size="icon" class="size-8">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    class="size-8"
+                                >
                                     <MoreVertical class="size-4" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem as-child>
                                     <Link
-                                        :href="radioStationsEdit.url(station.id)"
+                                        :href="
+                                            radioStationsEdit.url(station.id)
+                                        "
                                         class="flex w-full cursor-pointer items-center gap-2"
                                     >
-                                        <Edit class="size-4 text-muted-foreground" />
-                                        <span>{{ $t('radio.stations.edit') }}</span>
+                                        <Edit
+                                            class="size-4 text-muted-foreground"
+                                        />
+                                        <span>{{
+                                            $t('radio.stations.edit')
+                                        }}</span>
                                     </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     class="flex cursor-pointer items-center gap-2"
                                     @click="emit('quickEdit', station)"
                                 >
-                                    <Edit class="size-4 text-muted-foreground" />
-                                    <span>{{ $t('radio.stations.quick_edit') }}</span>
+                                    <Edit
+                                        class="size-4 text-muted-foreground"
+                                    />
+                                    <span>{{
+                                        $t('radio.stations.quick_edit')
+                                    }}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     class="flex cursor-pointer items-center gap-2"
                                     @click="emit('duplicate', station.id)"
                                 >
-                                    <Copy class="size-4 text-muted-foreground" />
-                                    <span>{{ $t('radio.stations.duplicate') }}</span>
+                                    <Copy
+                                        class="size-4 text-muted-foreground"
+                                    />
+                                    <span>{{
+                                        $t('radio.stations.duplicate')
+                                    }}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     class="flex cursor-pointer items-center gap-2"
                                     @click="emit('refreshMetadata', station.id)"
                                 >
-                                    <RefreshCw class="size-4 text-muted-foreground" />
-                                    <span>{{ $t('radio.stations.refresh_metadata') }}</span>
+                                    <RefreshCw
+                                        class="size-4 text-muted-foreground"
+                                    />
+                                    <span>{{
+                                        $t('radio.stations.refresh_metadata')
+                                    }}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     v-if="props.canDelete"
@@ -236,7 +313,9 @@ const emit = defineEmits<{
                                     @click="emit('delete', station.id)"
                                 >
                                     <Trash2 class="size-4" />
-                                    <span>{{ $t('radio.stations.delete') }}</span>
+                                    <span>{{
+                                        $t('radio.stations.delete')
+                                    }}</span>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -248,10 +327,12 @@ const emit = defineEmits<{
         <!-- Pagination Controls Footer -->
         <div
             v-if="props.meta && props.meta.last_page > 1"
-            class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border px-4 py-3 text-xs"
+            class="flex flex-col items-center justify-between gap-4 border-t border-border px-4 py-3 text-xs sm:flex-row"
         >
             <div class="text-muted-foreground">
-                Showing page {{ props.meta.current_page }} of {{ props.meta.last_page }} ({{ props.meta.total }} total stations)
+                Showing page {{ props.meta.current_page }} of
+                {{ props.meta.last_page }} ({{ props.meta.total }} total
+                stations)
             </div>
             <div class="flex items-center gap-1">
                 <Component
@@ -261,11 +342,15 @@ const emit = defineEmits<{
                     :href="link.url || '#'"
                     class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2.5 font-medium transition-colors select-none"
                     :class="{
-                        'border-primary bg-primary text-primary-foreground': link.active,
-                        'border-border bg-card hover:bg-muted text-foreground': !link.active && link.url,
-                        'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50': !link.url,
+                        'border-primary bg-primary text-primary-foreground':
+                            link.active,
+                        'border-border bg-card text-foreground hover:bg-muted':
+                            !link.active && link.url,
+                        'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
+                            !link.url,
                     }"
-                ><span v-html="link.label" /></Component>
+                    ><span v-html="link.label"
+                /></Component>
             </div>
         </div>
     </div>

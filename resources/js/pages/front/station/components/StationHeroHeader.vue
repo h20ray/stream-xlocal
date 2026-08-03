@@ -87,7 +87,9 @@ const emit = defineEmits<{
                                     class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
                                 >
                                     <BadgeCheck class="size-3.5" />
-                                    <span>{{ $t('front.station.verified') }}</span>
+                                    <span>{{
+                                        $t('front.station.verified')
+                                    }}</span>
                                 </div>
                             </div>
                             <h1
@@ -99,10 +101,10 @@ const emit = defineEmits<{
                                 v-if="station.genre"
                                 class="truncate text-sm text-muted-foreground"
                             >
-                                {{ station.genre }}<span
-                                    v-if="station.country"
-                                    class="ml-1.5"
-                                >· {{ station.country }}</span>
+                                {{ station.genre
+                                }}<span v-if="station.country" class="ml-1.5"
+                                    >· {{ station.country }}</span
+                                >
                             </p>
                             <div
                                 v-if="station.listeners > 0"
@@ -163,7 +165,11 @@ const emit = defineEmits<{
                             :variant="isFollowed ? 'default' : 'outline'"
                             size="lg"
                             class="gap-2"
-                            :class="!isFollowed ? 'border-white/20 bg-white/10 text-white hover:bg-white/20' : ''"
+                            :class="
+                                !isFollowed
+                                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                    : ''
+                            "
                             @click="emit('toggle-follow')"
                         >
                             <Heart
@@ -196,7 +202,10 @@ const emit = defineEmits<{
                             size="lg"
                             class="ml-auto gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
                         >
-                            <Link :href="editUrl" class="flex items-center gap-2">
+                            <Link
+                                :href="editUrl"
+                                class="flex items-center gap-2"
+                            >
                                 <Edit class="size-4" />
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
@@ -241,10 +250,10 @@ const emit = defineEmits<{
                     v-if="station.genre"
                     class="mt-1 truncate text-sm text-muted-foreground"
                 >
-                    {{ station.genre }}<span
-                        v-if="station.country"
-                        class="ml-1.5"
-                    >· {{ station.country }}</span>
+                    {{ station.genre
+                    }}<span v-if="station.country" class="ml-1.5"
+                        >· {{ station.country }}</span
+                    >
                 </p>
                 <div
                     v-if="station.listeners > 0"
@@ -252,7 +261,9 @@ const emit = defineEmits<{
                 >
                     <Headphones class="size-3.5" />
                     <span>{{
-                        $t('front.station.listeners', { count: station.listeners })
+                        $t('front.station.listeners', {
+                            count: station.listeners,
+                        })
                     }}</span>
                 </div>
             </div>
@@ -266,7 +277,10 @@ const emit = defineEmits<{
                     :disabled="isCurrentLoading"
                     @click="emit('toggle-play')"
                 >
-                    <Loader2 v-if="isCurrentLoading" class="size-5 animate-spin" />
+                    <Loader2
+                        v-if="isCurrentLoading"
+                        class="size-5 animate-spin"
+                    />
                     <Pause
                         v-else-if="isCurrentPlaying"
                         class="size-5"
@@ -301,7 +315,10 @@ const emit = defineEmits<{
                     class="min-w-[120px] flex-1 gap-2"
                     @click="emit('toggle-follow')"
                 >
-                    <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
+                    <Heart
+                        class="size-4"
+                        :class="{ 'fill-current': isFollowed }"
+                    />
                     {{
                         isFollowed
                             ? $t('front.station.following')

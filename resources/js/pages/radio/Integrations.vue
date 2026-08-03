@@ -40,16 +40,14 @@ const form = useForm({
     provider_radiojar_enabled:
         props.providers?.stream?.radiojar?.enabled ?? true,
     provider_manual_enabled: props.providers?.stream?.manual?.enabled ?? true,
-    provider_genius_enabled:
-        props.providers?.metadata?.genius?.enabled ?? true,
+    provider_genius_enabled: props.providers?.metadata?.genius?.enabled ?? true,
     genius_api_token: props.providers?.metadata?.genius?.api_token ?? '',
     provider_musixmatch_enabled:
         props.providers?.metadata?.musixmatch?.enabled ?? true,
     musixmatch_api_key: props.providers?.metadata?.musixmatch?.api_key ?? '',
     provider_chartlyrics_enabled:
         props.providers?.metadata?.chartlyrics?.enabled ?? true,
-    provider_xlocal_enabled:
-        props.providers?.metadata?.xlocal?.enabled ?? true,
+    provider_xlocal_enabled: props.providers?.metadata?.xlocal?.enabled ?? true,
 });
 
 function submit() {

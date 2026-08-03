@@ -18,7 +18,9 @@ const props = defineProps<{
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <!-- Total Plays -->
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader
+                class="flex flex-row items-center justify-between space-y-0 pb-2"
+            >
                 <CardTitle class="text-sm font-medium text-muted-foreground">
                     {{ $t('radio.analytics.total_plays') }}
                 </CardTitle>
@@ -38,7 +40,9 @@ const props = defineProps<{
 
         <!-- Peak Concurrent Listeners -->
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader
+                class="flex flex-row items-center justify-between space-y-0 pb-2"
+            >
                 <CardTitle class="text-sm font-medium text-muted-foreground">
                     {{ $t('radio.analytics.peak_listeners') }}
                 </CardTitle>
@@ -58,7 +62,9 @@ const props = defineProps<{
 
         <!-- Average Listeners -->
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader
+                class="flex flex-row items-center justify-between space-y-0 pb-2"
+            >
                 <CardTitle class="text-sm font-medium text-muted-foreground">
                     {{ $t('radio.analytics.avg_listeners') }}
                 </CardTitle>
@@ -78,7 +84,9 @@ const props = defineProps<{
 
         <!-- Unique Tracks Played -->
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader
+                class="flex flex-row items-center justify-between space-y-0 pb-2"
+            >
                 <CardTitle class="text-sm font-medium text-muted-foreground">
                     {{ $t('radio.analytics.unique_songs') }}
                 </CardTitle>
