@@ -159,6 +159,7 @@ const stations = props.featured.concat(props.latest);
                 <!-- Artwork with play button -->
                 <Link
                     :href="stationUrl(station)"
+                    :aria-label="station.name"
                     class="relative aspect-square w-full overflow-hidden rounded-lg bg-muted shadow-sm"
                 >
                     <img
@@ -185,6 +186,11 @@ const stations = props.featured.concat(props.latest);
                         <button
                             type="button"
                             class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                            :aria-label="
+                                isStationPlaying(station.id)
+                                    ? $t('player.pause')
+                                    : $t('player.play')
+                            "
                             :disabled="isStationLoading(station.id)"
                             @click="handlePlayClick($event, station)"
                         >

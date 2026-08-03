@@ -2,6 +2,7 @@
 import { ChevronLeft, ChevronRight, Radio as RadioIcon } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BannerSliderSkeleton from '@/components/skeleton/BannerSliderSkeleton.vue';
 
 const { t } = useI18n();
 
@@ -183,11 +184,7 @@ watch(
 
 <template>
     <!-- Loading skeleton -->
-    <div
-        v-if="isLoading"
-        class="w-full animate-pulse overflow-hidden rounded-xl bg-muted"
-        style="aspect-ratio: 928 / 252"
-    />
+    <BannerSliderSkeleton v-if="isLoading" />
 
     <!-- Active banners slider -->
     <div

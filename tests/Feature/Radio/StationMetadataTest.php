@@ -160,6 +160,17 @@ class StationMetadataTest extends TestCase
 
     public function test_metadata_service_decouples_listener_count_source(): void
     {
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => ['title' => 'Decoupled Song', 'artist' => 'Decoupled Artist'],
+                ],
+                'listeners' => ['total' => 10],
+            ], 200),
+            'https://n09-us.rcs.revma.com/*' => Http::response(['listeners' => 25], 200),
+            'itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
+        ]);
+
         $category = RadioCategory::create(['name' => 'Test Cat 2', 'slug' => 'test-cat-2']);
         $station = RadioStation::create([
             'category_id' => $category->id,

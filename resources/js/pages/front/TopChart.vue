@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import { TrendingUp } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import TopChartSkeleton from '@/components/skeleton/TopChartSkeleton.vue';
 import ChartHeader from '@/pages/front/chart/ChartHeader.vue';
 import ChartRow from '@/pages/front/chart/ChartRow.vue';
 import ChartWheel from '@/pages/front/chart/ChartWheel.vue';
@@ -9,14 +10,14 @@ import TrackPreviewDialog from '@/pages/front/chart/TrackPreviewDialog.vue';
 import type { ChartTrack } from '@/pages/front/chart/types';
 
 const props = defineProps<{
-    tracks: ChartTrack[];
+    tracks?: ChartTrack[];
 }>();
 
 const selectedTrack = ref<ChartTrack | null>(null);
 const dialogOpen = ref(false);
 
 const topArtworks = computed(() =>
-    props.tracks
+    (props.tracks ?? [])
         .slice(0, 20)
         .map((t) => t.artwork_url)
         .filter((url): url is string => url !== null),
@@ -31,7 +32,9 @@ function selectTrack(track: ChartTrack): void {
 <template>
     <Head :title="$t('front.chart.title')" />
 
-    <div class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
+    <TopChartSkeleton v-if="!props.tracks" />
+
+    <div v-else class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
         <ChartWheel :artworks="topArtworks" />
 
         <div
