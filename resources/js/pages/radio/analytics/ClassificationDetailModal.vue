@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import {
-    AlertTriangle,
-    GitMerge,
-    Music,
-    RefreshCw,
-    Search,
-    X,
-} from '@lucide/vue';
+import { AlertTriangle, GitMerge, Music, RefreshCw, Search } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import TrackMergeDialog from './TrackMergeDialog.vue';
 
 interface Item {
@@ -20,9 +20,17 @@ interface Item {
     content_type: string;
     play_count: number;
     last_played: string | null;
-    catalog_match_found?: boolean;
-    suggested_type?: string | null;
-    matched_track_name?: string | null;
+    catalog_match_found: boolean | null;
+    suggested_type: string | null;
+    matched_track_name: string | null;
+}
+
+interface Suggestion {
+    title: string;
+    artist: string;
+    catalog_match_found: boolean;
+    suggested_type: string | null;
+    matched_track_name: string | null;
 }
 
 const props = defineProps<{
@@ -41,6 +49,10 @@ const items = ref<Item[]>([]);
 const searchQuery = ref('');
 const loading = ref(false);
 const recategorizingItem = ref<string | null>(null);
+
+// Suggestions hydrate in place after the items table renders; the catalog
+// lookup runs in a separate request so a cold iTunes cache never blocks it.
+const suggestionsLoading = ref(false);
 
 // Incrementing request id so out-of-order pagination responses are discarded
 let fetchRequestId = 0;
@@ -99,6 +111,8 @@ async function fetchItems(page = 1): Promise<void> {
             currentPage.value = data.current_page || 1;
             lastPage.value = data.last_page || 1;
             totalItems.value = data.total || 0;
+
+            void fetchSuggestions();
         }
     } catch (err) {
         if (requestId === fetchRequestId) {
@@ -107,6 +121,54 @@ async function fetchItems(page = 1): Promise<void> {
     } finally {
         if (requestId === fetchRequestId) {
             loading.value = false;
+        }
+    }
+}
+
+/**
+ * Fetch iTunes catalog suggestions for the current page and merge them into
+ * the rendered items. Uses a shared request id so pagination/search changes
+ * discard stale suggestion responses.
+ */
+async function fetchSuggestions(): Promise<void> {
+    suggestionsLoading.value = true;
+    const requestId = fetchRequestId;
+
+    try {
+        const url = `/admin/radio/analytics/classification-suggestions?type=${props.contentType}&search=${encodeURIComponent(searchQuery.value)}&page=${currentPage.value}`;
+        const res = await fetch(url);
+
+        if (requestId !== fetchRequestId || !res.ok) {
+            return;
+        }
+
+        const data = await res.json();
+        const suggestions = (data.suggestions || []) as Suggestion[];
+        const byKey = new Map(
+            suggestions.map((s) => [`${s.artist}|${s.title}`, s]),
+        );
+
+        items.value = items.value.map((item) => {
+            const match = byKey.get(`${item.artist}|${item.title}`);
+
+            if (!match) {
+                return item;
+            }
+
+            return {
+                ...item,
+                catalog_match_found: match.catalog_match_found,
+                suggested_type: match.suggested_type,
+                matched_track_name: match.matched_track_name,
+            };
+        });
+    } catch (err) {
+        if (requestId === fetchRequestId) {
+            console.error('Fetch Classification Suggestions Error:', err);
+        }
+    } finally {
+        if (requestId === fetchRequestId) {
+            suggestionsLoading.value = false;
         }
     }
 }
@@ -185,41 +247,29 @@ const formattedTypeTitle = computed(() => {
 </script>
 
 <template>
-    <div
-        v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-    >
-        <Card class="w-full max-w-4xl border-border bg-card shadow-xl">
-            <CardHeader class="pb-3">
-                <div class="flex items-center justify-between">
+    <Dialog :open="isOpen" @update:open="(open) => !open && emit('close')">
+        <DialogContent class="max-w-4xl">
+            <DialogHeader class="pb-3">
+                <div class="flex items-center justify-between gap-3">
                     <div class="space-y-1">
-                        <CardTitle
+                        <DialogTitle
                             class="flex items-center gap-2.5 text-lg font-bold"
                         >
                             {{ formattedTypeTitle }}
                             <Badge variant="outline" class="text-xs capitalize">
                                 {{ contentType }}
                             </Badge>
-                        </CardTitle>
-                        <p class="text-xs text-muted-foreground">
+                        </DialogTitle>
+                        <DialogDescription class="text-xs">
                             {{
                                 $t('radio.analytics.classification_modal.desc')
                             }}
-                        </p>
+                        </DialogDescription>
                     </div>
-
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="size-8"
-                        @click="emit('close')"
-                    >
-                        <X class="size-4" />
-                    </Button>
                 </div>
-            </CardHeader>
+            </DialogHeader>
 
-            <CardContent class="space-y-4">
+            <div class="space-y-4">
                 <!-- Search & Action Bar -->
                 <div
                     class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
@@ -344,7 +394,19 @@ const formattedTypeTitle = computed(() => {
 
                                         <!-- Bidirectional Catalog Suggestion Badges & Quick Action -->
                                         <div
-                                            v-if="item.suggested_type"
+                                            v-if="suggestionsLoading"
+                                            class="flex flex-wrap items-center gap-1.5"
+                                        >
+                                            <Skeleton
+                                                class="h-4 w-32"
+                                                shimmer
+                                            />
+                                        </div>
+                                        <div
+                                            v-else-if="
+                                                item.catalog_match_found !==
+                                                null
+                                            "
                                             class="flex flex-wrap items-center gap-1.5"
                                         >
                                             <Badge
@@ -379,6 +441,7 @@ const formattedTypeTitle = computed(() => {
                                             </Badge>
 
                                             <Button
+                                                v-if="item.suggested_type"
                                                 size="sm"
                                                 variant="outline"
                                                 class="h-5 px-1.5 text-[10px] font-medium"
@@ -558,8 +621,8 @@ const formattedTypeTitle = computed(() => {
                         {{ $t('radio.analytics.classification_modal.close') }}
                     </Button>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </DialogContent>
 
         <!-- Track Merge Dialog -->
         <TrackMergeDialog
@@ -574,5 +637,5 @@ const formattedTypeTitle = computed(() => {
             @close="isMergeModalOpen = false"
             @merged="handleMerged"
         />
-    </div>
+    </Dialog>
 </template>

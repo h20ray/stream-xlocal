@@ -74,9 +74,13 @@ class HarvestMetadataCommand extends Command
                 continue;
             }
 
-            // Distribute network load across worker queue execution window (0 to 45 seconds jitter)
-            $jitterSeconds = rand(0, 45);
-            HarvestStationMetadataJob::dispatch($station)->delay(now()->addSeconds($jitterSeconds));
+            if ($force) {
+                HarvestStationMetadataJob::dispatchSync($station);
+            } else {
+                // Distribute network load across worker queue execution window (0 to 45 seconds jitter)
+                $jitterSeconds = rand(0, 45);
+                HarvestStationMetadataJob::dispatch($station)->delay(now()->addSeconds($jitterSeconds));
+            }
             $dispatched++;
         }
 

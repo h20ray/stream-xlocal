@@ -85,6 +85,7 @@ Route::middleware(['web'])->group(function () {
         Route::get('analytics', [RadioSettingsController::class, 'analytics'])->name('analytics');
         Route::get('analytics/export', [RadioSettingsController::class, 'exportAnalytics'])->name('analytics.export');
         Route::get('analytics/classification-items', [RadioSettingsController::class, 'getClassificationItems'])->name('analytics.classification-items');
+        Route::get('analytics/classification-suggestions', [RadioSettingsController::class, 'getClassificationSuggestions'])->name('analytics.classification-suggestions');
         Route::post('analytics/recategorize', [RadioSettingsController::class, 'recategorizeMetadata'])->name('analytics.recategorize');
         Route::post('analytics/merge-tracks', [RadioSettingsController::class, 'mergeTracks'])->name('analytics.merge-tracks');
     });

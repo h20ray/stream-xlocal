@@ -373,19 +373,49 @@ class RadioSettingsController extends Controller
 
         $items = $query->orderByDesc('play_count')->paginate(15);
 
-        // Perform batch iTunes catalog verification lookup for items on the current page
-        $tracks = [];
+        // Items render immediately; the iTunes catalog suggestion lookup is
+        // decoupled to a separate endpoint so a cold cache never blocks the
+        // modal (each miss can take up to ~3s per request).
+        $enhancedCollection = [];
         foreach ($items->items() as $item) {
-            $tracks[] = [
+            $enhancedCollection[] = [
                 'title' => $item->title,
                 'artist' => $item->artist,
+                'content_type' => $item->content_type,
+                'track_id' => $item->track_id,
+                'play_count' => (int) $item->play_count,
+                'last_played' => $item->getAttribute('last_played'),
+                'catalog_match_found' => null,
+                'suggested_type' => null,
+                'matched_track_name' => null,
             ];
         }
 
+        return response()->json([
+            'data' => $enhancedCollection,
+            'current_page' => $items->currentPage(),
+            'last_page' => $items->lastPage(),
+            'total' => $items->total(),
+            'per_page' => $items->perPage(),
+        ]);
+    }
+
+    /**
+     * Resolve iTunes catalog suggestions for a set of items on the current page.
+     *
+     * This is the async companion to getClassificationItems. It performs the
+     * (potentially slow) batch iTunes verification in a separate request so the
+     * modal table renders immediately and suggestion badges hydrate in place.
+     *
+     * @param  list<array{title: string, artist: string}>  $tracks
+     * @return array<int, array<string, mixed>>
+     */
+    protected function resolveSuggestions(array $tracks, string $type): array
+    {
         $lookupResults = app(ItunesTrackLookup::class)->lookupMany($tracks);
 
-        $enhancedCollection = [];
-        foreach ($items->items() as $index => $item) {
+        $suggestions = [];
+        foreach ($tracks as $index => $track) {
             $rawResult = $lookupResults[$index] ?? null;
             $hasCatalogMatch = is_array($rawResult) && ! empty($rawResult['trackName']);
 
@@ -396,25 +426,54 @@ class RadioSettingsController extends Controller
                 $suggestedType = 'song';
             }
 
-            $enhancedCollection[] = [
-                'title' => $item->title,
-                'artist' => $item->artist,
-                'content_type' => $item->content_type,
-                'track_id' => $item->track_id,
-                'play_count' => (int) $item->play_count,
-                'last_played' => $item->getAttribute('last_played'),
+            $suggestions[] = [
+                'title' => $track['title'],
+                'artist' => $track['artist'],
                 'catalog_match_found' => $hasCatalogMatch,
                 'suggested_type' => $suggestedType,
                 'matched_track_name' => $rawResult['trackName'] ?? null,
             ];
         }
 
+        return $suggestions;
+    }
+
+    /**
+     * Get iTunes catalog suggestions for items on the given classification page.
+     */
+    public function getClassificationSuggestions(Request $request): JsonResponse
+    {
+        $type = $request->query('type', 'song');
+        $search = $request->query('search');
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = RadioSongHistory::query()
+            ->where('content_type', $type)
+            ->select('title', 'artist', 'content_type')
+            ->selectRaw('COUNT(*) as play_count')
+            ->groupBy('title', 'artist', 'content_type');
+
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('artist', 'like', "%{$search}%");
+            });
+        }
+
+        $items = $query->orderByDesc('play_count')->paginate(15, ['title', 'artist'], 'page', $page);
+
+        $tracks = [];
+        foreach ($items->items() as $item) {
+            $tracks[] = [
+                'title' => $item->title,
+                'artist' => $item->artist,
+            ];
+        }
+
         return response()->json([
-            'data' => $enhancedCollection,
+            'suggestions' => $this->resolveSuggestions($tracks, $type),
             'current_page' => $items->currentPage(),
             'last_page' => $items->lastPage(),
-            'total' => $items->total(),
-            'per_page' => $items->perPage(),
         ]);
     }
 

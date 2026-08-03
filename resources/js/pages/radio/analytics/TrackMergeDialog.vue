@@ -4,12 +4,12 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface MergeItem {
     title: string;
@@ -89,24 +89,21 @@ async function submitMerge(): Promise<void> {
 </script>
 
 <template>
-    <div
-        v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-    >
-        <Card class="w-full max-w-lg border-border bg-card shadow-xl">
-            <CardHeader class="pb-3">
-                <CardTitle
+    <Dialog :open="isOpen" @update:open="(open) => !open && emit('close')">
+        <DialogContent class="max-w-lg">
+            <DialogHeader class="pb-3">
+                <DialogTitle
                     class="flex items-center gap-2 text-base font-semibold"
                 >
                     <GitMerge class="size-4 text-primary" />
                     {{ $t('radio.analytics.merge.modal_title') }}
-                </CardTitle>
-                <CardDescription class="text-xs">
+                </DialogTitle>
+                <DialogDescription class="text-xs">
                     {{ $t('radio.analytics.merge.modal_desc') }}
-                </CardDescription>
-            </CardHeader>
+                </DialogDescription>
+            </DialogHeader>
 
-            <CardContent class="space-y-4">
+            <div class="space-y-4">
                 <div>
                     <label
                         class="mb-2 block text-xs font-medium text-muted-foreground"
@@ -211,7 +208,7 @@ async function submitMerge(): Promise<void> {
                         }}
                     </Button>
                 </div>
-            </CardContent>
-        </Card>
-    </div>
+            </div>
+        </DialogContent>
+    </Dialog>
 </template>

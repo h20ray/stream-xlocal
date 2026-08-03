@@ -30,7 +30,7 @@ class ContentClassifier
     protected array $sweeperKeywords = [
         'SWEEPER', 'TAGLINE', 'STATION ID', 'JINGLE', 'VOICEOVER', 'BUMPER', 'IDENT',
         'TALK', 'INTRO', 'OUTRO', 'BED', 'LINER', 'STATION IDENT', 'STATION TAG',
-        'DRY MALE', 'DRY FEMALE', 'MID MALE', 'BEST CUT', 'VERSI', 'STUDIO CUT', 'TALKSHOW', 'AIR CHECK',
+        'DRY MALE', 'DRY FEMALE', 'MID MALE', 'BEST CUT', 'VERSI SHORT', 'VERSI PROMO', 'VERSI JINGLE', 'VERSI IDENT', 'STUDIO CUT', 'TALKSHOW', 'AIR CHECK',
     ];
 
     /**
