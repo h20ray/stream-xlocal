@@ -1,5 +1,22 @@
 {
     "active": "Active",
+    "auto_probe": {
+        "cron_healthy": "Scheduler Active ({time})",
+        "cron_never": "Scheduler Waiting (Never executed)",
+        "cron_status": "Server Cron",
+        "cron_warning": "Scheduler Inactive (No run in >10 mins)",
+        "desc": "Headless background harvester that continuously pulls stream metadata without downloading audio, keeping Top 40 charts and play history updated even with zero active listeners.",
+        "harvest_now": "Harvest All Now",
+        "harvesting": "Harvesting...",
+        "interval_1m": "Every 1 Minute",
+        "interval_2m": "Every 2 Minutes (Recommended)",
+        "interval_5m": "Every 5 Minutes",
+        "interval_label": "Harvest Interval",
+        "scope_all": "All Published Stations",
+        "scope_label": "Station Scope",
+        "scope_promoted": "Promoted Stations Only",
+        "title": "Station Metadata Harvester"
+    },
     "card_title": "Plugin Manager",
     "coming_soon": "Plugin management interface is coming soon.",
     "inactive": "Inactive",

@@ -1,5 +1,22 @@
 {
     "active": "Aktif",
+    "auto_probe": {
+        "cron_healthy": "Penjadwal Aktif ({time})",
+        "cron_never": "Penjadwal Menunggu (Belum pernah jalan)",
+        "cron_status": "Cron Server",
+        "cron_warning": "Penjadwal Tidak Aktif (Tidak jalan >10 mnt)",
+        "desc": "Pemanen latar belakang mandiri yang terus-menerus mengambil metadata streaming tanpa mengunduh audio, menjaga bagan Top 40 dan riwayat pemutaran tetap terbarui meskipun tanpa pendengar aktif.",
+        "harvest_now": "Panen Semua Sekarang",
+        "harvesting": "Memanen...",
+        "interval_1m": "Setiap 1 Menit",
+        "interval_2m": "Setiap 2 Menit (Direkomendasikan)",
+        "interval_5m": "Setiap 5 Menit",
+        "interval_label": "Interval Panen",
+        "scope_all": "Semua Stasiun Dipublikasikan",
+        "scope_label": "Cakupan Stasiun",
+        "scope_promoted": "Hanya Stasiun Dipromosikan",
+        "title": "Pemanen Metadata Stasiun"
+    },
     "card_title": "Manajer Plugin",
     "coming_soon": "Antarmuka manajemen plugin akan segera hadir.",
     "inactive": "Nonaktif",

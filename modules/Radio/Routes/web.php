@@ -61,6 +61,8 @@ Route::middleware(['web'])->group(function () {
         Route::post('integrations', [RadioSettingsController::class, 'updateIntegrations'])->name('integrations.update');
         Route::get('plugins', [RadioSettingsController::class, 'plugins'])->name('plugins');
         Route::post('plugins/toggle', [RadioSettingsController::class, 'togglePlugin'])->name('plugins.toggle');
+        Route::post('plugins/auto-harvester/settings', [RadioSettingsController::class, 'updateHarvesterSettings'])->name('plugins.auto-harvester.settings');
+        Route::post('plugins/auto-harvester/trigger', [RadioSettingsController::class, 'triggerManualHarvest'])->name('plugins.auto-harvester.trigger');
 
         // Lyrics Plugin Settings
         Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');

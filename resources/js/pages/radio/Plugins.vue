@@ -1,14 +1,47 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Music, Sliders, Sparkles, TrendingUp } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    Clock,
+    Music,
+    Radio,
+    RefreshCw,
+    Sliders,
+    Sparkles,
+    TrendingUp,
+} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 
+interface AutoProbeProps {
+    enabled: boolean;
+    interval: string;
+    scope: string;
+    last_run_at?: string | null;
+    cron_status?: 'healthy' | 'warning' | 'never';
+}
+
 const page = usePage();
 
 const toggling = ref(false);
+const probing = ref(false);
+const savingSettings = ref(false);
+
+const autoProbeData = computed(() => {
+    return (
+        (page.props.autoProbeSettings as AutoProbeProps) || {
+            enabled: true,
+            interval: '2m',
+            scope: 'all',
+            last_run_at: null,
+            cron_status: 'never',
+        }
+    );
+});
 
 const isLyricsEnabled = computed({
     get() {
@@ -31,7 +64,30 @@ const isTopChartEnabled = computed({
     },
 });
 
-function togglePlugin(plugin: 'lyrics' | 'top_chart', checked: boolean): void {
+const isAutoProbeEnabled = computed({
+    get() {
+        return autoProbeData.value.enabled;
+    },
+    set(value: boolean) {
+        togglePlugin('auto_probe', value);
+    },
+});
+
+const selectedInterval = ref(autoProbeData.value.interval);
+const selectedScope = ref(autoProbeData.value.scope);
+
+watch(
+    () => autoProbeData.value,
+    (newData) => {
+        selectedInterval.value = newData.interval;
+        selectedScope.value = newData.scope;
+    },
+);
+
+function togglePlugin(
+    plugin: 'lyrics' | 'top_chart' | 'auto_probe',
+    checked: boolean,
+): void {
     toggling.value = true;
 
     router.post(
@@ -48,6 +104,48 @@ function togglePlugin(plugin: 'lyrics' | 'top_chart', checked: boolean): void {
             },
             onFinish: () => {
                 toggling.value = false;
+            },
+        },
+    );
+}
+
+function saveAutoProbeSettings(): void {
+    savingSettings.value = true;
+    router.post(
+        '/admin/radio/plugins/auto-harvester/settings',
+        {
+            interval: selectedInterval.value,
+            scope: selectedScope.value,
+        },
+        {
+            preserveState: true,
+            preserveUrl: true,
+            onError: (errors) => {
+                console.error(
+                    '[Plugins] Error saving harvester settings:',
+                    errors,
+                );
+            },
+            onFinish: () => {
+                savingSettings.value = false;
+            },
+        },
+    );
+}
+
+function triggerManualProbe(): void {
+    probing.value = true;
+    router.post(
+        '/admin/radio/plugins/auto-harvester/trigger',
+        {},
+        {
+            preserveState: true,
+            preserveUrl: true,
+            onError: (errors) => {
+                console.error('[Plugins] Error triggering harvest:', errors);
+            },
+            onFinish: () => {
+                probing.value = false;
             },
         },
     );
@@ -70,6 +168,210 @@ function togglePlugin(plugin: 'lyrics' | 'top_chart', checked: boolean): void {
         </div>
 
         <div class="grid gap-6 md:grid-cols-2">
+            <!-- Station Metadata Harvester Card -->
+            <Card
+                class="flex flex-col justify-between border-border bg-card shadow-xs"
+            >
+                <div>
+                    <CardHeader
+                        class="flex flex-row items-start justify-between space-y-0 pb-3"
+                    >
+                        <div class="space-y-1">
+                            <CardTitle
+                                class="flex items-center gap-2.5 text-lg font-semibold"
+                            >
+                                <div
+                                    class="rounded-lg bg-primary/10 p-1.5 text-primary"
+                                >
+                                    <Radio class="size-5" />
+                                </div>
+                                {{ $t('radio.plugins.auto_probe.title') }}
+                            </CardTitle>
+                        </div>
+                        <Checkbox
+                            :key="isAutoProbeEnabled ? 'enabled' : 'disabled'"
+                            v-model:checked="isAutoProbeEnabled"
+                            :disabled="toggling"
+                            class="size-5"
+                        />
+                    </CardHeader>
+                    <CardContent class="space-y-4 pb-6">
+                        <p
+                            class="text-xs leading-relaxed text-muted-foreground"
+                        >
+                            {{ $t('radio.plugins.auto_probe.desc') }}
+                        </p>
+
+                        <!-- Cron Scheduler Server Health Indicator -->
+                        <div
+                            v-if="isAutoProbeEnabled"
+                            class="flex items-center gap-2 pt-1 text-[11px]"
+                        >
+                            <span class="font-medium text-muted-foreground">
+                                {{
+                                    $t('radio.plugins.auto_probe.cron_status')
+                                }}:
+                            </span>
+                            <Badge
+                                v-if="autoProbeData.cron_status === 'healthy'"
+                                variant="outline"
+                                class="gap-1 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-500"
+                            >
+                                <CheckCircle2 class="size-3" />
+                                {{
+                                    $t(
+                                        'radio.plugins.auto_probe.cron_healthy',
+                                        {
+                                            time: autoProbeData.last_run_at
+                                                ? new Date(
+                                                      autoProbeData.last_run_at,
+                                                  ).toLocaleTimeString()
+                                                : 'Recent',
+                                        },
+                                    )
+                                }}
+                            </Badge>
+                            <Badge
+                                v-else-if="
+                                    autoProbeData.cron_status === 'warning'
+                                "
+                                variant="outline"
+                                class="gap-1 border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-500"
+                            >
+                                <AlertTriangle class="size-3" />
+                                {{
+                                    $t('radio.plugins.auto_probe.cron_warning')
+                                }}
+                            </Badge>
+                            <Badge
+                                v-else
+                                variant="outline"
+                                class="gap-1 border-muted bg-muted/20 text-[10px] text-muted-foreground"
+                            >
+                                <Clock class="size-3" />
+                                {{ $t('radio.plugins.auto_probe.cron_never') }}
+                            </Badge>
+                        </div>
+
+                        <div
+                            v-if="isAutoProbeEnabled"
+                            class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2"
+                        >
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-[11px] font-medium text-foreground"
+                                >
+                                    {{
+                                        $t(
+                                            'radio.plugins.auto_probe.interval_label',
+                                        )
+                                    }}
+                                </label>
+                                <select
+                                    v-model="selectedInterval"
+                                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
+                                    @change="saveAutoProbeSettings"
+                                >
+                                    <option value="1m">
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.interval_1m',
+                                            )
+                                        }}
+                                    </option>
+                                    <option value="2m">
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.interval_2m',
+                                            )
+                                        }}
+                                    </option>
+                                    <option value="5m">
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.interval_5m',
+                                            )
+                                        }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-[11px] font-medium text-foreground"
+                                >
+                                    {{
+                                        $t(
+                                            'radio.plugins.auto_probe.scope_label',
+                                        )
+                                    }}
+                                </label>
+                                <select
+                                    v-model="selectedScope"
+                                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
+                                    @change="saveAutoProbeSettings"
+                                >
+                                    <option value="all">
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.scope_all',
+                                            )
+                                        }}
+                                    </option>
+                                    <option value="promoted_only">
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.scope_promoted',
+                                            )
+                                        }}
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                    </CardContent>
+                </div>
+                <CardContent
+                    class="flex items-center justify-between rounded-b-xl border-t border-border/40 bg-muted/5 p-4"
+                >
+                    <span
+                        class="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                    >
+                        {{ $t('radio.plugins.status') }}:
+                        <span
+                            :class="
+                                isAutoProbeEnabled
+                                    ? 'text-emerald-500'
+                                    : 'text-muted-foreground'
+                            "
+                            >{{
+                                isAutoProbeEnabled
+                                    ? $t('radio.plugins.active')
+                                    : $t('radio.plugins.inactive')
+                            }}</span
+                        >
+                    </span>
+
+                    <Button
+                        v-if="isAutoProbeEnabled"
+                        size="sm"
+                        variant="secondary"
+                        class="h-7 gap-1.5 text-xs"
+                        :disabled="probing"
+                        @click="triggerManualProbe"
+                    >
+                        <RefreshCw
+                            class="size-3"
+                            :class="probing ? 'animate-spin' : ''"
+                        />
+                        {{
+                            probing
+                                ? $t('radio.plugins.auto_probe.harvesting')
+                                : $t('radio.plugins.auto_probe.harvest_now')
+                        }}
+                    </Button>
+                </CardContent>
+            </Card>
+
             <!-- Lyrics Plugin Card -->
             <Card
                 class="flex flex-col justify-between border-border bg-card shadow-xs"

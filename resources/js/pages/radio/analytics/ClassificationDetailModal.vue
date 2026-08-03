@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { GitMerge, RefreshCw, Search, X } from '@lucide/vue';
+import {
+    AlertTriangle,
+    GitMerge,
+    Music,
+    RefreshCw,
+    Search,
+    X,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +20,9 @@ interface Item {
     content_type: string;
     play_count: number;
     last_played: string | null;
+    catalog_match_found?: boolean;
+    suggested_type?: string | null;
+    matched_track_name?: string | null;
 }
 
 const props = defineProps<{
@@ -31,6 +41,14 @@ const items = ref<Item[]>([]);
 const searchQuery = ref('');
 const loading = ref(false);
 const recategorizingItem = ref<string | null>(null);
+
+// Incrementing request id so out-of-order pagination responses are discarded
+let fetchRequestId = 0;
+
+// Pagination State
+const currentPage = ref(1);
+const lastPage = ref(1);
+const totalItems = ref(0);
 
 // Multi-select & Merge State
 const selectedItems = ref<Item[]>([]);
@@ -51,35 +69,50 @@ watch(
         if (open) {
             searchQuery.value = '';
             selectedItems.value = [];
-            fetchItems();
+            currentPage.value = 1;
+            fetchItems(1);
         }
     },
 );
 
-async function fetchItems(): Promise<void> {
+async function fetchItems(page = 1): Promise<void> {
     if (!props.contentType) {
         return;
     }
 
     loading.value = true;
+    currentPage.value = page;
+    const requestId = ++fetchRequestId;
 
     try {
-        const url = `/admin/radio/analytics/classification-items?type=${props.contentType}&search=${encodeURIComponent(searchQuery.value)}`;
+        const url = `/admin/radio/analytics/classification-items?type=${props.contentType}&search=${encodeURIComponent(searchQuery.value)}&page=${page}`;
         const res = await fetch(url);
+
+        // Discard stale responses from superseded page/search requests
+        if (requestId !== fetchRequestId) {
+            return;
+        }
 
         if (res.ok) {
             const data = await res.json();
             items.value = data.data || [];
+            currentPage.value = data.current_page || 1;
+            lastPage.value = data.last_page || 1;
+            totalItems.value = data.total || 0;
         }
     } catch (err) {
-        console.error('Fetch Classification Items Error:', err);
+        if (requestId === fetchRequestId) {
+            console.error('Fetch Classification Items Error:', err);
+        }
     } finally {
-        loading.value = false;
+        if (requestId === fetchRequestId) {
+            loading.value = false;
+        }
     }
 }
 
 function handleSearch(): void {
-    fetchItems();
+    fetchItems(1);
 }
 
 async function recategorizeItem(item: Item, newType: string): Promise<void> {
@@ -112,7 +145,7 @@ async function recategorizeItem(item: Item, newType: string): Promise<void> {
         });
 
         if (res.ok) {
-            fetchItems();
+            fetchItems(currentPage.value);
             emit('updated');
         }
     } catch (err) {
@@ -142,7 +175,7 @@ function isSelected(item: Item): boolean {
 
 function handleMerged(): void {
     selectedItems.value = [];
-    fetchItems();
+    fetchItems(currentPage.value);
     emit('updated');
 }
 
@@ -156,7 +189,7 @@ const formattedTypeTitle = computed(() => {
         v-if="isOpen"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
     >
-        <Card class="w-full max-w-3xl border-border bg-card shadow-xl">
+        <Card class="w-full max-w-4xl border-border bg-card shadow-xl">
             <CardHeader class="pb-3">
                 <div class="flex items-center justify-between">
                     <div class="space-y-1">
@@ -231,7 +264,7 @@ const formattedTypeTitle = computed(() => {
                             size="icon"
                             class="size-8"
                             :disabled="loading"
-                            @click="fetchItems"
+                            @click="fetchItems(currentPage)"
                         >
                             <RefreshCw
                                 class="size-3.5"
@@ -306,7 +339,70 @@ const formattedTypeTitle = computed(() => {
                                 <td
                                     class="px-3 py-2 font-medium text-foreground"
                                 >
-                                    {{ item.title }}
+                                    <div class="flex flex-col gap-1">
+                                        <span>{{ item.title }}</span>
+
+                                        <!-- Bidirectional Catalog Suggestion Badges & Quick Action -->
+                                        <div
+                                            v-if="item.suggested_type"
+                                            class="flex flex-wrap items-center gap-1.5"
+                                        >
+                                            <Badge
+                                                v-if="
+                                                    item.suggested_type ===
+                                                    'ad_spot'
+                                                "
+                                                variant="outline"
+                                                class="gap-1 border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-500"
+                                            >
+                                                <AlertTriangle class="size-3" />
+                                                {{
+                                                    $t(
+                                                        'radio.analytics.classification_modal.suggested_non_song',
+                                                    )
+                                                }}
+                                            </Badge>
+                                            <Badge
+                                                v-else-if="
+                                                    item.suggested_type ===
+                                                    'song'
+                                                "
+                                                variant="outline"
+                                                class="gap-1 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-500"
+                                            >
+                                                <Music class="size-3" />
+                                                {{
+                                                    $t(
+                                                        'radio.analytics.classification_modal.suggested_song',
+                                                    )
+                                                }}
+                                            </Badge>
+
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                class="h-5 px-1.5 text-[10px] font-medium"
+                                                :class="
+                                                    item.suggested_type ===
+                                                    'song'
+                                                        ? 'border-emerald-500/30 text-emerald-500 hover:text-emerald-600'
+                                                        : 'border-amber-500/30 text-amber-500 hover:text-amber-600'
+                                                "
+                                                @click="
+                                                    recategorizeItem(
+                                                        item,
+                                                        item.suggested_type,
+                                                    )
+                                                "
+                                            >
+                                                {{
+                                                    $t(
+                                                        'radio.analytics.classification_modal.accept_suggestion',
+                                                    )
+                                                }}
+                                            </Button>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-3 py-2 text-muted-foreground">
                                     {{ item.artist }}
@@ -400,17 +496,58 @@ const formattedTypeTitle = computed(() => {
                     </table>
                 </div>
 
-                <div class="flex items-center justify-between pt-1">
+                <!-- Footer with Pagination & Action Controls -->
+                <div
+                    class="flex items-center justify-between border-t border-border/40 pt-2"
+                >
                     <span class="text-xs text-muted-foreground">
                         {{
                             $t(
                                 'radio.analytics.classification_modal.item_count',
                                 {
-                                    count: items.length,
+                                    count: totalItems,
                                 },
                             )
                         }}
                     </span>
+
+                    <div v-if="lastPage > 1" class="flex items-center gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="h-7 text-xs"
+                            :disabled="currentPage <= 1 || loading"
+                            @click="fetchItems(currentPage - 1)"
+                        >
+                            {{
+                                $t('radio.analytics.classification_modal.prev')
+                            }}
+                        </Button>
+
+                        <span class="text-xs font-medium text-foreground">
+                            {{
+                                $t(
+                                    'radio.analytics.classification_modal.page_x_of_y',
+                                    {
+                                        current: currentPage,
+                                        last: lastPage,
+                                    },
+                                )
+                            }}
+                        </span>
+
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="h-7 text-xs"
+                            :disabled="currentPage >= lastPage || loading"
+                            @click="fetchItems(currentPage + 1)"
+                        >
+                            {{
+                                $t('radio.analytics.classification_modal.next')
+                            }}
+                        </Button>
+                    </div>
 
                     <Button
                         variant="ghost"

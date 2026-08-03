@@ -1,0 +1,111 @@
+<?php
+
+namespace Modules\Radio\Console\Commands;
+
+use App\Models\Setting;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Modules\Radio\Jobs\HarvestStationMetadataJob;
+use Modules\Radio\Models\RadioStation;
+
+class HarvestMetadataCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'radio:harvest-metadata {--force : Run harvest ignoring disabled plugin, interval, and health backoff filters}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Headless background harvester for radio metadata and Top 40 analytics';
+
+    /**
+     * Interval settings to their elapsed minute threshold.
+     *
+     * @var array<string, int>
+     */
+    protected array $intervalMinutes = [
+        '1m' => 1,
+        '2m' => 2,
+        '5m' => 5,
+    ];
+
+    /**
+     * Execute the console command.
+     */
+    public function handle(): int
+    {
+        $force = (bool) $this->option('force');
+
+        $enabled = Setting::get('auto_probe_plugin_enabled', 'true') === 'true';
+        if (! $enabled && ! $force) {
+            $this->info('Radio Metadata Harvester plugin is currently disabled in settings.');
+
+            return self::SUCCESS;
+        }
+
+        if (! $force && ! $this->isIntervalDue()) {
+            $this->info('Harvester interval has not elapsed yet; skipping this run.');
+
+            return self::SUCCESS;
+        }
+
+        $scope = Setting::get('auto_probe_scope', 'all'); // 'all', 'promoted_only'
+
+        $query = RadioStation::where('status', 'published');
+
+        if ($scope === 'promoted_only') {
+            $query->whereHas('activePromotions');
+        }
+
+        $stations = $query->get();
+        $dispatched = 0;
+
+        foreach ($stations as $station) {
+            $lastSync = $station->last_metadata_sync;
+
+            // Health Backoff: skip offline stations that were synced within 15 minutes unless --force
+            if (! $force && $station->health_status === 'offline' && $lastSync && $lastSync->diffInMinutes(now()) < 15) {
+                continue;
+            }
+
+            // Distribute network load across worker queue execution window (0 to 45 seconds jitter)
+            $jitterSeconds = rand(0, 45);
+            HarvestStationMetadataJob::dispatch($station)->delay(now()->addSeconds($jitterSeconds));
+            $dispatched++;
+        }
+
+        // Record last harvester run timestamp for cron health monitoring
+        Setting::set('auto_harvester_last_run_at', now()->toIso8601String());
+
+        $this->info("Station Metadata Harvester dispatched jobs for {$dispatched} radio stations.");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Determine whether enough time has passed since the last harvest run.
+     *
+     * The scheduler runs this command every minute; the configured interval
+     * (1m/2m/5m) decides how many minutes must elapse between dispatches.
+     */
+    protected function isIntervalDue(): bool
+    {
+        $interval = Setting::get('auto_probe_interval', '2m');
+        $minInterval = $this->intervalMinutes[$interval] ?? 2;
+
+        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        if (! $lastRunStr) {
+            return true;
+        }
+
+        $lastRun = Carbon::parse($lastRunStr);
+
+        return $lastRun->diffInMinutes(now()) >= $minInterval;
+    }
+}
