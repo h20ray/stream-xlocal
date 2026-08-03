@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
+use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
@@ -116,6 +117,7 @@ class RadioServiceProvider extends ServiceProvider
 
             $this->commands([
                 ClassifyHistoryCommand::class,
+                EnrichGenresCommand::class,
                 PruneAnalyticsCommand::class,
             ]);
         }

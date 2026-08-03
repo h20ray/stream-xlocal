@@ -18,48 +18,48 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class RadioController extends Controller
 {
     public function __construct(
-        protected StationCrudController $crudController,
+        protected StationManagementController $managementController,
         protected StationStreamController $streamController,
     ) {}
 
     public function index(Request $request): Response
     {
-        return $this->crudController->index($request);
+        return $this->managementController->index($request);
     }
 
     public function create(): Response
     {
-        return $this->crudController->create();
+        return $this->managementController->create();
     }
 
     public function edit(int $id): Response
     {
-        return $this->crudController->edit($id);
+        return $this->managementController->edit($id);
     }
 
     public function store(CreateStationRequest $request, CreateStationAction $action): RedirectResponse
     {
-        return $this->crudController->store($request, $action);
+        return $this->managementController->store($request, $action);
     }
 
     public function update(UpdateStationRequest $request, int $id, UpdateStationAction $action): RedirectResponse
     {
-        return $this->crudController->update($request, $id, $action);
+        return $this->managementController->update($request, $id, $action);
     }
 
     public function quickUpdate(QuickEditStationRequest $request, int $id, UpdateStationAction $action): RedirectResponse
     {
-        return $this->crudController->quickUpdate($request, $id, $action);
+        return $this->managementController->quickUpdate($request, $id, $action);
     }
 
     public function duplicate(int $id): RedirectResponse
     {
-        return $this->crudController->duplicate($id);
+        return $this->managementController->duplicate($id);
     }
 
     public function destroy(int $id, DeleteStationAction $action): RedirectResponse
     {
-        return $this->crudController->destroy($id, $action);
+        return $this->managementController->destroy($id, $action);
     }
 
     public function requestableSongs(int $id): JsonResponse

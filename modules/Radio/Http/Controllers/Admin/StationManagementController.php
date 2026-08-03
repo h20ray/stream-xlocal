@@ -7,7 +7,6 @@ use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Actions\CreateStationAction;
@@ -23,12 +22,14 @@ use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioCollection;
 use Modules\Radio\Models\RadioGenre;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Image\RadioImageUploadService;
 use Modules\Radio\Services\StationService;
 
-class StationCrudController extends Controller
+class StationManagementController extends Controller
 {
     public function __construct(
         protected StationService $stationService,
+        protected RadioImageUploadService $imageService,
     ) {}
 
     public function index(Request $request): Response
@@ -108,30 +109,26 @@ class StationCrudController extends Controller
         $validated = $request->validated();
 
         if ($request->hasFile('logo')) {
-            $path = $request->file('logo')->store('radio/logos', 'public');
-            $validated['logo_url'] = Storage::url($path);
+            $validated['logo_url'] = $this->imageService->uploadStationImage($request->file('logo'), 'logo');
         }
 
         if ($request->hasFile('banner')) {
-            $path = $request->file('banner')->store('radio/banners', 'public');
-            $validated['banner_url'] = Storage::url($path);
+            $validated['banner_url'] = $this->imageService->uploadStationImage($request->file('banner'), 'banner');
         }
 
         if ($request->hasFile('cover')) {
-            $path = $request->file('cover')->store('radio/covers', 'public');
-            $validated['cover_url'] = Storage::url($path);
+            $validated['cover_url'] = $this->imageService->uploadStationImage($request->file('cover'), 'cover');
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = [];
             }
-            $validated['settings_json']['default_artwork_url'] = Storage::url($path);
+            $validated['settings_json']['default_artwork_url'] = $validated['cover_url'];
         }
 
         if ($request->hasFile('pwa_icon')) {
-            $path = $request->file('pwa_icon')->store('radio/pwa_icons', 'public');
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = [];
             }
-            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
+            $validated['settings_json']['pwa_icon_url'] = $this->imageService->uploadStationImage($request->file('pwa_icon'), 'pwa_icon');
         }
 
         $station = $action->handle($validated);
@@ -151,34 +148,27 @@ class StationCrudController extends Controller
         $validated = $request->validated();
 
         if ($request->hasFile('logo')) {
-            $this->deleteFile($station->logo_url);
-            $path = $request->file('logo')->store('radio/logos', 'public');
-            $validated['logo_url'] = Storage::url($path);
+            $validated['logo_url'] = $this->imageService->uploadStationImage($request->file('logo'), 'logo', $station->logo_url);
         }
 
         if ($request->hasFile('banner')) {
-            $this->deleteFile($station->banner_url);
-            $path = $request->file('banner')->store('radio/banners', 'public');
-            $validated['banner_url'] = Storage::url($path);
+            $validated['banner_url'] = $this->imageService->uploadStationImage($request->file('banner'), 'banner', $station->banner_url);
         }
 
         if ($request->hasFile('cover')) {
-            $this->deleteFile($station->cover_url);
-            $path = $request->file('cover')->store('radio/covers', 'public');
-            $validated['cover_url'] = Storage::url($path);
+            $validated['cover_url'] = $this->imageService->uploadStationImage($request->file('cover'), 'cover', $station->cover_url);
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = $station->settings_json ?? [];
             }
-            $validated['settings_json']['default_artwork_url'] = Storage::url($path);
+            $validated['settings_json']['default_artwork_url'] = $validated['cover_url'];
         }
 
         if ($request->hasFile('pwa_icon')) {
-            $this->deleteFile($station->settings_json['pwa_icon_url'] ?? null);
-            $path = $request->file('pwa_icon')->store('radio/pwa_icons', 'public');
+            $oldPwaUrl = $station->settings_json['pwa_icon_url'] ?? null;
             if (! isset($validated['settings_json'])) {
                 $validated['settings_json'] = $station->settings_json ?? [];
             }
-            $validated['settings_json']['pwa_icon_url'] = Storage::url($path);
+            $validated['settings_json']['pwa_icon_url'] = $this->imageService->uploadStationImage($request->file('pwa_icon'), 'pwa_icon', $oldPwaUrl);
         }
 
         $action->handle($station, $validated);
@@ -218,9 +208,10 @@ class StationCrudController extends Controller
 
         $station = RadioStation::findOrFail($id);
 
-        $this->deleteFile($station->logo_url);
-        $this->deleteFile($station->banner_url);
-        $this->deleteFile($station->cover_url);
+        $this->imageService->deleteImage($station->logo_url);
+        $this->imageService->deleteImage($station->banner_url);
+        $this->imageService->deleteImage($station->cover_url);
+        $this->imageService->deleteImage($station->settings_json['pwa_icon_url'] ?? null);
 
         $action->handle($station);
 
@@ -229,30 +220,11 @@ class StationCrudController extends Controller
         return redirect()->route('admin.radio.stations.index');
     }
 
+    /**
+     * @return array<int, string>
+     */
     protected function genreList(): array
     {
         return RadioGenre::orderBy('name')->pluck('name')->toArray();
-    }
-
-    protected function deleteFile(?string $url): void
-    {
-        if (! $url) {
-            return;
-        }
-
-        $storageBase = Storage::url('');
-        $path = null;
-
-        if ($storageBase && str_starts_with($url, $storageBase)) {
-            $path = substr($url, strlen($storageBase));
-        } else {
-            if (preg_match('#/storage/(.+)$#', $url, $matches)) {
-                $path = $matches[1];
-            }
-        }
-
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
     }
 }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,6 +14,7 @@ use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
+use Modules\Radio\Services\Image\RadioImageUploadService;
 
 class PartnerDashboardController extends Controller
 {
@@ -48,7 +48,7 @@ class PartnerDashboardController extends Controller
     /**
      * Update the station branding settings.
      */
-    public function updateBranding(Request $request): RedirectResponse
+    public function updateBranding(Request $request, RadioImageUploadService $imageService): RedirectResponse
     {
         $station = $this->resolveStation($request);
 
@@ -62,16 +62,13 @@ class PartnerDashboardController extends Controller
         ]);
 
         if ($request->hasFile('logo')) {
-            $path = $request->file('logo')->store('radio/logos', 'public');
-            $validated['logo_url'] = Storage::url($path);
+            $validated['logo_url'] = $imageService->uploadStationImage($request->file('logo'), 'logo', $station->logo_url);
         }
         if ($request->hasFile('banner')) {
-            $path = $request->file('banner')->store('radio/banners', 'public');
-            $validated['banner_url'] = Storage::url($path);
+            $validated['banner_url'] = $imageService->uploadStationImage($request->file('banner'), 'banner', $station->banner_url);
         }
         if ($request->hasFile('cover')) {
-            $path = $request->file('cover')->store('radio/covers', 'public');
-            $validated['cover_url'] = Storage::url($path);
+            $validated['cover_url'] = $imageService->uploadStationImage($request->file('cover'), 'cover', $station->cover_url);
         }
 
         // Clean up fields not in model
@@ -163,9 +160,23 @@ class PartnerDashboardController extends Controller
 
         $sanitizer = app(TrackSanitizer::class);
 
+        $effectiveGenreRaw = "COALESCE(NULLIF(radio_song_history.genre, ''), NULLIF(radio_tracks.genre, ''), NULLIF(radio_track_variants.genre, ''))";
+
+        // MySQL/MariaDB strict mode (ONLY_FULL_GROUP_BY) requires every column
+        // referenced in the COALESCE below to appear in GROUP BY.
+        $genreGroupBy = ['radio_song_history.genre', 'radio_tracks.genre', 'radio_track_variants.genre'];
+
         $topSongs = (clone $musicQuery)
-            ->select('title', 'artist', 'genre', 'artwork_url', DB::raw('count(*) as play_count'))
-            ->groupBy('title', 'artist', 'genre', 'artwork_url')
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->select(
+                'radio_song_history.title',
+                'radio_song_history.artist',
+                'radio_song_history.artwork_url',
+                DB::raw("{$effectiveGenreRaw} as genre"),
+                DB::raw('count(*) as play_count')
+            )
+            ->groupBy('radio_song_history.title', 'radio_song_history.artist', 'radio_song_history.artwork_url', ...$genreGroupBy)
             ->orderBy('play_count', 'desc')
             ->limit(10)
             ->get()
