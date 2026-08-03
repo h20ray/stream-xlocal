@@ -11,11 +11,13 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
+import { ref, watch } from 'vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { StationProfile } from '../types';
 
-defineProps<{
+const props = defineProps<{
     station: StationProfile;
     isFollowed: boolean;
     isCurrentPlaying: boolean;
@@ -29,6 +31,28 @@ const emit = defineEmits<{
     (e: 'toggle-follow'): void;
     (e: 'request-click'): void;
 }>();
+
+const isBannerLoaded = ref(false);
+const isLogoLoaded = ref(false);
+
+// Reset image-load state when navigating between stations (component is reused).
+watch(
+    () => props.station.id,
+    () => {
+        isBannerLoaded.value = false;
+        isLogoLoaded.value = false;
+    },
+    { immediate: true },
+);
+
+function handleBannerError(): void {
+    // Avoid a stuck skeleton + invisible image when the banner fails to load.
+    isBannerLoaded.value = true;
+}
+
+function handleLogoError(): void {
+    isLogoLoaded.value = true;
+}
 </script>
 
 <template>
@@ -40,11 +64,22 @@ const emit = defineEmits<{
                 style="aspect-ratio: 16/9; max-height: 480px"
             >
                 <!-- Banner image -->
+                <Skeleton
+                    v-if="
+                        (station.banner_url || station.cover_url) &&
+                        !isBannerLoaded
+                    "
+                    shimmer
+                    class="absolute inset-0 size-full rounded-none"
+                />
                 <img
                     v-if="station.banner_url || station.cover_url"
                     :src="station.banner_url ?? station.cover_url ?? ''"
                     :alt="station.name"
-                    class="size-full object-cover"
+                    class="size-full object-cover transition-opacity duration-300"
+                    :class="!isBannerLoaded ? 'opacity-0' : 'opacity-100'"
+                    @load="isBannerLoaded = true"
+                    @error="handleBannerError"
                 />
                 <div
                     v-else
@@ -63,13 +98,23 @@ const emit = defineEmits<{
                     <!-- Logo + name row -->
                     <div class="mb-4 flex items-end gap-4">
                         <div
-                            class="size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
+                            class="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
                         >
+                            <Skeleton
+                                v-if="station.logo_url && !isLogoLoaded"
+                                shimmer
+                                class="absolute inset-0 size-full rounded-none"
+                            />
                             <img
                                 v-if="station.logo_url"
                                 :src="station.logo_url"
                                 :alt="station.name"
-                                class="size-full object-cover"
+                                class="size-full object-cover transition-opacity duration-300"
+                                :class="
+                                    !isLogoLoaded ? 'opacity-0' : 'opacity-100'
+                                "
+                                @load="isLogoLoaded = true"
+                                @error="handleLogoError"
                             />
                             <div
                                 v-else
@@ -221,11 +266,19 @@ const emit = defineEmits<{
             <div
                 class="relative z-10 mx-auto -mt-24 size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg"
             >
+                <Skeleton
+                    v-if="station.logo_url && !isLogoLoaded"
+                    shimmer
+                    class="absolute inset-0 size-full rounded-none"
+                />
                 <img
                     v-if="station.logo_url"
                     :src="station.logo_url"
                     :alt="station.name"
-                    class="size-full object-cover"
+                    class="size-full object-cover transition-opacity duration-300"
+                    :class="!isLogoLoaded ? 'opacity-0' : 'opacity-100'"
+                    @load="isLogoLoaded = true"
+                    @error="handleLogoError"
                 />
                 <div v-else class="flex size-full items-center justify-center">
                     <Headphones class="size-10 text-muted-foreground/30" />

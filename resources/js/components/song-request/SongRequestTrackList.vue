@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Music, Send } from '@lucide/vue';
+import TrackItemSkeleton from '@/components/skeleton/TrackItemSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -32,22 +33,10 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-3">
         <!-- Skeleton loading state -->
-        <div v-if="props.isLoading && !props.hasLoaded" class="space-y-2">
-            <div
-                v-for="i in 5"
-                :key="i"
-                class="flex animate-pulse items-center justify-between rounded-lg border p-3"
-            >
-                <div class="flex items-center gap-3">
-                    <div class="size-10 rounded bg-muted"></div>
-                    <div class="space-y-1">
-                        <div class="h-4 w-32 rounded bg-muted"></div>
-                        <div class="h-3 w-24 rounded bg-muted"></div>
-                    </div>
-                </div>
-                <div class="h-8 w-20 rounded bg-muted"></div>
-            </div>
-        </div>
+        <TrackItemSkeleton
+            v-if="props.isLoading && !props.hasLoaded"
+            :count="5"
+        />
 
         <!-- Track items list -->
         <div

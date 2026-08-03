@@ -4,6 +4,7 @@ import { onClickOutside } from '@vueuse/core';
 import { computed, ref, watch, onUnmounted } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     useArtworkTransition,
     CROSS_FADE_MS,
@@ -390,25 +391,19 @@ function handleBarClick(): void {
             <!-- Tabs header Skeleton -->
             <div
                 v-if="showingSkeleton"
-                class="mb-2.5 flex animate-pulse items-center justify-between gap-1.5 border-b pb-2"
+                class="mb-2.5 flex items-center justify-between gap-1.5 border-b pb-2"
             >
                 <div class="flex items-center gap-1.5">
-                    <div
-                        class="h-7 w-16 rounded-lg bg-muted sm:h-8 sm:w-20"
-                    ></div>
-                    <div
+                    <Skeleton class="h-7 w-16 sm:h-8 sm:w-20" />
+                    <Skeleton
                         v-if="state.station?.supportsRequests"
-                        class="h-7 w-20 rounded-lg bg-muted sm:h-8 sm:w-28"
-                    ></div>
+                        class="h-7 w-20 sm:h-8 sm:w-28"
+                    />
                 </div>
                 <div class="flex items-center gap-1 sm:gap-1.5">
-                    <div class="h-7 w-16 rounded-full bg-muted"></div>
-                    <div
-                        class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"
-                    ></div>
-                    <div
-                        class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"
-                    ></div>
+                    <Skeleton class="h-7 w-16 rounded-full" />
+                    <Skeleton class="h-7 w-7 sm:h-8 sm:w-8" />
+                    <Skeleton class="h-7 w-7 sm:h-8 sm:w-8" />
                 </div>
             </div>
 
@@ -522,22 +517,20 @@ function handleBarClick(): void {
                 <!-- Skeleton Loader -->
                 <div
                     v-if="showingSkeleton"
-                    class="absolute inset-0 flex animate-pulse flex-col gap-3 py-2"
+                    class="absolute inset-0 flex flex-col gap-3 py-2"
                 >
                     <template v-if="activeTab === 'lyrics'">
-                        <div
-                            class="mx-auto mt-4 h-4 w-2/3 rounded bg-muted"
-                        ></div>
-                        <div class="mx-auto h-4 w-1/2 rounded bg-muted"></div>
-                        <div class="mx-auto h-4 w-3/4 rounded bg-muted"></div>
-                        <div class="mx-auto h-4 w-2/5 rounded bg-muted"></div>
-                        <div class="mx-auto h-4 w-3/5 rounded bg-muted"></div>
-                        <div class="mx-auto h-4 w-1/2 rounded bg-muted"></div>
+                        <Skeleton class="mx-auto mt-4 h-4 w-2/3" />
+                        <Skeleton class="mx-auto h-4 w-1/2" />
+                        <Skeleton class="mx-auto h-4 w-3/4" />
+                        <Skeleton class="mx-auto h-4 w-2/5" />
+                        <Skeleton class="mx-auto h-4 w-3/5" />
+                        <Skeleton class="mx-auto h-4 w-1/2" />
                     </template>
                     <template v-else>
                         <div class="mb-2 flex gap-2">
-                            <div class="h-8 flex-1 rounded bg-muted"></div>
-                            <div class="h-8 w-8 rounded bg-muted"></div>
+                            <Skeleton class="h-8 flex-1" />
+                            <Skeleton class="h-8 w-8" />
                         </div>
                         <div
                             class="divide-y divide-border/50 rounded-lg border bg-card/50"
@@ -548,14 +541,10 @@ function handleBarClick(): void {
                                 class="flex items-center justify-between p-3"
                             >
                                 <div class="flex-1 space-y-2">
-                                    <div
-                                        class="h-3 w-1/3 rounded bg-muted"
-                                    ></div>
-                                    <div
-                                        class="h-2 w-1/4 rounded bg-muted"
-                                    ></div>
+                                    <Skeleton class="h-3 w-1/3" />
+                                    <Skeleton class="h-2 w-1/4" />
                                 </div>
-                                <div class="h-7 w-16 rounded bg-muted"></div>
+                                <Skeleton class="h-7 w-16" />
                             </div>
                         </div>
                     </template>

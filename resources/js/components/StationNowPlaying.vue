@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Music } from '@lucide/vue';
 import { computed, toRef } from 'vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useNowPlaying } from '@/composables/useNowPlaying';
 
 const props = defineProps<{
@@ -26,8 +27,5 @@ const isStale = computed(() => data.value.state === 'stale');
             {{ data.artist ? `${data.artist} — ` : '' }}{{ data.title }}
         </span>
     </div>
-    <div
-        v-else-if="data.state === 'loading'"
-        class="h-3 w-24 animate-pulse rounded bg-muted"
-    />
+    <Skeleton v-else-if="data.state === 'loading'" class="h-3 w-24" />
 </template>

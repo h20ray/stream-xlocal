@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { WheelSlot } from '@/pages/front/chart/wheelGeometry';
+import { CHART_WHEEL, getWheelSlots } from '@/pages/front/chart/wheelGeometry';
 
 const props = defineProps<{
     artworks: string[];
@@ -29,43 +32,27 @@ onUnmounted(() => {
     observer?.disconnect();
 });
 
-const TOTAL_SLOTS = 20;
-const RADIUS = 560;
-const CONTAINER_SIZE = 1200;
-const ITEM_SIZE = 88;
-const CENTER = CONTAINER_SIZE / 2;
+const { itemSize: ITEM_SIZE } = CHART_WHEEL;
 
-interface PositionedArtwork {
+interface PositionedArtwork extends WheelSlot {
     url: string;
-    angle: number;
-    left: number;
-    top: number;
 }
 
-const positionedArtworks = computed<PositionedArtwork[]>(() => {
-    if (!props.artworks.length) {
-        return [];
-    }
+const hasArtworks = computed(() => props.artworks.length > 0);
 
+const positionedArtworks = computed<PositionedArtwork[]>(() => {
+    const slots = getWheelSlots();
     const filled: string[] = [];
 
-    for (let i = 0; i < TOTAL_SLOTS; i++) {
-        filled.push(props.artworks[i % props.artworks.length]);
+    for (let i = 0; i < CHART_WHEEL.totalSlots; i++) {
+        filled.push(
+            props.artworks.length
+                ? props.artworks[i % props.artworks.length]
+                : '',
+        );
     }
 
-    return filled.map((url, i) => {
-        const angle = i * (360 / TOTAL_SLOTS);
-        const rad = (angle * Math.PI) / 180;
-        const left = CENTER + RADIUS * Math.sin(rad) - ITEM_SIZE / 2;
-        const top = CENTER - RADIUS * Math.cos(rad) - ITEM_SIZE / 2;
-
-        return {
-            url,
-            angle,
-            left,
-            top,
-        };
-    });
+    return slots.map((slot, i) => ({ ...slot, url: filled[i] }));
 });
 </script>
 
@@ -82,21 +69,38 @@ const positionedArtworks = computed<PositionedArtwork[]>(() => {
                 class="animate-wheel-spin pointer-events-none size-full"
                 :class="{ 'is-paused': !isVisible }"
             >
-                <img
-                    v-for="(item, index) in positionedArtworks"
-                    :key="`${item.url}-${index}`"
-                    :src="item.url"
-                    alt=""
-                    loading="lazy"
-                    class="pointer-events-none absolute rounded-[20px] object-cover shadow-[0_16px_34px_-16px_rgba(0,0,0,0.45)]"
-                    :style="{
-                        left: `${item.left}px`,
-                        top: `${item.top}px`,
-                        width: `${ITEM_SIZE}px`,
-                        height: `${ITEM_SIZE}px`,
-                        transform: `rotate(${item.angle}deg)`,
-                    }"
-                />
+                <template v-if="hasArtworks">
+                    <img
+                        v-for="(item, index) in positionedArtworks"
+                        :key="`${item.url}-${index}`"
+                        :src="item.url"
+                        alt=""
+                        loading="lazy"
+                        class="pointer-events-none absolute rounded-[20px] object-cover shadow-[0_16px_34px_-16px_rgba(0,0,0,0.45)]"
+                        :style="{
+                            left: `${item.left}px`,
+                            top: `${item.top}px`,
+                            width: `${ITEM_SIZE}px`,
+                            height: `${ITEM_SIZE}px`,
+                            transform: `rotate(${item.angle}deg)`,
+                        }"
+                    />
+                </template>
+                <template v-else>
+                    <Skeleton
+                        v-for="(item, index) in positionedArtworks"
+                        :key="index"
+                        shimmer
+                        class="pointer-events-none absolute rounded-[20px] shadow-md"
+                        :style="{
+                            left: `${item.left}px`,
+                            top: `${item.top}px`,
+                            width: `${ITEM_SIZE}px`,
+                            height: `${ITEM_SIZE}px`,
+                            transform: `rotate(${item.angle}deg)`,
+                        }"
+                    />
+                </template>
             </div>
         </div>
         <div
