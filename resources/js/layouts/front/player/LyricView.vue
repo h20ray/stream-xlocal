@@ -171,7 +171,11 @@ const updateTranslation = async () => {
 };
 
 watch(
-    [() => props.activeLineIndex, () => props.isFullscreen, () => props.parsedLyrics],
+    [
+        () => props.activeLineIndex,
+        () => props.isFullscreen,
+        () => props.parsedLyrics,
+    ],
     async () => {
         await nextTick();
 
@@ -250,27 +254,30 @@ onUnmounted(() => {
             v-else
             class="relative flex h-full min-h-0 flex-col overflow-hidden"
         >
-
             <!-- Viewport Container -->
             <div
                 :class="[
                     isFullscreen
-                        ? 'flex flex-1 flex-col min-h-0 md:flex-row md:gap-8 md:items-center md:h-full'
-                        : 'flex flex-1 flex-col min-h-0',
+                        ? 'flex min-h-0 flex-1 flex-col md:h-full md:flex-row md:items-center md:gap-8'
+                        : 'flex min-h-0 flex-1 flex-col',
                 ]"
             >
                 <!-- Desktop Fullscreen Left Column (Large Album Cover & Info) -->
                 <div
                     v-if="isFullscreen"
-                    class="hidden md:flex md:w-80 md:shrink-0 md:flex-col md:items-center md:text-center select-text"
+                    class="hidden select-text md:flex md:w-80 md:shrink-0 md:flex-col md:items-center md:text-center"
                 >
                     <div
-                        class="mb-4 size-56 sm:size-64 shrink-0 overflow-hidden rounded-2xl bg-muted shadow-2xl border border-border/30"
+                        class="mb-4 size-56 shrink-0 overflow-hidden rounded-2xl border border-border/30 bg-muted shadow-2xl sm:size-64"
                     >
                         <img
                             v-if="artworkSource"
                             :src="artworkSource"
-                            :alt="lyricMetadata?.title || state.metadata.title || ''"
+                            :alt="
+                                lyricMetadata?.title ||
+                                state.metadata.title ||
+                                ''
+                            "
                             class="size-full object-cover"
                         />
                         <div
@@ -280,15 +287,17 @@ onUnmounted(() => {
                             <Music class="size-16 text-muted-foreground/30" />
                         </div>
                     </div>
-                    <h2 class="text-2xl font-extrabold leading-snug text-foreground">
+                    <h2
+                        class="text-2xl leading-snug font-extrabold text-foreground"
+                    >
                         {{ lyricMetadata?.title || state.metadata.title }}
                     </h2>
-                    <p class="text-sm font-semibold text-muted-foreground mt-1">
+                    <p class="mt-1 text-sm font-semibold text-muted-foreground">
                         {{ lyricMetadata?.artist || state.metadata.artist }}
                     </p>
                     <p
                         v-if="lyricMetadata?.album"
-                        class="text-xs text-muted-foreground/80 mt-0.5"
+                        class="mt-0.5 text-xs text-muted-foreground/80"
                     >
                         {{ lyricMetadata.album }}
                     </p>
@@ -298,7 +307,7 @@ onUnmounted(() => {
                 <div
                     v-if="parsedLyrics"
                     ref="containerRef"
-                    class="relative flex-1 h-full w-full min-h-0 cursor-grab overflow-hidden select-none active:cursor-grabbing"
+                    class="relative h-full min-h-0 w-full flex-1 cursor-grab overflow-hidden select-none active:cursor-grabbing"
                     @wheel.prevent="handleWheel"
                     @touchstart="handleTouchStart"
                     @touchmove.prevent="handleTouchMove"
@@ -309,15 +318,15 @@ onUnmounted(() => {
                 >
                     <!-- Top & Bottom Soft Fade Overlays -->
                     <div
-                        class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10"
+                        class="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-background via-background/80 to-transparent"
                     />
                     <div
-                        class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10"
+                        class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-10 bg-gradient-to-t from-background via-background/80 to-transparent"
                     />
 
                     <!-- Synced LRC Lyrics Canvas -->
                     <div
-                        class="absolute right-0 left-0 flex transform-gpu flex-col items-center transition-transform duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)] py-[35%]"
+                        class="absolute right-0 left-0 flex transform-gpu flex-col items-center py-[35%] transition-transform duration-[600ms] ease-[cubic-bezier(0.25,1,0.5,1)]"
                         :class="[isFullscreen ? 'gap-8 px-6' : 'gap-5 px-4']"
                         :style="{
                             transform: `translateY(${translateY}px)`,
@@ -331,14 +340,14 @@ onUnmounted(() => {
                             :class="[
                                 index === activeLineIndex
                                     ? isFullscreen
-                                        ? 'text-2xl sm:text-3xl font-extrabold opacity-100 blur-none scale-105'
+                                        ? 'scale-105 text-2xl font-extrabold opacity-100 blur-none sm:text-3xl'
                                         : 'text-lg font-extrabold opacity-100 blur-none'
                                     : index < activeLineIndex
                                       ? isFullscreen
-                                          ? 'text-xl sm:text-2xl font-semibold opacity-30 blur-[0.5px]'
+                                          ? 'text-xl font-semibold opacity-30 blur-[0.5px] sm:text-2xl'
                                           : 'text-base font-semibold opacity-35 blur-[0.5px]'
                                       : isFullscreen
-                                        ? 'text-xl sm:text-2xl font-semibold opacity-45 blur-[0.5px]'
+                                        ? 'text-xl font-semibold opacity-45 blur-[0.5px] sm:text-2xl'
                                         : 'text-base font-semibold opacity-50 blur-[0.5px]',
                             ]"
                             :style="{
@@ -360,7 +369,7 @@ onUnmounted(() => {
                 <!-- Plain Text Fallback Viewport -->
                 <div
                     v-else
-                    class="relative flex-1 min-h-0 overflow-y-auto py-3 text-center font-sans text-sm leading-relaxed whitespace-pre-wrap text-foreground selection:bg-primary/20"
+                    class="relative min-h-0 flex-1 overflow-y-auto py-3 text-center font-sans text-sm leading-relaxed whitespace-pre-wrap text-foreground selection:bg-primary/20"
                 >
                     {{ cleanPlainLyrics }}
                 </div>

@@ -28,7 +28,9 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-4">
         <Card class="border-border bg-card">
-            <CardHeader class="flex flex-row items-center justify-between border-b border-border">
+            <CardHeader
+                class="flex flex-row items-center justify-between border-b border-border"
+            >
                 <div>
                     <CardTitle>{{
                         $t('radio.stations.logs_live_probe_state')
@@ -68,11 +70,11 @@ const emit = defineEmits<{
                 <div class="grid grid-cols-3 gap-4">
                     <div class="rounded-lg border bg-muted/20 p-3 text-center">
                         <span
-                            class="block text-xs font-semibold uppercase text-muted-foreground"
+                            class="block text-xs font-semibold text-muted-foreground uppercase"
                             >{{ $t('radio.monitoring.status') }}</span
                         >
                         <span
-                            class="mt-1 inline-block font-bold capitalize text-base"
+                            class="mt-1 inline-block text-base font-bold capitalize"
                             :class="{
                                 'text-green-500':
                                     station?.data?.health_status === 'healthy',
@@ -87,7 +89,7 @@ const emit = defineEmits<{
                     </div>
                     <div class="rounded-lg border bg-muted/20 p-3 text-center">
                         <span
-                            class="block text-xs font-semibold uppercase text-muted-foreground"
+                            class="block text-xs font-semibold text-muted-foreground uppercase"
                             >{{ $t('radio.stations.last_probe') }}</span
                         >
                         <span
@@ -95,7 +97,8 @@ const emit = defineEmits<{
                         >
                             <span
                                 v-if="
-                                    isMounted && station?.data?.last_health_check
+                                    isMounted &&
+                                    station?.data?.last_health_check
                                 "
                             >
                                 {{
@@ -113,7 +116,7 @@ const emit = defineEmits<{
                     </div>
                     <div class="rounded-lg border bg-muted/20 p-3 text-center">
                         <span
-                            class="block text-xs font-semibold uppercase text-muted-foreground"
+                            class="block text-xs font-semibold text-muted-foreground uppercase"
                             >{{ $t('radio.stations.last_sync') }}</span
                         >
                         <span
@@ -121,7 +124,8 @@ const emit = defineEmits<{
                         >
                             <span
                                 v-if="
-                                    isMounted && station?.data?.last_metadata_sync
+                                    isMounted &&
+                                    station?.data?.last_metadata_sync
                                 "
                             >
                                 {{
@@ -155,7 +159,7 @@ const emit = defineEmits<{
                     <div v-else class="overflow-x-auto rounded-lg border">
                         <table class="w-full border-collapse text-left text-xs">
                             <thead
-                                class="border-b bg-muted font-semibold uppercase text-muted-foreground"
+                                class="border-b bg-muted font-semibold text-muted-foreground uppercase"
                             >
                                 <tr>
                                     <th class="px-4 py-2">
@@ -168,9 +172,7 @@ const emit = defineEmits<{
                                     </th>
                                     <th class="px-4 py-2">
                                         {{
-                                            $t(
-                                                'radio.monitoring.stream_status',
-                                            )
+                                            $t('radio.monitoring.stream_status')
                                         }}
                                     </th>
                                     <th class="px-4 py-2">
@@ -184,7 +186,7 @@ const emit = defineEmits<{
                             <tbody class="divide-y text-foreground">
                                 <tr v-for="log in logs" :key="log.id">
                                     <td
-                                        class="whitespace-nowrap px-4 py-2 font-mono"
+                                        class="px-4 py-2 font-mono whitespace-nowrap"
                                     >
                                         <span v-if="isMounted">{{
                                             formatDateTime(log.checked_at)

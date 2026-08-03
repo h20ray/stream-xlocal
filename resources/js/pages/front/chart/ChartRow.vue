@@ -53,7 +53,7 @@ const movement = computed(() => {
     >
         <!-- Rank -->
         <span
-            class="w-6 shrink-0 text-center text-base font-bold tabular-nums text-muted-foreground sm:w-8 sm:text-lg"
+            class="w-6 shrink-0 text-center text-base font-bold text-muted-foreground tabular-nums sm:w-8 sm:text-lg"
         >
             {{ track.rank }}
         </span>
@@ -122,10 +122,12 @@ const movement = computed(() => {
 
         <!-- Play count -->
         <div class="shrink-0 text-right">
-            <p class="text-sm font-semibold tabular-nums text-foreground">
+            <p class="text-sm font-semibold text-foreground tabular-nums">
                 {{ track.play_count.toLocaleString() }}
             </p>
-            <p class="text-[10px] tracking-wider text-muted-foreground uppercase">
+            <p
+                class="text-[10px] tracking-wider text-muted-foreground uppercase"
+            >
                 {{ $t('front.chart.plays') }}
             </p>
         </div>

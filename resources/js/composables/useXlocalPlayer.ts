@@ -1,7 +1,11 @@
 import { EffectScope } from 'vue';
 import { translate } from '@/lib/i18n';
 import { state, toRelativeUrl } from './player/types';
-import type { PlayerMetadata, PlayerStation, PlayerState } from './player/types';
+import type {
+    PlayerMetadata,
+    PlayerStation,
+    PlayerState,
+} from './player/types';
 import { useAudioLiveness } from './player/useAudioLiveness';
 import { useAudioPlayback } from './player/useAudioPlayback';
 import { useCrossTabSync } from './player/useCrossTabSync';
@@ -38,7 +42,9 @@ liveness.setupNetworkListeners(
     () => {
         if (state.station && (state.error || playback.getIsReconnecting())) {
             playback.clearRetry(() => liveness.stopLivenessCheck());
-            playback.initAudio(state.station, state, () => liveness.stopLivenessCheck());
+            playback.initAudio(state.station, state, () =>
+                liveness.stopLivenessCheck(),
+            );
         }
     },
     () => {
@@ -133,18 +139,13 @@ export function useXlocalPlayer() {
                 ),
         );
 
-        metadata.startMetadata(
-            normalized,
-            state,
-            playback.getAudio,
-            () => {
-                if (state.station) {
-                    playback.handleStreamFailure(state.station, state, () =>
-                        liveness.stopLivenessCheck(),
-                    );
-                }
-            },
-        );
+        metadata.startMetadata(normalized, state, playback.getAudio, () => {
+            if (state.station) {
+                playback.handleStreamFailure(state.station, state, () =>
+                    liveness.stopLivenessCheck(),
+                );
+            }
+        });
     }
 
     function load(station: PlayerStation): void {
@@ -177,18 +178,13 @@ export function useXlocalPlayer() {
         };
 
         watchLyricsScoped();
-        metadata.startMetadata(
-            normalized,
-            state,
-            playback.getAudio,
-            () => {
-                if (state.station) {
-                    playback.handleStreamFailure(state.station, state, () =>
-                        liveness.stopLivenessCheck(),
-                    );
-                }
-            },
-        );
+        metadata.startMetadata(normalized, state, playback.getAudio, () => {
+            if (state.station) {
+                playback.handleStreamFailure(state.station, state, () =>
+                    liveness.stopLivenessCheck(),
+                );
+            }
+        });
     }
 
     function pause(): void {
@@ -288,11 +284,19 @@ export function useXlocalPlayer() {
     }
 
     function isStationPlaying(id: number | string): boolean {
-        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isPlaying;
+        return (
+            Boolean(state.station) &&
+            String(state.station?.id) === String(id) &&
+            state.isPlaying
+        );
     }
 
     function isStationLoading(id: number | string): boolean {
-        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isLoading;
+        return (
+            Boolean(state.station) &&
+            String(state.station?.id) === String(id) &&
+            state.isLoading
+        );
     }
 
     function retryLyrics(): Promise<void> {

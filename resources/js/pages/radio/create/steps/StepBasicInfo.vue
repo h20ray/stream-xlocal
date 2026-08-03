@@ -107,9 +107,7 @@ function handleAutoGenerateTags() {
                         <Select v-model="form.category_id">
                             <SelectTrigger class="w-full">
                                 <SelectValue
-                                    :placeholder="
-                                        $t('radio.stations.category')
-                                    "
+                                    :placeholder="$t('radio.stations.category')"
                                 />
                             </SelectTrigger>
                             <SelectContent>
@@ -136,9 +134,7 @@ function handleAutoGenerateTags() {
                     <Input
                         id="website"
                         v-model="form.website"
-                        :placeholder="
-                            $t('radio.stations.website_placeholder')
-                        "
+                        :placeholder="$t('radio.stations.website_placeholder')"
                     />
                 </div>
 
@@ -150,13 +146,15 @@ function handleAutoGenerateTags() {
                         id="desc"
                         v-model="form.description"
                         rows="3"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     ></textarea>
                 </div>
 
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
-                        <Label for="tags">{{ $t('radio.stations.tags') }}</Label>
+                        <Label for="tags">{{
+                            $t('radio.stations.tags')
+                        }}</Label>
                         <Button
                             type="button"
                             variant="ghost"

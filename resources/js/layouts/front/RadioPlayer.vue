@@ -31,7 +31,8 @@ const {
 } = useXlocalPlayer();
 const { progressPercent, isVisible: progressVisible } = useDockProgress();
 const { accentColor, accentForeground, textAccentColor } = usePlayerTheme();
-const { playedRequest, dismiss: dismissPlayed } = useRequestPlayedNotification();
+const { playedRequest, dismiss: dismissPlayed } =
+    useRequestPlayedNotification();
 
 const playerRef = ref<HTMLElement | null>(null);
 
@@ -127,8 +128,8 @@ const lyricMetadata = computed<LyricMetadata | null>(() => {
     const raw = state.metadata.lyrics;
 
     if (!raw) {
-return null;
-}
+        return null;
+    }
 
     const metadata: LyricMetadata = {};
     const lines = raw.split('\n');
@@ -142,12 +143,12 @@ return null;
             const value = match[2].trim();
 
             if (tag === 'ti') {
-metadata.title = value;
-} else if (tag === 'ar') {
-metadata.artist = value;
-} else if (tag === 'al') {
-metadata.album = value;
-}
+                metadata.title = value;
+            } else if (tag === 'ar') {
+                metadata.artist = value;
+            } else if (tag === 'al') {
+                metadata.album = value;
+            }
         }
     }
 
@@ -158,14 +159,14 @@ const parsedLyrics = computed<LyricLine[] | null>(() => {
     const raw = state.metadata.lyrics;
 
     if (!raw) {
-return null;
-}
+        return null;
+    }
 
     const hasTimestamps = /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(raw);
 
     if (!hasTimestamps) {
-return null;
-}
+        return null;
+    }
 
     const lines = raw.split('\n');
     const result: LyricLine[] = [];
@@ -204,8 +205,8 @@ return null;
         const firstTime = sorted[0].time;
 
         if (sorted.every((line) => line.time === firstTime)) {
-return null;
-}
+            return null;
+        }
     }
 
     return sorted;
@@ -215,16 +216,16 @@ const cleanPlainLyrics = computed((): string => {
     const raw = state.metadata.lyrics;
 
     if (!raw) {
-return '';
-}
+        return '';
+    }
 
     const lines = raw.split('\n');
     const cleanedLines = [];
 
     for (const line of lines) {
         if (/^\[([a-z]{2,5}):(.*)\]/i.test(line.trim())) {
-continue;
-}
+            continue;
+        }
 
         const cleanedLine = line
             .replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '')
@@ -255,7 +256,10 @@ let lyricTimer: ReturnType<typeof setInterval> | null = null;
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
 
 function adjustOffset(amount: number): void {
-    lyricsOffset.value = Math.max(-5.0, Math.min(5.0, lyricsOffset.value + amount));
+    lyricsOffset.value = Math.max(
+        -5.0,
+        Math.min(5.0, lyricsOffset.value + amount),
+    );
 }
 
 function startLyricTimer(): void {
@@ -296,8 +300,8 @@ watch(
 
 const activeLineIndex = computed(() => {
     if (!parsedLyrics.value) {
-return -1;
-}
+        return -1;
+    }
 
     const time = currentTime.value + lyricsOffset.value;
     let active = -1;
@@ -329,8 +333,8 @@ watch(
             showingSkeleton.value = true;
 
             if (skeletonTimer) {
-clearTimeout(skeletonTimer);
-}
+                clearTimeout(skeletonTimer);
+            }
 
             skeletonTimer = setTimeout(() => {
                 showingSkeleton.value = false;
@@ -386,10 +390,12 @@ function handleBarClick(): void {
             <!-- Tabs header Skeleton -->
             <div
                 v-if="showingSkeleton"
-                class="mb-2.5 flex items-center justify-between gap-1.5 border-b pb-2 animate-pulse"
+                class="mb-2.5 flex animate-pulse items-center justify-between gap-1.5 border-b pb-2"
             >
                 <div class="flex items-center gap-1.5">
-                    <div class="h-7 w-16 rounded-lg bg-muted sm:h-8 sm:w-20"></div>
+                    <div
+                        class="h-7 w-16 rounded-lg bg-muted sm:h-8 sm:w-20"
+                    ></div>
                     <div
                         v-if="state.station?.supportsRequests"
                         class="h-7 w-20 rounded-lg bg-muted sm:h-8 sm:w-28"
@@ -397,8 +403,12 @@ function handleBarClick(): void {
                 </div>
                 <div class="flex items-center gap-1 sm:gap-1.5">
                     <div class="h-7 w-16 rounded-full bg-muted"></div>
-                    <div class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"></div>
-                    <div class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"></div>
+                    <div
+                        class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"
+                    ></div>
+                    <div
+                        class="h-7 w-7 rounded-lg bg-muted sm:h-8 sm:w-8"
+                    ></div>
                 </div>
             </div>
 
@@ -487,7 +497,10 @@ function handleBarClick(): void {
                         "
                         @click="isFullscreen = !isFullscreen"
                     >
-                        <Minimize2 v-if="isFullscreen" class="size-3.5 sm:size-4" />
+                        <Minimize2
+                            v-if="isFullscreen"
+                            class="size-3.5 sm:size-4"
+                        />
                         <Maximize2 v-else class="size-3.5 sm:size-4" />
                     </Button>
 
@@ -512,7 +525,9 @@ function handleBarClick(): void {
                     class="absolute inset-0 flex animate-pulse flex-col gap-3 py-2"
                 >
                     <template v-if="activeTab === 'lyrics'">
-                        <div class="mx-auto mt-4 h-4 w-2/3 rounded bg-muted"></div>
+                        <div
+                            class="mx-auto mt-4 h-4 w-2/3 rounded bg-muted"
+                        ></div>
                         <div class="mx-auto h-4 w-1/2 rounded bg-muted"></div>
                         <div class="mx-auto h-4 w-3/4 rounded bg-muted"></div>
                         <div class="mx-auto h-4 w-2/5 rounded bg-muted"></div>
@@ -533,8 +548,12 @@ function handleBarClick(): void {
                                 class="flex items-center justify-between p-3"
                             >
                                 <div class="flex-1 space-y-2">
-                                    <div class="h-3 w-1/3 rounded bg-muted"></div>
-                                    <div class="h-2 w-1/4 rounded bg-muted"></div>
+                                    <div
+                                        class="h-3 w-1/3 rounded bg-muted"
+                                    ></div>
+                                    <div
+                                        class="h-2 w-1/4 rounded bg-muted"
+                                    ></div>
                                 </div>
                                 <div class="h-7 w-16 rounded bg-muted"></div>
                             </div>
@@ -546,7 +565,7 @@ function handleBarClick(): void {
                     v-else
                     :class="[
                         activeTab === 'lyrics'
-                            ? 'h-full min-h-0 flex flex-col'
+                            ? 'flex h-full min-h-0 flex-col'
                             : 'h-full overflow-y-auto pr-1',
                     ]"
                 >

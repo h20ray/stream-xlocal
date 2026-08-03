@@ -128,9 +128,10 @@ function trackClick(banner: Banner): void {
         const formData = new FormData();
         formData.append('page', props.page);
 
-        fetch(`/api/v1/banners/${banner.id}/click`, { method: 'POST', body: formData }).catch(
-            () => {},
-        );
+        fetch(`/api/v1/banners/${banner.id}/click`, {
+            method: 'POST',
+            body: formData,
+        }).catch(() => {});
 
         return;
     }
@@ -203,8 +204,8 @@ watch(
                 :key="banner.id"
                 class="absolute inset-0 transition-opacity duration-500"
                 :class="{
-                    'opacity-100 z-10': index === currentIndex,
-                    'opacity-0 z-0': index !== currentIndex,
+                    'z-10 opacity-100': index === currentIndex,
+                    'z-0 opacity-0': index !== currentIndex,
                 }"
             >
                 <component
@@ -245,7 +246,9 @@ watch(
                     <component
                         :is="banner.link_url ? 'a' : 'div'"
                         :href="banner.link_url ?? undefined"
-                        :target="banner.link_url ? banner.link_target : undefined"
+                        :target="
+                            banner.link_url ? banner.link_target : undefined
+                        "
                         :rel="
                             banner.link_target === '_blank'
                                 ? 'noopener noreferrer'
@@ -272,7 +275,7 @@ watch(
             v-if="showArrows && banners.length > 1"
             type="button"
             :aria-label="t('banner.slider.previous')"
-            class="absolute left-3 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur-sm transition-all hover:bg-black/60 group-hover:opacity-100"
+            class="absolute top-1/2 left-3 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:bg-black/60"
             @click="goToPrev"
         >
             <ChevronLeft class="size-4" />
@@ -283,7 +286,7 @@ watch(
             v-if="showArrows && banners.length > 1"
             type="button"
             :aria-label="t('banner.slider.next')"
-            class="absolute right-3 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur-sm transition-all hover:bg-black/60 group-hover:opacity-100"
+            class="absolute top-1/2 right-3 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:bg-black/60"
             @click="goToNext"
         >
             <ChevronRight class="size-4" />
@@ -302,8 +305,8 @@ watch(
                 class="rounded-full transition-all duration-300"
                 :class="
                     index === currentIndex
-                        ? 'w-5 h-1.5 bg-white'
-                        : 'w-1.5 h-1.5 bg-white/50 hover:bg-white/80'
+                        ? 'h-1.5 w-5 bg-white'
+                        : 'h-1.5 w-1.5 bg-white/50 hover:bg-white/80'
                 "
                 @click="goTo(index)"
             />

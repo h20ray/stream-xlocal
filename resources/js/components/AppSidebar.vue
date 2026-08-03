@@ -88,7 +88,12 @@ const hasActiveChild = (items: any[]) => {
             >
                 <SidebarGroup
                     class="px-2 py-0"
-                    v-if="String(groupKey) === 'radio' || String(groupKey) === 'banner' ? canAccessRadio : true"
+                    v-if="
+                        String(groupKey) === 'radio' ||
+                        String(groupKey) === 'banner'
+                            ? canAccessRadio
+                            : true
+                    "
                 >
                     <SidebarGroupLabel>{{
                         $t(`${groupKey}.admin.title`)
@@ -170,8 +175,12 @@ const hasActiveChild = (items: any[]) => {
                             <CollapsibleTrigger as-child>
                                 <SidebarMenuButton
                                     :is-active="
-                                        isCurrentOrParentUrl(generalSettingsUrl) ||
-                                        isCurrentOrParentUrl(themeSettingsUrl) ||
+                                        isCurrentOrParentUrl(
+                                            generalSettingsUrl,
+                                        ) ||
+                                        isCurrentOrParentUrl(
+                                            themeSettingsUrl,
+                                        ) ||
                                         isCurrentOrParentUrl(pwaSettingsUrl) ||
                                         isCurrentOrParentUrl(usersUrl)
                                     "

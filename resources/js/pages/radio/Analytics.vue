@@ -2,7 +2,10 @@
 import { Head, router } from '@inertiajs/vue3';
 import { Download, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
-import { analytics as radioAnalytics, exportAnalytics } from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
+import {
+    analytics as radioAnalytics,
+    exportAnalytics,
+} from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -149,7 +152,9 @@ function handleClassificationUpdated(): void {
 
     <div class="space-y-6 p-6">
         <!-- Header & Action Controls Bar -->
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div
+            class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        >
             <div>
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">
                     {{ $t('radio.analytics.page_title') }}
@@ -162,9 +167,14 @@ function handleClassificationUpdated(): void {
             <!-- Filters & Actions Top Right -->
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Station Selector -->
-                <Select :model-value="stationId" @update:model-value="handleStationChange">
+                <Select
+                    :model-value="stationId"
+                    @update:model-value="handleStationChange"
+                >
                     <SelectTrigger class="w-[180px]">
-                        <SelectValue :placeholder="$t('radio.analytics.all_stations')" />
+                        <SelectValue
+                            :placeholder="$t('radio.analytics.all_stations')"
+                        />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">
@@ -181,7 +191,10 @@ function handleClassificationUpdated(): void {
                 </Select>
 
                 <!-- Timeframe Selector -->
-                <Select :model-value="timeframe" @update:model-value="handleTimeframeChange">
+                <Select
+                    :model-value="timeframe"
+                    @update:model-value="handleTimeframeChange"
+                >
                     <SelectTrigger class="w-[140px]">
                         <SelectValue />
                     </SelectTrigger>
@@ -205,16 +218,15 @@ function handleClassificationUpdated(): void {
                     :disabled="isRefreshing"
                     @click="refreshData"
                 >
-                    <RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': isRefreshing }" />
+                    <RefreshCw
+                        class="mr-2 size-4"
+                        :class="{ 'animate-spin': isRefreshing }"
+                    />
                     {{ $t('radio.analytics.refresh') }}
                 </Button>
 
                 <!-- Export CSV Button -->
-                <Button
-                    variant="default"
-                    size="sm"
-                    @click="handleExportCsv"
-                >
+                <Button variant="default" size="sm" @click="handleExportCsv">
                     <Download class="mr-2 size-4" />
                     {{ $t('radio.analytics.export_csv') }}
                 </Button>
@@ -225,7 +237,10 @@ function handleClassificationUpdated(): void {
         <AnalyticsOverview :metrics="props.metrics" />
 
         <!-- Peak Listening Hours Distribution Card -->
-        <HourlyDistributionCard v-if="props.hourlyDistribution" :data="props.hourlyDistribution" />
+        <HourlyDistributionCard
+            v-if="props.hourlyDistribution"
+            :data="props.hourlyDistribution"
+        />
 
         <!-- Smart Metadata Classification Breakdown Card -->
         <ContentClassificationCard

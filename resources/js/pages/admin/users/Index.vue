@@ -91,7 +91,10 @@ const applyFilters = () => {
         {
             search: search.value || undefined,
             role: selectedRole.value === 'all' ? undefined : selectedRole.value,
-            status: selectedStatus.value === 'all' ? undefined : selectedStatus.value,
+            status:
+                selectedStatus.value === 'all'
+                    ? undefined
+                    : selectedStatus.value,
         },
         {
             preserveState: true,
@@ -127,7 +130,11 @@ const clearFilters = () => {
 };
 
 const hasActiveFilters = computed(() => {
-    return !!search.value || selectedRole.value !== 'all' || selectedStatus.value !== 'all';
+    return (
+        !!search.value ||
+        selectedRole.value !== 'all' ||
+        selectedStatus.value !== 'all'
+    );
 });
 
 const getInitials = (name: string) => {
@@ -162,8 +169,8 @@ const confirmDelete = (user: UserItem) => {
 
 const executeDelete = () => {
     if (!userToDelete.value) {
-return;
-}
+        return;
+    }
 
     router.delete(destroy.url({ user: userToDelete.value.id }), {
         onSuccess: () => {
@@ -175,8 +182,8 @@ return;
 
 const formatDate = (dateStr: string | null) => {
     if (!dateStr) {
-return '-';
-}
+        return '-';
+    }
 
     return new Date(dateStr).toLocaleDateString(undefined, {
         year: 'numeric',
@@ -192,9 +199,13 @@ return '-';
 
         <div class="space-y-6 p-6">
             <!-- Header Section with Top-Right Action -->
-            <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div>
-                    <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-3xl font-bold tracking-tight text-foreground"
+                    >
                         {{ t('users.title') }}
                     </h1>
                     <p class="text-sm text-muted-foreground">
@@ -212,11 +223,17 @@ return '-';
             </div>
 
             <!-- Filters & View Mode Switcher -->
-            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div
+                class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+            >
                 <!-- Search & Dropdowns -->
-                <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                <div
+                    class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center"
+                >
                     <div class="relative flex-1">
-                        <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search
+                            class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
                         <Input
                             v-model="search"
                             type="text"
@@ -226,13 +243,24 @@ return '-';
                     </div>
 
                     <div class="w-full sm:w-44">
-                        <Select :model-value="selectedRole" @update:model-value="handleRoleChange">
+                        <Select
+                            :model-value="selectedRole"
+                            @update:model-value="handleRoleChange"
+                        >
                             <SelectTrigger class="w-full">
-                                <SelectValue :placeholder="t('users.all_roles')" />
+                                <SelectValue
+                                    :placeholder="t('users.all_roles')"
+                                />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">{{ t('users.all_roles') }}</SelectItem>
-                                <SelectItem v-for="r in roles" :key="r.value" :value="r.value">
+                                <SelectItem value="all">{{
+                                    t('users.all_roles')
+                                }}</SelectItem>
+                                <SelectItem
+                                    v-for="r in roles"
+                                    :key="r.value"
+                                    :value="r.value"
+                                >
                                     {{ t(`users.roles.${r.value}`) }}
                                 </SelectItem>
                             </SelectContent>
@@ -240,14 +268,25 @@ return '-';
                     </div>
 
                     <div class="w-full sm:w-44">
-                        <Select :model-value="selectedStatus" @update:model-value="handleStatusChange">
+                        <Select
+                            :model-value="selectedStatus"
+                            @update:model-value="handleStatusChange"
+                        >
                             <SelectTrigger class="w-full">
-                                <SelectValue :placeholder="t('users.all_statuses')" />
+                                <SelectValue
+                                    :placeholder="t('users.all_statuses')"
+                                />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">{{ t('users.all_statuses') }}</SelectItem>
-                                <SelectItem value="verified">{{ t('users.verified') }}</SelectItem>
-                                <SelectItem value="unverified">{{ t('users.unverified') }}</SelectItem>
+                                <SelectItem value="all">{{
+                                    t('users.all_statuses')
+                                }}</SelectItem>
+                                <SelectItem value="verified">{{
+                                    t('users.verified')
+                                }}</SelectItem>
+                                <SelectItem value="unverified">{{
+                                    t('users.unverified')
+                                }}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -265,10 +304,12 @@ return '-';
                 </div>
 
                 <!-- View Switcher Toggle -->
-                <div class="inline-flex h-9 items-center rounded-lg bg-muted p-1 text-muted-foreground self-end sm:self-auto">
+                <div
+                    class="inline-flex h-9 items-center self-end rounded-lg bg-muted p-1 text-muted-foreground sm:self-auto"
+                >
                     <button
                         type="button"
-                        class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                        class="inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                         :class="[
                             viewMode === 'table'
                                 ? 'bg-background text-foreground shadow-xs'
@@ -281,7 +322,7 @@ return '-';
                     </button>
                     <button
                         type="button"
-                        class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                        class="inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap ring-offset-background transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                         :class="[
                             viewMode === 'cards'
                                 ? 'bg-background text-foreground shadow-xs'
@@ -296,7 +337,10 @@ return '-';
             </div>
 
             <!-- Table View -->
-            <Card v-if="viewMode === 'table'" class="border-border bg-card shadow-sm overflow-hidden">
+            <Card
+                v-if="viewMode === 'table'"
+                class="overflow-hidden border-border bg-card shadow-sm"
+            >
                 <CardHeader class="border-b px-6 py-4">
                     <CardTitle class="text-base font-semibold">
                         {{ t('users.title') }} ({{ users.total }})
@@ -305,79 +349,167 @@ return '-';
                 <CardContent class="p-0">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="bg-muted/50 border-b text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <thead
+                                class="border-b bg-muted/50 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                            >
                                 <tr>
-                                    <th class="px-6 py-3 min-w-[240px]">{{ t('users.user') }}</th>
-                                    <th class="px-6 py-3">{{ t('users.role') }}</th>
-                                    <th class="px-6 py-3">{{ t('users.verified_status') }}</th>
-                                    <th class="px-6 py-3">{{ t('users.created_at') }}</th>
-                                    <th class="px-6 py-3 text-right">{{ t('users.actions') }}</th>
+                                    <th class="min-w-[240px] px-6 py-3">
+                                        {{ t('users.user') }}
+                                    </th>
+                                    <th class="px-6 py-3">
+                                        {{ t('users.role') }}
+                                    </th>
+                                    <th class="px-6 py-3">
+                                        {{ t('users.verified_status') }}
+                                    </th>
+                                    <th class="px-6 py-3">
+                                        {{ t('users.created_at') }}
+                                    </th>
+                                    <th class="px-6 py-3 text-right">
+                                        {{ t('users.actions') }}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-border">
-                                <tr v-for="u in users.data" :key="u.id" class="hover:bg-muted/50 transition-colors">
+                                <tr
+                                    v-for="u in users.data"
+                                    :key="u.id"
+                                    class="transition-colors hover:bg-muted/50"
+                                >
                                     <td class="px-6 py-3.5">
                                         <div class="flex items-center gap-3">
                                             <Avatar class="size-9">
-                                                <AvatarFallback class="bg-primary/10 text-primary text-xs font-semibold">
+                                                <AvatarFallback
+                                                    class="bg-primary/10 text-xs font-semibold text-primary"
+                                                >
                                                     {{ getInitials(u.name) }}
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="font-medium text-foreground truncate">{{ u.name }}</span>
-                                                    <Badge v-if="u.is_current_user" variant="outline" class="text-[10px] py-0 px-1.5 h-4">
+                                                <div
+                                                    class="flex items-center gap-2"
+                                                >
+                                                    <span
+                                                        class="truncate font-medium text-foreground"
+                                                        >{{ u.name }}</span
+                                                    >
+                                                    <Badge
+                                                        v-if="u.is_current_user"
+                                                        variant="outline"
+                                                        class="h-4 px-1.5 py-0 text-[10px]"
+                                                    >
                                                         {{ t('users.you') }}
                                                     </Badge>
                                                 </div>
-                                                <p class="text-xs text-muted-foreground truncate">{{ u.email }}</p>
+                                                <p
+                                                    class="truncate text-xs text-muted-foreground"
+                                                >
+                                                    {{ u.email }}
+                                                </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="px-6 py-3.5">
-                                        <Badge :variant="getRoleBadgeVariant(u.role)" class="capitalize">
+                                        <Badge
+                                            :variant="
+                                                getRoleBadgeVariant(u.role)
+                                            "
+                                            class="capitalize"
+                                        >
                                             <Shield class="mr-1 size-3" />
                                             {{ t(`users.roles.${u.role}`) }}
                                         </Badge>
                                     </td>
                                     <td class="px-6 py-3.5">
                                         <div class="flex items-center gap-1.5">
-                                            <template v-if="u.email_verified_at">
-                                                <CheckCircle2 class="size-4 text-green-500" />
-                                                <span class="text-xs font-medium text-foreground">{{ t('users.verified') }}</span>
+                                            <template
+                                                v-if="u.email_verified_at"
+                                            >
+                                                <CheckCircle2
+                                                    class="size-4 text-green-500"
+                                                />
+                                                <span
+                                                    class="text-xs font-medium text-foreground"
+                                                    >{{
+                                                        t('users.verified')
+                                                    }}</span
+                                                >
                                             </template>
                                             <template v-else>
-                                                <UserX class="size-4 text-muted-foreground" />
-                                                <span class="text-xs text-muted-foreground">{{ t('users.unverified') }}</span>
+                                                <UserX
+                                                    class="size-4 text-muted-foreground"
+                                                />
+                                                <span
+                                                    class="text-xs text-muted-foreground"
+                                                    >{{
+                                                        t('users.unverified')
+                                                    }}</span
+                                                >
                                             </template>
                                         </div>
                                     </td>
-                                    <td class="px-6 py-3.5 text-xs text-muted-foreground">
+                                    <td
+                                        class="px-6 py-3.5 text-xs text-muted-foreground"
+                                    >
                                         {{ formatDate(u.created_at) }}
                                     </td>
                                     <td class="px-6 py-3.5 text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger as-child>
-                                                <Button variant="ghost" size="icon" class="size-8">
-                                                    <MoreHorizontal class="size-4" />
-                                                    <span class="sr-only">{{ t('users.actions_tooltip') }}</span>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    class="size-8"
+                                                >
+                                                    <MoreHorizontal
+                                                        class="size-4"
+                                                    />
+                                                    <span class="sr-only">{{
+                                                        t(
+                                                            'users.actions_tooltip',
+                                                        )
+                                                    }}</span>
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" class="w-44">
+                                            <DropdownMenuContent
+                                                align="end"
+                                                class="w-44"
+                                            >
                                                 <DropdownMenuItem as-child>
-                                                    <Link :href="edit.url({ user: u.id })" class="cursor-pointer">
-                                                        <UserCog class="mr-2 size-4" />
-                                                        {{ t('users.edit_user') }}
+                                                    <Link
+                                                        :href="
+                                                            edit.url({
+                                                                user: u.id,
+                                                            })
+                                                        "
+                                                        class="cursor-pointer"
+                                                    >
+                                                        <UserCog
+                                                            class="mr-2 size-4"
+                                                        />
+                                                        {{
+                                                            t('users.edit_user')
+                                                        }}
                                                     </Link>
                                                 </DropdownMenuItem>
-                                                <template v-if="!u.is_current_user">
+                                                <template
+                                                    v-if="!u.is_current_user"
+                                                >
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
-                                                        class="text-destructive focus:text-destructive cursor-pointer"
-                                                        @click="confirmDelete(u)"
+                                                        class="cursor-pointer text-destructive focus:text-destructive"
+                                                        @click="
+                                                            confirmDelete(u)
+                                                        "
                                                     >
-                                                        <Trash2 class="mr-2 size-4" />
-                                                        {{ t('users.delete_user') }}
+                                                        <Trash2
+                                                            class="mr-2 size-4"
+                                                        />
+                                                        {{
+                                                            t(
+                                                                'users.delete_user',
+                                                            )
+                                                        }}
                                                     </DropdownMenuItem>
                                                 </template>
                                             </DropdownMenuContent>
@@ -386,7 +518,10 @@ return '-';
                                 </tr>
 
                                 <tr v-if="users.data.length === 0">
-                                    <td colspan="5" class="h-32 text-center text-muted-foreground">
+                                    <td
+                                        colspan="5"
+                                        class="h-32 text-center text-muted-foreground"
+                                    >
                                         {{ t('users.no_users_found') }}
                                     </td>
                                 </tr>
@@ -401,35 +536,56 @@ return '-';
                 <Card
                     v-for="u in users.data"
                     :key="u.id"
-                    class="border-border bg-card shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                    class="flex flex-col justify-between border-border bg-card shadow-sm transition-shadow hover:shadow-md"
                 >
-                    <CardHeader class="p-4 pb-2 border-b">
+                    <CardHeader class="border-b p-4 pb-2">
                         <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
+                            <div class="flex min-w-0 items-center gap-3">
                                 <Avatar class="size-10">
-                                    <AvatarFallback class="bg-primary/10 text-primary font-semibold text-sm">
+                                    <AvatarFallback
+                                        class="bg-primary/10 text-sm font-semibold text-primary"
+                                    >
                                         {{ getInitials(u.name) }}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5">
-                                        <h3 class="font-semibold text-foreground text-sm truncate">{{ u.name }}</h3>
-                                        <Badge v-if="u.is_current_user" variant="outline" class="text-[10px] py-0 px-1">
+                                        <h3
+                                            class="truncate text-sm font-semibold text-foreground"
+                                        >
+                                            {{ u.name }}
+                                        </h3>
+                                        <Badge
+                                            v-if="u.is_current_user"
+                                            variant="outline"
+                                            class="px-1 py-0 text-[10px]"
+                                        >
                                             {{ t('users.you') }}
                                         </Badge>
                                     </div>
-                                    <p class="text-xs text-muted-foreground truncate">{{ u.email }}</p>
+                                    <p
+                                        class="truncate text-xs text-muted-foreground"
+                                    >
+                                        {{ u.email }}
+                                    </p>
                                 </div>
                             </div>
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
-                                    <Button variant="ghost" size="icon" class="size-8 shrink-0">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        class="size-8 shrink-0"
+                                    >
                                         <MoreHorizontal class="size-4" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" class="w-44">
                                     <DropdownMenuItem as-child>
-                                        <Link :href="edit.url({ user: u.id })" class="cursor-pointer">
+                                        <Link
+                                            :href="edit.url({ user: u.id })"
+                                            class="cursor-pointer"
+                                        >
                                             <UserCog class="mr-2 size-4" />
                                             {{ t('users.edit_user') }}
                                         </Link>
@@ -437,7 +593,7 @@ return '-';
                                     <template v-if="!u.is_current_user">
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
-                                            class="text-destructive focus:text-destructive cursor-pointer"
+                                            class="cursor-pointer text-destructive focus:text-destructive"
                                             @click="confirmDelete(u)"
                                         >
                                             <Trash2 class="mr-2 size-4" />
@@ -448,40 +604,67 @@ return '-';
                             </DropdownMenu>
                         </div>
                     </CardHeader>
-                    <CardContent class="p-4 pt-3 space-y-3">
+                    <CardContent class="space-y-3 p-4 pt-3">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-muted-foreground">{{ t('users.role') }}</span>
-                            <Badge :variant="getRoleBadgeVariant(u.role)" class="capitalize">
+                            <span class="text-muted-foreground">{{
+                                t('users.role')
+                            }}</span>
+                            <Badge
+                                :variant="getRoleBadgeVariant(u.role)"
+                                class="capitalize"
+                            >
                                 {{ t(`users.roles.${u.role}`) }}
                             </Badge>
                         </div>
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-muted-foreground">{{ t('users.status') }}</span>
+                            <span class="text-muted-foreground">{{
+                                t('users.status')
+                            }}</span>
                             <div class="flex items-center gap-1">
                                 <template v-if="u.email_verified_at">
-                                    <UserCheck class="size-3.5 text-green-500" />
-                                    <span class="font-medium text-foreground">{{ t('users.verified') }}</span>
+                                    <UserCheck
+                                        class="size-3.5 text-green-500"
+                                    />
+                                    <span class="font-medium text-foreground">{{
+                                        t('users.verified')
+                                    }}</span>
                                 </template>
                                 <template v-else>
-                                    <UserX class="size-3.5 text-muted-foreground" />
-                                    <span class="text-muted-foreground">{{ t('users.unverified') }}</span>
+                                    <UserX
+                                        class="size-3.5 text-muted-foreground"
+                                    />
+                                    <span class="text-muted-foreground">{{
+                                        t('users.unverified')
+                                    }}</span>
                                 </template>
                             </div>
                         </div>
-                        <div class="flex items-center justify-between text-xs pt-1 border-t">
-                            <span class="text-muted-foreground">{{ t('users.created_at') }}</span>
-                            <span class="text-foreground">{{ formatDate(u.created_at) }}</span>
+                        <div
+                            class="flex items-center justify-between border-t pt-1 text-xs"
+                        >
+                            <span class="text-muted-foreground">{{
+                                t('users.created_at')
+                            }}</span>
+                            <span class="text-foreground">{{
+                                formatDate(u.created_at)
+                            }}</span>
                         </div>
                     </CardContent>
                 </Card>
 
-                <div v-if="users.data.length === 0" class="col-span-full py-12 text-center text-muted-foreground">
+                <div
+                    v-if="users.data.length === 0"
+                    class="col-span-full py-12 text-center text-muted-foreground"
+                >
                     {{ t('users.no_users_found') }}
                 </div>
             </div>
 
             <!-- Pagination Bar -->
-            <div v-if="users.links && users.links.length > 3" class="flex items-center justify-between border-t pt-4">
+            <div
+                v-if="users.links && users.links.length > 3"
+                class="flex items-center justify-between border-t pt-4"
+            >
                 <p class="text-xs text-muted-foreground">
                     {{ t('users.total_users', { count: users.total }) }}
                 </p>
@@ -500,7 +683,7 @@ return '-';
                         </Button>
                         <span
                             v-else
-                            class="h-8 min-w-8 px-2.5 text-xs text-muted-foreground flex items-center justify-center opacity-50"
+                            class="flex h-8 min-w-8 items-center justify-center px-2.5 text-xs text-muted-foreground opacity-50"
                             v-html="link.label"
                         />
                     </template>
@@ -508,17 +691,25 @@ return '-';
             </div>
 
             <!-- Delete Confirmation Dialog -->
-            <Dialog :open="isDeleteDialogOpen" @update:open="isDeleteDialogOpen = $event">
+            <Dialog
+                :open="isDeleteDialogOpen"
+                @update:open="isDeleteDialogOpen = $event"
+            >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{{ t('users.confirm_delete_title') }}</DialogTitle>
+                        <DialogTitle>{{
+                            t('users.confirm_delete_title')
+                        }}</DialogTitle>
                         <DialogDescription>
                             {{ t('users.confirm_delete_description') }}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter class="gap-2">
                         <DialogClose as-child>
-                            <Button variant="outline" @click="isDeleteDialogOpen = false">
+                            <Button
+                                variant="outline"
+                                @click="isDeleteDialogOpen = false"
+                            >
                                 {{ t('users.cancel') }}
                             </Button>
                         </DialogClose>

@@ -76,7 +76,7 @@ function handleTimeframeChange(val: any) {
         router.get(
             partnerAnalytics.url({ query: { timeframe: val } }),
             {},
-            { preserveState: true, preserveScroll: true }
+            { preserveState: true, preserveScroll: true },
         );
     }
 }
@@ -86,7 +86,9 @@ function handleTimeframeChange(val: any) {
     <Head :title="t('partner.nav.analytics')" />
 
     <div class="space-y-6">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div
+            class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        >
             <div>
                 <h2 class="text-2xl font-bold tracking-tight text-white">
                     {{ t('partner.nav.analytics') }}
@@ -100,8 +102,13 @@ function handleTimeframeChange(val: any) {
             </div>
 
             <!-- Timeframe Filter -->
-            <Select :model-value="timeframe" @update:model-value="handleTimeframeChange">
-                <SelectTrigger class="w-[140px] border-white/10 bg-white/5 text-white">
+            <Select
+                :model-value="timeframe"
+                @update:model-value="handleTimeframeChange"
+            >
+                <SelectTrigger
+                    class="w-[140px] border-white/10 bg-white/5 text-white"
+                >
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -121,9 +128,16 @@ function handleTimeframeChange(val: any) {
         <!-- Real Metrics Grid -->
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
-                <CardHeader class="flex flex-row items-center justify-between pb-2">
-                    <CardTitle class="text-xs font-semibold tracking-wider text-white/50 uppercase">
-                        {{ t('partner.analytics.current_listeners') || 'Live Listeners' }}
+                <CardHeader
+                    class="flex flex-row items-center justify-between pb-2"
+                >
+                    <CardTitle
+                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                    >
+                        {{
+                            t('partner.analytics.current_listeners') ||
+                            'Live Listeners'
+                        }}
                     </CardTitle>
                     <Users class="size-4 text-purple-400" />
                 </CardHeader>
@@ -135,22 +149,36 @@ function handleTimeframeChange(val: any) {
             </Card>
 
             <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
-                <CardHeader class="flex flex-row items-center justify-between pb-2">
-                    <CardTitle class="text-xs font-semibold tracking-wider text-white/50 uppercase">
-                        {{ t('partner.analytics.peak_listeners') || 'Peak Listeners' }}
+                <CardHeader
+                    class="flex flex-row items-center justify-between pb-2"
+                >
+                    <CardTitle
+                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                    >
+                        {{
+                            t('partner.analytics.peak_listeners') ||
+                            'Peak Listeners'
+                        }}
                     </CardTitle>
                     <TrendingUp class="size-4 text-emerald-400" />
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
-                        {{ props.metrics?.peak_listeners ?? (props.station.metadata.listeners + 5) }}
+                        {{
+                            props.metrics?.peak_listeners ??
+                            props.station.metadata.listeners + 5
+                        }}
                     </div>
                 </CardContent>
             </Card>
 
             <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
-                <CardHeader class="flex flex-row items-center justify-between pb-2">
-                    <CardTitle class="text-xs font-semibold tracking-wider text-white/50 uppercase">
+                <CardHeader
+                    class="flex flex-row items-center justify-between pb-2"
+                >
+                    <CardTitle
+                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                    >
                         {{ $t('radio.analytics.total_plays') }}
                     </CardTitle>
                     <Disc3 class="size-4 text-blue-400" />
@@ -163,15 +191,21 @@ function handleTimeframeChange(val: any) {
             </Card>
 
             <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
-                <CardHeader class="flex flex-row items-center justify-between pb-2">
-                    <CardTitle class="text-xs font-semibold tracking-wider text-white/50 uppercase">
+                <CardHeader
+                    class="flex flex-row items-center justify-between pb-2"
+                >
+                    <CardTitle
+                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                    >
                         {{ $t('radio.analytics.unique_songs') }}
                     </CardTitle>
                     <Music2 class="size-4 text-amber-400" />
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
-                        {{ (props.metrics?.unique_songs || 0).toLocaleString() }}
+                        {{
+                            (props.metrics?.unique_songs || 0).toLocaleString()
+                        }}
                     </div>
                 </CardContent>
             </Card>
@@ -221,15 +255,25 @@ function handleTimeframeChange(val: any) {
             >
                 <!-- Top Songs & Top Artists Grid -->
                 <div class="grid gap-6 md:grid-cols-2">
-                    <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+                    <Card
+                        class="border-white/5 bg-white/5 text-white backdrop-blur-md"
+                    >
                         <CardHeader>
-                            <CardTitle class="text-white">{{ $t('radio.analytics.top_songs_title') }}</CardTitle>
+                            <CardTitle class="text-white">{{
+                                $t('radio.analytics.top_songs_title')
+                            }}</CardTitle>
                             <CardDescription class="text-white/40">
                                 {{ $t('radio.analytics.top_songs_subtitle') }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div v-if="!props.topSongs || props.topSongs.length === 0" class="p-4 text-center text-sm text-white/40">
+                            <div
+                                v-if="
+                                    !props.topSongs ||
+                                    props.topSongs.length === 0
+                                "
+                                class="p-4 text-center text-sm text-white/40"
+                            >
                                 {{ $t('radio.analytics.no_songs_data') }}
                             </div>
                             <div v-else class="space-y-3">
@@ -239,26 +283,45 @@ function handleTimeframeChange(val: any) {
                                     class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
                                 >
                                     <div>
-                                        <p class="text-sm font-semibold text-white">{{ song.title }}</p>
-                                        <p class="text-xs text-white/50">{{ song.artist }}</p>
+                                        <p
+                                            class="text-sm font-semibold text-white"
+                                        >
+                                            {{ song.title }}
+                                        </p>
+                                        <p class="text-xs text-white/50">
+                                            {{ song.artist }}
+                                        </p>
                                     </div>
-                                    <span class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white">
-                                        {{ song.play_count }} {{ $t('radio.analytics.plays') }}
+                                    <span
+                                        class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
+                                    >
+                                        {{ song.play_count }}
+                                        {{ $t('radio.analytics.plays') }}
                                     </span>
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
 
-                    <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+                    <Card
+                        class="border-white/5 bg-white/5 text-white backdrop-blur-md"
+                    >
                         <CardHeader>
-                            <CardTitle class="text-white">{{ $t('radio.analytics.top_artists_title') }}</CardTitle>
+                            <CardTitle class="text-white">{{
+                                $t('radio.analytics.top_artists_title')
+                            }}</CardTitle>
                             <CardDescription class="text-white/40">
                                 {{ $t('radio.analytics.top_artists_subtitle') }}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div v-if="!props.topArtists || props.topArtists.length === 0" class="p-4 text-center text-sm text-white/40">
+                            <div
+                                v-if="
+                                    !props.topArtists ||
+                                    props.topArtists.length === 0
+                                "
+                                class="p-4 text-center text-sm text-white/40"
+                            >
                                 {{ $t('radio.analytics.no_artists_data') }}
                             </div>
                             <div v-else class="space-y-3">
@@ -267,9 +330,14 @@ function handleTimeframeChange(val: any) {
                                     :key="idx"
                                     class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
                                 >
-                                    <p class="text-sm font-semibold text-white">{{ art.artist }}</p>
-                                    <span class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white">
-                                        {{ art.play_count }} {{ $t('radio.analytics.plays') }}
+                                    <p class="text-sm font-semibold text-white">
+                                        {{ art.artist }}
+                                    </p>
+                                    <span
+                                        class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
+                                    >
+                                        {{ art.play_count }}
+                                        {{ $t('radio.analytics.plays') }}
                                     </span>
                                 </div>
                             </div>

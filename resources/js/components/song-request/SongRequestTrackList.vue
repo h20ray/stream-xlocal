@@ -36,7 +36,7 @@ const emit = defineEmits<{
             <div
                 v-for="i in 5"
                 :key="i"
-                class="flex items-center justify-between rounded-lg border p-3 animate-pulse"
+                class="flex animate-pulse items-center justify-between rounded-lg border p-3"
             >
                 <div class="flex items-center gap-3">
                     <div class="size-10 rounded bg-muted"></div>
@@ -112,7 +112,9 @@ const emit = defineEmits<{
             class="rounded-lg border border-dashed p-8 text-center text-muted-foreground"
         >
             <Music class="mx-auto size-8 opacity-50" />
-            <p class="mt-2 text-sm">{{ $t('radio.stations.no_songs_found') }}</p>
+            <p class="mt-2 text-sm">
+                {{ $t('radio.stations.no_songs_found') }}
+            </p>
         </div>
 
         <!-- Pagination -->

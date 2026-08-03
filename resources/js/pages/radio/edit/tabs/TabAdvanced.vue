@@ -28,7 +28,9 @@ defineProps<{
                 }}</CardDescription>
             </CardHeader>
             <CardContent class="pt-6">
-                <div class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10">
+                <div
+                    class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10"
+                >
                     <Checkbox
                         id="stream_proxy_enabled"
                         :checked="form.settings_json.stream_proxy_enabled"

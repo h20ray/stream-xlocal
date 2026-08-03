@@ -35,29 +35,52 @@ const genreColors = [
             </CardTitle>
         </CardHeader>
         <CardContent>
-            <div v-if="genres.length === 0" class="flex h-[200px] items-center justify-center rounded-lg border border-dashed border-border bg-muted/20">
+            <div
+                v-if="genres.length === 0"
+                class="flex h-[200px] items-center justify-center rounded-lg border border-dashed border-border bg-muted/20"
+            >
                 <p class="text-xs text-muted-foreground">
                     {{ $t('radio.analytics.no_genres_data') }}
                 </p>
             </div>
             <div v-else class="space-y-4">
-                <div v-for="(item, idx) in genres" :key="item.genre" class="space-y-1.5">
+                <div
+                    v-for="(item, idx) in genres"
+                    :key="item.genre"
+                    class="space-y-1.5"
+                >
                     <div class="flex items-center justify-between text-xs">
-                        <span class="font-medium text-foreground flex items-center gap-2">
-                            <span class="size-2 rounded-full" :class="genreColors[idx % genreColors.length]" />
+                        <span
+                            class="flex items-center gap-2 font-medium text-foreground"
+                        >
+                            <span
+                                class="size-2 rounded-full"
+                                :class="genreColors[idx % genreColors.length]"
+                            />
                             {{ item.genre }}
                         </span>
                         <span class="text-muted-foreground">
-                            {{ item.play_count }} {{ $t('radio.analytics.plays') }}
-                            ({{ totalGenrePlays > 0 ? Math.round((item.play_count / totalGenrePlays) * 100) : 0 }}%)
+                            {{ item.play_count }}
+                            {{ $t('radio.analytics.plays') }} ({{
+                                totalGenrePlays > 0
+                                    ? Math.round(
+                                          (item.play_count / totalGenrePlays) *
+                                              100,
+                                      )
+                                    : 0
+                            }}%)
                         </span>
                     </div>
                     <!-- Progress Bar -->
-                    <div class="h-2 w-full overflow-hidden rounded-full bg-muted/40">
+                    <div
+                        class="h-2 w-full overflow-hidden rounded-full bg-muted/40"
+                    >
                         <div
                             class="h-full rounded-full transition-all duration-500"
                             :class="genreColors[idx % genreColors.length]"
-                            :style="{ width: `${totalGenrePlays > 0 ? Math.max((item.play_count / totalGenrePlays) * 100, 4) : 0}%` }"
+                            :style="{
+                                width: `${totalGenrePlays > 0 ? Math.max((item.play_count / totalGenrePlays) * 100, 4) : 0}%`,
+                            }"
                         />
                     </div>
                 </div>

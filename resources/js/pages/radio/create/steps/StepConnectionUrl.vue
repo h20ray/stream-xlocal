@@ -54,7 +54,7 @@ const emit = defineEmits<{
                     class="space-y-4 rounded-lg border border-border bg-muted/20 p-4"
                 >
                     <h4
-                        class="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ $t('radio.stations.wizard.optional_api_settings') }}
                     </h4>
@@ -101,9 +101,7 @@ const emit = defineEmits<{
                     }}</span>
                     <span
                         class="px-4 text-center text-xs text-muted-foreground"
-                        >{{
-                            $t('radio.stations.wizard.probing_message')
-                        }}</span
+                        >{{ $t('radio.stations.wizard.probing_message') }}</span
                     >
                 </div>
 
@@ -130,9 +128,7 @@ const emit = defineEmits<{
                             class="mt-4 bg-background font-medium text-foreground hover:bg-muted"
                             @click="emit('goToStep', 3)"
                         >
-                            {{
-                                $t('radio.stations.wizard.configure_manually')
-                            }}
+                            {{ $t('radio.stations.wizard.configure_manually') }}
                         </Button>
                     </div>
                 </div>

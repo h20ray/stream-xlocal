@@ -61,7 +61,11 @@ export function useAudioPlayback() {
     ): void {
         // Guard against a failure fired for a station the user has already
         // switched away from (stale play()/error from the previous stream).
-        if (!state.station || state.station.id !== station.id || isReconnecting) {
+        if (
+            !state.station ||
+            state.station.id !== station.id ||
+            isReconnecting
+        ) {
             return;
         }
 
@@ -94,7 +98,11 @@ export function useAudioPlayback() {
         retryTimer = setTimeout(() => {
             retryTimer = null;
 
-            if (state.station && state.station.id === station.id && isReconnecting) {
+            if (
+                state.station &&
+                state.station.id === station.id &&
+                isReconnecting
+            ) {
                 isReconnecting = false;
                 initAudio(station, state, stopLiveness);
             }
@@ -106,7 +114,9 @@ export function useAudioPlayback() {
             return;
         }
 
-        audio.volume = state.isMuted ? 0 : state.volume * (state.isDucked ? 0.05 : 1);
+        audio.volume = state.isMuted
+            ? 0
+            : state.volume * (state.isDucked ? 0.05 : 1);
     }
 
     function initAudio(
@@ -124,7 +134,10 @@ export function useAudioPlayback() {
         let streamUrl = station.streamUrl;
 
         try {
-            const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+            const baseOrigin =
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost';
             const url = new URL(streamUrl, baseOrigin);
 
             url.searchParams.set('_t', Date.now().toString());
@@ -209,7 +222,10 @@ export function useAudioPlayback() {
         });
     }
 
-    function pausePlayback(state: PlayerState, stopLiveness?: () => void): void {
+    function pausePlayback(
+        state: PlayerState,
+        stopLiveness?: () => void,
+    ): void {
         clearRetry(stopLiveness);
         destroyAudio();
         state.isPlaying = false;

@@ -19,7 +19,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import type { Category, Station } from '@/pages/radio/stations/StationTable.vue';
+import type {
+    Category,
+    Station,
+} from '@/pages/radio/stations/StationTable.vue';
 
 interface QuickEditForm {
     name: string;
@@ -61,7 +64,9 @@ const isOpen = computed({
 
             <form class="space-y-4 py-2" @submit.prevent="emit('submit')">
                 <div class="space-y-1.5">
-                    <Label for="quick_name">{{ $t('radio.stations.name') }}</Label>
+                    <Label for="quick_name">{{
+                        $t('radio.stations.name')
+                    }}</Label>
                     <Input
                         id="quick_name"
                         v-model="props.form.name"
@@ -71,10 +76,14 @@ const isOpen = computed({
                 </div>
 
                 <div class="space-y-1.5">
-                    <Label for="quick_category">{{ $t('radio.stations.category') }}</Label>
+                    <Label for="quick_category">{{
+                        $t('radio.stations.category')
+                    }}</Label>
                     <Select v-model="props.form.category_id">
                         <SelectTrigger id="quick_category">
-                            <SelectValue :placeholder="$t('radio.stations.category')" />
+                            <SelectValue
+                                :placeholder="$t('radio.stations.category')"
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -91,20 +100,26 @@ const isOpen = computed({
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1.5">
-                        <Label for="quick_status">{{ $t('radio.stations.status') }}</Label>
+                        <Label for="quick_status">{{
+                            $t('radio.stations.status')
+                        }}</Label>
                         <Select v-model="props.form.status">
                             <SelectTrigger id="quick_status">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="draft">Draft</SelectItem>
-                                <SelectItem value="published">Published</SelectItem>
+                                <SelectItem value="published"
+                                    >Published</SelectItem
+                                >
                             </SelectContent>
                         </Select>
                     </div>
 
                     <div class="space-y-1.5">
-                        <Label for="quick_visibility">{{ $t('radio.stations.visibility') }}</Label>
+                        <Label for="quick_visibility">{{
+                            $t('radio.stations.visibility')
+                        }}</Label>
                         <Select v-model="props.form.visibility">
                             <SelectTrigger id="quick_visibility">
                                 <SelectValue />

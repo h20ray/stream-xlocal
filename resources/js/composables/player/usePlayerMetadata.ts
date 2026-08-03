@@ -50,7 +50,10 @@ export function usePlayerMetadata() {
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
-        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+        if (
+            typeof navigator === 'undefined' ||
+            !('mediaSession' in navigator)
+        ) {
             return;
         }
 
@@ -69,7 +72,10 @@ export function usePlayerMetadata() {
             !artworkSrc.startsWith('https://') &&
             !artworkSrc.startsWith('data:')
         ) {
-            const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+            const origin =
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost';
 
             artworkSrc = new URL(artworkSrc, origin).toString();
         }
@@ -139,21 +145,35 @@ export function usePlayerMetadata() {
             return;
         }
 
-        const hasIdentity = data.title !== undefined || data.artist !== undefined;
+        const hasIdentity =
+            data.title !== undefined || data.artist !== undefined;
         const isTrackChanged =
             hasIdentity &&
             (state.metadata.title !== (data.title ?? state.metadata.title) ||
-                state.metadata.artist !== (data.artist ?? state.metadata.artist));
+                state.metadata.artist !==
+                    (data.artist ?? state.metadata.artist));
 
-        if (data.title !== undefined && data.title !== null && data.title.trim() !== '') {
+        if (
+            data.title !== undefined &&
+            data.title !== null &&
+            data.title.trim() !== ''
+        ) {
             state.metadata.title = data.title;
         }
 
-        if (data.artist !== undefined && data.artist !== null && data.artist.trim() !== '') {
+        if (
+            data.artist !== undefined &&
+            data.artist !== null &&
+            data.artist.trim() !== ''
+        ) {
             state.metadata.artist = data.artist;
         }
 
-        if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
+        if (
+            data.listeners !== undefined &&
+            data.listeners !== null &&
+            data.listeners >= 0
+        ) {
             state.metadata.listeners = data.listeners;
         }
 
@@ -175,7 +195,8 @@ export function usePlayerMetadata() {
             return;
         }
 
-        const isGenericArt = data.artworkUrl && data.artworkUrl.includes('album_art.');
+        const isGenericArt =
+            data.artworkUrl && data.artworkUrl.includes('album_art.');
 
         if (isGenericArt && state.station?.id) {
             fetchMetadata(state.station.id, state, getAudio, onPlayRequested);
@@ -195,7 +216,11 @@ export function usePlayerMetadata() {
                         state.metadata.title === expectedTitle
                     ) {
                         state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                        updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                        updateMediaSessionSafe(
+                            state,
+                            getAudio,
+                            onPlayRequested,
+                        );
                     }
                 })
                 .catch(() => {
@@ -243,7 +268,11 @@ export function usePlayerMetadata() {
                     state.metadata.artist = artist;
                 }
 
-                if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
+                if (
+                    data.listeners !== undefined &&
+                    data.listeners !== null &&
+                    data.listeners >= 0
+                ) {
                     state.metadata.listeners = data.listeners;
                 }
 
@@ -260,9 +289,17 @@ export function usePlayerMetadata() {
                 if (data.artwork_url) {
                     proxyArtwork(data.artwork_url)
                         .then((localUrl) => {
-                            if (state.station && stationId === state.station.id) {
-                                state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                                updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                            if (
+                                state.station &&
+                                stationId === state.station.id
+                            ) {
+                                state.metadata.artworkUrl =
+                                    toRelativeUrl(localUrl);
+                                updateMediaSessionSafe(
+                                    state,
+                                    getAudio,
+                                    onPlayRequested,
+                                );
                             }
                         })
                         .catch(() => {
@@ -296,7 +333,10 @@ export function usePlayerMetadata() {
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
-        if (currentTrackingStationId === station.id && (closeSSE !== null || pollTimer !== null)) {
+        if (
+            currentTrackingStationId === station.id &&
+            (closeSSE !== null || pollTimer !== null)
+        ) {
             return;
         }
 
@@ -316,7 +356,8 @@ export function usePlayerMetadata() {
             station.id,
             station.apiBaseUrl ?? undefined,
             station.stationIdentifier ?? undefined,
-            (data: Partial<SSEMetadata>) => applyMetadata(data, state, getAudio, onPlayRequested),
+            (data: Partial<SSEMetadata>) =>
+                applyMetadata(data, state, getAudio, onPlayRequested),
             () => {
                 // Real-time connection (Echo/SSE) failed — fall back to polling.
                 closeSSE = null;
@@ -348,7 +389,10 @@ export function usePlayerMetadata() {
 
                 try {
                     const url = lyricsRoute.url(state.station.id, {
-                        query: { title: title as string, artist: artist as string },
+                        query: {
+                            title: title as string,
+                            artist: artist as string,
+                        },
                     });
                     const res = await fetch(url);
 

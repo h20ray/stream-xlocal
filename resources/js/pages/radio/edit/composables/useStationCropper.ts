@@ -18,7 +18,9 @@ export function useStationCropper(
 
     const cropperOpen = ref(false);
     const cropperImageSrc = ref<string>('');
-    const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>('logo');
+    const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>(
+        'logo',
+    );
 
     const cropperAspectRatio = computed(() => {
         if (cropperTargetField.value === 'banner') {

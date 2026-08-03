@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { Clock } from '@lucide/vue';
 import { computed } from 'vue';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 
 interface HourlyData {
     hour: number;
@@ -60,7 +66,7 @@ const full24Hours = computed(() => {
                 <div
                     v-for="item in full24Hours"
                     :key="item.hour"
-                    class="group relative flex flex-1 flex-col items-center h-full justify-end"
+                    class="group relative flex h-full flex-1 flex-col items-center justify-end"
                 >
                     <!-- Tooltip -->
                     <div
@@ -76,7 +82,10 @@ const full24Hours = computed(() => {
                             height: `${Math.max(Math.round((item.avg_listeners / maxListeners) * 100), 4)}%`,
                         }"
                     />
-                    <span class="mt-1 text-[9px] text-muted-foreground" v-if="item.hour % 3 === 0">
+                    <span
+                        class="mt-1 text-[9px] text-muted-foreground"
+                        v-if="item.hour % 3 === 0"
+                    >
                         {{ item.hour }}h
                     </span>
                 </div>

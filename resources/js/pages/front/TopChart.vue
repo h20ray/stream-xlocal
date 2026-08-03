@@ -39,10 +39,7 @@ function selectTrack(track: ChartTrack): void {
         >
             <ChartHeader :count="props.tracks.length" />
 
-            <section
-                v-if="props.tracks.length"
-                class="flex flex-col gap-2"
-            >
+            <section v-if="props.tracks.length" class="flex flex-col gap-2">
                 <ChartRow
                     v-for="track in props.tracks"
                     :key="`${track.rank}-${track.title}-${track.artist}`"
@@ -55,9 +52,7 @@ function selectTrack(track: ChartTrack): void {
                 v-else
                 class="flex h-60 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 text-center"
             >
-                <div
-                    class="rounded-full bg-muted p-3 text-muted-foreground"
-                >
+                <div class="rounded-full bg-muted p-3 text-muted-foreground">
                     <TrendingUp class="size-6" />
                 </div>
                 <div>

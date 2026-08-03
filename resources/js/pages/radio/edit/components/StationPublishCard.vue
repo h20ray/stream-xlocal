@@ -44,7 +44,9 @@ defineProps<{
                 </Select>
             </div>
             <div class="space-y-2">
-                <Label for="visibility">{{ $t('radio.stations.visibility') }}</Label>
+                <Label for="visibility">{{
+                    $t('radio.stations.visibility')
+                }}</Label>
                 <Select
                     :key="`visibility-${form.visibility}`"
                     :model-value="form.visibility"

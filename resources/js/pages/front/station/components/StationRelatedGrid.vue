@@ -38,8 +38,13 @@ function stationUrl(station: RelatedStation): string {
                             :alt="rel.name"
                             class="size-full object-cover"
                         />
-                        <div v-else class="flex size-full items-center justify-center">
-                            <Headphones class="size-5 text-muted-foreground/40" />
+                        <div
+                            v-else
+                            class="flex size-full items-center justify-center"
+                        >
+                            <Headphones
+                                class="size-5 text-muted-foreground/40"
+                            />
                         </div>
                     </div>
                     <div class="min-w-0 flex-1">

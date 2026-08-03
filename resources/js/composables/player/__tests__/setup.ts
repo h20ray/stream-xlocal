@@ -34,7 +34,8 @@ class BroadcastChannelStub {
 
 // @ts-expect-error happy-dom's Audio is a stub; the tests never use real audio.
 globalThis.Audio = AudioStub;
-globalThis.BroadcastChannel = BroadcastChannelStub as unknown as typeof BroadcastChannel;
+globalThis.BroadcastChannel =
+    BroadcastChannelStub as unknown as typeof BroadcastChannel;
 
 // Note: the stub's `instances` array is intentionally NOT cleared here. The
 // player composables create their channel/audio at module import time, and

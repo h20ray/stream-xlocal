@@ -34,9 +34,7 @@ defineProps<{
                         id="api-base-url-3"
                         v-model="form.api_base_url"
                         :placeholder="
-                            $t(
-                                'radio.stations.wizard.api_base_url_placeholder',
-                            )
+                            $t('radio.stations.wizard.api_base_url_placeholder')
                         "
                     />
                 </div>
@@ -150,9 +148,7 @@ defineProps<{
                         }}</label>
                         <p class="text-xs text-muted-foreground">
                             {{
-                                $t(
-                                    'radio.stations.wizard.artwork_display_desc',
-                                )
+                                $t('radio.stations.wizard.artwork_display_desc')
                             }}
                         </p>
                     </div>
@@ -171,9 +167,7 @@ defineProps<{
                             $t('radio.stations.listeners_count_sync')
                         }}</label>
                         <p class="text-xs text-muted-foreground">
-                            {{
-                                $t('radio.stations.listeners_count_sync_desc')
-                            }}
+                            {{ $t('radio.stations.listeners_count_sync_desc') }}
                         </p>
                     </div>
                     <Checkbox
@@ -191,9 +185,7 @@ defineProps<{
                             $t('radio.stations.song_requests')
                         }}</label>
                         <p class="text-xs text-muted-foreground">
-                            {{
-                                $t('radio.stations.wizard.song_requests_desc')
-                            }}
+                            {{ $t('radio.stations.wizard.song_requests_desc') }}
                         </p>
                     </div>
                     <Checkbox

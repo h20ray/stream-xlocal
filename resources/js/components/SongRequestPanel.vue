@@ -9,11 +9,9 @@ import {
 import SongRequestLocationBanner from '@/components/song-request/SongRequestLocationBanner.vue';
 import SongRequestSearch from '@/components/song-request/SongRequestSearch.vue';
 import SongRequestTrackList from '@/components/song-request/SongRequestTrackList.vue';
-import type {RequestableSong} from '@/components/song-request/SongRequestTrackList.vue';
+import type { RequestableSong } from '@/components/song-request/SongRequestTrackList.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import {
-    useRequestPlayedNotification,
-} from '@/composables/useRequestPlayedNotification';
+import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
 import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
 
 const props = defineProps<{
@@ -63,16 +61,16 @@ const allowedRadius = computed(() =>
 
 const isOutsideRadius = computed(() => {
     if (!locationRestricted.value) {
-return false;
-}
+        return false;
+    }
 
     if (locationState.value !== 'ready') {
-return true;
-}
+        return true;
+    }
 
     if (userDistance.value === null || allowedRadius.value === null) {
-return true;
-}
+        return true;
+    }
 
     return userDistance.value > allowedRadius.value;
 });
@@ -228,7 +226,9 @@ async function load(): Promise<void> {
 
     try {
         const response = (await searchHttp.submit(
-            requestableSongs['/api/radio/stations/{id}/requestable-songs'](props.stationId),
+            requestableSongs['/api/radio/stations/{id}/requestable-songs'](
+                props.stationId,
+            ),
         )) as any;
 
         // Ignore stale responses that resolved after a newer request started.
@@ -261,8 +261,8 @@ async function load(): Promise<void> {
 
 async function handleRequest(song: RequestableSong): Promise<void> {
     if (hasPending.value || isOutsideRadius.value) {
-return;
-}
+        return;
+    }
 
     await requestNotificationPermission();
     isSubmitting.value = song.request_id;
@@ -290,7 +290,8 @@ return;
             );
             scrollToPanel();
         } else {
-            errorMessage.value = response?.error ?? 'front.station.requests_error';
+            errorMessage.value =
+                response?.error ?? 'front.station.requests_error';
             scrollToPanel();
         }
     } catch (err: any) {
@@ -320,8 +321,8 @@ function onPageChange(newPage: number): void {
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 watch(q, () => {
     if (searchTimeout) {
-clearTimeout(searchTimeout);
-}
+        clearTimeout(searchTimeout);
+    }
 
     searchTimeout = setTimeout(() => {
         page.value = 1;
@@ -336,8 +337,8 @@ onMounted(() => {
 
 onScopeDispose(() => {
     if (searchTimeout) {
-clearTimeout(searchTimeout);
-}
+        clearTimeout(searchTimeout);
+    }
 });
 </script>
 

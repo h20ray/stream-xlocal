@@ -46,7 +46,10 @@ const allLines = computed(() => {
 });
 
 const totalViewPages = computed(() => {
-    return Math.max(1, Math.ceil(allLines.value.length / viewLinesPerPage.value));
+    return Math.max(
+        1,
+        Math.ceil(allLines.value.length / viewLinesPerPage.value),
+    );
 });
 
 const paginatedViewingLines = computed(() => {
@@ -66,7 +69,10 @@ const viewRangeText = computed(() => {
     }
 
     const start = viewLineStartOffset.value + 1;
-    const end = Math.min(allLines.value.length, viewPage.value * viewLinesPerPage.value);
+    const end = Math.min(
+        allLines.value.length,
+        viewPage.value * viewLinesPerPage.value,
+    );
 
     return `${start} - ${end}`;
 });
@@ -110,7 +116,9 @@ watch(
     <Dialog :open="open" @update:open="emit('update:open', $event)">
         <DialogContent class="flex max-h-[85vh] max-w-3xl flex-col">
             <DialogHeader>
-                <DialogTitle class="flex items-center gap-2 font-mono text-base">
+                <DialogTitle
+                    class="flex items-center gap-2 font-mono text-base"
+                >
                     <FileCode class="size-4 text-primary" />
                     <span>{{ filename }}</span>
                 </DialogTitle>
@@ -119,7 +127,10 @@ watch(
                 </DialogDescription>
             </DialogHeader>
 
-            <div v-if="isLoadingContent" class="flex h-64 items-center justify-center">
+            <div
+                v-if="isLoadingContent"
+                class="flex h-64 items-center justify-center"
+            >
                 <Loader2 class="size-6 animate-spin text-primary" />
             </div>
             <div
@@ -131,15 +142,19 @@ watch(
                     :key="viewLineStartOffset + idx"
                     class="flex items-start gap-3 rounded px-1 py-0.5 hover:bg-muted/80"
                 >
-                    <span class="w-10 shrink-0 text-right text-muted-foreground/60 select-none">
+                    <span
+                        class="w-10 shrink-0 text-right text-muted-foreground/60 select-none"
+                    >
                         {{ viewLineStartOffset + idx + 1 }}
                     </span>
                     <span
                         :class="{
                             'font-semibold text-emerald-500 dark:text-emerald-400':
-                                line.trim().startsWith('[') && line.includes(']'),
+                                line.trim().startsWith('[') &&
+                                line.includes(']'),
                             'text-foreground': !(
-                                line.trim().startsWith('[') && line.includes(']')
+                                line.trim().startsWith('[') &&
+                                line.includes(']')
                             ),
                         }"
                     >
@@ -148,14 +163,22 @@ watch(
                 </div>
             </div>
 
-            <DialogFooter class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <DialogFooter
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div
                     v-if="allLines.length > 0"
                     class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
                 >
-                    <span>Showing lines {{ viewRangeText }} of {{ allLines.length }}</span>
+                    <span
+                        >Showing lines {{ viewRangeText }} of
+                        {{ allLines.length }}</span
+                    >
 
-                    <div v-if="totalViewPages > 1" class="ml-2 flex items-center gap-1">
+                    <div
+                        v-if="totalViewPages > 1"
+                        class="ml-2 flex items-center gap-1"
+                    >
                         <Button
                             size="icon-sm"
                             variant="outline"
@@ -175,7 +198,9 @@ watch(
                             <ChevronLeft class="size-3.5" />
                         </Button>
 
-                        <span class="px-2 font-mono font-semibold text-foreground">
+                        <span
+                            class="px-2 font-mono font-semibold text-foreground"
+                        >
                             {{ viewPage }} / {{ totalViewPages }}
                         </span>
 

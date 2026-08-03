@@ -14,7 +14,9 @@ export function useDateFormatter() {
             }) ?? {},
     );
 
-    const dateFormat = computed(() => siteSettings.value.date_format || 'j F Y');
+    const dateFormat = computed(
+        () => siteSettings.value.date_format || 'j F Y',
+    );
     const timeFormat = computed(() => siteSettings.value.time_format || 'H:i');
     const timezone = computed(
         () => siteSettings.value.timezone || 'Asia/Jakarta',

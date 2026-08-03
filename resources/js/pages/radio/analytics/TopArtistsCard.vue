@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { Mic2 } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 
 interface ArtistItem {
     artist: string;
@@ -33,21 +39,31 @@ const props = defineProps<{
                         class="flex items-center justify-between rounded-lg border border-border/50 bg-background/50 p-2.5 transition-colors hover:bg-accent/30"
                     >
                         <div class="flex items-center gap-3 overflow-hidden">
-                            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+                            <span
+                                class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                            >
                                 {{ index + 1 }}
                             </span>
-                            <p class="truncate text-sm font-medium text-foreground">
+                            <p
+                                class="truncate text-sm font-medium text-foreground"
+                            >
                                 {{ artistItem.artist }}
                             </p>
                         </div>
-                        <Badge variant="outline" class="ml-2 shrink-0 font-medium">
-                            {{ artistItem.play_count }} {{ $t('radio.analytics.plays') }}
+                        <Badge
+                            variant="outline"
+                            class="ml-2 shrink-0 font-medium"
+                        >
+                            {{ artistItem.play_count }}
+                            {{ $t('radio.analytics.plays') }}
                         </Badge>
                     </div>
                 </div>
             </template>
             <template v-else>
-                <div class="flex h-40 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/20">
+                <div
+                    class="flex h-40 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/20"
+                >
                     <p class="text-sm font-medium text-muted-foreground">
                         {{ $t('radio.analytics.no_artists_data') }}
                     </p>

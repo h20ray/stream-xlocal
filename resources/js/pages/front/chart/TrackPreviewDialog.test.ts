@@ -108,9 +108,9 @@ describe('TrackPreviewDialog auto-play', () => {
         const { play } = makeAudioStub();
 
         mountWith({
-                open: true,
-                track,
-            });
+            open: true,
+            track,
+        });
 
         await nextTick();
         await nextTick();
@@ -125,9 +125,9 @@ describe('TrackPreviewDialog auto-play', () => {
         state.isPlaying = true;
 
         mountWith({
-                open: true,
-                track,
-            });
+            open: true,
+            track,
+        });
 
         await nextTick();
         await nextTick();
@@ -142,9 +142,9 @@ describe('TrackPreviewDialog auto-play', () => {
         state.isPlaying = true;
 
         const wrapper = mountWith({
-                open: true,
-                track,
-            });
+            open: true,
+            track,
+        });
 
         await nextTick();
         await nextTick();
@@ -162,9 +162,9 @@ describe('TrackPreviewDialog auto-play', () => {
         const { play } = makeAudioStub();
 
         mountWith({
-                open: true,
-                track: { ...track, preview_url: null },
-            });
+            open: true,
+            track: { ...track, preview_url: null },
+        });
 
         await nextTick();
         await nextTick();

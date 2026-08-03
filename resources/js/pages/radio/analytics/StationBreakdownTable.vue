@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { Radio } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 
 interface StationBreakdown {
     id: number;
@@ -16,7 +22,9 @@ const props = defineProps<{
     stations: StationBreakdown[];
 }>();
 
-function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+function statusVariant(
+    status: string,
+): 'default' | 'secondary' | 'destructive' | 'outline' {
     switch (status) {
         case 'healthy':
             return 'default';
@@ -45,33 +53,68 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
             <template v-if="props.stations.length > 0">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
-                        <thead class="border-b border-border text-xs uppercase text-muted-foreground">
+                        <thead
+                            class="border-b border-border text-xs text-muted-foreground uppercase"
+                        >
                             <tr>
-                                <th class="py-3 px-2 font-medium">{{ $t('radio.analytics.station_name') }}</th>
-                                <th class="py-3 px-2 font-medium">{{ $t('radio.analytics.health_status') }}</th>
-                                <th class="py-3 px-2 font-medium text-right">{{ $t('radio.analytics.total_plays') }}</th>
-                                <th class="py-3 px-2 font-medium text-right">{{ $t('radio.analytics.current_listeners') }}</th>
-                                <th class="py-3 px-2 font-medium text-right">{{ $t('radio.analytics.peak_listeners') }}</th>
+                                <th class="px-2 py-3 font-medium">
+                                    {{ $t('radio.analytics.station_name') }}
+                                </th>
+                                <th class="px-2 py-3 font-medium">
+                                    {{ $t('radio.analytics.health_status') }}
+                                </th>
+                                <th class="px-2 py-3 text-right font-medium">
+                                    {{ $t('radio.analytics.total_plays') }}
+                                </th>
+                                <th class="px-2 py-3 text-right font-medium">
+                                    {{
+                                        $t('radio.analytics.current_listeners')
+                                    }}
+                                </th>
+                                <th class="px-2 py-3 text-right font-medium">
+                                    {{ $t('radio.analytics.peak_listeners') }}
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/40">
-                            <tr v-for="station in props.stations" :key="station.id" class="hover:bg-accent/20">
-                                <td class="py-3 px-2 font-medium text-foreground">
+                            <tr
+                                v-for="station in props.stations"
+                                :key="station.id"
+                                class="hover:bg-accent/20"
+                            >
+                                <td
+                                    class="px-2 py-3 font-medium text-foreground"
+                                >
                                     {{ station.name }}
                                 </td>
-                                <td class="py-3 px-2">
-                                    <Badge :variant="statusVariant(station.health_status)" class="capitalize">
+                                <td class="px-2 py-3">
+                                    <Badge
+                                        :variant="
+                                            statusVariant(station.health_status)
+                                        "
+                                        class="capitalize"
+                                    >
                                         {{ station.health_status }}
                                     </Badge>
                                 </td>
-                                <td class="py-3 px-2 text-right text-muted-foreground font-mono">
+                                <td
+                                    class="px-2 py-3 text-right font-mono text-muted-foreground"
+                                >
                                     {{ station.total_plays.toLocaleString() }}
                                 </td>
-                                <td class="py-3 px-2 text-right text-muted-foreground font-mono">
-                                    {{ station.current_listeners.toLocaleString() }}
+                                <td
+                                    class="px-2 py-3 text-right font-mono text-muted-foreground"
+                                >
+                                    {{
+                                        station.current_listeners.toLocaleString()
+                                    }}
                                 </td>
-                                <td class="py-3 px-2 text-right text-muted-foreground font-mono font-medium">
-                                    {{ station.peak_listeners.toLocaleString() }}
+                                <td
+                                    class="px-2 py-3 text-right font-mono font-medium text-muted-foreground"
+                                >
+                                    {{
+                                        station.peak_listeners.toLocaleString()
+                                    }}
                                 </td>
                             </tr>
                         </tbody>
@@ -79,7 +122,9 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
                 </div>
             </template>
             <template v-else>
-                <div class="flex h-32 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/20">
+                <div
+                    class="flex h-32 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/20"
+                >
                     <p class="text-sm font-medium text-muted-foreground">
                         {{ $t('radio.analytics.no_stations_data') }}
                     </p>

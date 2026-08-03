@@ -6,7 +6,10 @@ import { toast } from 'vue-sonner';
 import StationFilterHeader from '@/pages/radio/stations/StationFilterHeader.vue';
 import StationQuickEditModal from '@/pages/radio/stations/StationQuickEditModal.vue';
 import StationTable from '@/pages/radio/stations/StationTable.vue';
-import type {Category, Station} from '@/pages/radio/stations/StationTable.vue';
+import type {
+    Category,
+    Station,
+} from '@/pages/radio/stations/StationTable.vue';
 import { refresh as radioStationsRefresh } from '@/routes/admin/radio';
 import {
     create as radioStationsCreate,
@@ -105,8 +108,8 @@ function openQuickEdit(station: Station) {
 
 function submitQuickEdit() {
     if (!quickEditStation.value) {
-return;
-}
+        return;
+    }
 
     quickEditForm.put(radioStationsQuickUpdate.url(quickEditStation.value.id), {
         preserveScroll: true,

@@ -35,8 +35,8 @@ const errorMessage = ref('');
 
 async function submitMerge(): Promise<void> {
     if (props.selectedItems.length < 2) {
-return;
-}
+        return;
+    }
 
     loading.value = true;
     errorMessage.value = '';
@@ -48,7 +48,11 @@ return;
 
     try {
         const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
 
         const res = await fetch('/admin/radio/analytics/merge-tracks', {
             method: 'POST',
@@ -91,7 +95,9 @@ return;
     >
         <Card class="w-full max-w-lg border-border bg-card shadow-xl">
             <CardHeader class="pb-3">
-                <CardTitle class="flex items-center gap-2 text-base font-semibold">
+                <CardTitle
+                    class="flex items-center gap-2 text-base font-semibold"
+                >
                     <GitMerge class="size-4 text-primary" />
                     {{ $t('radio.analytics.merge.modal_title') }}
                 </CardTitle>
@@ -102,7 +108,9 @@ return;
 
             <CardContent class="space-y-4">
                 <div>
-                    <label class="mb-2 block text-xs font-medium text-muted-foreground">
+                    <label
+                        class="mb-2 block text-xs font-medium text-muted-foreground"
+                    >
                         {{ $t('radio.analytics.merge.select_primary') }}
                     </label>
 
@@ -127,23 +135,31 @@ return;
                                             : 'border-muted-foreground/40'
                                     "
                                 >
-                                    <Check v-if="primaryIndex === idx" class="size-3" />
+                                    <Check
+                                        v-if="primaryIndex === idx"
+                                        class="size-3"
+                                    />
                                 </div>
 
                                 <div>
-                                    <p class="text-xs font-semibold text-foreground">
+                                    <p
+                                        class="text-xs font-semibold text-foreground"
+                                    >
                                         {{ item.title }}
                                     </p>
-                                    <p class="text-[11px] text-muted-foreground">
+                                    <p
+                                        class="text-[11px] text-muted-foreground"
+                                    >
                                         {{ item.artist }}
                                     </p>
                                 </div>
                             </div>
 
                             <span
-                                class="rounded bg-muted px-2 py-0.5 text-[10px] font-mono font-medium text-muted-foreground"
+                                class="rounded bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
                             >
-                                {{ item.play_count }} {{ $t('radio.analytics.plays') }}
+                                {{ item.play_count }}
+                                {{ $t('radio.analytics.plays') }}
                             </span>
                         </div>
                     </div>
@@ -188,7 +204,11 @@ return;
                         @click="submitMerge"
                     >
                         <GitMerge class="size-3.5" />
-                        {{ loading ? $t('radio.analytics.merge.merging') : $t('radio.analytics.merge.confirm_button') }}
+                        {{
+                            loading
+                                ? $t('radio.analytics.merge.merging')
+                                : $t('radio.analytics.merge.confirm_button')
+                        }}
                     </Button>
                 </div>
             </CardContent>

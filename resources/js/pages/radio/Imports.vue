@@ -3,10 +3,22 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { Download, FileJson, FileUp, Loader2, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 const selectedFileName = ref<string>('');
 
@@ -66,10 +78,15 @@ const downloadSampleJson = () => {
         },
     ];
 
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(sample, null, 2));
+    const dataStr =
+        'data:text/json;charset=utf-8,' +
+        encodeURIComponent(JSON.stringify(sample, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', 'sample_radio_stations_import.json');
+    downloadAnchor.setAttribute(
+        'download',
+        'sample_radio_stations_import.json',
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -109,12 +126,18 @@ const downloadSampleJson = () => {
                     </CardDescription>
                 </CardHeader>
                 <CardContent class="space-y-4">
-                    <div class="rounded-lg border border-border bg-muted/30 p-4">
+                    <div
+                        class="rounded-lg border border-border bg-muted/30 p-4"
+                    >
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.imports.file_hint') }}
                         </p>
                     </div>
-                    <a href="/admin/radio/stations/export" target="_blank" class="inline-block w-full">
+                    <a
+                        href="/admin/radio/stations/export"
+                        target="_blank"
+                        class="inline-block w-full"
+                    >
                         <Button class="w-full gap-2">
                             <Download class="size-4" />
                             {{ $t('radio.imports.export_button') }}
@@ -138,7 +161,9 @@ const downloadSampleJson = () => {
                     <form @submit.prevent="submitImport" class="space-y-4">
                         <!-- File Upload -->
                         <div class="space-y-2">
-                            <Label for="json-file">{{ $t('radio.imports.file_label') }}</Label>
+                            <Label for="json-file">{{
+                                $t('radio.imports.file_label')
+                            }}</Label>
                             <Input
                                 id="json-file"
                                 type="file"
@@ -146,24 +171,34 @@ const downloadSampleJson = () => {
                                 @change="handleFileChange"
                                 required
                             />
-                            <p v-if="selectedFileName" class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                            <p
+                                v-if="selectedFileName"
+                                class="text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                            >
                                 {{ selectedFileName }}
                             </p>
-                            <p v-if="form.errors.file" class="text-xs text-destructive">
+                            <p
+                                v-if="form.errors.file"
+                                class="text-xs text-destructive"
+                            >
                                 {{ form.errors.file }}
                             </p>
                         </div>
 
                         <!-- Policy Selection -->
                         <div class="space-y-2">
-                            <Label for="policy-select">{{ $t('radio.imports.policy_label') }}</Label>
+                            <Label for="policy-select">{{
+                                $t('radio.imports.policy_label')
+                            }}</Label>
                             <Select v-model="form.policy">
                                 <SelectTrigger id="policy-select">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="overwrite">
-                                        {{ $t('radio.imports.policy_overwrite') }}
+                                        {{
+                                            $t('radio.imports.policy_overwrite')
+                                        }}
                                     </SelectItem>
                                     <SelectItem value="skip">
                                         {{ $t('radio.imports.policy_skip') }}
@@ -173,16 +208,30 @@ const downloadSampleJson = () => {
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
-                            <p v-if="form.errors.policy" class="text-xs text-destructive">
+                            <p
+                                v-if="form.errors.policy"
+                                class="text-xs text-destructive"
+                            >
                                 {{ form.errors.policy }}
                             </p>
                         </div>
 
                         <!-- Submit Button -->
-                        <Button type="submit" class="w-full gap-2" :disabled="form.processing || !form.file">
-                            <Loader2 v-if="form.processing" class="size-4 animate-spin" />
+                        <Button
+                            type="submit"
+                            class="w-full gap-2"
+                            :disabled="form.processing || !form.file"
+                        >
+                            <Loader2
+                                v-if="form.processing"
+                                class="size-4 animate-spin"
+                            />
                             <RefreshCw v-else class="size-4" />
-                            {{ form.processing ? $t('radio.imports.uploading') : $t('radio.imports.import_button') }}
+                            {{
+                                form.processing
+                                    ? $t('radio.imports.uploading')
+                                    : $t('radio.imports.import_button')
+                            }}
                         </Button>
                     </form>
                 </CardContent>

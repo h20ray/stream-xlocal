@@ -1,7 +1,20 @@
 <script setup lang="ts">
-import { AudioWaveform, Disc3, Megaphone, Radio, Sparkles, Tag } from '@lucide/vue';
+import {
+    AudioWaveform,
+    Disc3,
+    Megaphone,
+    Radio,
+    Sparkles,
+    Tag,
+} from '@lucide/vue';
 import { computed } from 'vue';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 
 interface ContentBreakdown {
     song: number;
@@ -105,7 +118,10 @@ function getPercentage(count: number): number {
                     @click="emit('select', item.key)"
                 >
                     <div class="flex items-center gap-3">
-                        <div class="rounded-md p-2 transition-transform group-hover:scale-110" :class="item.color">
+                        <div
+                            class="rounded-md p-2 transition-transform group-hover:scale-110"
+                            :class="item.color"
+                        >
                             <component :is="item.icon" class="size-4" />
                         </div>
                         <div>
@@ -121,7 +137,9 @@ function getPercentage(count: number): number {
                         <span class="text-xs font-semibold opacity-80">
                             {{ getPercentage(item.count) }}%
                         </span>
-                        <span class="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span
+                            class="text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                        >
                             {{ $t('radio.analytics.inspect') }}
                         </span>
                     </div>
