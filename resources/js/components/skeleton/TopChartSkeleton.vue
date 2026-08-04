@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Skeleton } from '@/components/ui/skeleton';
-import { CHART_WHEEL, getWheelSlots } from '@/pages/front/chart/wheelGeometry';
+import ChartWheel from '@/pages/front/chart/ChartWheel.vue';
 
 withDefaults(
     defineProps<{
@@ -10,93 +10,77 @@ withDefaults(
         count: 10,
     },
 );
-
-const { itemSize: ITEM_SIZE } = CHART_WHEEL;
-const wheelSlots = getWheelSlots();
 </script>
 
 <template>
     <div class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
         <!-- Spinning Wheel Skeleton -->
-        <div
-            class="pointer-events-none absolute inset-x-0 top-0 block h-[240px] overflow-hidden sm:h-[290px] md:h-[340px]"
-            aria-hidden="true"
-        >
-            <div
-                class="pointer-events-none absolute top-[20px] left-1/2 -ml-[600px] size-[1200px] origin-top scale-[0.65] sm:top-[40px] sm:scale-[0.85] md:top-[56px] md:scale-100"
-            >
-                <div class="animate-wheel-spin pointer-events-none size-full">
-                    <Skeleton
-                        v-for="(slot, index) in wheelSlots"
-                        :key="index"
-                        shimmer
-                        class="pointer-events-none absolute rounded-[20px] shadow-md"
-                        :style="{
-                            left: `${slot.left}px`,
-                            top: `${slot.top}px`,
-                            width: `${ITEM_SIZE}px`,
-                            height: `${ITEM_SIZE}px`,
-                            transform: `rotate(${slot.angle}deg)`,
-                        }"
-                    />
-                </div>
-            </div>
-            <div
-                class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background from-20% via-background/60 to-transparent"
-            />
-        </div>
+        <ChartWheel :artworks="[]" />
 
         <div
             class="relative mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pb-16 md:pt-24"
         >
-            <!-- Header Title Skeleton -->
-            <div class="flex flex-col gap-2">
-                <Skeleton shimmer class="h-8 w-48 rounded-md" />
-                <Skeleton shimmer class="h-4 w-72 rounded-md" />
-            </div>
+            <!-- Header Card Skeleton -->
+            <header
+                class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-bl from-primary/15 via-card/90 to-card p-6 backdrop-blur-md sm:p-8"
+            >
+                <div
+                    class="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-primary/15 blur-3xl"
+                />
+                <div
+                    class="pointer-events-none absolute -top-24 -left-24 size-64 rounded-full bg-primary/5 blur-3xl"
+                />
+                <div class="relative flex flex-col gap-3">
+                    <div
+                        class="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+                    >
+                        <Skeleton shimmer class="size-3.5 rounded-full" />
+                        <Skeleton shimmer class="h-3 w-20 rounded" />
+                    </div>
+                    <Skeleton
+                        shimmer
+                        class="h-8 w-44 rounded-lg sm:h-10 sm:w-52"
+                    />
+                    <Skeleton shimmer class="h-5 w-full max-w-xl rounded-md" />
+                    <Skeleton shimmer class="h-4 w-32 rounded-md" />
+                </div>
+            </header>
 
             <!-- Chart Rows Skeleton -->
-            <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-2">
                 <div
                     v-for="i in count"
                     :key="i"
-                    class="flex items-center gap-4 rounded-xl border bg-card/60 p-3"
+                    class="flex w-full items-center gap-3 rounded-xl border border-border/50 bg-card/50 p-2.5 sm:gap-4 sm:p-3"
                 >
                     <!-- Rank badge -->
-                    <Skeleton shimmer class="h-6 w-6 rounded-md" />
+                    <div class="flex w-6 shrink-0 justify-center sm:w-8">
+                        <Skeleton shimmer class="h-5 w-4 rounded" />
+                    </div>
+                    <!-- Movement indicator -->
+                    <div class="flex w-9 shrink-0 justify-center">
+                        <Skeleton shimmer class="h-4 w-6 rounded" />
+                    </div>
                     <!-- Artwork thumb -->
-                    <Skeleton shimmer class="size-12 rounded-lg" />
+                    <Skeleton
+                        shimmer
+                        class="size-11 shrink-0 rounded-md sm:size-12"
+                    />
                     <!-- Title & Artist -->
-                    <div class="flex-1 space-y-2">
+                    <div class="min-w-0 flex-1 space-y-1.5">
                         <Skeleton shimmer class="h-4 w-2/5 rounded" />
                         <Skeleton shimmer class="h-3 w-1/4 rounded" />
                     </div>
-                    <!-- Play button / Stat -->
-                    <Skeleton shimmer class="h-8 w-16 rounded-lg" />
+                    <!-- Play count -->
+                    <div
+                        class="flex shrink-0 flex-col items-end gap-1 text-right"
+                    >
+                        <Skeleton shimmer class="h-4 w-12 rounded" />
+                        <Skeleton shimmer class="h-2.5 w-8 rounded" />
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </template>
 
-<style scoped>
-@keyframes wheel-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.animate-wheel-spin {
-    animation: wheel-spin 120s linear infinite;
-    will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .animate-wheel-spin {
-        animation-play-state: paused;
-    }
-}
-</style>

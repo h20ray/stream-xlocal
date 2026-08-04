@@ -216,20 +216,81 @@ class ItunesTrackLookup
 
             $results = $response->json('results') ?? [];
 
+            $matchingCandidates = [];
             foreach ($results as $result) {
                 if (! is_array($result)) {
                     continue;
                 }
 
                 if ($this->matchesArtist($artist, $title, $result)) {
-                    return $result;
+                    $matchingCandidates[] = $result;
                 }
             }
 
-            return null;
+            if ($matchingCandidates === []) {
+                return null;
+            }
+
+            return $this->pickBestCandidate($matchingCandidates, $title);
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Pick the best matching candidate from artist-matched iTunes results based on
+     * version type alignment (e.g. original vs remix), title match, and string similarity.
+     *
+     * @param  list<array<string, mixed>>  $candidates
+     * @return array<string, mixed>
+     */
+    protected function pickBestCandidate(array $candidates, string $title): array
+    {
+        if (count($candidates) === 1) {
+            return $candidates[0];
+        }
+
+        $searchedVersionType = $this->sanitizer->detectVersionType($title);
+        $searchedBaseTitle = mb_strtolower($this->sanitizer->extractBaseTitle($title));
+        $normSearchedTitle = mb_strtolower(trim($title));
+
+        $bestScore = -1;
+        $bestCandidate = $candidates[0];
+
+        foreach ($candidates as $candidate) {
+            $candTitle = (string) ($candidate['trackName'] ?? '');
+            $candVersionType = $this->sanitizer->detectVersionType($candTitle);
+            $candBaseTitle = mb_strtolower($this->sanitizer->extractBaseTitle($candTitle));
+            $normCandTitle = mb_strtolower(trim($candTitle));
+
+            $score = 0;
+
+            // 1. Version Type Alignment (e.g. original vs remix/live/acoustic)
+            if ($candVersionType === $searchedVersionType) {
+                $score += 1000;
+            }
+
+            // 2. Exact Title Match
+            if ($normCandTitle === $normSearchedTitle) {
+                $score += 500;
+            }
+
+            // 3. Base Canonical Title Match
+            if ($candBaseTitle === $searchedBaseTitle) {
+                $score += 200;
+            }
+
+            // 4. String Similarity
+            similar_text($normSearchedTitle, $normCandTitle, $percent);
+            $score += (int) round($percent);
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $bestCandidate = $candidate;
+            }
+        }
+
+        return $bestCandidate;
     }
 
     /**
