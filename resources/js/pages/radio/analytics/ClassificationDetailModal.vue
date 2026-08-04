@@ -101,6 +101,16 @@ const recommendedItems = computed(() => {
     );
 });
 
+const contentTypeOptions: Array<{ value: string; label: string }> = [
+    { value: 'song', label: 'type_song' },
+    { value: 'ad_spot', label: 'type_ad_spot' },
+    { value: 'sweeper', label: 'type_sweeper' },
+    { value: 'station_id', label: 'type_station_id' },
+    { value: 'promo', label: 'type_promo' },
+    { value: 'cue_code', label: 'type_cue_code' },
+    { value: 'news', label: 'type_news' },
+];
+
 function itemKey(item: Item): string {
     // Content type is part of the identity: the classification endpoint groups
     // by (title, artist, content_type), so the same title+artist can appear
