@@ -2,11 +2,16 @@
 import {
     AlertTriangle,
     CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    Eye,
     Loader2,
+    Search,
     ShieldCheck,
     XCircle,
 } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +23,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import LyricViewDialog from './LyricViewDialog.vue';
 
 const props = defineProps<{
     open: boolean;
@@ -27,14 +33,23 @@ const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
 }>();
 
+const { t } = useI18n();
+
 const isScanning = ref(false);
 const activeScanTab = ref<'all' | 'valid' | 'static' | 'invalid'>('all');
+const searchQuery = ref('');
+const currentPage = ref(1);
+const perPage = ref(50);
+const lastPage = ref(1);
+const filteredTotal = ref(0);
+
 const scanSummary = ref<{
     total: number;
     valid: number;
     static: number;
     invalid: number;
 } | null>(null);
+
 const scanResults = ref<
     Array<{
         filename: string;
@@ -45,22 +60,18 @@ const scanResults = ref<
     }>
 >([]);
 
-const filteredScanResults = computed(() => {
-    if (!scanResults.value) {
-        return [];
-    }
+// View Lyric Content Modal State
+const showViewModal = ref(false);
+const selectedFilename = ref('');
 
-    if (activeScanTab.value === 'all') {
-        return scanResults.value;
-    }
+function openViewModal(filename: string) {
+    selectedFilename.value = filename;
+    showViewModal.value = true;
+}
 
-    return scanResults.value.filter(
-        (item) => item.status === activeScanTab.value,
-    );
-});
-
-async function runScan() {
+async function runScan(page = 1) {
     isScanning.value = true;
+    currentPage.value = page;
 
     try {
         const response = await fetch('/admin/radio/plugins/lyrics/scan', {
@@ -75,6 +86,12 @@ async function runScan() {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
             },
+            body: JSON.stringify({
+                page,
+                per_page: perPage.value,
+                status: activeScanTab.value,
+                search: searchQuery.value,
+            }),
         });
 
         if (response.ok) {
@@ -86,21 +103,37 @@ async function runScan() {
                 invalid: data.invalid,
             };
             scanResults.value = data.results || [];
+            currentPage.value = data.current_page || 1;
+            lastPage.value = data.last_page || 1;
+            filteredTotal.value = data.filtered_total || 0;
         } else {
-            toast.error('Failed to run lyrics scan.');
+            toast.error(t('radio.plugins.lyrics.scan_failed'));
         }
     } catch {
-        toast.error('Failed to run lyrics scan.');
+        toast.error(t('radio.plugins.lyrics.scan_failed'));
     } finally {
         isScanning.value = false;
     }
 }
 
+function selectTab(tab: 'all' | 'valid' | 'static' | 'invalid') {
+    activeScanTab.value = tab;
+    runScan(1);
+}
+
+function onSearch() {
+    runScan(1);
+}
+
 watch(
     () => props.open,
     (isOpen) => {
-        if (isOpen && !scanSummary.value && !isScanning.value) {
-            runScan();
+        if (
+            isOpen &&
+            (!scanSummary.value || scanResults.value.length === 0) &&
+            !isScanning.value
+        ) {
+            runScan(1);
         }
     },
 );
@@ -108,7 +141,7 @@ watch(
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="flex max-h-[85vh] flex-col sm:max-w-3xl">
+        <DialogContent class="flex max-h-[88vh] flex-col sm:max-w-3xl">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-2 text-lg">
                     <ShieldCheck class="size-5 text-emerald-500" />
@@ -120,7 +153,7 @@ watch(
             </DialogHeader>
 
             <div
-                v-if="isScanning"
+                v-if="isScanning && !scanSummary"
                 class="flex h-64 flex-col items-center justify-center gap-3"
             >
                 <Loader2 class="size-8 animate-spin text-primary" />
@@ -131,7 +164,7 @@ watch(
 
             <div
                 v-else-if="scanSummary"
-                class="my-2 flex-1 space-y-4 overflow-y-auto"
+                class="my-2 flex-1 space-y-4 overflow-y-auto pr-1"
             >
                 <!-- Summary Stats Badges -->
                 <div class="grid grid-cols-4 gap-3 text-center select-none">
@@ -142,7 +175,7 @@ watch(
                                 ? 'border-primary bg-primary/10'
                                 : 'border-border bg-card hover:bg-muted/30'
                         "
-                        @click="activeScanTab = 'all'"
+                        @click="selectTab('all')"
                     >
                         <div class="text-xl font-bold text-foreground">
                             {{ scanSummary.total }}
@@ -158,7 +191,7 @@ watch(
                                 ? 'border-emerald-500 bg-emerald-500/10'
                                 : 'border-border bg-card hover:bg-muted/30'
                         "
-                        @click="activeScanTab = 'valid'"
+                        @click="selectTab('valid')"
                     >
                         <div class="text-xl font-bold text-emerald-500">
                             {{ scanSummary.valid }}
@@ -174,7 +207,7 @@ watch(
                                 ? 'border-amber-500 bg-amber-500/10'
                                 : 'border-border bg-card hover:bg-muted/30'
                         "
-                        @click="activeScanTab = 'static'"
+                        @click="selectTab('static')"
                     >
                         <div class="text-xl font-bold text-amber-500">
                             {{ scanSummary.static }}
@@ -190,7 +223,7 @@ watch(
                                 ? 'border-destructive bg-destructive/10'
                                 : 'border-border bg-card hover:bg-muted/30'
                         "
-                        @click="activeScanTab = 'invalid'"
+                        @click="selectTab('invalid')"
                     >
                         <div class="text-xl font-bold text-destructive">
                             {{ scanSummary.invalid }}
@@ -201,8 +234,72 @@ watch(
                     </div>
                 </div>
 
+                <!-- Search and Pagination Controls Bar -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="relative max-w-sm flex-1">
+                        <Search
+                            class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+                        />
+                        <input
+                            v-model="searchQuery"
+                            type="text"
+                            :placeholder="
+                                $t('radio.plugins.lyrics.search_placeholder')
+                            "
+                            class="h-9 w-full rounded-md border border-input bg-background pr-3 pl-9 text-xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                            @keyup.enter="onSearch"
+                        />
+                    </div>
+
+                    <div
+                        class="flex items-center gap-2 text-xs text-muted-foreground"
+                    >
+                        <span
+                            >{{
+                                $t('radio.plugins.lyrics.page_info', {
+                                    current: currentPage,
+                                    total: lastPage,
+                                })
+                            }}
+                            ({{ filteredTotal }}
+                            {{ $t('radio.plugins.lyrics.total_files') }})</span
+                        >
+                        <div class="flex items-center gap-1">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="size-8 p-0"
+                                :disabled="currentPage <= 1 || isScanning"
+                                @click="runScan(currentPage - 1)"
+                            >
+                                <ChevronLeft class="size-4" />
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="size-8 p-0"
+                                :disabled="
+                                    currentPage >= lastPage || isScanning
+                                "
+                                @click="runScan(currentPage + 1)"
+                            >
+                                <ChevronRight class="size-4" />
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Results List Table -->
-                <div class="overflow-x-auto rounded-lg border border-border/50">
+                <div
+                    class="relative overflow-x-auto rounded-lg border border-border/50"
+                >
+                    <div
+                        v-if="isScanning"
+                        class="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-xs"
+                    >
+                        <Loader2 class="size-6 animate-spin text-primary" />
+                    </div>
+
                     <table class="w-full text-left text-xs">
                         <thead
                             class="border-b border-border bg-muted/40 font-semibold text-muted-foreground"
@@ -220,23 +317,29 @@ watch(
                                         $t('radio.plugins.lyrics.table_status')
                                     }}
                                 </th>
-                                <th class="w-1/4 px-4 py-2.5 text-right">
+                                <th class="w-1/6 px-4 py-2.5 text-right">
                                     {{
                                         $t(
                                             'radio.plugins.lyrics.table_synced_total',
                                         )
                                     }}
                                 </th>
+                                <th class="w-16 px-4 py-2.5 text-center">
+                                    {{
+                                        $t('radio.plugins.lyrics.table_actions')
+                                    }}
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/30">
                             <tr
-                                v-for="item in filteredScanResults"
+                                v-for="item in scanResults"
                                 :key="item.filename"
                                 class="hover:bg-muted/20"
                             >
                                 <td
                                     class="max-w-xs truncate px-4 py-2.5 font-mono font-medium text-foreground"
+                                    :title="item.filename"
                                 >
                                     {{ item.filename }}
                                 </td>
@@ -284,13 +387,30 @@ watch(
                                     {{ item.synced_lines }} /
                                     {{ item.total_lines }}
                                 </td>
+                                <td class="px-4 py-2.5 text-center">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        class="size-7 p-0"
+                                        :title="
+                                            $t(
+                                                'radio.plugins.lyrics.view_lyric',
+                                            )
+                                        "
+                                        @click="openViewModal(item.filename)"
+                                    >
+                                        <Eye
+                                            class="size-4 text-muted-foreground hover:text-foreground"
+                                        />
+                                    </Button>
+                                </td>
                             </tr>
-                            <tr v-if="filteredScanResults.length === 0">
+                            <tr v-if="scanResults.length === 0">
                                 <td
-                                    colspan="3"
+                                    colspan="4"
                                     class="px-4 py-6 text-center text-muted-foreground"
                                 >
-                                    No files match the selected filter.
+                                    {{ $t('radio.plugins.lyrics.no_results') }}
                                 </td>
                             </tr>
                         </tbody>
@@ -302,7 +422,7 @@ watch(
                 <Button variant="outline" @click="emit('update:open', false)">
                     {{ $t('radio.plugins.lyrics.close') }}
                 </Button>
-                <Button :disabled="isScanning" @click="runScan">
+                <Button :disabled="isScanning" @click="runScan(currentPage)">
                     <Loader2
                         v-if="isScanning"
                         class="mr-1.5 size-4 animate-spin"
@@ -312,4 +432,12 @@ watch(
             </DialogFooter>
         </DialogContent>
     </Dialog>
+
+    <!-- Lyric View Dialog (Eye Icon Preview) -->
+    <LyricViewDialog
+        v-if="showViewModal"
+        :open="showViewModal"
+        :filename="selectedFilename"
+        @update:open="showViewModal = $event"
+    />
 </template>
