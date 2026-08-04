@@ -451,18 +451,6 @@ parameters:
 			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
 
 		-
-			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, list\<string\>\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
-
-		-
 			message: '#^Possibly invalid array key type float\|int\.$#'
 			identifier: offsetAccess.invalidOffset
 			count: 1
@@ -1199,7 +1187,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: modules/Radio/Models/RadioMetadataCache.php
-
 
 		-
 			message: '#^Class Modules\\Radio\\Models\\RadioStation has PHPDoc tag @property for property \$social_links with no value type specified in iterable type array\.$#'
