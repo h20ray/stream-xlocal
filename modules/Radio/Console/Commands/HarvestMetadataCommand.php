@@ -42,6 +42,10 @@ class HarvestMetadataCommand extends Command
     {
         $force = (bool) $this->option('force');
 
+        // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
+        // regardless of whether this tick actually harvests (plugin disabled or interval not elapsed yet).
+        Setting::set('auto_harvester_last_run_at', now()->toIso8601String());
+
         $enabled = Setting::get('auto_probe_plugin_enabled', 'true') === 'true';
         if (! $enabled && ! $force) {
             $this->info('Radio Metadata Harvester plugin is currently disabled in settings.');
@@ -50,10 +54,6 @@ class HarvestMetadataCommand extends Command
         }
 
         $isDue = $force || $this->isIntervalDue();
-
-        // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
-        // regardless of whether this tick actually harvests (interval not elapsed yet).
-        Setting::set('auto_harvester_last_run_at', now()->toIso8601String());
 
         if (! $isDue) {
             $this->info('Harvester interval has not elapsed yet; skipping this run.');

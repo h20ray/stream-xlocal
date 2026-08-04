@@ -78,6 +78,7 @@ class MetadataHarvesterTest extends TestCase
             ->assertExitCode(0);
 
         Queue::assertNothingPushed();
+        $this->assertNotNull(Setting::get('auto_harvester_last_run_at'));
     }
 
     public function test_harvest_metadata_skips_when_interval_not_elapsed(): void
