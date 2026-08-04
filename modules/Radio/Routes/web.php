@@ -68,10 +68,12 @@ Route::middleware(['web'])->group(function () {
 
         // Lyrics Plugin Settings
         Route::get('plugins/lyrics', [StationLyricsController::class, 'lyricsManager'])->name('plugins.lyrics');
+        // Note: content/{filename} must stay ahead of any future static GET routes under plugins/lyrics, as {filename} is a catch-all.
+        Route::get('plugins/lyrics/content/{filename}', [StationLyricsController::class, 'getLyricContent'])->where('filename', '.*')->name('plugins.lyrics.content');
         Route::post('plugins/lyrics/check-duplicates', [StationLyricsController::class, 'checkLyricDuplicates'])->name('plugins.lyrics.check-duplicates');
         Route::post('plugins/lyrics/scan', [StationLyricsController::class, 'scanLyrics'])->name('plugins.lyrics.scan');
         Route::post('plugins/lyrics/upload', [StationLyricsController::class, 'uploadLyricFile'])->name('plugins.lyrics.upload');
-        Route::delete('plugins/lyrics/{filename}', [StationLyricsController::class, 'deleteLyricFile'])->name('plugins.lyrics.delete');
+        Route::delete('plugins/lyrics/{filename}', [StationLyricsController::class, 'deleteLyricFile'])->where('filename', '.*')->name('plugins.lyrics.delete');
 
         // Dynamic Metadata Sanitization Plugin
         Route::get('plugins/sanitization', [SanitizationRuleController::class, 'index'])->name('plugins.sanitization');
