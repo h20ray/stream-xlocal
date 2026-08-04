@@ -5,6 +5,7 @@ namespace Modules\Radio\Services\Analytics;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Modules\Radio\Services\Artwork\ArtistMatcher;
 
 /**
  * Shared pooled iTunes Search API lookup for track metadata.
@@ -20,11 +21,21 @@ use Illuminate\Support\Facades\Http;
  *   - '' marks a definitive miss (iTunes answered 200 with no results).
  *   - Network failures / timeouts / 5xx are NOT cached, so a transient outage
  *     is retried on the next build instead of sticking for the TTL.
+ *
+ * Result verification:
+ *   The Search API returns whatever tops its relevance ranking for the term,
+ *   which is not necessarily the requested track. A search for "Slchld Love
+ *   Is A Mystery" can surface Robbie Dupree's "Love is a Mystery (Remastered)"
+ *   as results.0. Accepting it blindly would cache a wrong-artist hit that
+ *   poisons the classification suggestions, genre enrichment, and artwork
+ *   fast path. So results whose artistName does not match the searched artist
+ *   are treated as definitive misses instead of hits.
  */
 class ItunesTrackLookup
 {
     public function __construct(
         protected TrackSanitizer $sanitizer,
+        protected ArtistMatcher $artistMatcher,
     ) {}
 
     /**
@@ -144,12 +155,51 @@ class ItunesTrackLookup
                     continue;
                 }
 
+                // Reject hits whose returned artist clearly does not match the
+                // searched artist (e.g. "Slchld" → Robbie Dupree). A wrong-artist
+                // result is a definitive miss worth caching so the shared 24h
+                // cache never feeds bad suggestions, genres, or artwork.
+                if (! $this->matchesArtist($miss['artist'], $miss['title'], $result)) {
+                    Cache::put($miss['cache_key'], '', now()->addHours(24));
+                    $results[$index] = null;
+
+                    continue;
+                }
+
                 Cache::put($miss['cache_key'], $result, now()->addHours(24));
                 $results[$index] = $result;
             }
         }
 
         return $results;
+    }
+
+    /**
+     * Verify a parsed iTunes result actually belongs to the searched artist.
+     *
+     * Results without an artistName (minimal preview payloads, some test
+     * fixtures) are not verifiable and pass through. When an artistName is
+     * present it must score as a match against the searched artist.
+     *
+     * Identical-field tracks (title === artist, e.g. "Dive / Dive") carry no
+     * independent artist signal — the "artist" is just the title duplicated —
+     * so verification is skipped and the relevance-ranked result is trusted.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    protected function matchesArtist(string $artist, string $title, array $result): bool
+    {
+        $resultArtist = trim((string) ($result['artistName'] ?? ''));
+
+        if ($resultArtist === '') {
+            return true;
+        }
+
+        if (mb_strtolower(trim($artist)) === mb_strtolower(trim($title))) {
+            return true;
+        }
+
+        return $this->artistMatcher->match($artist, $resultArtist, $artist)['match'];
     }
 
     /**
