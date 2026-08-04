@@ -14,6 +14,7 @@
         "empty_subtitle": "Once stations start playing tracks, the Top 40 will appear here.",
         "empty_title": "The chart is warming up",
         "listen_on": "Listen on",
+        "load_error": "We couldn't load the Top Chart right now.",
         "movement": {
             "down": "Down from last week",
             "new": "New entry",
@@ -24,6 +25,7 @@
         "plays": "Plays",
         "preview_toggle": "Play or pause preview",
         "preview_unavailable": "Preview not available for this track.",
+        "retry": "Try Again",
         "subtitle": "The 40 most-played songs across all stations this week.",
         "title": "Top Chart",
         "tracked": "{count} tracks charting"

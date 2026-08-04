@@ -14,6 +14,7 @@
         "empty_subtitle": "Setelah stasiun mulai memutar lagu, Top 40 akan muncul di sini.",
         "empty_title": "Chart sedang disiapkan",
         "listen_on": "Dengarkan di",
+        "load_error": "Kami tidak dapat memuat Top Chart saat ini.",
         "movement": {
             "down": "Turun dari minggu lalu",
             "new": "Pendatang baru",
@@ -24,6 +25,7 @@
         "plays": "Putar",
         "preview_toggle": "Putar atau jeda pratinjau",
         "preview_unavailable": "Pratinjau tidak tersedia untuk lagu ini.",
+        "retry": "Coba Lagi",
         "subtitle": "40 lagu yang paling banyak diputar di semua stasiun minggu ini.",
         "title": "Top Chart",
         "tracked": "{count} lagu masuk chart"

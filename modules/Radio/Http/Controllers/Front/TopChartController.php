@@ -23,8 +23,7 @@ class TopChartController extends Controller
         abort_unless(TopChartService::isAvailable(), 404);
 
         return Inertia::render('front/TopChart', [
-            'tracks' => $this->topChart->getChart(),
-            'isLoading' => false,
+            'tracks' => Inertia::defer(fn () => app(TopChartService::class)->getChart(), rescue: true),
         ]);
     }
 }
