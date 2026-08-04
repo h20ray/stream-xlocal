@@ -114,18 +114,18 @@ class LyricsService
 
         $filePath = $this->getLyricsFilePath($provider, $titleNorm, $artistNorm);
 
-        // 1. Try file storage first
-        $lyrics = $this->tryFromFileStorage($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
-        if ($lyrics !== null) {
-            return ['lyrics' => $lyrics, 'source' => 'file-cache:'.$provider];
-        }
-
-        // 2. For xlocal, prefer the synced .lrc library over plain database text.
+        // 1. For xlocal, prefer the synced .lrc library over cached files or plain database text.
         if ($provider === 'xlocal') {
             $lyrics = $this->resolveFromLocalLrc($title, $artist);
             if ($lyrics !== null) {
                 return $lyrics;
             }
+        }
+
+        // 2. Try file storage next
+        $lyrics = $this->tryFromFileStorage($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
+        if ($lyrics !== null) {
+            return ['lyrics' => $lyrics, 'source' => 'file-cache:'.$provider];
         }
 
         // 3. Try database cache
@@ -277,10 +277,19 @@ class LyricsService
 
     protected function ensureDatabaseEntry(string $title, string $artist, string $lyrics): void
     {
-        RadioLyricsCache::updateOrCreate(
-            ['artist' => $artist, 'title' => $title],
-            ['lyrics' => $lyrics]
-        );
+        $existing = RadioLyricsCache::whereRaw('LOWER(artist) = ?', [mb_strtolower($artist)])
+            ->whereRaw('LOWER(title) = ?', [mb_strtolower($title)])
+            ->first();
+
+        if ($existing) {
+            $existing->update(['lyrics' => $lyrics]);
+        } else {
+            RadioLyricsCache::create([
+                'artist' => $artist,
+                'title' => $title,
+                'lyrics' => $lyrics,
+            ]);
+        }
     }
 
     protected function negativeCacheKey(string $provider, string $titleNorm, string $artistNorm): string

@@ -8,8 +8,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\MetadataService;
 
 class MetadataController extends Controller
@@ -46,10 +46,7 @@ class MetadataController extends Controller
 
         $lyrics = null;
         if (($station->settings_json['lyrics_enabled'] ?? false) && $cache?->title && $cache->title !== 'Offline') {
-            $lyricsCache = RadioLyricsCache::where('artist', $cache->artist)
-                ->where('title', $cache->title)
-                ->first();
-            $lyrics = $lyricsCache?->lyrics;
+            $lyrics = app(LyricsService::class)->getLyrics($station, $cache->title, $cache->artist ?? '');
         }
 
         $queue = [];
