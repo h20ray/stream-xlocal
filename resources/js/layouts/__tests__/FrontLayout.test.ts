@@ -28,6 +28,7 @@ vi.mock('@/composables/useXLocalPlayer', () => {
     const dispose = vi.fn();
 
     return {
+        state,
         useXLocalPlayer: () => ({ state, dispose }),
     };
 });
