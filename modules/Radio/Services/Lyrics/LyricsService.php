@@ -39,11 +39,6 @@ class LyricsService
         $titleNorm = $this->normalize($title);
         $artistNorm = $this->normalize($artist);
 
-        $negativeCacheKey = 'lyrics_not_found:'.md5("{$provider}|{$titleNorm}|{$artistNorm}");
-        if (Cache::has($negativeCacheKey)) {
-            return null;
-        }
-
         if ($provider === 'auto') {
             $chain = ['xlocal', 'musixmatch', 'chartlyrics', 'genius'];
 
@@ -63,8 +58,13 @@ class LyricsService
                 return $lyrics;
             }
 
-            // 3. Fetch from provider upstream in sequence (smart fallback)
+            // 3. Fetch from provider upstream in sequence (smart fallback), skipping providers with a negative cache entry
             foreach ($chain as $p) {
+                $pNegativeCacheKey = $this->negativeCacheKey($p, $titleNorm, $artistNorm);
+                if (Cache::has($pNegativeCacheKey)) {
+                    continue;
+                }
+
                 $apiKey = null;
                 if ($p === 'genius') {
                     $apiKey = Setting::get('genius_api_token', '');
@@ -78,9 +78,9 @@ class LyricsService
                 if ($lyrics !== null) {
                     return $lyrics;
                 }
-            }
 
-            Cache::put($negativeCacheKey, true, 86400);
+                Cache::put($pNegativeCacheKey, true, 86400);
+            }
 
             return null;
         }
@@ -105,10 +105,15 @@ class LyricsService
             return $lyrics;
         }
 
-        // 3. Fetch from provider
+        // 3. Skip external upstream fetch if negative cached
+        if (Cache::has($this->negativeCacheKey($provider, $titleNorm, $artistNorm))) {
+            return null;
+        }
+
+        // 4. Fetch from provider
         $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
         if ($lyrics === null) {
-            Cache::put($negativeCacheKey, true, 86400);
+            Cache::put($this->negativeCacheKey($provider, $titleNorm, $artistNorm), true, 86400);
         }
 
         return $lyrics;
@@ -218,6 +223,11 @@ class LyricsService
             ['artist' => $artist, 'title' => $title],
             ['lyrics' => $lyrics]
         );
+    }
+
+    protected function negativeCacheKey(string $provider, string $titleNorm, string $artistNorm): string
+    {
+        return 'lyrics_not_found:'.md5("{$provider}|{$titleNorm}|{$artistNorm}");
     }
 
     protected function getLyricsFilePath(string $provider, string $titleNorm, string $artistNorm): string

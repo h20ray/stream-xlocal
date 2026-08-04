@@ -3,13 +3,16 @@
 namespace Tests\Feature\Radio;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Modules\Radio\Services\Artwork\ArtworkSearchStrategyBuilder;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Modules\Radio\Services\Artwork\TextNormalizer;
 use Modules\Radio\Services\Lyrics\ChartlyricsProvider;
+use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\Lyrics\XLocalProvider;
 use Tests\TestCase;
 
@@ -93,5 +96,34 @@ class ArtworkAndLyricsResolversTest extends TestCase
 
         $lyrics2 = $provider->fetch('Happy (From "Despicable Me 2")', 'Pharrell Williams');
         $this->assertStringContainsString('Happy only content', $lyrics2);
+    }
+
+    public function test_negative_cache_does_not_block_file_storage_hit(): void
+    {
+        Storage::fake('local');
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $filePath = 'lyrics/xlocal/'.md5('xlocal|happy|pharrell williams').'_happy_pharrell_williams.json';
+        Storage::disk('local')->put($filePath, json_encode(['lyrics' => 'cached lyrics content']));
+
+        // Simulate a prior upstream miss: negative cache for the 'auto' provider is set.
+        Cache::put('lyrics_not_found:'.md5('auto|happy|pharrell williams'), true, 86400);
+
+        $service = app(LyricsService::class);
+        $lyrics = $service->getLyrics($station, 'Happy', 'Pharrell Williams');
+
+        // File storage is checked before the negative cache, so a locally stored
+        // lyric must still win even when a prior upstream fetch failed.
+        $this->assertSame('cached lyrics content', $lyrics);
     }
 }

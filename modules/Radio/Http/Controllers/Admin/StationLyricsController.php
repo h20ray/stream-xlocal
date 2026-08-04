@@ -253,11 +253,6 @@ class StationLyricsController extends Controller
         return redirect()->back();
     }
 
-    public function deleteLocalLyric(string $filename): RedirectResponse
-    {
-        return $this->deleteLyricFile($filename);
-    }
-
     /**
      * Get raw content and metadata of a specific .lrc file.
      */
@@ -343,7 +338,7 @@ class StationLyricsController extends Controller
             $syncedLines = 0;
 
             foreach ($lines as $line) {
-                if (preg_match('/\[\d{2,}:\d{2}(\.\d{1,3})?\]/', $line)) {
+                if (preg_match('/\[(?:\d{2,}:)?\d{2}:\d{2}(\.\d{1,3})?\]/', $line)) {
                     $syncedLines++;
                 }
             }
