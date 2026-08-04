@@ -82,21 +82,22 @@ const isMergeModalOpen = ref(false);
 
 // Recommendations toggle for the re-classification suggestion panel
 const showRecommendations = ref(false);
+const ignoredSuggestions = ref<Set<string>>(new Set());
 
-const contentTypeOptions: Array<{ value: string; label: string }> = [
-    { value: 'song', label: 'type_song' },
-    { value: 'ad_spot', label: 'type_ad_spot' },
-    { value: 'sweeper', label: 'type_sweeper' },
-    { value: 'station_id', label: 'type_station_id' },
-    { value: 'promo', label: 'type_promo' },
-    { value: 'cue_code', label: 'type_cue_code' },
-    { value: 'news', label: 'type_news' },
-];
+function ignoreSuggestion(item: Item): void {
+    ignoredSuggestions.value.add(itemKey(item));
+}
+
+function isSuggestionIgnored(item: Item): boolean {
+    return ignoredSuggestions.value.has(itemKey(item));
+}
 
 const recommendedItems = computed(() => {
     return items.value.filter(
         (item) =>
-            item.suggested_type && item.suggested_type !== item.content_type,
+            item.suggested_type &&
+            item.suggested_type !== item.content_type &&
+            !isSuggestionIgnored(item),
     );
 });
 
@@ -129,6 +130,7 @@ watch(
             searchQuery.value = '';
             selectedItems.value = [];
             showRecommendations.value = false;
+            ignoredSuggestions.value.clear();
             currentPage.value = 1;
             fetchItems(1);
         }
@@ -374,6 +376,13 @@ const formattedTypeTitle = computed(() => {
                                     'radio.analytics.classification_modal.show_recommendations',
                                 )
                             }}
+                            <Badge
+                                v-if="recommendedItems.length > 0"
+                                variant="secondary"
+                                class="ml-0.5 h-4 px-1.5 text-[10px] font-semibold text-primary"
+                            >
+                                {{ recommendedItems.length }}
+                            </Badge>
                         </Button>
 
                         <Button
@@ -484,6 +493,18 @@ const formattedTypeTitle = computed(() => {
                                         )
                                     }}
                                 </Button>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    class="h-6 px-2 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                                    @click="ignoreSuggestion(item)"
+                                >
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.ignore',
+                                        )
+                                    }}
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -570,7 +591,11 @@ const formattedTypeTitle = computed(() => {
                                         <div
                                             v-else-if="
                                                 item.catalog_match_found !==
-                                                null
+                                                    null &&
+                                                item.suggested_type &&
+                                                item.suggested_type !==
+                                                    item.content_type &&
+                                                !isSuggestionIgnored(item)
                                             "
                                             class="flex flex-wrap items-center gap-1.5"
                                         >
@@ -626,6 +651,20 @@ const formattedTypeTitle = computed(() => {
                                                 {{
                                                     $t(
                                                         'radio.analytics.classification_modal.accept_suggestion',
+                                                    )
+                                                }}
+                                            </Button>
+
+                                            <Button
+                                                v-if="item.suggested_type"
+                                                size="sm"
+                                                variant="ghost"
+                                                class="h-5 px-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                                                @click="ignoreSuggestion(item)"
+                                            >
+                                                {{
+                                                    $t(
+                                                        'radio.analytics.classification_modal.ignore_suggestion',
                                                     )
                                                 }}
                                             </Button>

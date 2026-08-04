@@ -8,6 +8,8 @@
         "apply": "Apply",
         "close": "Close",
         "desc": "Inspect all logged metadata items, re-categorize items to auto-update algorithm rules, or merge duplicate tracks.",
+        "ignore": "Ignore",
+        "ignore_suggestion": "Ignore Suggestion",
         "item_count": "{count} unique item(s)",
         "merge_selected": "Merge Selected ({count})",
         "move_success": "Metadata re-categorized successfully.",
