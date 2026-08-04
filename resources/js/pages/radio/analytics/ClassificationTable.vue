@@ -73,7 +73,7 @@ function formatDate(dateStr: string | null): string {
 
 <template>
     <div class="space-y-3">
-        <div class="overflow-hidden rounded-lg border border-border bg-card">
+        <div class="overflow-x-auto rounded-lg border border-border bg-card">
             <table class="w-full text-left text-sm">
                 <thead
                     class="bg-muted/50 text-xs font-semibold text-muted-foreground"
@@ -93,16 +93,16 @@ function formatDate(dateStr: string | null): string {
                                 @update:checked="emit('toggleSelectAll')"
                             />
                         </th>
-                        <th class="px-4 py-3">
+                        <th class="min-w-[240px] px-4 py-3">
                             {{ $t('radio.analytics.track_info') }}
                         </th>
-                        <th class="px-4 py-3">
+                        <th class="w-20 px-4 py-3 text-center">
                             {{ $t('radio.analytics.plays') }}
                         </th>
-                        <th class="px-4 py-3">
+                        <th class="min-w-[160px] px-4 py-3 whitespace-nowrap">
                             {{ $t('radio.analytics.last_played') }}
                         </th>
-                        <th class="px-4 py-3 text-right">
+                        <th class="w-40 px-4 py-3 text-right">
                             {{ $t('radio.analytics.reclassify') }}
                         </th>
                     </tr>
@@ -200,10 +200,12 @@ function formatDate(dateStr: string | null): string {
                                 <Skeleton class="h-4 w-28" />
                             </div>
                         </td>
-                        <td class="px-4 py-3 font-mono text-xs">
+                        <td class="px-4 py-3 text-center font-mono text-xs">
                             {{ item.play_count }}
                         </td>
-                        <td class="px-4 py-3 text-xs text-muted-foreground">
+                        <td
+                            class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap"
+                        >
                             {{ formatDate(item.last_played) }}
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -215,7 +217,7 @@ function formatDate(dateStr: string | null): string {
                                         emit('changeType', item, val as string)
                                 "
                             >
-                                <SelectTrigger class="w-36 shrink-0">
+                                <SelectTrigger class="ml-auto w-36 shrink-0">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
