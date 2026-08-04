@@ -171,7 +171,12 @@ class MetadataService
         //    catalog lookup (pooled, up to ~3s on a cold cache); holding the
         //    transaction open across that would pin the connection and block
         //    concurrent station syncs. The 24h shared cache absorbs repeat hits.
-        $pipelineResult = $this->metadataPipeline->process($title, $artist, $station->name, $artworkUrl);
+        //    Play-count increments are deliberately deferred to the transaction
+        //    below (gated on $trackChanged) rather than done inside the
+        //    resolver — this sync runs every few seconds for the same song, and
+        //    counting every tick would inflate play counts by orders of
+        //    magnitude for a single continuous play.
+        $pipelineResult = $this->metadataPipeline->process($title, $artist, $station->name, $artworkUrl, false);
         $cleanTitle = $pipelineResult->cleanTitle;
         $cleanArtist = $pipelineResult->cleanArtist;
         if ($pipelineResult->artworkUrl) {
@@ -183,6 +188,16 @@ class MetadataService
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
 
             $trackChanged = ($cache->title !== $cleanTitle || $cache->artist !== $cleanArtist);
+
+            // Count a play only when the station actually switched to this song.
+            // The resolver runs on every sync tick; without this gate a single
+            // song playing for minutes would accrue dozens of phantom plays.
+            if ($trackChanged && $pipelineResult->parentTrack !== null) {
+                $pipelineResult->parentTrack->increment('play_count');
+                if ($pipelineResult->trackVariant !== null) {
+                    $pipelineResult->trackVariant->increment('play_count');
+                }
+            }
             $listenersChanged = ($cache->listeners !== $listeners);
 
             // 2. Resolve cover art if supports_artwork is enabled or an artwork_source is configured

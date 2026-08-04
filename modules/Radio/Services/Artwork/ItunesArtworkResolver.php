@@ -173,7 +173,10 @@ class ItunesArtworkResolver implements ArtworkResolverContract
                 if ($best !== null) {
                     // Feed the shared lookup cache so future chart/preview
                     // builds reuse this scored match instead of re-querying.
-                    $this->trackLookup->remember($originalArtist, $cleanTrack, $best);
+                    // Consumers call lookup($title, $artist) with the cleaned
+                    // values, and cacheKey() is md5(artist:title) — pass them in
+                    // that exact order or the seeded entry is never found.
+                    $this->trackLookup->remember($cleanTrack, $cleanArtist, $best);
 
                     $url = $this->localise($best['artworkUrl100'] ?? '');
 

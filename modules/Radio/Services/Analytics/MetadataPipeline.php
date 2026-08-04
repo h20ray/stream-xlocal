@@ -29,7 +29,7 @@ class MetadataPipeline
     /**
      * Process raw radio stream metadata into classified, sanitized, and canonically resolved metadata.
      */
-    public function process(string $rawTitle, string $rawArtist, ?string $stationName = null, ?string $streamArtworkUrl = null): ProcessedMetadataDTO
+    public function process(string $rawTitle, string $rawArtist, ?string $stationName = null, ?string $streamArtworkUrl = null, bool $incrementPlayCount = true): ProcessedMetadataDTO
     {
         // 1. Classify Content Type
         $contentType = $this->classifier->classify($rawTitle, $rawArtist, $stationName);
@@ -38,7 +38,7 @@ class MetadataPipeline
         //    The classifier and resolver share one pooled iTunes lookup, so the
         //    tiebreaker lookup below is served from cache when the resolver runs.
         if ($contentType === 'song') {
-            $resolved = $this->resolver->resolve($rawTitle, $rawArtist, $streamArtworkUrl);
+            $resolved = $this->resolver->resolve($rawTitle, $rawArtist, $streamArtworkUrl, $incrementPlayCount);
 
             return new ProcessedMetadataDTO(
                 contentType: $contentType,

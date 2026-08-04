@@ -173,9 +173,27 @@ class StationAnalyticsController extends Controller
             'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
         ];
 
-        $topParentTracks = RadioTrack::orderBy('play_count', 'desc')
+        // Top canonical tracks, scoped to the same timeframe/station as the
+        // other widgets so the "Top Tracks" card agrees with the rest of the
+        // dashboard instead of ranking the all-time table.
+        $topParentTracks = RadioSongHistory::where('content_type', 'song')
+            ->where('played_at', '>=', $startDate)
+            ->when($numericStationId !== null, fn ($q) => $q->where('station_id', $numericStationId))
+            ->whereNotNull('track_id')
+            ->select('track_id', DB::raw('count(*) as play_count'))
+            ->groupBy('track_id')
+            ->orderBy('play_count', 'desc')
             ->limit(10)
-            ->get(['canonical_title', 'canonical_artist', 'play_count']);
+            ->get()
+            ->map(function ($item) {
+                $track = RadioTrack::find($item->track_id);
+
+                return [
+                    'canonical_title' => $track->canonical_title ?? 'Unknown',
+                    'canonical_artist' => $track->canonical_artist ?? 'Unknown',
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
 
         return Inertia::render('radio/Analytics', [
             'filters' => [

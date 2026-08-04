@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronDown, ChevronUp } from '@lucide/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import StationProfileSkeleton from '@/components/skeleton/StationProfileSkeleton.vue';
 import { Card } from '@/components/ui/card';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -34,6 +34,16 @@ const { state, play, pause, load, isStationPlaying, isStationLoading } =
     useXLocalPlayer();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
+
+// Keep the follow state in sync when Inertia reuses this component for a
+// different station (same-page navigation), so a stale "Following" flag from
+// the previously viewed station does not leak onto the new one.
+watch(
+    () => props.isFollowing,
+    (value) => {
+        isFollowed.value = value;
+    },
+);
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));
 const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});

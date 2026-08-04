@@ -100,7 +100,7 @@ class LyricsService
                     return ['lyrics' => $lyrics, 'source' => $source];
                 }
 
-                Cache::put($pNegativeCacheKey, true, 86400);
+                Cache::put($pNegativeCacheKey, true, 3600);
             }
 
             return ['lyrics' => null, 'source' => null];
@@ -142,7 +142,9 @@ class LyricsService
         // 5. Fetch from provider
         $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey, $station->slug);
         if ($lyrics === null) {
-            Cache::put($this->negativeCacheKey($provider, $titleNorm, $artistNorm), true, 86400);
+            // Short TTL so a transient provider outage is retried soon instead
+            // of withholding lyrics for a full day.
+            Cache::put($this->negativeCacheKey($provider, $titleNorm, $artistNorm), true, 3600);
 
             return ['lyrics' => null, 'source' => 'upstream-miss'];
         }
@@ -277,19 +279,20 @@ class LyricsService
 
     protected function ensureDatabaseEntry(string $title, string $artist, string $lyrics): void
     {
-        $existing = RadioLyricsCache::whereRaw('LOWER(artist) = ?', [mb_strtolower($artist)])
-            ->whereRaw('LOWER(title) = ?', [mb_strtolower($title)])
-            ->first();
-
-        if ($existing) {
-            $existing->update(['lyrics' => $lyrics]);
-        } else {
-            RadioLyricsCache::create([
+        // updateOrCreate runs the lookup + upsert atomically in one query.
+        // A manual first()+create() sequence races when two concurrent requests
+        // (e.g. the metadata poll and the lyrics endpoint) both miss and both
+        // try to insert — the second then throws a unique (artist, title)
+        // violation.
+        RadioLyricsCache::updateOrCreate(
+            [
                 'artist' => $artist,
                 'title' => $title,
+            ],
+            [
                 'lyrics' => $lyrics,
-            ]);
-        }
+            ]
+        );
     }
 
     protected function negativeCacheKey(string $provider, string $titleNorm, string $artistNorm): string

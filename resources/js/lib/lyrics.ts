@@ -28,30 +28,36 @@ export function parseLyrics(raw: string): LyricLine[] | null {
         return null;
     }
 
-    LRC_TIME_REGEX.lastIndex = 0;
-
     const lines = raw.split('\n');
     const result: LyricLine[] = [];
 
-    for (const line of lines) {
-        const match = LRC_TIME_REGEX.exec(line);
+    // Reset the shared global regex before the loop: LRC_TIME_REGEX.test(raw)
+    // above left lastIndex past the first match, and matchAll()/exec() both
+    // honour that starting offset — a nonzero lastIndex makes every line's
+    // match search begin mid-string and silently drop timestamps.
+    LRC_TIME_REGEX.lastIndex = 0;
 
-        if (match) {
-            const hours = match[1] ? parseInt(match[1], 10) : 0;
-            const minutes = parseInt(match[2], 10);
-            const seconds = parseInt(match[3], 10);
-            const msStr = match[4] || '0';
+    for (const line of lines) {
+        // Use matchAll (which internally clones the regex and does not mutate
+        // the shared LRC_TIME_REGEX.lastIndex) instead of a bare exec: exec
+        // carries lastIndex across lines, so a line whose timestamp does not
+        // start at index 0 (leading whitespace) is skipped and every following
+        // line drifts by one match.
+        const matches = line.matchAll(LRC_TIME_REGEX);
+        const first = matches.next().value;
+
+        if (first) {
+            const hours = first[1] ? parseInt(first[1], 10) : 0;
+            const minutes = parseInt(first[2], 10);
+            const seconds = parseInt(first[3], 10);
+            const msStr = first[4] || '0';
             const milliseconds = parseInt(msStr, 10);
             const time =
                 hours * 3600 +
                 minutes * 60 +
                 seconds +
                 milliseconds /
-                    (msStr.length === 3
-                        ? 1000
-                        : msStr.length === 2
-                          ? 100
-                          : 10);
+                    (msStr.length === 3 ? 1000 : msStr.length === 2 ? 100 : 10);
 
             let text = line.replace(LRC_TIME_REGEX, '').trim();
             text = text
@@ -64,8 +70,6 @@ export function parseLyrics(raw: string): LyricLine[] | null {
             }
         }
     }
-
-    LRC_TIME_REGEX.lastIndex = 0;
 
     const sorted = result.sort((a, b) => a.time - b.time);
 
