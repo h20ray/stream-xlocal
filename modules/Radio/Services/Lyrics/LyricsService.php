@@ -74,7 +74,7 @@ class LyricsService
                 }
 
                 $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
-                $lyrics = $this->fetchFromUpstream($p, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+                $lyrics = $this->fetchFromUpstream($p, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey, $station->slug);
                 if ($lyrics !== null) {
                     return $lyrics;
                 }
@@ -111,7 +111,7 @@ class LyricsService
         }
 
         // 4. Fetch from provider
-        $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+        $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey, $station->slug);
         if ($lyrics === null) {
             Cache::put($this->negativeCacheKey($provider, $titleNorm, $artistNorm), true, 86400);
         }
@@ -156,7 +156,11 @@ class LyricsService
         string $artistNorm,
         string $filePath
     ): ?string {
-        $cached = RadioLyricsCache::where('artist', $artist)->where('title', $title)->first();
+        // Case-insensitive lookup: the DB row is written with the sanitized title/artist
+        // (metadata pipeline), while the player request may carry raw casing.
+        $cached = RadioLyricsCache::whereRaw('LOWER(artist) = ?', [mb_strtolower($artist)])
+            ->whereRaw('LOWER(title) = ?', [mb_strtolower($title)])
+            ->first();
         if (! $cached || ! $cached->lyrics) {
             return null;
         }
@@ -183,10 +187,11 @@ class LyricsService
         string $titleNorm,
         string $artistNorm,
         string $filePath,
-        ?string $apiKey
+        ?string $apiKey,
+        ?string $stationSlug = null
     ): ?string {
         try {
-            $lyrics = $this->providerManager->driver($provider)->fetch($title, $artist, $apiKey);
+            $lyrics = $this->providerManager->driver($provider)->fetch($title, $artist, $apiKey, $stationSlug);
             if (! is_string($lyrics) || trim($lyrics) === '') {
                 return null;
             }

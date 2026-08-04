@@ -12,7 +12,7 @@ class XLocalProvider implements LyricsProviderContract
     /**
      * Fetch lyrics locally from uploaded .lrc files or mirror from production if missing locally.
      */
-    public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
+    public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
     {
         try {
             $files = Storage::disk('local')->files('lyrics/lrc');
@@ -46,8 +46,8 @@ class XLocalProvider implements LyricsProviderContract
         // Production Storage Mirroring:
         // If missing in local storage, attempt to mirror lyrics from production (same as banners and images)
         $prodUrl = config('filesystems.production_storage_url');
-        if (! empty($prodUrl)) {
-            $lyrics = $this->fetchFromProductionMirror((string) $prodUrl, $title, $artist);
+        if (! empty($prodUrl) && ! empty($stationSlug)) {
+            $lyrics = $this->fetchFromProductionMirror((string) $prodUrl, $stationSlug, $title, $artist);
             if ($lyrics !== null) {
                 return $lyrics;
             }
@@ -56,9 +56,9 @@ class XLocalProvider implements LyricsProviderContract
         return null;
     }
 
-    protected function fetchFromProductionMirror(string $prodUrl, string $title, string $artist): ?string
+    protected function fetchFromProductionMirror(string $prodUrl, string $stationSlug, string $title, string $artist): ?string
     {
-        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$artist}|{$title}");
+        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$stationSlug}|{$artist}|{$title}");
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
             return $cached !== '' ? $cached : null;
@@ -66,7 +66,7 @@ class XLocalProvider implements LyricsProviderContract
 
         try {
             $baseUrl = rtrim($prodUrl, '/');
-            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/api/radio/lyrics", [
+            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/radio/{$stationSlug}/lyrics", [
                 'title' => $title,
                 'artist' => $artist,
             ]);
