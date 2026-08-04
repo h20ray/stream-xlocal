@@ -20,6 +20,11 @@ import LyricView from '@/layouts/front/player/LyricView.vue';
 import PlayerControls from '@/layouts/front/player/PlayerControls.vue';
 import PlayerPlayedModal from '@/layouts/front/player/PlayerPlayedModal.vue';
 import PlayerTrackInfo from '@/layouts/front/player/PlayerTrackInfo.vue';
+import {
+    cleanPlainLyrics as cleanPlainLyricsFromRaw,
+    parseLyricMetadata,
+    parseLyrics,
+} from '@/lib/lyrics';
 
 const {
     state,
@@ -114,131 +119,19 @@ const activeTab = computed({
 const showingSkeleton = ref(false);
 
 // ── Synced Lyrics (.lrc) Parser & Animator ───────────────────────────────
-interface LyricLine {
-    time: number;
-    text: string;
-}
-
-interface LyricMetadata {
-    title?: string;
-    artist?: string;
-    album?: string;
-}
-
-const lyricMetadata = computed<LyricMetadata | null>(() => {
-    const raw = state.metadata.lyrics;
-
-    if (!raw) {
-        return null;
-    }
-
-    const metadata: LyricMetadata = {};
-    const lines = raw.split('\n');
-    const tagRegex = /^\[([a-z]{2,5}):(.*)\]/i;
-
-    for (const line of lines) {
-        const match = tagRegex.exec(line.trim());
-
-        if (match) {
-            const tag = match[1].toLowerCase();
-            const value = match[2].trim();
-
-            if (tag === 'ti') {
-                metadata.title = value;
-            } else if (tag === 'ar') {
-                metadata.artist = value;
-            } else if (tag === 'al') {
-                metadata.album = value;
-            }
-        }
-    }
+// Parsing lives in @/lib/lyrics so the regex + time math are unit-tested.
+const lyricMetadata = computed(() => {
+    const metadata = parseLyricMetadata(state.metadata.lyrics ?? '');
 
     return Object.keys(metadata).length > 0 ? metadata : null;
 });
 
-const parsedLyrics = computed<LyricLine[] | null>(() => {
-    const raw = state.metadata.lyrics;
-
-    if (!raw) {
-        return null;
-    }
-
-    const hasTimestamps = /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(raw);
-
-    if (!hasTimestamps) {
-        return null;
-    }
-
-    const lines = raw.split('\n');
-    const result: LyricLine[] = [];
-    const timeRegex = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{2,3}))?\]/;
-
-    for (const line of lines) {
-        const match = timeRegex.exec(line);
-
-        if (match) {
-            const minutes = parseInt(match[1], 10);
-            const seconds = parseInt(match[2], 10);
-            const msStr = match[3] || '0';
-            const milliseconds = parseInt(msStr, 10);
-            const time =
-                minutes * 60 +
-                seconds +
-                milliseconds / (msStr.length === 3 ? 1000 : 100);
-
-            let text = line
-                .replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '')
-                .trim();
-            text = text
-                .replace(/\bundefined\b/gi, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-
-            if (!/^\[[a-z]{2,5}:.*\]/i.test(line.trim())) {
-                result.push({ time, text });
-            }
-        }
-    }
-
-    const sorted = result.sort((a, b) => a.time - b.time);
-
-    if (sorted.length > 0) {
-        const firstTime = sorted[0].time;
-
-        if (sorted.every((line) => line.time === firstTime)) {
-            return null;
-        }
-    }
-
-    return sorted;
+const parsedLyrics = computed(() => {
+    return parseLyrics(state.metadata.lyrics ?? '');
 });
 
-const cleanPlainLyrics = computed((): string => {
-    const raw = state.metadata.lyrics;
-
-    if (!raw) {
-        return '';
-    }
-
-    const lines = raw.split('\n');
-    const cleanedLines = [];
-
-    for (const line of lines) {
-        if (/^\[([a-z]{2,5}):(.*)\]/i.test(line.trim())) {
-            continue;
-        }
-
-        const cleanedLine = line
-            .replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/g, '')
-            .trim();
-        cleanedLines.push(cleanedLine);
-    }
-
-    return cleanedLines
-        .join('\n')
-        .replace(/\bundefined\b/gi, '')
-        .replace(/[ \t]+/g, ' ')
-        .trim();
+const cleanPlainLyrics = computed(() => {
+    return cleanPlainLyricsFromRaw(state.metadata.lyrics ?? '');
 });
 
 const currentTime = ref(0);

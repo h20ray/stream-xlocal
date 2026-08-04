@@ -13,6 +13,12 @@ let closeSSE: (() => void) | null = null;
 let mediaSessionHandlersRegistered = false;
 let currentTrackingStationId: number | null = null;
 
+// Tracks which (title/artist) pair the lyrics currently shown were resolved
+// for. The metadata endpoint embeds lyrics on every poll; without this the
+// lyrics watcher would wipe freshly-embedded lyrics and re-trigger the "no
+// lyrics" flash it was meant to prevent.
+let lyricsResolvedTrack: string | null = null;
+
 export function usePlayerMetadata() {
     function stopPolling(): void {
         if (pollTimer !== null) {
@@ -23,6 +29,7 @@ export function usePlayerMetadata() {
 
     function stopMetadata(): void {
         currentTrackingStationId = null;
+        lyricsResolvedTrack = null;
 
         if (closeSSE !== null) {
             try {
@@ -286,6 +293,26 @@ export function usePlayerMetadata() {
 
                 state.metadata.duration = data.duration ?? null;
 
+                // The metadata endpoint already embeds lyrics (from the lyrics
+                // DB cache) — prefer it over a second round-trip so the panel
+                // never flashes "no lyrics" while watchLyrics fetches.
+                if (typeof data.lyrics === 'string' && data.lyrics.length > 0) {
+                    state.metadata.lyrics = data.lyrics;
+                    state.lyricsLoading = false;
+                    lyricsResolvedTrack = `${title}|${artist}`;
+
+                    if (import.meta.env.DEV) {
+                        console.info('[lyrics] resolved (metadata)', {
+                            title,
+                            artist,
+                            length: data.lyrics.length,
+                            synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                data.lyrics,
+                            ),
+                        });
+                    }
+                }
+
                 if (data.artwork_url) {
                     proxyArtwork(data.artwork_url)
                         .then((localUrl) => {
@@ -380,6 +407,15 @@ export function usePlayerMetadata() {
                 ) {
                     state.metadata.lyrics = null;
                     state.lyricsLoading = false;
+                    lyricsResolvedTrack = null;
+
+                    return;
+                }
+
+                // Skip the wipe + refetch when the metadata endpoint already
+                // embedded lyrics for this exact track on the last poll.
+                if (lyricsResolvedTrack === `${title}|${artist}`) {
+                    state.lyricsLoading = false;
 
                     return;
                 }
@@ -404,6 +440,19 @@ export function usePlayerMetadata() {
                             state.metadata.artist === artist
                         ) {
                             state.metadata.lyrics = data.lyrics ?? null;
+
+                            // DEBUG: trace where lyrics were resolved from on the backend.
+                            if (import.meta.env.DEV) {
+                                console.info('[lyrics] resolved', {
+                                    title,
+                                    artist,
+                                    source: data.lyrics_source ?? 'unknown',
+                                    length: (data.lyrics ?? '').length,
+                                    synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                        data.lyrics ?? '',
+                                    ),
+                                });
+                            }
                         }
                     }
                 } catch {
@@ -450,6 +499,18 @@ export function usePlayerMetadata() {
                     state.metadata.artist === artist
                 ) {
                     state.metadata.lyrics = data.lyrics ?? null;
+
+                    if (import.meta.env.DEV) {
+                        console.info('[lyrics] resolved (retry)', {
+                            title,
+                            artist,
+                            source: data.lyrics_source ?? 'unknown',
+                            length: (data.lyrics ?? '').length,
+                            synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                data.lyrics ?? '',
+                            ),
+                        });
+                    }
                 }
             }
         } catch {

@@ -179,4 +179,74 @@ class ArtworkAndLyricsResolversTest extends TestCase
 
         $this->assertStringContainsString('local file lyrics', $lyrics);
     }
+
+    public function test_synced_lrc_file_wins_over_plain_database_text(): void
+    {
+        Storage::fake('local');
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        // A plain (timestamp-stripped) DB row — the player would render it static.
+        RadioLyricsCache::create([
+            'artist' => 'Frances',
+            'title' => "Don't Worry About Me",
+            'lyrics' => "I'll feel the fear for you\nI'll cry your tears for you",
+        ]);
+
+        // A synced .lrc file with timestamps — the player can highlight it.
+        Storage::disk('local')->put(
+            "lyrics/lrc/Don't Worry About Me - Frances.lrc",
+            "[ti: Don't Worry About Me]\n[ar: Frances]\n[00:19.476] I'll feel the fear for you\n[00:22.314] I'll cry your tears for you"
+        );
+
+        $service = app(LyricsService::class);
+        $result = $service->getLyricsWithSource($station, "Don't Worry About Me", 'Frances');
+
+        $this->assertSame('xlocal-lrc', $result['source']);
+        $this->assertStringContainsString('[00:19.476]', $result['lyrics']);
+
+        // The stale plain DB row must be reconciled with the synced .lrc so the
+        // metadata endpoint (which reads the DB directly) also serves timestamps.
+        $dbRow = RadioLyricsCache::where('artist', 'Frances')
+            ->where('title', "Don't Worry About Me")
+            ->first();
+        $this->assertStringContainsString('[00:19.476]', $dbRow->lyrics);
+    }
+
+    public function test_plain_database_text_is_fallback_when_no_lrc_file(): void
+    {
+        Storage::fake('local');
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        RadioLyricsCache::create([
+            'artist' => 'Frances',
+            'title' => "Don't Worry About Me",
+            'lyrics' => "I'll feel the fear for you\nI'll cry your tears for you",
+        ]);
+
+        $service = app(LyricsService::class);
+        $result = $service->getLyricsWithSource($station, "Don't Worry About Me", 'Frances');
+
+        $this->assertSame('database', $result['source']);
+        $this->assertStringContainsString("I'll feel the fear for you", $result['lyrics']);
+    }
 }
