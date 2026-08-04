@@ -114,7 +114,7 @@ watch(
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="flex max-h-[85vh] sm:max-w-3xl flex-col">
+        <DialogContent class="flex max-h-[85vh] flex-col sm:max-w-3xl">
             <DialogHeader>
                 <DialogTitle
                     class="flex items-center gap-2 font-mono text-base"

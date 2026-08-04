@@ -355,7 +355,7 @@ const formattedTypeTitle = computed(() => {
                         <Button
                             v-if="selectedItems.length >= 2"
                             size="sm"
-                            class="h-8 gap-1.5 text-xs shrink-0 whitespace-nowrap"
+                            class="h-8 shrink-0 gap-1.5 text-xs whitespace-nowrap"
                             @click="isMergeModalOpen = true"
                         >
                             <GitMerge class="size-3.5" />
@@ -372,7 +372,7 @@ const formattedTypeTitle = computed(() => {
                         <Button
                             variant="outline"
                             size="sm"
-                            class="h-8 gap-1.5 text-xs shrink-0 whitespace-nowrap"
+                            class="h-8 shrink-0 gap-1.5 text-xs whitespace-nowrap"
                             :class="
                                 showRecommendations
                                     ? 'border-primary/60 bg-primary/5 text-primary'
@@ -544,21 +544,27 @@ const formattedTypeTitle = computed(() => {
                                         )
                                     }}
                                 </th>
-                                <th class="w-20 px-3 py-2 text-center font-medium">
+                                <th
+                                    class="w-20 px-3 py-2 text-center font-medium"
+                                >
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_plays',
                                         )
                                     }}
                                 </th>
-                                <th class="w-40 whitespace-nowrap px-3 py-2 font-medium">
+                                <th
+                                    class="w-40 px-3 py-2 font-medium whitespace-nowrap"
+                                >
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_last_played',
                                         )
                                     }}
                                 </th>
-                                <th class="w-48 whitespace-nowrap px-3 py-2 text-right font-medium">
+                                <th
+                                    class="w-48 px-3 py-2 text-right font-medium whitespace-nowrap"
+                                >
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_actions',
@@ -689,7 +695,9 @@ const formattedTypeTitle = computed(() => {
                                 >
                                     {{ item.play_count }}
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-2 text-muted-foreground">
+                                <td
+                                    class="px-3 py-2 whitespace-nowrap text-muted-foreground"
+                                >
                                     {{
                                         item.last_played
                                             ? new Date(
@@ -698,7 +706,9 @@ const formattedTypeTitle = computed(() => {
                                             : '—'
                                     }}
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-2 text-right">
+                                <td
+                                    class="px-3 py-2 text-right whitespace-nowrap"
+                                >
                                     <Select
                                         :model-value="item.content_type"
                                         :disabled="
@@ -751,9 +761,11 @@ const formattedTypeTitle = computed(() => {
 
                 <!-- Footer with Pagination & Action Controls -->
                 <div
-                    class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-border/40 pt-3"
+                    class="flex flex-col gap-2.5 border-t border-border/40 pt-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <span class="text-xs text-muted-foreground whitespace-nowrap">
+                    <span
+                        class="text-xs whitespace-nowrap text-muted-foreground"
+                    >
                         {{
                             $t(
                                 'radio.analytics.classification_modal.item_count',
@@ -764,7 +776,10 @@ const formattedTypeTitle = computed(() => {
                         }}
                     </span>
 
-                    <div v-if="lastPage > 1" class="flex items-center gap-2 shrink-0">
+                    <div
+                        v-if="lastPage > 1"
+                        class="flex shrink-0 items-center gap-2"
+                    >
                         <Button
                             variant="outline"
                             size="sm"
@@ -777,7 +792,9 @@ const formattedTypeTitle = computed(() => {
                             }}
                         </Button>
 
-                        <span class="text-xs font-medium text-foreground whitespace-nowrap">
+                        <span
+                            class="text-xs font-medium whitespace-nowrap text-foreground"
+                        >
                             {{
                                 $t(
                                     'radio.analytics.classification_modal.page_x_of_y',
@@ -805,7 +822,7 @@ const formattedTypeTitle = computed(() => {
                     <Button
                         variant="ghost"
                         size="sm"
-                        class="h-7 text-xs shrink-0"
+                        class="h-7 shrink-0 text-xs"
                         @click="emit('close')"
                     >
                         {{ $t('radio.analytics.classification_modal.close') }}

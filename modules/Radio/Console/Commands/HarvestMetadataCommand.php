@@ -49,7 +49,13 @@ class HarvestMetadataCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $force && ! $this->isIntervalDue()) {
+        $isDue = $force || $this->isIntervalDue();
+
+        // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
+        // regardless of whether this tick actually harvests (interval not elapsed yet).
+        Setting::set('auto_harvester_last_run_at', now()->toIso8601String());
+
+        if (! $isDue) {
             $this->info('Harvester interval has not elapsed yet; skipping this run.');
 
             return self::SUCCESS;
@@ -87,8 +93,10 @@ class HarvestMetadataCommand extends Command
             $dispatched++;
         }
 
-        // Record last harvester run timestamp for cron health monitoring
-        Setting::set('auto_harvester_last_run_at', now()->toIso8601String());
+        // Record the last actual dispatch for interval gating; distinct from the
+        // heartbeat (auto_harvester_last_run_at) so skipped ticks cannot delay
+        // the next harvest.
+        Setting::set('auto_harvester_last_dispatch_at', now()->toIso8601String());
 
         $this->info("Station Metadata Harvester dispatched jobs for {$dispatched} radio stations.");
 
@@ -96,17 +104,19 @@ class HarvestMetadataCommand extends Command
     }
 
     /**
-     * Determine whether enough time has passed since the last harvest run.
+     * Determine whether enough time has passed since the last actual dispatch.
      *
      * The scheduler runs this command every minute; the configured interval
-     * (1m/2m/5m) decides how many minutes must elapse between dispatches.
+     * (1m/2m/5m) decides how many minutes must elapse between dispatches. The
+     * gate reads the last dispatch timestamp (not the heartbeat) so a skipped
+     * tick never delays the next harvest.
      */
     protected function isIntervalDue(): bool
     {
         $interval = Setting::get('auto_probe_interval', '2m');
         $minInterval = $this->intervalMinutes[$interval] ?? 2;
 
-        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        $lastRunStr = Setting::get('auto_harvester_last_dispatch_at');
         if (! $lastRunStr) {
             return true;
         }
