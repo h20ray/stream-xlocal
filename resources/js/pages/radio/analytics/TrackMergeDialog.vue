@@ -90,7 +90,7 @@ async function submitMerge(): Promise<void> {
 
 <template>
     <Dialog :open="isOpen" @update:open="(open) => !open && emit('close')">
-        <DialogContent class="max-w-lg">
+        <DialogContent class="sm:max-w-lg">
             <DialogHeader class="pb-3">
                 <DialogTitle
                     class="flex items-center gap-2 text-base font-semibold"
