@@ -13,6 +13,12 @@ let closeSSE: (() => void) | null = null;
 let mediaSessionHandlersRegistered = false;
 let currentTrackingStationId: number | null = null;
 
+// Tracks which (title/artist) pair the lyrics currently shown were resolved
+// for. The metadata endpoint embeds lyrics on every poll; without this the
+// lyrics watcher would wipe freshly-embedded lyrics and re-trigger the "no
+// lyrics" flash it was meant to prevent.
+let lyricsResolvedTrack: string | null = null;
+
 export function usePlayerMetadata() {
     function stopPolling(): void {
         if (pollTimer !== null) {
@@ -23,6 +29,7 @@ export function usePlayerMetadata() {
 
     function stopMetadata(): void {
         currentTrackingStationId = null;
+        lyricsResolvedTrack = null;
 
         if (closeSSE !== null) {
             try {
@@ -37,12 +44,23 @@ export function usePlayerMetadata() {
         stopPolling();
     }
 
+    /**
+     * Stop metadata tracking and release the SSE connection. Idempotent —
+     * safe to call on a composable that never tracked anything.
+     */
+    function dispose(): void {
+        stopMetadata();
+    }
+
     function updateMediaSession(
         state: PlayerState,
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
-        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+        if (
+            typeof navigator === 'undefined' ||
+            !('mediaSession' in navigator)
+        ) {
             return;
         }
 
@@ -61,7 +79,10 @@ export function usePlayerMetadata() {
             !artworkSrc.startsWith('https://') &&
             !artworkSrc.startsWith('data:')
         ) {
-            const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+            const origin =
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost';
 
             artworkSrc = new URL(artworkSrc, origin).toString();
         }
@@ -131,21 +152,35 @@ export function usePlayerMetadata() {
             return;
         }
 
-        const hasIdentity = data.title !== undefined || data.artist !== undefined;
+        const hasIdentity =
+            data.title !== undefined || data.artist !== undefined;
         const isTrackChanged =
             hasIdentity &&
             (state.metadata.title !== (data.title ?? state.metadata.title) ||
-                state.metadata.artist !== (data.artist ?? state.metadata.artist));
+                state.metadata.artist !==
+                    (data.artist ?? state.metadata.artist));
 
-        if (data.title !== undefined) {
+        if (
+            data.title !== undefined &&
+            data.title !== null &&
+            data.title.trim() !== ''
+        ) {
             state.metadata.title = data.title;
         }
 
-        if (data.artist !== undefined) {
+        if (
+            data.artist !== undefined &&
+            data.artist !== null &&
+            data.artist.trim() !== ''
+        ) {
             state.metadata.artist = data.artist;
         }
 
-        if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
+        if (
+            data.listeners !== undefined &&
+            data.listeners !== null &&
+            data.listeners >= 0
+        ) {
             state.metadata.listeners = data.listeners;
         }
 
@@ -167,7 +202,8 @@ export function usePlayerMetadata() {
             return;
         }
 
-        const isGenericArt = data.artworkUrl && data.artworkUrl.includes('album_art.');
+        const isGenericArt =
+            data.artworkUrl && data.artworkUrl.includes('album_art.');
 
         if (isGenericArt && state.station?.id) {
             fetchMetadata(state.station.id, state, getAudio, onPlayRequested);
@@ -178,20 +214,26 @@ export function usePlayerMetadata() {
         const expectedArtist = data.artist ?? state.metadata.artist;
         const expectedTitle = data.title ?? state.metadata.title;
 
-        proxyArtwork(data.artworkUrl)
-            .then((localUrl) => {
-                if (
-                    state.metadata &&
-                    state.metadata.artist === expectedArtist &&
-                    state.metadata.title === expectedTitle
-                ) {
-                    state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                    updateMediaSessionSafe(state, getAudio, onPlayRequested);
-                }
-            })
-            .catch(() => {
-                // Artwork proxying failure is non-critical
-            });
+        if (data.artworkUrl) {
+            proxyArtwork(data.artworkUrl)
+                .then((localUrl) => {
+                    if (
+                        state.metadata &&
+                        state.metadata.artist === expectedArtist &&
+                        state.metadata.title === expectedTitle
+                    ) {
+                        state.metadata.artworkUrl = toRelativeUrl(localUrl);
+                        updateMediaSessionSafe(
+                            state,
+                            getAudio,
+                            onPlayRequested,
+                        );
+                    }
+                })
+                .catch(() => {
+                    // Artwork proxying failure is non-critical
+                });
+        }
     }
 
     async function fetchMetadata(
@@ -217,40 +259,81 @@ export function usePlayerMetadata() {
                 return;
             }
 
-            const title = data.title || data.song || '';
-            const artist = data.artist || '';
+            const title = (data.title || data.song || '').trim();
+            const artist = (data.artist || '').trim();
 
-            const isTrackChanged =
-                state.metadata.title !== title ||
-                state.metadata.artist !== artist;
+            if (title || artist) {
+                const isTrackChanged =
+                    state.metadata.title !== title ||
+                    state.metadata.artist !== artist;
 
-            state.metadata.title = title;
-            state.metadata.artist = artist;
+                if (title) {
+                    state.metadata.title = title;
+                }
 
-            if (data.listeners !== undefined && data.listeners !== null && data.listeners >= 0) {
-                state.metadata.listeners = data.listeners;
-            }
+                if (artist) {
+                    state.metadata.artist = artist;
+                }
 
-            const serverPlayedAt = data.played_at ?? null;
+                if (
+                    data.listeners !== undefined &&
+                    data.listeners !== null &&
+                    data.listeners >= 0
+                ) {
+                    state.metadata.listeners = data.listeners;
+                }
 
-            if (serverPlayedAt) {
-                state.metadata.playedAt = serverPlayedAt;
-            } else if (isTrackChanged || !state.metadata.playedAt) {
-                state.metadata.playedAt = Math.floor(Date.now() / 1000);
-            }
+                const serverPlayedAt = data.played_at ?? null;
 
-            state.metadata.duration = data.duration ?? null;
+                if (serverPlayedAt) {
+                    state.metadata.playedAt = serverPlayedAt;
+                } else if (isTrackChanged || !state.metadata.playedAt) {
+                    state.metadata.playedAt = Math.floor(Date.now() / 1000);
+                }
 
-            proxyArtwork(data.artwork_url || null)
-                .then((localUrl) => {
-                    if (state.station && stationId === state.station.id) {
-                        state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                        updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                state.metadata.duration = data.duration ?? null;
+
+                // The metadata endpoint already embeds lyrics (from the lyrics
+                // DB cache) — prefer it over a second round-trip so the panel
+                // never flashes "no lyrics" while watchLyrics fetches.
+                if (typeof data.lyrics === 'string' && data.lyrics.length > 0) {
+                    state.metadata.lyrics = data.lyrics;
+                    state.lyricsLoading = false;
+                    lyricsResolvedTrack = `${title}|${artist}`;
+
+                    if (import.meta.env.DEV) {
+                        console.info('[lyrics] resolved (metadata)', {
+                            title,
+                            artist,
+                            length: data.lyrics.length,
+                            synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                data.lyrics,
+                            ),
+                        });
                     }
-                })
-                .catch(() => {
-                    // Ignore non-critical artwork failure
-                });
+                }
+
+                if (data.artwork_url) {
+                    proxyArtwork(data.artwork_url)
+                        .then((localUrl) => {
+                            if (
+                                state.station &&
+                                stationId === state.station.id
+                            ) {
+                                state.metadata.artworkUrl =
+                                    toRelativeUrl(localUrl);
+                                updateMediaSessionSafe(
+                                    state,
+                                    getAudio,
+                                    onPlayRequested,
+                                );
+                            }
+                        })
+                        .catch(() => {
+                            // Ignore non-critical artwork failure
+                        });
+                }
+            }
         } catch {
             // Silently ignore poll failures
         }
@@ -277,7 +360,10 @@ export function usePlayerMetadata() {
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
-        if (currentTrackingStationId === station.id && (closeSSE !== null || pollTimer !== null)) {
+        if (
+            currentTrackingStationId === station.id &&
+            (closeSSE !== null || pollTimer !== null)
+        ) {
             return;
         }
 
@@ -295,14 +381,17 @@ export function usePlayerMetadata() {
 
         closeSSE = connectRadioLiveMetadata(
             station.id,
-            station.provider === 'azuracast' ? (station.apiBaseUrl ?? undefined) : undefined,
-            station.provider === 'azuracast' ? (station.stationIdentifier ?? undefined) : undefined,
-            (data: Partial<SSEMetadata>) => applyMetadata(data, state, getAudio, onPlayRequested),
+            station.apiBaseUrl ?? undefined,
+            station.stationIdentifier ?? undefined,
+            (data: Partial<SSEMetadata>) =>
+                applyMetadata(data, state, getAudio, onPlayRequested),
             () => {
+                // Real-time connection (Echo/SSE) failed — fall back to polling.
                 closeSSE = null;
                 startPolling(station.id, state, getAudio, onPlayRequested);
             },
             metadataMethod,
+            station.provider ?? undefined,
         );
     }
 
@@ -318,6 +407,15 @@ export function usePlayerMetadata() {
                 ) {
                     state.metadata.lyrics = null;
                     state.lyricsLoading = false;
+                    lyricsResolvedTrack = null;
+
+                    return;
+                }
+
+                // Skip the wipe + refetch when the metadata endpoint already
+                // embedded lyrics for this exact track on the last poll.
+                if (lyricsResolvedTrack === `${title}|${artist}`) {
+                    state.lyricsLoading = false;
 
                     return;
                 }
@@ -327,7 +425,10 @@ export function usePlayerMetadata() {
 
                 try {
                     const url = lyricsRoute.url(state.station.id, {
-                        query: { title: title as string, artist: artist as string },
+                        query: {
+                            title: title as string,
+                            artist: artist as string,
+                        },
                     });
                     const res = await fetch(url);
 
@@ -339,6 +440,19 @@ export function usePlayerMetadata() {
                             state.metadata.artist === artist
                         ) {
                             state.metadata.lyrics = data.lyrics ?? null;
+
+                            // DEBUG: trace where lyrics were resolved from on the backend.
+                            if (import.meta.env.DEV) {
+                                console.info('[lyrics] resolved', {
+                                    title,
+                                    artist,
+                                    source: data.lyrics_source ?? 'unknown',
+                                    length: (data.lyrics ?? '').length,
+                                    synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                        data.lyrics ?? '',
+                                    ),
+                                });
+                            }
                         }
                     }
                 } catch {
@@ -385,6 +499,18 @@ export function usePlayerMetadata() {
                     state.metadata.artist === artist
                 ) {
                     state.metadata.lyrics = data.lyrics ?? null;
+
+                    if (import.meta.env.DEV) {
+                        console.info('[lyrics] resolved (retry)', {
+                            title,
+                            artist,
+                            source: data.lyrics_source ?? 'unknown',
+                            length: (data.lyrics ?? '').length,
+                            synced: /\[\d{1,3}:\d{1,2}(?:[.:]\d{2,3})?\]/.test(
+                                data.lyrics ?? '',
+                            ),
+                        });
+                    }
                 }
             }
         } catch {
@@ -405,5 +531,6 @@ export function usePlayerMetadata() {
         updateMediaSession,
         watchLyrics,
         retryLyrics,
+        dispose,
     };
 }

@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { PlayedRequest } from '@/composables/useRequestPlayedNotification';
-import type { PlayerState } from '@/composables/useXlocalPlayer';
+import type { PlayerState } from '@/composables/useXLocalPlayer';
 
 interface Props {
     playedRequest: PlayedRequest | null;
@@ -56,7 +56,9 @@ const showPlayedModal = computed({
                                 props.playedRequest?.stationLogoUrl ||
                                 (props.state.station &&
                                     String(props.state.station.id) ===
-                                        String(props.playedRequest?.stationId) &&
+                                        String(
+                                            props.playedRequest?.stationId,
+                                        ) &&
                                     props.state.station.logoUrl)
                             "
                             :src="
@@ -80,14 +82,20 @@ const showPlayedModal = computed({
                             : $t('player.request_is_now_playing')
                     }}
                 </DialogTitle>
-                <DialogDescription
-                    class="mt-1 text-xs text-muted-foreground"
-                >
+                <DialogDescription class="mt-1 text-xs text-muted-foreground">
                     <template v-if="props.playedRequest?.isPastPlayed">
-                        {{ $t('player.request_played_desc', { station: props.playedRequest?.stationName ?? '' }) }}
+                        {{
+                            $t('player.request_played_desc', {
+                                station: props.playedRequest?.stationName ?? '',
+                            })
+                        }}
                     </template>
                     <template v-else>
-                        {{ $t('player.request_playing_desc', { station: props.playedRequest?.stationName ?? '' }) }}
+                        {{
+                            $t('player.request_playing_desc', {
+                                station: props.playedRequest?.stationName ?? '',
+                            })
+                        }}
                     </template>
                 </DialogDescription>
             </DialogHeader>

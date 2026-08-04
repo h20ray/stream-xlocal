@@ -74,6 +74,7 @@ class StationController extends Controller
         BuildStationProfileAction::sharePwaView($station);
 
         $props = (new BuildStationProfileAction)->handle($station, $request);
+        $props['isLoading'] = false;
 
         return Inertia::render('front/StationDetail', $props);
     }

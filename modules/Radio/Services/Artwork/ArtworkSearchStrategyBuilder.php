@@ -35,7 +35,7 @@ class ArtworkSearchStrategyBuilder
         $cleanArtist = $this->sanitize($artist);
         $cleanTrack = $this->sanitize($track);
 
-        $artistVariants = $this->artistVariants($cleanArtist);
+        $artistVariants = $this->artistVariants($cleanArtist, $artist);
         $trackVariants = $this->trackVariants($cleanTrack);
 
         $terms = [];
@@ -109,9 +109,19 @@ class ArtworkSearchStrategyBuilder
      *
      * @return array<int, string>
      */
-    private function artistVariants(string $artist): array
+    private function artistVariants(string $artist, ?string $originalArtist = null): array
     {
         $variants = [$artist];
+
+        // Split comma-joined primary artists so "The Lantis, Kunto Aji" also
+        // searches as "The Lantis" — the full string poisons iTunes AND-matching.
+        // The sanitized artist has its commas stripped, so split the raw input.
+        $raw = $originalArtist ?? $artist;
+        if (preg_match('/\s*,/', $raw)) {
+            foreach (array_filter(array_map('trim', explode(',', $raw))) as $part) {
+                $variants[] = $part;
+            }
+        }
 
         // Config-driven overrides (exact substring replacements, case-insensitive)
         foreach (config('radio.artwork.artist_spelling_variants', []) as $wrong => $right) {

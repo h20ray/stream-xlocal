@@ -53,14 +53,22 @@ const submit = () => {
 
         <div class="space-y-6 p-6">
             <!-- Header Section with Top-Right Action -->
-            <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div class="flex items-center gap-3">
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 class="text-3xl font-bold tracking-tight text-foreground">
+                            <h1
+                                class="text-3xl font-bold tracking-tight text-foreground"
+                            >
                                 {{ t('users.edit_user') }}
                             </h1>
-                            <Badge v-if="props.user.is_current_user" variant="outline">{{ t('users.you') }}</Badge>
+                            <Badge
+                                v-if="props.user.is_current_user"
+                                variant="outline"
+                                >{{ t('users.you') }}</Badge
+                            >
                         </div>
                         <p class="text-sm text-muted-foreground">
                             {{ props.user.name }} ({{ props.user.email }})
@@ -74,9 +82,17 @@ const submit = () => {
                             {{ t('users.back') }}
                         </Link>
                     </Button>
-                    <Button :disabled="form.processing" @click="submit" class="shadow-sm">
+                    <Button
+                        :disabled="form.processing"
+                        @click="submit"
+                        class="shadow-sm"
+                    >
                         <Check class="mr-2 size-4" />
-                        {{ form.processing ? $t('common.states.saving') : t('users.save_changes') }}
+                        {{
+                            form.processing
+                                ? $t('common.states.saving')
+                                : t('users.save_changes')
+                        }}
                     </Button>
                 </div>
             </div>
@@ -85,7 +101,9 @@ const submit = () => {
                 <!-- Account Details -->
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ t('users.account_details') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            t('users.account_details')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <div class="grid gap-2">
@@ -97,7 +115,10 @@ const submit = () => {
                                 :placeholder="t('users.name_placeholder')"
                                 required
                             />
-                            <span v-if="form.errors.name" class="text-xs font-medium text-destructive">
+                            <span
+                                v-if="form.errors.name"
+                                class="text-xs font-medium text-destructive"
+                            >
                                 {{ form.errors.name }}
                             </span>
                         </div>
@@ -111,7 +132,10 @@ const submit = () => {
                                 :placeholder="t('users.email_placeholder')"
                                 required
                             />
-                            <span v-if="form.errors.email" class="text-xs font-medium text-destructive">
+                            <span
+                                v-if="form.errors.email"
+                                class="text-xs font-medium text-destructive"
+                            >
                                 {{ form.errors.email }}
                             </span>
                         </div>
@@ -121,7 +145,9 @@ const submit = () => {
                 <!-- Role Selection -->
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ t('users.role') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            t('users.role')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -136,12 +162,16 @@ const submit = () => {
                                     form.role === r.value
                                         ? 'border-primary bg-neutral-50/50 ring-2 ring-primary/20 dark:bg-neutral-900/50'
                                         : 'border-muted',
-                                    props.user.is_current_user ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer',
+                                    props.user.is_current_user
+                                        ? 'cursor-not-allowed opacity-60'
+                                        : 'cursor-pointer',
                                 ]"
                             >
                                 <div class="flex items-center gap-2">
                                     <Shield class="size-4 text-primary" />
-                                    <span class="font-semibold text-foreground text-sm">
+                                    <span
+                                        class="text-sm font-semibold text-foreground"
+                                    >
                                         {{ t(`users.roles.${r.value}`) }}
                                     </span>
                                 </div>
@@ -150,10 +180,16 @@ const submit = () => {
                                 </p>
                             </button>
                         </div>
-                        <p v-if="props.user.is_current_user" class="text-xs text-muted-foreground italic">
+                        <p
+                            v-if="props.user.is_current_user"
+                            class="text-xs text-muted-foreground italic"
+                        >
                             {{ t('users.cannot_change_own_role') }}
                         </p>
-                        <span v-if="form.errors.role" class="text-xs font-medium text-destructive">
+                        <span
+                            v-if="form.errors.role"
+                            class="text-xs font-medium text-destructive"
+                        >
                             {{ form.errors.role }}
                         </span>
                     </CardContent>
@@ -162,31 +198,46 @@ const submit = () => {
                 <!-- Password & Verification Security -->
                 <Card class="border-border bg-card shadow-sm">
                     <CardHeader class="border-b">
-                        <CardTitle class="text-lg font-semibold">{{ t('users.password') }}</CardTitle>
+                        <CardTitle class="text-lg font-semibold">{{
+                            t('users.password')
+                        }}</CardTitle>
                     </CardHeader>
                     <CardContent class="space-y-4 pt-6">
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div class="grid gap-2">
-                                <Label for="password">{{ t('users.password') }}</Label>
+                                <Label for="password">{{
+                                    t('users.password')
+                                }}</Label>
                                 <Input
                                     id="password"
                                     v-model="form.password"
                                     type="password"
-                                    :placeholder="t('users.password_placeholder')"
+                                    :placeholder="
+                                        t('users.password_placeholder')
+                                    "
                                 />
-                                <p class="text-xs text-muted-foreground">{{ t('users.change_password_hint') }}</p>
-                                <span v-if="form.errors.password" class="text-xs font-medium text-destructive">
+                                <p class="text-xs text-muted-foreground">
+                                    {{ t('users.change_password_hint') }}
+                                </p>
+                                <span
+                                    v-if="form.errors.password"
+                                    class="text-xs font-medium text-destructive"
+                                >
                                     {{ form.errors.password }}
                                 </span>
                             </div>
 
                             <div class="grid gap-2">
-                                <Label for="password_confirmation">{{ t('users.password_confirmation') }}</Label>
+                                <Label for="password_confirmation">{{
+                                    t('users.password_confirmation')
+                                }}</Label>
                                 <Input
                                     id="password_confirmation"
                                     v-model="form.password_confirmation"
                                     type="password"
-                                    :placeholder="t('users.password_placeholder')"
+                                    :placeholder="
+                                        t('users.password_placeholder')
+                                    "
                                 />
                             </div>
                         </div>
@@ -195,13 +246,17 @@ const submit = () => {
                             <Checkbox
                                 id="email_verified"
                                 :checked="form.email_verified"
-                                :key="form.email_verified ? 'verified' : 'unverified'"
+                                :key="
+                                    form.email_verified
+                                        ? 'verified'
+                                        : 'unverified'
+                                "
                                 @update:checked="form.email_verified = !!$event"
                             />
                             <div class="grid gap-1.5 leading-none">
                                 <label
                                     for="email_verified"
-                                    class="text-sm font-medium text-foreground cursor-pointer"
+                                    class="cursor-pointer text-sm font-medium text-foreground"
                                 >
                                     {{ t('users.email_verified') }}
                                 </label>

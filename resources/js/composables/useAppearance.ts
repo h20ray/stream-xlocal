@@ -33,15 +33,23 @@ export function updateTheme(value: Appearance): void {
 
     const doc = document as any;
 
-    if (!doc.startViewTransition) {
-        applyTheme();
+    try {
+        const transition = doc.startViewTransition(() => {
+            applyTheme();
+        });
 
-        return;
+        if (
+            transition &&
+            typeof transition.finished === 'object' &&
+            typeof transition.finished.catch === 'function'
+        ) {
+            transition.finished.catch(() => {
+                // Silently ignore aborted view transitions in Chrome
+            });
+        }
+    } catch {
+        applyTheme();
     }
-
-    doc.startViewTransition(() => {
-        applyTheme();
-    });
 }
 
 const setCookie = (name: string, value: string, days = 365) => {

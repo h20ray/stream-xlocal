@@ -1,0 +1,21 @@
+{
+    "card_title": "Wisaya Impor & Cadangan Stasiun",
+    "coming_soon": "Wisaya unggah dan pemetaan akan segera hadir.",
+    "download_sample": "Unduh Templat JSON Contoh",
+    "export_button": "Ekspor Semua Stasiun (JSON)",
+    "export_card_desc": "Unduh cadangan JSON lengkap dari semua stasiun termasuk kategori, konfigurasi streaming, dan metadata SEO.",
+    "export_card_title": "Ekspor Cadangan",
+    "file_hint": "Pilih berkas .json valid yang dihasilkan dari ekspor atau mengikuti skema standar.",
+    "file_label": "Berkas Konfigurasi JSON",
+    "import_button": "Impor Stasiun",
+    "import_card_desc": "Unggah berkas JSON yang berisi konfigurasi stasiun untuk mengimpor atau memperbarui stasiun radio secara masal.",
+    "import_card_title": "Impor Stasiun dari Berkas",
+    "page_subtitle": "Ekspor cadangan stasiun atau impor masal konfigurasi stasiun radio dari berkas JSON.",
+    "page_title": "Impor & Ekspor Stasiun",
+    "policy_label": "Kebijakan Duplikat",
+    "policy_overwrite": "Timpa - Perbarui stasiun yang ada dengan slug yang cocok",
+    "policy_rename": "Ubah Nama - Tambahkan akhiran angka ke slug untuk stasiun duplikat",
+    "policy_skip": "Lewati - Pertahankan stasiun yang ada dan abaikan duplikat",
+    "title": "Impor",
+    "uploading": "Mengimpor Stasiun..."
+}

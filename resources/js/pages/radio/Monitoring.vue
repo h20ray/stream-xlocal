@@ -22,8 +22,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useDateFormatter } from '@/composables/useDateFormatter';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
-import type { PlayerStation } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import type { PlayerStation } from '@/composables/useXLocalPlayer';
 import {
     health as radioHealth,
     monitoring as radioMonitoring,
@@ -66,7 +66,7 @@ const props = defineProps<{
 }>();
 
 const isMounted = ref(false);
-const { play, stop, state: playerState } = useXlocalPlayer();
+const { play, stop, state: playerState } = useXLocalPlayer();
 const playingStationId = ref<number | null>(playerState.station?.id ?? null);
 
 function refreshPage(): void {
@@ -303,20 +303,22 @@ function healthDot(status: string) {
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-12 whitespace-nowrap px-4 py-3"></th>
-                        <th class="whitespace-nowrap px-4 py-3">
+                        <th class="w-12 px-4 py-3 whitespace-nowrap"></th>
+                        <th class="px-4 py-3 whitespace-nowrap">
                             {{ $t('radio.stations.name') }}
                         </th>
-                        <th class="whitespace-nowrap px-4 py-3">
+                        <th class="px-4 py-3 whitespace-nowrap">
                             {{ $t('radio.monitoring.health_status') }}
                         </th>
-                        <th class="w-20 whitespace-nowrap px-4 py-3 text-right">
+                        <th class="w-20 px-4 py-3 text-right whitespace-nowrap">
                             {{ $t('radio.stations.listeners') }}
                         </th>
-                        <th class="hidden whitespace-nowrap px-4 py-3 text-right lg:table-cell">
+                        <th
+                            class="hidden px-4 py-3 text-right whitespace-nowrap lg:table-cell"
+                        >
                             {{ $t('radio.monitoring.time') }}
                         </th>
-                        <th class="w-28 whitespace-nowrap px-4 py-3 text-right">
+                        <th class="w-28 px-4 py-3 text-right whitespace-nowrap">
                             {{ $t('radio.stations.actions') }}
                         </th>
                     </tr>
@@ -349,13 +351,17 @@ function healthDot(status: string) {
                                         />
                                         <Loader2
                                             v-if="
-                                                playerState.station?.id === station.id && playerState.isLoading
+                                                playerState.station?.id ===
+                                                    station.id &&
+                                                playerState.isLoading
                                             "
-                                            class="absolute size-4 text-white animate-spin drop-shadow"
+                                            class="absolute size-4 animate-spin text-white drop-shadow"
                                         />
                                         <Pause
                                             v-else-if="
-                                                playerState.station?.id === station.id && playerState.isPlaying
+                                                playerState.station?.id ===
+                                                    station.id &&
+                                                playerState.isPlaying
                                             "
                                             class="absolute size-4 text-white drop-shadow"
                                         />

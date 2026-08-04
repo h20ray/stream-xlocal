@@ -168,7 +168,9 @@ async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
 
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
-            const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+            const entry = item.webkitGetAsEntry
+                ? item.webkitGetAsEntry()
+                : null;
 
             if (entry) {
                 promises.push(readEntryRecursively(entry, extractedFiles));
@@ -189,7 +191,10 @@ async function extractFilesFromDropEvent(e: DragEvent): Promise<File[]> {
     return extractedFiles;
 }
 
-async function readEntryRecursively(entry: any, fileList: File[]): Promise<void> {
+async function readEntryRecursively(
+    entry: any,
+    fileList: File[],
+): Promise<void> {
     if (entry.isFile) {
         await new Promise<void>((resolve) => {
             entry.file(
@@ -237,7 +242,9 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
         return;
     }
 
-    const lrcFiles = filesList.filter((f) => f.name.toLowerCase().endsWith('.lrc'));
+    const lrcFiles = filesList.filter((f) =>
+        f.name.toLowerCase().endsWith('.lrc'),
+    );
     const nonLrcCount = filesList.length - lrcFiles.length;
 
     if (lrcFiles.length === 0) {
@@ -247,23 +254,32 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
     }
 
     if (nonLrcCount > 0) {
-        toast.info(t('radio.plugins.lyrics.skipped_non_lrc', { count: nonLrcCount }));
+        toast.info(
+            t('radio.plugins.lyrics.skipped_non_lrc', { count: nonLrcCount }),
+        );
     }
 
     try {
         isUploading.value = true;
         const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
 
-        const response = await fetch('/admin/radio/plugins/lyrics/check-duplicates', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
+        const response = await fetch(
+            '/admin/radio/plugins/lyrics/check-duplicates',
+            {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
             },
-            body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
-        });
+        );
 
         if (response.ok) {
             const data = await response.json();
@@ -326,7 +342,11 @@ async function processNextChunk(): Promise<void> {
         chunk.forEach((file) => formData.append('files[]', file));
 
         const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
 
         const response = await fetch('/admin/radio/plugins/lyrics/upload', {
             method: 'POST',
@@ -384,18 +404,21 @@ function deleteFile(filename: string): void {
     }
 
     deletingFile.value = filename;
-    router.delete(`/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            toast.success(t('radio.plugins.lyrics.delete_success'));
+    router.delete(
+        `/admin/radio/plugins/lyrics/${encodeURIComponent(filename)}`,
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(t('radio.plugins.lyrics.delete_success'));
+            },
+            onError: () => {
+                toast.error(t('radio.plugins.lyrics.delete_error'));
+            },
+            onFinish: () => {
+                deletingFile.value = null;
+            },
         },
-        onError: () => {
-            toast.error(t('radio.plugins.lyrics.delete_error'));
-        },
-        onFinish: () => {
-            deletingFile.value = null;
-        },
-    });
+    );
 }
 
 function formatDate(isoString: string): string {
@@ -427,7 +450,9 @@ function formatDate(isoString: string): string {
         v-if="isDraggingGlobal"
         class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background/90 backdrop-blur-md transition-all duration-300 select-none"
     >
-        <div class="rounded-full bg-primary/10 p-6 text-primary ring-8 ring-primary/5 animate-pulse">
+        <div
+            class="animate-pulse rounded-full bg-primary/10 p-6 text-primary ring-8 ring-primary/5"
+        >
             <FolderUp class="size-16" />
         </div>
         <div class="text-center">
@@ -442,7 +467,9 @@ function formatDate(isoString: string): string {
 
     <div class="space-y-6 p-6">
         <!-- Top Action Bar -->
-        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div
+            class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+        >
             <div class="flex items-center gap-3">
                 <Link
                     href="/admin/radio/plugins"
@@ -451,7 +478,9 @@ function formatDate(isoString: string): string {
                     <ArrowLeft class="size-4" />
                 </Link>
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         {{ $t('radio.plugins.lyrics.title') }}
                     </h1>
                     <p class="text-xs text-muted-foreground">
@@ -514,16 +543,22 @@ function formatDate(isoString: string): string {
                     <Input
                         v-model="searchQuery"
                         type="text"
-                        :placeholder="$t('radio.plugins.lyrics.search_placeholder')"
+                        :placeholder="
+                            $t('radio.plugins.lyrics.search_placeholder')
+                        "
                         class="h-9 pl-9 text-xs"
                     />
                 </div>
 
-                <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                <div
+                    class="flex items-center gap-2 text-xs text-muted-foreground"
+                >
                     <Zap class="size-3.5 text-emerald-500" />
                     <span>
                         {{ $t('radio.plugins.lyrics.total_files') }}:
-                        <strong class="text-foreground">{{ files.total }}</strong>
+                        <strong class="text-foreground">{{
+                            files.total
+                        }}</strong>
                     </span>
                 </div>
             </div>
@@ -531,12 +566,32 @@ function formatDate(isoString: string): string {
             <CardContent class="p-0">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="border-b border-border bg-muted/40 font-semibold text-muted-foreground select-none">
+                        <thead
+                            class="border-b border-border bg-muted/40 font-semibold text-muted-foreground select-none"
+                        >
                             <tr>
-                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_filename') }}</th>
-                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_size') }}</th>
-                                <th class="px-4 py-3">{{ $t('radio.plugins.lyrics.table_uploaded') }}</th>
-                                <th class="px-4 py-3 text-right">{{ $t('radio.plugins.lyrics.table_actions') }}</th>
+                                <th class="px-4 py-3">
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_filename',
+                                        )
+                                    }}
+                                </th>
+                                <th class="px-4 py-3">
+                                    {{ $t('radio.plugins.lyrics.table_size') }}
+                                </th>
+                                <th class="px-4 py-3">
+                                    {{
+                                        $t(
+                                            'radio.plugins.lyrics.table_uploaded',
+                                        )
+                                    }}
+                                </th>
+                                <th class="px-4 py-3 text-right">
+                                    {{
+                                        $t('radio.plugins.lyrics.table_actions')
+                                    }}
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/30">
@@ -545,25 +600,41 @@ function formatDate(isoString: string): string {
                                 :key="file.name"
                                 class="group transition-colors hover:bg-muted/30"
                             >
-                                <td class="px-4 py-3 font-mono font-medium text-foreground">
-                                    <div class="flex items-center gap-2 truncate">
-                                        <FileText class="size-4 shrink-0 text-primary" />
-                                        <span class="truncate">{{ file.name }}</span>
+                                <td
+                                    class="px-4 py-3 font-mono font-medium text-foreground"
+                                >
+                                    <div
+                                        class="flex items-center gap-2 truncate"
+                                    >
+                                        <FileText
+                                            class="size-4 shrink-0 text-primary"
+                                        />
+                                        <span class="truncate">{{
+                                            file.name
+                                        }}</span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 font-mono text-muted-foreground">
+                                <td
+                                    class="px-4 py-3 font-mono text-muted-foreground"
+                                >
                                     {{ file.size }}
                                 </td>
                                 <td class="px-4 py-3 text-muted-foreground">
                                     {{ formatDate(file.uploaded_at) }}
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    <div class="flex items-center justify-end gap-1">
+                                    <div
+                                        class="flex items-center justify-end gap-1"
+                                    >
                                         <Button
                                             size="icon-sm"
                                             variant="ghost"
                                             class="h-7 w-7 shrink-0 text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground"
-                                            :title="$t('radio.plugins.lyrics.view_lyric')"
+                                            :title="
+                                                $t(
+                                                    'radio.plugins.lyrics.view_lyric',
+                                                )
+                                            "
                                             @click="openViewModal(file.name)"
                                         >
                                             <Eye class="size-3.5" />
@@ -572,11 +643,15 @@ function formatDate(isoString: string): string {
                                             size="icon-sm"
                                             variant="ghost"
                                             class="h-7 w-7 shrink-0 text-destructive transition-opacity hover:bg-destructive/10"
-                                            :disabled="deletingFile === file.name"
+                                            :disabled="
+                                                deletingFile === file.name
+                                            "
                                             @click="deleteFile(file.name)"
                                         >
                                             <Loader2
-                                                v-if="deletingFile === file.name"
+                                                v-if="
+                                                    deletingFile === file.name
+                                                "
                                                 class="size-3.5 animate-spin"
                                             />
                                             <Trash2 v-else class="size-3.5" />
@@ -587,10 +662,18 @@ function formatDate(isoString: string): string {
 
                             <tr v-if="files.data.length === 0">
                                 <td colspan="4" class="px-4 py-12 text-center">
-                                    <div class="flex flex-col items-center gap-2 text-muted-foreground">
-                                        <FolderUp class="size-8 text-muted-foreground/40" />
+                                    <div
+                                        class="flex flex-col items-center gap-2 text-muted-foreground"
+                                    >
+                                        <FolderUp
+                                            class="size-8 text-muted-foreground/40"
+                                        />
                                         <p class="text-sm font-medium">
-                                            {{ $t('radio.plugins.lyrics.no_files') }}
+                                            {{
+                                                $t(
+                                                    'radio.plugins.lyrics.no_files',
+                                                )
+                                            }}
                                         </p>
                                     </div>
                                 </td>
@@ -616,8 +699,9 @@ function formatDate(isoString: string): string {
                             :href="link.url || '#'"
                             class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2 font-medium transition-colors select-none"
                             :class="{
-                                'border-primary bg-primary text-primary-foreground': link.active,
-                                'border-border bg-card hover:bg-muted text-foreground':
+                                'border-primary bg-primary text-primary-foreground':
+                                    link.active,
+                                'border-border bg-card text-foreground hover:bg-muted':
                                     !link.active && link.url,
                                 'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
                                     !link.url,

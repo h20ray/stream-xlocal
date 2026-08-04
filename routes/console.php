@@ -16,3 +16,7 @@ Schedule::job(new FetchMetadataJob)->everyFiveSeconds();
 
 // Run radio health check probes every minute
 Schedule::job(new HealthCheckJob)->everyMinute();
+
+// Run station metadata harvester background scheduler every minute; the
+// configured harvest interval (1m/2m/5m) is enforced inside the command.
+Schedule::command('radio:harvest-metadata')->everyMinute();

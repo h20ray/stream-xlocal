@@ -9,6 +9,27 @@
     "curated": {
         "title": "Curated Channels"
     },
+    "chart": {
+        "badge": "Live Rankings",
+        "empty_subtitle": "Once stations start playing tracks, the Top 40 will appear here.",
+        "empty_title": "The chart is warming up",
+        "listen_on": "Listen on",
+        "load_error": "We couldn't load the Top Chart right now.",
+        "movement": {
+            "down": "Down from last week",
+            "new": "New entry",
+            "new_short": "New",
+            "steady": "No change",
+            "up": "Up from last week"
+        },
+        "plays": "Plays",
+        "preview_toggle": "Play or pause preview",
+        "preview_unavailable": "Preview not available for this track.",
+        "retry": "Try Again",
+        "subtitle": "The 40 most-played songs across all stations this week.",
+        "title": "Top Chart",
+        "tracked": "{count} tracks charting"
+    },
     "discovery": {
         "clear_filters": "Clear Filters",
         "featured": "Featured",
@@ -38,7 +59,8 @@
         "discover": "Discover",
         "home": "Home",
         "login": "Log In",
-        "register": "Sign Up"
+        "register": "Sign Up",
+        "top_chart": "Top Chart"
     },
     "partners": {
         "title": "Premium Partners"
@@ -83,6 +105,7 @@
         "pending_request_title": "Pending Request",
         "premium": "Premium Station",
         "previous": "Previous",
+        "read_more": "Read more",
         "related": "Related Stations",
         "request_button": "Request",
         "request_status": "Status:",
@@ -103,6 +126,7 @@
         "retry_location_btn": "Retry Location Btn",
         "share_location": "Share Location",
         "share_location_btn": "Share Location Btn",
+        "show_less": "Show less",
         "social_links": "Connect",
         "stream_copied": "Stream URL Copied!",
         "try_again": "Try Again",

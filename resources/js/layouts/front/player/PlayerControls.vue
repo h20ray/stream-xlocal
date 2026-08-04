@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronUp, Loader2, Pause, Play, Volume2, VolumeX } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import type { PlayerState } from '@/composables/useXlocalPlayer';
+import type { PlayerState } from '@/composables/useXLocalPlayer';
 
 interface Props {
     state: PlayerState;
@@ -64,20 +64,13 @@ const emit = defineEmits<{
             }"
             @click="emit('togglePlay')"
         >
-            <Loader2
-                v-if="props.state.isLoading"
-                class="size-4 animate-spin"
-            />
+            <Loader2 v-if="props.state.isLoading" class="size-4 animate-spin" />
             <Pause
                 v-else-if="props.state.isPlaying"
                 class="size-4"
                 fill="currentColor"
             />
-            <Play
-                v-else
-                class="size-4 translate-x-px"
-                fill="currentColor"
-            />
+            <Play v-else class="size-4 translate-x-px" fill="currentColor" />
         </Button>
 
         <!-- Expand button: only shown if station has lyrics or supports song requests -->

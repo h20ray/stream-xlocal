@@ -199,13 +199,23 @@ function resetToDefault() {
                                     ]"
                                 >
                                     <span
-                                        class="h-6 w-full rounded-md border flex overflow-hidden"
+                                        class="flex h-6 w-full overflow-hidden rounded-md border"
                                         :style="{
                                             borderColor: color.border,
                                         }"
                                     >
-                                        <span class="h-full w-1/2" :style="{ backgroundColor: color.lightBg }"></span>
-                                        <span class="h-full w-1/2" :style="{ backgroundColor: color.darkBg }"></span>
+                                        <span
+                                            class="h-full w-1/2"
+                                            :style="{
+                                                backgroundColor: color.lightBg,
+                                            }"
+                                        ></span>
+                                        <span
+                                            class="h-full w-1/2"
+                                            :style="{
+                                                backgroundColor: color.darkBg,
+                                            }"
+                                        ></span>
                                     </span>
                                     <span class="text-xs font-medium">{{
                                         t(

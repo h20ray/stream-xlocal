@@ -212,17 +212,17 @@ function deleteCategory(id: number) {
                     class="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase"
                 >
                     <tr>
-                        <th class="w-12 whitespace-nowrap px-6 py-3"></th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="w-12 px-6 py-3 whitespace-nowrap"></th>
+                        <th class="px-6 py-3 whitespace-nowrap">
                             {{ $t('radio.categories.name') }}
                         </th>
-                        <th class="whitespace-nowrap px-6 py-3">
+                        <th class="px-6 py-3 whitespace-nowrap">
                             {{ $t('radio.categories.description') }}
                         </th>
-                        <th class="w-36 whitespace-nowrap px-6 py-3">
+                        <th class="w-36 px-6 py-3 whitespace-nowrap">
                             {{ $t('radio.categories.created') }}
                         </th>
-                        <th class="w-28 whitespace-nowrap px-6 py-3 text-right">
+                        <th class="w-28 px-6 py-3 text-right whitespace-nowrap">
                             {{ $t('radio.categories.actions') }}
                         </th>
                     </tr>

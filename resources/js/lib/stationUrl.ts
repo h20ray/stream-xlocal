@@ -15,12 +15,14 @@ export interface StationUrlParams {
  */
 export function getPublicStationUrl(station: StationUrlParams): string {
     if (station.is_premium || station.isPremium) {
-        const alias = station.route_alias || station.custom_slug || station.slug;
+        const alias =
+            station.route_alias || station.custom_slug || station.slug;
 
         return `/${alias}`;
     }
 
-    const country = (station.country_code ?? station.country)?.toLowerCase() || 'intl';
+    const country =
+        (station.country_code ?? station.country)?.toLowerCase() || 'intl';
 
     return `/radio/${country}/${station.slug}`;
 }

@@ -1,6 +1,6 @@
 import { createEchoInstance } from '@/echo';
-import { connectRadioSSE  } from './useRadioSSE';
-import type {SSEMetadata} from './useRadioSSE';
+import { connectRadioSSE } from './useRadioSSE';
+import type { SSEMetadata } from './useRadioSSE';
 
 /**
  * Subscribe to a station's Echo channel and wire TrackChanged / ListenersUpdated
@@ -29,7 +29,9 @@ function connectEchoChannel(
     };
 
     try {
-        const channel = echo.channel(`stream-xlocal.radio.station.${stationId}`);
+        const channel = echo.channel(
+            `stream-xlocal.radio.station.${stationId}`,
+        );
         const pusher = (echo.connector as any)?.pusher;
 
         if (pusher?.connection) {
@@ -54,10 +56,18 @@ function connectEchoChannel(
                     title: e.track.title || '',
                     artist: e.track.artist || '',
                     artworkUrl: e.track.artwork_url || null,
-                    playedAt: e.track.played_at ? Math.floor(new Date(e.track.played_at).getTime() / 1000) : null,
+                    playedAt: e.track.played_at
+                        ? Math.floor(
+                              new Date(e.track.played_at).getTime() / 1000,
+                          )
+                        : null,
                 };
 
-                if (e.track.listeners_count !== undefined && e.track.listeners_count !== null && Number(e.track.listeners_count) >= 0) {
+                if (
+                    e.track.listeners_count !== undefined &&
+                    e.track.listeners_count !== null &&
+                    Number(e.track.listeners_count) >= 0
+                ) {
                     data.listeners = Number(e.track.listeners_count);
                 }
 
@@ -66,7 +76,12 @@ function connectEchoChannel(
         });
 
         channel.listen('.ListenersUpdated', (e: any) => {
-            if (onMetadata && e.listenersCount !== undefined && e.listenersCount !== null && Number(e.listenersCount) >= 0) {
+            if (
+                onMetadata &&
+                e.listenersCount !== undefined &&
+                e.listenersCount !== null &&
+                Number(e.listenersCount) >= 0
+            ) {
                 onMetadata({ listeners: Number(e.listenersCount) });
             }
         });
@@ -88,6 +103,7 @@ export function connectRadioLiveMetadata(
     onMetadata?: (data: Partial<SSEMetadata>) => void,
     onError?: () => void,
     metadataMethod: 'auto' | 'websocket' | 'sse' | 'polling' = 'auto',
+    provider?: string | null,
 ): () => void {
     const cleanups: Array<() => void> = [];
     const teardown = () => {
@@ -98,7 +114,12 @@ export function connectRadioLiveMetadata(
     if (metadataMethod === 'sse') {
         if (apiBaseUrl && stationIdentifier) {
             cleanups.push(
-                connectRadioSSE(apiBaseUrl, stationIdentifier, (data) => onMetadata?.(data), onError),
+                connectRadioSSE(
+                    apiBaseUrl,
+                    stationIdentifier,
+                    (data) => onMetadata?.(data),
+                    onError,
+                ),
             );
         }
 
@@ -130,10 +151,24 @@ export function connectRadioLiveMetadata(
     }
 
     // SSE fallback — Echo unavailable / setup threw.
-    if (apiBaseUrl && stationIdentifier) {
+    // Centrifugo SSE (/api/live/nowplaying/sse) is an AzuraCast-specific protocol endpoint.
+    // For non-AzuraCast providers (RadioJar, Revma, Icecast, Shoutcast, Manual), do not attempt external SSE.
+    // Use the explicit provider field; fall back to URL-based hint only when provider is unknown.
+    const isAzuraCast =
+        provider === 'azuracast' ||
+        (provider == null && apiBaseUrl && apiBaseUrl.includes('azuracast'));
+
+    if (apiBaseUrl && stationIdentifier && isAzuraCast) {
         cleanups.push(
-            connectRadioSSE(apiBaseUrl, stationIdentifier, (data) => onMetadata?.(data), onError),
+            connectRadioSSE(
+                apiBaseUrl,
+                stationIdentifier,
+                (data) => onMetadata?.(data),
+                onError,
+            ),
         );
+    } else {
+        onError?.();
     }
 
     return teardown;

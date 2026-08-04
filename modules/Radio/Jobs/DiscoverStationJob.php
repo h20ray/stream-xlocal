@@ -43,11 +43,19 @@ class DiscoverStationJob implements ShouldQueue
             return;
         }
 
-        $fallbackOrder = ['azuracast', 'icecast', 'shoutcast', 'revma'];
+        $detectedProvider = null;
+        $urlLower = strtolower($this->url);
+        if (str_contains($urlLower, 'radiojar.com')) {
+            $detectedProvider = 'radiojar';
+        } elseif (str_contains($urlLower, 'revma')) {
+            $detectedProvider = 'revma';
+        }
 
-        // If a specific non-generic provider was requested, try it first, otherwise run smart discovery order
-        $providersToTry = ($this->provider && ! in_array($this->provider, ['manual', 'revma'], true))
-            ? array_unique(array_merge([$this->provider], $fallbackOrder))
+        $targetProvider = $this->provider ?: $detectedProvider;
+        $fallbackOrder = ['azuracast', 'radiojar', 'revma', 'icecast', 'shoutcast'];
+
+        $providersToTry = $targetProvider
+            ? array_unique(array_merge([$targetProvider], $fallbackOrder))
             : $fallbackOrder;
 
         $lastError = null;
@@ -61,10 +69,17 @@ class DiscoverStationJob implements ShouldQueue
                 $provider = $providerManager->driver($providerName);
                 $result = $provider->discover($this->url);
 
+                $discoveryData = array_merge($result->toArray(), ['provider' => $providerName]);
+
+                if ($providerName === 'radiojar' || str_contains(strtolower($this->url), 'radiojar.com')) {
+                    $existingSettings = $discoveryData['settings_json'] ?? [];
+                    $discoveryData['settings_json'] = array_merge($existingSettings, ['stream_proxy_enabled' => false]);
+                }
+
                 Cache::put("radio:discovery:{$this->token}", [
                     'status' => 'success',
                     'url' => $this->url,
-                    'result' => array_merge($result->toArray(), ['provider' => $providerName]),
+                    'result' => $discoveryData,
                     'error' => null,
                 ], 600);
 

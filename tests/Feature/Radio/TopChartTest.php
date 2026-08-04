@@ -1,0 +1,433 @@
+<?php
+
+namespace Tests\Feature\Radio;
+
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
+use Modules\Radio\Services\Analytics\TopChartService;
+use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
+use Tests\TestCase;
+
+class TopChartTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::flush();
+
+        // Prevent stray real network calls; each test registers its own iTunes
+        // stub (first registered wins, so per-test fakes must be the only ones).
+        Http::preventStrayRequests();
+    }
+
+    protected function fakeItunesPreview(): void
+    {
+        Http::fake([
+            'itunes.apple.com/*' => Http::response([
+                'resultCount' => 1,
+                'results' => [
+                    [
+                        'previewUrl' => 'https://example.com/preview.m4a',
+                        'trackId' => 123456,
+                    ],
+                ],
+            ], 200),
+        ]);
+    }
+
+    protected function createStation(): RadioStation
+    {
+        return RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+    }
+
+    protected function logPlay(RadioStation $station, string $title, string $artist, \DateTimeInterface $playedAt): void
+    {
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'content_type' => 'song',
+            'title' => $title,
+            'artist' => $artist,
+            'listeners_count' => 10,
+            'played_at' => $playedAt,
+        ]);
+    }
+
+    public function test_top_chart_returns_404_when_plugin_disabled(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'false');
+
+        $this->get('/top-chart')->assertNotFound();
+    }
+
+    public function test_top_chart_hidden_from_shared_props_when_disabled(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'false');
+
+        $this->get('/discover')
+            ->assertInertia(fn ($page) => $page->where('siteSettings.top_chart_enabled', false));
+    }
+
+    public function test_top_chart_returns_404_when_analytics_plugin_disabled(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => false]);
+
+        $this->get('/top-chart')->assertNotFound();
+    }
+
+    public function test_top_chart_defers_tracks_prop_on_initial_load(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $response = $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->missing('tracks')
+            );
+
+        // The deferred group metadata is page-level (not inside props), so
+        // assert it directly on the page view data.
+        $this->assertSame(['tracks'], $response->viewData('page')['deferredProps']['default'] ?? null);
+    }
+
+    public function test_top_chart_recovers_from_deferred_prop_failure(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Popular Song', 'Artist A', now()->subDays(1));
+
+        // Force the deferred resolution to throw so the rescue flag kicks in.
+        $this->mock(TopChartService::class, fn ($mock) => $mock
+            ->shouldReceive('getChart')
+            ->andThrow(new \Exception('chart build failed'))
+        );
+
+        $page = $this->get('/top-chart')->assertOk()->viewData('page');
+
+        // Simulate the client-side deferred partial reload. The rescued prop
+        // stays missing, so the <Deferred> #rescue slot renders the error UI.
+        $reload = $this->get('/top-chart', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Partial-Component' => 'front/TopChart',
+            'X-Inertia-Partial-Only' => 'tracks',
+            'X-Inertia-Version' => $page['version'],
+        ])->assertOk();
+
+        $payload = json_decode($reload->getContent(), true);
+
+        $this->assertSame(['tracks'], $payload['rescuedProps'] ?? null);
+        $this->assertArrayNotHasKey('tracks', $payload['props']);
+    }
+
+    public function test_top_chart_renders_deduped_tracks_ordered_by_play_count(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // "Popular Song" played 3x, "Second Song" played 1x — all within last 7 days.
+        $this->logPlay($station, 'Popular Song', 'Artist A', now()->subDays(1));
+        $this->logPlay($station, 'Popular Song', 'Artist A', now()->subDays(2));
+        $this->logPlay($station, 'Popular Song', 'Artist A', now()->subDays(3));
+        $this->logPlay($station, 'Second Song', 'Artist B', now()->subDays(1));
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.title', 'Popular Song')
+                    ->where('tracks.0.play_count', 3)
+                    ->where('tracks.0.rank', 1)
+                    ->where('tracks.1.title', 'Second Song')
+                )
+            );
+    }
+
+    public function test_top_chart_computes_movement_new_entry(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+        $this->logPlay($station, 'Fresh Track', 'New Artist', now()->subDays(1));
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.movement', 'new')
+                )
+            );
+    }
+
+    public function test_top_chart_searches_itunes_preview_with_primary_artist_only(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Ambang Rindu', 'The Lantis, Kunto Aji', now()->subHours(1));
+
+        $this->fakeItunesPreview();
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artist', 'The Lantis, Kunto Aji')
+                    ->where('tracks.0.preview_url', 'https://example.com/preview.m4a')
+                )
+            );
+
+        // The full artist string returns 0 iTunes results — the term must use
+        // the primary artist only, never the comma-joined artist list.
+        Http::assertSent(fn ($request) => str_contains(
+            (string) $request->url(),
+            'term=The%20Lantis%20Ambang%20Rindu'
+        ));
+    }
+
+    public function test_top_chart_prefers_local_itunes_artwork_over_station_artwork(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        Storage::fake('public');
+
+        $station = $this->createStation();
+
+        // Station supplies a remote generic CDN image; iTunes has canonical art.
+        $this->logPlay($station, 'Ambang Rindu', 'The Lantis, Kunto Aji', now()->subHours(1));
+        RadioSongHistory::where('title', 'Ambang Rindu')->update([
+            'artwork_url' => 'https://relay.mrn.co.id/static/uploads/album_art.1687510032.png',
+        ]);
+
+        Http::fake([
+            'https://example.com/cover/600x600bb.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => Http::response([
+                'results' => [
+                    [
+                        'artistName' => 'The Lantis',
+                        'trackName' => 'Ambang Rindu',
+                        'artworkUrl100' => 'https://example.com/cover/100x100bb.jpg',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover/600x600bb.jpg').'.jpg')
+                )
+            );
+    }
+
+    public function test_top_chart_falls_back_to_brand_icon_when_itunes_fails(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        Setting::set('site_icon', '/storage/brand/icon.png');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+
+        // Station supplies its own artwork — it must NOT be used; the chart
+        // falls back to the app brand icon instead.
+        $this->logPlay($station, 'Ambang Rindu', 'The Lantis, Kunto Aji', now()->subHours(1));
+        RadioSongHistory::where('title', 'Ambang Rindu')->update([
+            'artwork_url' => 'https://relay.mrn.co.id/static/uploads/album_art.1687510032.png',
+        ]);
+
+        // iTunes unreachable — chart must fall back to the brand icon.
+        Http::fake([
+            'itunes.apple.com/*' => Http::response([], 500),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artwork_url', '/storage/brand/icon.png')
+                )
+            );
+    }
+
+    public function test_top_chart_computes_upward_movement_against_previous_week(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // Previous window: "Climber" ranked #2 (1 play), "Faller" ranked #1 (2 plays).
+        $this->logPlay($station, 'Faller', 'Artist F', now()->subDays(10));
+        $this->logPlay($station, 'Faller', 'Artist F', now()->subDays(11));
+        $this->logPlay($station, 'Climber', 'Artist C', now()->subDays(12));
+
+        // Current window: "Climber" now #1 (3 plays), "Faller" now #2 (1 play).
+        $this->logPlay($station, 'Climber', 'Artist C', now()->subDays(1));
+        $this->logPlay($station, 'Climber', 'Artist C', now()->subDays(2));
+        $this->logPlay($station, 'Climber', 'Artist C', now()->subDays(3));
+        $this->logPlay($station, 'Faller', 'Artist F', now()->subDays(1));
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.title', 'Climber')
+                    ->where('tracks.0.movement', 'up')
+                    ->where('tracks.1.title', 'Faller')
+                    ->where('tracks.1.movement', 'down')
+                )
+            );
+    }
+
+    public function test_top_chart_fills_missing_genre_from_itunes(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        Storage::fake('public');
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Track 1', 'Artist One', now()->subHours(1));
+
+        Http::fake([
+            'https://example.com/cover1/600x600bb.jpg' => Http::response('fake image 1', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => Http::response([
+                'results' => [
+                    [
+                        'artistName' => 'Artist One',
+                        'trackName' => 'Track 1',
+                        'artworkUrl100' => 'https://example.com/cover1/100x100bb.jpg',
+                        'previewUrl' => 'https://example.com/preview1.m4a',
+                        'primaryGenreName' => 'Pop',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.genre', 'Pop')
+                )
+            );
+    }
+
+    public function test_top_chart_artwork_lookup_feeds_itunes_artwork_resolver(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'https://example.com/cover/600x600bb.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => Http::response([
+                'results' => [
+                    [
+                        'artistName' => 'Michael Jackson',
+                        'trackName' => 'Beat It',
+                        'artworkUrl100' => 'https://example.com/cover/100x100bb.jpg',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        // Warm the shared lookup cache exactly like a chart build would.
+        app(ItunesTrackLookup::class)->lookup('Beat It', 'Michael Jackson');
+
+        // The scored resolver must reuse the shared cache — the iTunes stub is
+        // consumed by the lookup above, so any second request would stray.
+        $resolver = app(ItunesArtworkResolver::class);
+        $artwork = $resolver->resolve('Beat It', 'Michael Jackson');
+
+        $this->assertStringStartsWith('/storage/artwork/', $artwork);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $artwork));
+    }
+
+    public function test_top_chart_batch_resolves_artwork_and_previews_on_cold_cache(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        Storage::fake('public');
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Track 1', 'Artist One', now()->subHours(1));
+        $this->logPlay($station, 'Track 2', 'Artist Two', now()->subHours(2));
+
+        Http::fake([
+            'https://example.com/cover1/600x600bb.jpg' => Http::response('fake image 1', 200, ['Content-Type' => 'image/jpeg']),
+            'https://example.com/cover2/600x600bb.jpg' => Http::response('fake image 2', 200, ['Content-Type' => 'image/jpeg']),
+            'itunes.apple.com/*' => function ($request) {
+                // Per-track iTunes results: the same-track artwork is swapped
+                // in for the 600×600 download URL.
+                $isTrackOne = str_contains((string) $request->url(), 'term=Artist%20One%20Track%201');
+
+                return Http::response([
+                    'results' => [
+                        $isTrackOne
+                            ? [
+                                'artistName' => 'Artist One',
+                                'trackName' => 'Track 1',
+                                'artworkUrl100' => 'https://example.com/cover1/100x100bb.jpg',
+                                'previewUrl' => 'https://example.com/preview1.m4a',
+                            ]
+                            : [
+                                'artistName' => 'Artist Two',
+                                'trackName' => 'Track 2',
+                                'artworkUrl100' => 'https://example.com/cover2/100x100bb.jpg',
+                                'previewUrl' => 'https://example.com/preview2.m4a',
+                            ],
+                    ],
+                ], 200);
+            },
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover1/600x600bb.jpg').'.jpg')
+                    ->where('tracks.1.artwork_url', '/storage/artwork/'.md5('https://example.com/cover2/600x600bb.jpg').'.jpg')
+                )
+            );
+    }
+}

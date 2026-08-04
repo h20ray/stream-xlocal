@@ -25,8 +25,12 @@ const emit = defineEmits<{
             class="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
         >
             <AlertCircle class="size-4 text-amber-500" />
-            <AlertTitle>{{ $t('front.station.location_required_title') }}</AlertTitle>
-            <AlertDescription class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <AlertTitle>{{
+                $t('front.station.location_required_title')
+            }}</AlertTitle>
+            <AlertDescription
+                class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <span>{{ $t('front.station.location_required_desc') }}</span>
                 <Button
                     size="sm"
@@ -46,12 +50,16 @@ const emit = defineEmits<{
         >
             <AlertCircle class="size-4 animate-spin text-blue-500" />
             <AlertTitle>{{ $t('front.station.checking_location') }}</AlertTitle>
-            <AlertDescription>{{ $t('front.station.checking_location_desc') }}</AlertDescription>
+            <AlertDescription>{{
+                $t('front.station.checking_location_desc')
+            }}</AlertDescription>
         </Alert>
 
         <!-- Location verified / ready state -->
         <Alert
-            v-else-if="props.locationState === 'ready' && !props.isOutsideRadius"
+            v-else-if="
+                props.locationState === 'ready' && !props.isOutsideRadius
+            "
             class="border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
         >
             <CheckCircle2 class="size-4 text-emerald-500" />
@@ -59,20 +67,29 @@ const emit = defineEmits<{
             <AlertDescription>
                 {{ $t('front.station.location_verified_desc') }}
                 <span v-if="props.userDistance !== null" class="font-medium">
-                    ({{ props.userDistance }}m {{ $t('front.station.from_station') }})
+                    ({{ props.userDistance }}m
+                    {{ $t('front.station.from_station') }})
                 </span>
             </AlertDescription>
         </Alert>
 
         <!-- Location failed / outside radius error -->
         <Alert
-            v-else-if="props.locationState === 'failed' || props.isOutsideRadius"
+            v-else-if="
+                props.locationState === 'failed' || props.isOutsideRadius
+            "
             variant="destructive"
         >
             <AlertCircle class="size-4" />
-            <AlertTitle>{{ $t('front.station.location_error_title') }}</AlertTitle>
-            <AlertDescription class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <span>{{ $t(props.locationError ?? 'front.station.outside_radius') }}</span>
+            <AlertTitle>{{
+                $t('front.station.location_error_title')
+            }}</AlertTitle>
+            <AlertDescription
+                class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <span>{{
+                    $t(props.locationError ?? 'front.station.outside_radius')
+                }}</span>
                 <Button
                     size="sm"
                     variant="outline"

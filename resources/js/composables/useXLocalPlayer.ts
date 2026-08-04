@@ -1,6 +1,11 @@
+import { EffectScope } from 'vue';
 import { translate } from '@/lib/i18n';
 import { state, toRelativeUrl } from './player/types';
-import type { PlayerMetadata, PlayerStation, PlayerState } from './player/types';
+import type {
+    PlayerMetadata,
+    PlayerStation,
+    PlayerState,
+} from './player/types';
 import { useAudioLiveness } from './player/useAudioLiveness';
 import { useAudioPlayback } from './player/useAudioPlayback';
 import { useCrossTabSync } from './player/useCrossTabSync';
@@ -14,15 +19,29 @@ const liveness = useAudioLiveness();
 const crossTab = useCrossTabSync();
 const metadata = usePlayerMetadata();
 
-// Initialize lyrics watcher
-metadata.watchLyrics(state);
+let lyricsEffectScope: EffectScope | null = null;
 
-// Setup network online/offline listeners
+function watchLyricsScoped(): void {
+    stopLyricsWatcher();
+
+    lyricsEffectScope = new EffectScope();
+    lyricsEffectScope.run(() => {
+        metadata.watchLyrics(state);
+    });
+}
+
+function stopLyricsWatcher(): void {
+    lyricsEffectScope?.stop();
+    lyricsEffectScope = null;
+}
+
 liveness.setupNetworkListeners(
     () => {
         if (state.station && (state.error || playback.getIsReconnecting())) {
             playback.clearRetry(() => liveness.stopLivenessCheck());
-            playback.initAudio(state.station, state, () => liveness.stopLivenessCheck());
+            playback.initAudio(state.station, state, () =>
+                liveness.stopLivenessCheck(),
+            );
         }
     },
     () => {
@@ -59,7 +78,7 @@ function normalizeStation(station: PlayerStation): PlayerStation {
     };
 }
 
-export function useXlocalPlayer() {
+export function useXLocalPlayer() {
     crossTab.registerHandler(() => {
         if (state.isPlaying) {
             pause();
@@ -99,6 +118,8 @@ export function useXlocalPlayer() {
                       lyrics: null,
                   };
 
+        watchLyricsScoped();
+
         playback.initAudio(
             normalized,
             state,
@@ -115,61 +136,13 @@ export function useXlocalPlayer() {
                 ),
         );
 
-        metadata.startMetadata(
-            normalized,
-            state,
-            playback.getAudio,
-            () => {
-                if (state.station) {
-                    playback.handleStreamFailure(state.station, state, () =>
-                        liveness.stopLivenessCheck(),
-                    );
-                }
-            },
-        );
-    }
-
-    function load(station: PlayerStation): void {
-        if (state.station?.id === station.id) {
-            return;
-        }
-
-        // Cancel previous station's retries/polls before loading new station
-        playback.clearRetry(() => liveness.stopLivenessCheck());
-        metadata.stopMetadata();
-
-        const normalized = normalizeStation(station);
-
-        state.station = normalized;
-        state.isPlaying = false;
-        state.isLoading = false;
-        state.error = null;
-
-        const initTitle = station.initialTitle ?? '';
-        const initArtist = station.initialArtist ?? '';
-
-        state.metadata = {
-            title: initTitle,
-            artist: initArtist,
-            artworkUrl: normalized.cachedArtworkUrl ?? normalized.logoUrl,
-            listeners: station.listeners ?? 0,
-            playedAt: null,
-            duration: null,
-            lyrics: null,
-        };
-
-        metadata.startMetadata(
-            normalized,
-            state,
-            playback.getAudio,
-            () => {
-                if (state.station) {
-                    playback.handleStreamFailure(state.station, state, () =>
-                        liveness.stopLivenessCheck(),
-                    );
-                }
-            },
-        );
+        metadata.startMetadata(normalized, state, playback.getAudio, () => {
+            if (state.station) {
+                playback.handleStreamFailure(state.station, state, () =>
+                    liveness.stopLivenessCheck(),
+                );
+            }
+        });
     }
 
     function pause(): void {
@@ -178,22 +151,40 @@ export function useXlocalPlayer() {
     }
 
     function resume(): void {
-        playback.clearRetry(() => liveness.stopLivenessCheck());
+        if (!state.station) {
+            return;
+        }
+
         crossTab.postStopPlayback();
 
         playback.resumePlayback(
             state,
             () => liveness.stopLivenessCheck(),
-            (st) => metadata.startMetadata(st, state, playback.getAudio),
+            (st) => {
+                metadata.startMetadata(st, state, playback.getAudio);
+                liveness.startLivenessCheck(
+                    st,
+                    playback.getAudio,
+                    () => state.isPlaying,
+                    (failedSt) =>
+                        playback.handleStreamFailure(failedSt, state, () =>
+                            liveness.stopLivenessCheck(),
+                        ),
+                );
+            },
             (st) => play(st),
         );
     }
 
     function stop(): void {
-        playback.stopPlayback(state, () => liveness.stopLivenessCheck());
+        liveness.stopLivenessCheck();
         metadata.stopMetadata();
+        stopLyricsWatcher();
+        playback.stopPlayback(state, () => liveness.stopLivenessCheck());
 
+        state.isDucked = false;
         state.lyricsLoading = false;
+        state.isFullscreen = false;
         state.metadata = {
             title: '',
             artist: '',
@@ -204,15 +195,14 @@ export function useXlocalPlayer() {
             lyrics: null,
         };
         state.station = null;
-        state.isFullscreen = false;
-    }
-
-    function setVolume(v: number): void {
-        playback.setVolume(v, state);
     }
 
     function toggleMute(): void {
         playback.toggleMute(state);
+    }
+
+    function setVolume(volume: number): void {
+        playback.setVolume(volume, state);
     }
 
     function toggleExpanded(): void {
@@ -223,20 +213,65 @@ export function useXlocalPlayer() {
         }
     }
 
-    function toggleFullscreen(): void {
-        state.isFullscreen = !state.isFullscreen;
+    function retryLyrics(): void {
+        metadata.retryLyrics(state);
     }
 
-    function isStationPlaying(id: number | string): boolean {
-        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isPlaying;
+    function duck(): void {
+        playback.duck(state);
     }
 
-    function isStationLoading(id: number | string): boolean {
-        return Boolean(state.station) && String(state.station?.id) === String(id) && state.isLoading;
+    function unDuck(): void {
+        playback.unDuck(state);
     }
 
-    function retryLyrics(): Promise<void> {
-        return metadata.retryLyrics(state);
+    function load(station: PlayerStation): void {
+        if (state.station?.id === station.id) {
+            return;
+        }
+
+        // Load the station as the current selection without autoplaying or
+        // tearing down a stream that may already be playing another station.
+        // Autoplay is handled by the caller via play() (user gesture).
+        playback.clearRetry(() => liveness.stopLivenessCheck());
+        metadata.stopMetadata();
+
+        const normalized = normalizeStation(station);
+
+        state.station = normalized;
+        state.isPlaying = false;
+        state.isLoading = false;
+        state.error = null;
+
+        state.metadata = {
+            title: station.initialTitle ?? '',
+            artist: station.initialArtist ?? '',
+            artworkUrl:
+                normalized.cachedArtworkUrl ??
+                normalized.coverUrl ??
+                normalized.logoUrl,
+            listeners: station.listeners ?? 0,
+            playedAt: null,
+            duration: null,
+            lyrics: null,
+        };
+
+        watchLyricsScoped();
+        metadata.startMetadata(normalized, state, playback.getAudio, () => {
+            if (state.station) {
+                playback.handleStreamFailure(state.station, state, () =>
+                    liveness.stopLivenessCheck(),
+                );
+            }
+        });
+    }
+
+    function isStationPlaying(stationId: number | string): boolean {
+        return state.isPlaying && state.station?.id === stationId;
+    }
+
+    function isStationLoading(stationId: number | string): boolean {
+        return state.isLoading && state.station?.id === stationId;
     }
 
     return {
@@ -245,15 +280,18 @@ export function useXlocalPlayer() {
         pause,
         resume,
         stop,
-        load,
-        setVolume,
         toggleMute,
+        setVolume,
         toggleExpanded,
-        toggleFullscreen,
+        retryLyrics,
+        duck,
+        unDuck,
+        load,
         isStationPlaying,
         isStationLoading,
-        retryLyrics,
     };
 }
 
-export { useXlocalPlayer as usePlayerStore };
+export function useXlocalPlayer() {
+    return useXLocalPlayer();
+}

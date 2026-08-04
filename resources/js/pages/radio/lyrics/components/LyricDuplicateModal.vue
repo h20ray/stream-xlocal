@@ -28,14 +28,18 @@ const emit = defineEmits<{
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-2 text-amber-500">
                     <AlertTriangle class="size-5" />
-                    <span>{{ $t('radio.plugins.lyrics.duplicate_detected') }}</span>
+                    <span>{{
+                        $t('radio.plugins.lyrics.duplicate_detected')
+                    }}</span>
                 </DialogTitle>
                 <DialogDescription>
                     {{ $t('radio.plugins.lyrics.duplicate_description') }}
                 </DialogDescription>
             </DialogHeader>
 
-            <div class="my-2 max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/40 p-3">
+            <div
+                class="my-2 max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/40 p-3"
+            >
                 <ul class="space-y-1.5 font-mono text-xs text-foreground">
                     <li
                         v-for="name in duplicateFiles.slice(0, 8)"
@@ -58,7 +62,9 @@ const emit = defineEmits<{
                 </p>
             </div>
 
-            <DialogFooter class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+            <DialogFooter
+                class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2"
+            >
                 <Button
                     variant="outline"
                     size="sm"

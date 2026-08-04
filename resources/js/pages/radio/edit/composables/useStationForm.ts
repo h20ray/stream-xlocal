@@ -6,7 +6,10 @@ import {
     checkDiscoveryStatus,
     discover as discoverAction,
 } from '@/actions/Modules/Radio/Http/Controllers/Admin/StationDiscoveryController';
-import { health as radioHealth, refresh as radioRefresh } from '@/routes/admin/radio';
+import {
+    health as radioHealth,
+    refresh as radioRefresh,
+} from '@/routes/admin/radio';
 
 export interface StationData {
     id: number;
@@ -137,10 +140,13 @@ export function useStationForm(station: { data: StationData }) {
             icecast: 'Icecast',
             shoutcast: 'Shoutcast',
             revma: 'Revma',
+            radiojar: 'RadioJar',
             manual: 'Manual',
         };
 
-        return map[raw.toLowerCase()] || raw.charAt(0).toUpperCase() + raw.slice(1);
+        return (
+            map[raw.toLowerCase()] || raw.charAt(0).toUpperCase() + raw.slice(1)
+        );
     });
 
     const form = useForm<EditFormState>({
@@ -155,7 +161,9 @@ export function useStationForm(station: { data: StationData }) {
         language: station.data.language || 'Bahasa Indonesia',
         genre: station.data.genre || '',
         tags: station.data.tags,
-        category_id: station.data.category_id ? String(station.data.category_id) : '',
+        category_id: station.data.category_id
+            ? String(station.data.category_id)
+            : '',
         custom_slug: station.data.route_alias || station.data.custom_slug || '',
         collections: station.data.collection_ids || [],
         status: station.data.status,
@@ -177,7 +185,9 @@ export function useStationForm(station: { data: StationData }) {
         is_verified: station.data.is_verified ?? false,
         premium_starts_at: formatIsoToLocalDate(station.data.premium_starts_at),
         premium_ends_at: formatIsoToLocalDate(station.data.premium_ends_at),
-        verified_starts_at: formatIsoToLocalDate(station.data.verified_starts_at),
+        verified_starts_at: formatIsoToLocalDate(
+            station.data.verified_starts_at,
+        ),
         verified_ends_at: formatIsoToLocalDate(station.data.verified_ends_at),
         social_links: station.data.social_links || {},
 
@@ -190,25 +200,39 @@ export function useStationForm(station: { data: StationData }) {
         pwa_icon: null as File | null,
 
         settings_json: {
-            artwork_source: station.data.settings_json?.artwork_source || 'auto',
-            default_artwork_url: station.data.settings_json?.default_artwork_url || '',
+            artwork_source:
+                station.data.settings_json?.artwork_source || 'auto',
+            default_artwork_url:
+                station.data.settings_json?.default_artwork_url || '',
             lyrics_enabled: station.data.settings_json?.lyrics_enabled ?? false,
-            lyrics_provider: station.data.settings_json?.lyrics_provider || 'auto',
+            lyrics_provider:
+                station.data.settings_json?.lyrics_provider || 'auto',
             lyrics_api_key: station.data.settings_json?.lyrics_api_key || '',
-            lyrics_sync_offset: station.data.settings_json?.lyrics_sync_offset || 0,
-            health_check_enabled: station.data.settings_json?.health_check_enabled ?? true,
-            health_check_interval: station.data.settings_json?.health_check_interval || 15,
-            metadata_sync_enabled: station.data.settings_json?.metadata_sync_enabled ?? true,
-            metadata_sync_interval: station.data.settings_json?.metadata_sync_interval || 5,
-            metadata_method: station.data.settings_json?.metadata_method || 'auto',
-            metadata_source: station.data.settings_json?.metadata_source || 'auto',
+            lyrics_sync_offset:
+                station.data.settings_json?.lyrics_sync_offset || 0,
+            health_check_enabled:
+                station.data.settings_json?.health_check_enabled ?? true,
+            health_check_interval:
+                station.data.settings_json?.health_check_interval || 15,
+            metadata_sync_enabled:
+                station.data.settings_json?.metadata_sync_enabled ?? true,
+            metadata_sync_interval:
+                station.data.settings_json?.metadata_sync_interval || 5,
+            metadata_method:
+                station.data.settings_json?.metadata_method || 'auto',
+            metadata_source:
+                station.data.settings_json?.metadata_source || 'auto',
             custom_title: station.data.settings_json?.custom_title || '',
             custom_artist: station.data.settings_json?.custom_artist || '',
-            listener_source: station.data.settings_json?.listener_source || 'api_base_url',
-            listener_stats_url: station.data.settings_json?.listener_stats_url || '',
+            listener_source:
+                station.data.settings_json?.listener_source || 'api_base_url',
+            listener_stats_url:
+                station.data.settings_json?.listener_stats_url || '',
             request_location_restriction_enabled:
-                station.data.settings_json?.request_location_restriction_enabled ?? false,
-            stream_proxy_enabled: station.data.settings_json?.stream_proxy_enabled ?? true,
+                station.data.settings_json
+                    ?.request_location_restriction_enabled ?? false,
+            stream_proxy_enabled:
+                station.data.settings_json?.stream_proxy_enabled ?? true,
             latitude: station.data.settings_json?.latitude ?? null,
             longitude: station.data.settings_json?.longitude ?? null,
             radius_meters: station.data.settings_json?.radius_meters ?? 10000,
@@ -216,8 +240,10 @@ export function useStationForm(station: { data: StationData }) {
             pwa_short_name: station.data.settings_json?.pwa_short_name || '',
             pwa_description: station.data.settings_json?.pwa_description || '',
             pwa_icon_url: station.data.settings_json?.pwa_icon_url || '',
-            pwa_theme_color: station.data.settings_json?.pwa_theme_color || '#4f46e5',
-            pwa_background_color: station.data.settings_json?.pwa_background_color || '#0f172a',
+            pwa_theme_color:
+                station.data.settings_json?.pwa_theme_color || '#4f46e5',
+            pwa_background_color:
+                station.data.settings_json?.pwa_background_color || '#0f172a',
         },
     });
 
@@ -296,8 +322,11 @@ export function useStationForm(station: { data: StationData }) {
 
         try {
             const csrfToken =
-                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                '';
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content || '';
             const response = await fetch(discoverAction.url(), {
                 method: 'POST',
                 headers: {
@@ -327,28 +356,28 @@ export function useStationForm(station: { data: StationData }) {
                     }
 
                     if (res.bitrate) {
-form.bitrate = res.bitrate;
-}
+                        form.bitrate = res.bitrate;
+                    }
 
                     if (res.codec) {
-form.codec = res.codec;
-}
+                        form.codec = res.codec;
+                    }
 
                     if (res.mount_name || res.mountName) {
-form.mount_name = res.mount_name || res.mountName;
-}
+                        form.mount_name = res.mount_name || res.mountName;
+                    }
 
                     if (res.name && !form.name) {
-form.name = res.name;
-}
+                        form.name = res.name;
+                    }
 
                     if (res.provider && res.provider !== 'unknown') {
-form.provider = res.provider;
-}
+                        form.provider = res.provider;
+                    }
 
                     if (res.api_base_url) {
-form.api_base_url = res.api_base_url;
-}
+                        form.api_base_url = res.api_base_url;
+                    }
 
                     if (res.station_identifier) {
                         form.station_identifier = res.station_identifier;
@@ -376,7 +405,9 @@ form.api_base_url = res.api_base_url;
 
                     toast.success(t('radio.stations.auto_configure_success'));
                 } else {
-                    toast.error(data.error || t('radio.stations.discovery_failed'));
+                    toast.error(
+                        data.error || t('radio.stations.discovery_failed'),
+                    );
                 }
             } else {
                 toast.error(t('radio.stations.discovery_failed'));

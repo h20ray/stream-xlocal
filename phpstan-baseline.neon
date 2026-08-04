@@ -421,18 +421,6 @@ parameters:
 			path: modules/Radio/Database/Seeders/RadioReferenceDataSeeder.php
 
 		-
-			message: '#^Method Modules\\Radio\\Http\\Controllers\\Admin\\StationCrudController\:\:genreList\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationCrudController.php
-
-		-
-			message: '#^Parameter \#1 \$path of static method Illuminate\\Filesystem\\FilesystemAdapter\:\:url\(\) expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 10
-			path: modules/Radio/Http/Controllers/Admin/StationCrudController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -459,18 +447,6 @@ parameters:
 		-
 			message: '#^Argument of an invalid type array\<int, \(array\<int, Illuminate\\Http\\UploadedFile\>\|Illuminate\\Http\\UploadedFile\|null\)\>\|Illuminate\\Http\\UploadedFile supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
-
-		-
-			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, list\<string\>\|false given\.$#'
-			identifier: argument.type
 			count: 1
 			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
 
@@ -580,12 +556,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
-
-		-
-			message: '#^Parameter \#1 \$path of static method Illuminate\\Filesystem\\FilesystemAdapter\:\:url\(\) expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 3
 			path: modules/Radio/Http/Controllers/Partner/PartnerDashboardController.php
 
 		-
@@ -1217,18 +1187,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: modules/Radio/Models/RadioMetadataCache.php
-
-		-
-			message: '#^Class Modules\\Radio\\Models\\RadioSongHistory uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
-			identifier: missingType.generics
-			count: 1
-			path: modules/Radio/Models/RadioSongHistory.php
-
-		-
-			message: '#^Method Modules\\Radio\\Models\\RadioSongHistory\:\:station\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: modules/Radio/Models/RadioSongHistory.php
 
 		-
 			message: '#^Class Modules\\Radio\\Models\\RadioStation has PHPDoc tag @property for property \$social_links with no value type specified in iterable type array\.$#'

@@ -1,5 +1,5 @@
-import {  rgbToHsl } from './colorConverter';
-import type {HSL} from './colorConverter';
+import { rgbToHsl } from './colorConverter';
+import type { HSL } from './colorConverter';
 
 export interface Palette {
     vibrant: string | null;

@@ -15,7 +15,7 @@ class RefreshMetadataAction
     /**
      * Trigger immediate metadata sync.
      */
-    public function handle(RadioStation $station): RadioMetadataCache
+    public function handle(RadioStation $station): ?RadioMetadataCache
     {
         return $this->metadataService->sync($station);
     }

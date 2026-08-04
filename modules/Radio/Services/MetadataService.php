@@ -14,6 +14,7 @@ use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Lyrics\LyricsService;
 
@@ -23,7 +24,8 @@ class MetadataService
         protected ProviderManager $providerManager,
         protected ArtworkResolverManager $artworkResolverManager,
         protected LyricsService $lyricsService,
-        protected IcyMetadataExtractor $icyMetadataExtractor
+        protected IcyMetadataExtractor $icyMetadataExtractor,
+        protected MetadataPipeline $metadataPipeline
     ) {}
 
     public function syncIfStale(RadioStation $station, int $seconds = 3): ?RadioMetadataCache
@@ -159,21 +161,48 @@ class MetadataService
 
     public function processMetadataUpdate(RadioStation $station, MetadataInfo $metadata): RadioMetadataCache
     {
-        return DB::transaction(function () use ($station, $metadata) {
+        $title = $metadata->title ?? 'Offline';
+        $artist = $metadata->artist ?? 'Offline';
+        $listeners = $metadata->listeners;
+        $artworkUrl = $metadata->artworkUrl;
+
+        // 1. Run Metadata Analytics & Sanitization Pipeline first, OUTSIDE the
+        //    DB transaction. Contested classifications can trigger an iTunes
+        //    catalog lookup (pooled, up to ~3s on a cold cache); holding the
+        //    transaction open across that would pin the connection and block
+        //    concurrent station syncs. The 24h shared cache absorbs repeat hits.
+        //    Play-count increments are deliberately deferred to the transaction
+        //    below (gated on $trackChanged) rather than done inside the
+        //    resolver — this sync runs every few seconds for the same song, and
+        //    counting every tick would inflate play counts by orders of
+        //    magnitude for a single continuous play.
+        $pipelineResult = $this->metadataPipeline->process($title, $artist, $station->name, $artworkUrl, false);
+        $cleanTitle = $pipelineResult->cleanTitle;
+        $cleanArtist = $pipelineResult->cleanArtist;
+        if ($pipelineResult->artworkUrl) {
+            $artworkUrl = $pipelineResult->artworkUrl;
+        }
+
+        return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist) {
             // Get or create metadata cache
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
 
-            $title = $metadata->title ?? 'Offline';
-            $artist = $metadata->artist ?? 'Offline';
-            $listeners = $metadata->listeners;
-            $artworkUrl = $metadata->artworkUrl;
+            $trackChanged = ($cache->title !== $cleanTitle || $cache->artist !== $cleanArtist);
 
-            $trackChanged = ($cache->title !== $title || $cache->artist !== $artist);
+            // Count a play only when the station actually switched to this song.
+            // The resolver runs on every sync tick; without this gate a single
+            // song playing for minutes would accrue dozens of phantom plays.
+            if ($trackChanged && $pipelineResult->parentTrack !== null) {
+                $pipelineResult->parentTrack->increment('play_count');
+                if ($pipelineResult->trackVariant !== null) {
+                    $pipelineResult->trackVariant->increment('play_count');
+                }
+            }
             $listenersChanged = ($cache->listeners !== $listeners);
 
-            // 1. Resolve cover art if supports_artwork is enabled or an artwork_source is configured
+            // 2. Resolve cover art if supports_artwork is enabled or an artwork_source is configured
             $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
-            if (($station->supports_artwork || $artworkSource !== 'none') && $title !== 'Offline' && $title !== 'Unknown') {
+            if (($station->supports_artwork || $artworkSource !== 'none') && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
                 $isGenericArt = empty($artworkUrl) || str_contains($artworkUrl, 'album_art.');
 
                 if ($artworkSource === 'custom') {
@@ -182,7 +211,7 @@ class MetadataService
                         ?? null;
                 } elseif ($artworkSource === 'itunes') {
                     try {
-                        $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                        $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
                         if (! empty($resolvedArt)) {
                             $artworkUrl = $resolvedArt;
                         }
@@ -194,7 +223,7 @@ class MetadataService
                     // Priority 2: External artwork resolver (iTunes) if empty or generic default art
                     if ($isGenericArt) {
                         try {
-                            $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($title, $artist);
+                            $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
                             if (! empty($resolvedArt)) {
                                 $artworkUrl = $resolvedArt;
                             }
@@ -213,14 +242,14 @@ class MetadataService
                 }
             }
 
-            // 2. Resolve lyrics if enabled
-            if (($station->settings_json['lyrics_enabled'] ?? false) && $title !== 'Offline' && $title !== 'Unknown') {
-                $this->lyricsService->getLyrics($station, $title, $artist);
+            // 3. Resolve lyrics if enabled
+            if (($station->settings_json['lyrics_enabled'] ?? false) && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
+                $this->lyricsService->getLyrics($station, $cleanTitle, $cleanArtist);
             }
 
-            // Update cache
-            $cache->title = $title;
-            $cache->artist = $artist;
+            // Update cache with sanitized metadata
+            $cache->title = $cleanTitle;
+            $cache->artist = $cleanArtist;
             $cache->listeners = $listeners;
             $cache->artwork_url = $artworkUrl; // null clears stale artwork when provider stops sending it
             if ($trackChanged) {
@@ -246,12 +275,12 @@ class MetadataService
                 // Ignore silent save error
             }
 
-            // Put in fast cache for SSE stream
+            // Put sanitized metadata in fast cache for SSE stream
             Cache::put(
                 "radio:{$station->id}:metadata",
                 [
-                    'song' => $title,
-                    'artist' => $artist,
+                    'song' => $cleanTitle,
+                    'artist' => $cleanArtist,
                     'listeners' => $listeners,
                     'artwork_url' => $artworkUrl ?? $cache->artwork_url,
                     'health' => $station->health_status,
@@ -263,12 +292,16 @@ class MetadataService
             );
 
             // Write song history if track changed
-            if ($trackChanged && $title !== 'Offline' && $title !== 'Unknown') {
+            if ($trackChanged && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
                 RadioSongHistory::create([
                     'station_id' => $station->id,
-                    'title' => $title,
-                    'artist' => $artist,
+                    'content_type' => $pipelineResult->contentType,
+                    'track_id' => $pipelineResult->parentTrack?->id,
+                    'track_variant_id' => $pipelineResult->trackVariant?->id,
+                    'title' => $cleanTitle,
+                    'artist' => $cleanArtist,
                     'album' => $metadata->album,
+                    'genre' => $pipelineResult->genre,
                     'listeners_count' => $listeners,
                     'artwork_url' => $artworkUrl,
                     'played_at' => now(),
@@ -277,8 +310,8 @@ class MetadataService
                 // Dispatch TrackChanged event (safely catch broadcast errors)
                 try {
                     event(new TrackChanged($station, [
-                        'title' => $title,
-                        'artist' => $artist,
+                        'title' => $cleanTitle,
+                        'artist' => $cleanArtist,
                         'album' => $metadata->album,
                         'listeners_count' => $listeners,
                         'artwork_url' => $artworkUrl,

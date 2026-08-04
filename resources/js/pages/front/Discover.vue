@@ -2,8 +2,9 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
-import type { PlayerStation } from '@/composables/useXlocalPlayer';
+import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import type { PlayerStation } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
@@ -44,12 +45,18 @@ interface Station {
     };
 }
 
-defineProps<{
-    stations: { data: Station[] };
-    filters: Record<string, string>;
-}>();
+withDefaults(
+    defineProps<{
+        stations: { data: Station[] };
+        filters: Record<string, string>;
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
-const { play, isStationPlaying, isStationLoading } = useXlocalPlayer();
+const { play, isStationPlaying, isStationLoading } = useXLocalPlayer();
 
 function stationUrl(station: Station): string {
     return getPublicStationUrl(station);
@@ -105,8 +112,8 @@ function playStation(station: Station): void {
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
                 : 0,
-        metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
-
+        metadataMethod: (station.settings_json?.metadata_method || 'auto') as
+            'auto' | 'websocket' | 'sse' | 'polling',
     };
     play(ps);
 }
@@ -120,7 +127,10 @@ function playStation(station: Station): void {
 
     <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
 
+    <StationGridSkeleton v-if="isLoading" />
+
     <div
+        v-else
         class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
     >
         <div
@@ -142,10 +152,20 @@ function playStation(station: Station): void {
                 <!-- Play button: bottom-right -->
                 <div
                     class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
-                    :class="{ 'opacity-100': isStationPlaying(station.id) || isStationLoading(station.id) }"
+                    :class="{
+                        'opacity-100':
+                            isStationPlaying(station.id) ||
+                            isStationLoading(station.id),
+                    }"
                 >
                     <button
+                        type="button"
                         class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                        :aria-label="
+                            isStationPlaying(station.id)
+                                ? $t('player.pause')
+                                : $t('player.play')
+                        "
                         :disabled="isStationLoading(station.id)"
                         @click.prevent.stop="playStation(station)"
                     >
@@ -183,7 +203,10 @@ function playStation(station: Station): void {
         </div>
     </div>
 
-    <p v-if="!stations.data.length" class="text-sm text-muted-foreground">
+    <p
+        v-if="!isLoading && !stations.data.length"
+        class="text-sm text-muted-foreground"
+    >
         {{ $t('front.discovery.no_results') }}
     </p>
 </template>

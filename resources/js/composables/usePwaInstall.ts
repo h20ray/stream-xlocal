@@ -9,8 +9,11 @@ const isStandalone = ref(false);
 
 if (typeof window !== 'undefined') {
     const userAgent = window.navigator.userAgent.toLowerCase();
-    isIos.value = /iphone|ipad|ipod/.test(userAgent) && !/crios|fxios/.test(userAgent);
-    isStandalone.value = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+    isIos.value =
+        /iphone|ipad|ipod/.test(userAgent) && !/crios|fxios/.test(userAgent);
+    isStandalone.value =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true;
 
     window.addEventListener('beforeinstallprompt', (e) => {
         // Prevent Chrome 67 and earlier from automatically showing the prompt
@@ -30,13 +33,20 @@ if (typeof window !== 'undefined') {
     });
 }
 
-export function syncPwaHead(pwaData?: { manifestUrl?: string; themeColor?: string; icon?: string; title?: string }) {
+export function syncPwaHead(pwaData?: {
+    manifestUrl?: string;
+    themeColor?: string;
+    icon?: string;
+    title?: string;
+}) {
     if (typeof document === 'undefined' || !pwaData) {
-return;
-}
+        return;
+    }
 
     if (pwaData.manifestUrl) {
-        let manifestEl = document.getElementById('pwa-manifest-link') as HTMLLinkElement | null;
+        let manifestEl = document.getElementById(
+            'pwa-manifest-link',
+        ) as HTMLLinkElement | null;
 
         if (!manifestEl) {
             manifestEl = document.createElement('link');
@@ -51,7 +61,9 @@ return;
     }
 
     if (pwaData.themeColor) {
-        let themeEl = document.getElementById('pwa-theme-color') as HTMLMetaElement | null;
+        let themeEl = document.getElementById(
+            'pwa-theme-color',
+        ) as HTMLMetaElement | null;
 
         if (!themeEl) {
             themeEl = document.createElement('meta');
@@ -64,7 +76,9 @@ return;
     }
 
     if (pwaData.icon) {
-        let iconEl = document.getElementById('pwa-apple-touch-icon') as HTMLLinkElement | null;
+        let iconEl = document.getElementById(
+            'pwa-apple-touch-icon',
+        ) as HTMLLinkElement | null;
 
         if (!iconEl) {
             iconEl = document.createElement('link');
@@ -77,7 +91,9 @@ return;
     }
 
     if (pwaData.title) {
-        let titleEl = document.getElementById('pwa-apple-title') as HTMLMetaElement | null;
+        let titleEl = document.getElementById(
+            'pwa-apple-title',
+        ) as HTMLMetaElement | null;
 
         if (!titleEl) {
             titleEl = document.createElement('meta');

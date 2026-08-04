@@ -9,6 +9,27 @@
     "curated": {
         "title": "Saluran Pilihan"
     },
+    "chart": {
+        "badge": "Peringkat Langsung",
+        "empty_subtitle": "Setelah stasiun mulai memutar lagu, Top 40 akan muncul di sini.",
+        "empty_title": "Chart sedang disiapkan",
+        "listen_on": "Dengarkan di",
+        "load_error": "Kami tidak dapat memuat Top Chart saat ini.",
+        "movement": {
+            "down": "Turun dari minggu lalu",
+            "new": "Pendatang baru",
+            "new_short": "Baru",
+            "steady": "Tidak berubah",
+            "up": "Naik dari minggu lalu"
+        },
+        "plays": "Putar",
+        "preview_toggle": "Putar atau jeda pratinjau",
+        "preview_unavailable": "Pratinjau tidak tersedia untuk lagu ini.",
+        "retry": "Coba Lagi",
+        "subtitle": "40 lagu yang paling banyak diputar di semua stasiun minggu ini.",
+        "title": "Top Chart",
+        "tracked": "{count} lagu masuk chart"
+    },
     "discovery": {
         "clear_filters": "Hapus Filter",
         "featured": "Unggulan",
@@ -38,7 +59,8 @@
         "discover": "Temukan",
         "home": "Beranda",
         "login": "Masuk",
-        "register": "Daftar"
+        "register": "Daftar",
+        "top_chart": "Top Chart"
     },
     "partners": {
         "title": "Mitra Premium"
@@ -83,6 +105,7 @@
         "pending_request_title": "Permintaan Tertunda",
         "premium": "Stasiun Premium",
         "previous": "Sebelumnya",
+        "read_more": "Baca selengkapnya",
         "related": "Stasiun Terkait",
         "request_button": "Minta",
         "request_status": "Status:",
@@ -103,6 +126,7 @@
         "retry_location_btn": "Retry Location Btn",
         "share_location": "Bagikan Lokasi",
         "share_location_btn": "Share Location Btn",
+        "show_less": "Tampilkan lebih sedikit",
         "social_links": "Terhubung",
         "stream_copied": "URL Streaming Disalin!",
         "try_again": "Coba Lagi",

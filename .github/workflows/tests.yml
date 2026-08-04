@@ -64,6 +64,9 @@ jobs:
       - name: Run TypeScript Check
         run: npm run types:check
 
+      - name: Run Frontend Tests
+        run: npm run test:frontend
+
       - name: Audit Translations
         run: node resources/js/build/audit-translations.js
 

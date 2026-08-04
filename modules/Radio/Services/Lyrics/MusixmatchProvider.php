@@ -20,7 +20,7 @@ class MusixmatchProvider implements LyricsProviderContract
     /**
      * Fetch lyrics for the given track.
      */
-    public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
+    public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
     {
         try {
             $response = Http::timeout(self::TIMEOUT)

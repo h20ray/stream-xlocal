@@ -34,7 +34,9 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div
+        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+    >
         <div>
             <h1 class="text-3xl font-bold tracking-tight text-foreground">
                 {{ $t('radio.stations.page_title') }}
@@ -68,21 +70,32 @@ const emit = defineEmits<{
     <!-- Search & Filter Controls Bar -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div class="relative flex-1">
-            <Search class="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+            <Search
+                class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
+            />
             <Input
                 :model-value="props.searchQuery"
                 type="text"
                 :placeholder="$t('radio.stations.search_placeholder')"
                 class="pl-9"
-                @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
+                @input="
+                    emit(
+                        'update:searchQuery',
+                        ($event.target as HTMLInputElement).value,
+                    )
+                "
             />
         </div>
         <Select
             :model-value="props.selectedCategory"
-            @update:model-value="emit('update:selectedCategory', $event as string)"
+            @update:model-value="
+                emit('update:selectedCategory', $event as string)
+            "
         >
             <SelectTrigger class="w-full sm:w-[200px]">
-                <SelectValue :placeholder="$t('radio.stations.filter_category')" />
+                <SelectValue
+                    :placeholder="$t('radio.stations.filter_category')"
+                />
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="all">
