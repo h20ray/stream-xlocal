@@ -2,10 +2,10 @@
 import { Link } from '@inertiajs/vue3';
 import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
-const { state, pause, resume, stop } = useXlocalPlayer();
+const { state, pause, resume, stop } = useXLocalPlayer();
 
 function handleTogglePlay() {
     if (state.isPlaying) {

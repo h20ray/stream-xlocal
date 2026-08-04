@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import {
     analytics as radioAnalytics,
     exportAnalytics,
-} from '@/actions/Modules/Radio/Http/Controllers/Admin/RadioSettingsController';
+} from '@/actions/Modules/Radio/Http/Controllers/Admin/StationAnalyticsController';
 import { Button } from '@/components/ui/button';
 import {
     Select,

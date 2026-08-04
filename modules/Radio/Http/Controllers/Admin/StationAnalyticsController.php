@@ -1,0 +1,502 @@
+<?php
+
+namespace Modules\Radio\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Radio\Models\RadioSanitizationRule;
+use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Models\RadioTrack;
+use Modules\Radio\Models\RadioTrackVariant;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class StationAnalyticsController extends Controller
+{
+    public function analytics(Request $request): Response
+    {
+        $timeframe = $request->query('timeframe', '24h');
+        $stationIdParam = $request->query('station_id');
+
+        $startDate = match ($timeframe) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => now()->subHours(24),
+        };
+
+        $numericStationId = (is_numeric($stationIdParam) && (int) $stationIdParam > 0) ? (int) $stationIdParam : null;
+
+        // Base query for music song history (excluding station IDs, ads, promos, sweepers, cue codes)
+        $songHistoryQuery = RadioSongHistory::where('played_at', '>=', $startDate);
+        if ($numericStationId !== null) {
+            $songHistoryQuery->where('station_id', $numericStationId);
+        }
+
+        $totalPlays = (clone $songHistoryQuery)->count();
+
+        // Music-only query for music charts and track counts
+        $musicQuery = (clone $songHistoryQuery)->where('content_type', 'song');
+        $uniqueSongs = (clone $musicQuery)->distinct('title')->count('title');
+
+        $sanitizer = app(TrackSanitizer::class);
+
+        $effectiveGenreRaw = "COALESCE(NULLIF(radio_song_history.genre, ''), NULLIF(radio_tracks.genre, ''), NULLIF(radio_track_variants.genre, ''))";
+        $genreGroupBy = ['radio_song_history.genre', 'radio_tracks.genre', 'radio_track_variants.genre'];
+
+        $topSongs = (clone $musicQuery)
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->select(
+                'radio_song_history.title',
+                'radio_song_history.artist',
+                'radio_song_history.artwork_url',
+                DB::raw("{$effectiveGenreRaw} as genre"),
+                DB::raw('count(*) as play_count')
+            )
+            ->groupBy('radio_song_history.title', 'radio_song_history.artist', 'radio_song_history.artwork_url', ...$genreGroupBy)
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                $sanitized = $sanitizer->sanitize($item->title, $item->artist);
+
+                return [
+                    'title' => $sanitized['title'],
+                    'artist' => $sanitized['artist'],
+                    'genre' => $item->genre,
+                    'artwork_url' => $item->artwork_url,
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $topArtists = (clone $musicQuery)
+            ->select('artist', DB::raw('count(*) as play_count'))
+            ->groupBy('artist')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                return [
+                    'artist' => $sanitizer->formatCasing($item->artist),
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $topGenres = (clone $musicQuery)
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->whereNotNull(DB::raw($effectiveGenreRaw))
+            ->select(DB::raw("{$effectiveGenreRaw} as genre"), DB::raw('count(*) as play_count'))
+            ->groupBy(...$genreGroupBy)
+            ->orderBy('play_count', 'desc')
+            ->limit(6)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'genre' => $item->genre,
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $analyticsQuery = RadioStationAnalytics::where('recorded_at', '>=', $startDate);
+        if ($numericStationId !== null) {
+            $analyticsQuery->where('station_id', $numericStationId);
+        }
+
+        $peakListeners = (int) ((clone $analyticsQuery)->max('listeners_count') ?? 0);
+        $avgListeners = (int) round((float) ((clone $analyticsQuery)->avg('listeners_count') ?? 0));
+
+        $listenersTrend = (clone $analyticsQuery)
+            ->select('recorded_at', 'listeners_count')
+            ->orderBy('recorded_at', 'asc')
+            ->get()
+            ->map(fn ($item) => [
+                'time' => $item->recorded_at->toIso8601String(),
+                'listeners' => $item->listeners_count,
+            ]);
+
+        $hourExpression = $this->hourSqlExpression();
+        $hourlyDistribution = (clone $analyticsQuery)
+            ->select(DB::raw("{$hourExpression} as hour"), DB::raw('ROUND(AVG(listeners_count)) as avg_listeners'))
+            ->groupBy(DB::raw($hourExpression))
+            ->orderBy('hour')
+            ->get()
+            ->map(fn ($item) => [
+                'hour' => (int) $item->getAttribute('hour'),
+                'avg_listeners' => (int) $item->getAttribute('avg_listeners'),
+            ]);
+
+        $allStations = RadioStation::select('id', 'name', 'health_status')->get();
+
+        $playsPerStation = RadioSongHistory::where('played_at', '>=', $startDate)
+            ->select('station_id', DB::raw('count(*) as count'))
+            ->groupBy('station_id')
+            ->pluck('count', 'station_id');
+
+        $peakPerStation = RadioStationAnalytics::where('recorded_at', '>=', $startDate)
+            ->select('station_id', DB::raw('max(listeners_count) as max_listeners'))
+            ->groupBy('station_id')
+            ->pluck('max_listeners', 'station_id');
+
+        $currentPerStation = RadioStationAnalytics::select('station_id', 'listeners_count')
+            ->orderBy('recorded_at', 'desc')
+            ->get()
+            ->unique('station_id')
+            ->pluck('listeners_count', 'station_id');
+
+        $stationBreakdown = $allStations->map(function ($station) use ($playsPerStation, $peakPerStation, $currentPerStation) {
+            return [
+                'id' => $station->id,
+                'name' => $station->name,
+                'health_status' => $station->health_status,
+                'total_plays' => (int) ($playsPerStation[$station->id] ?? 0),
+                'peak_listeners' => (int) ($peakPerStation[$station->id] ?? 0),
+                'current_listeners' => (int) ($currentPerStation[$station->id] ?? 0),
+            ];
+        });
+
+        $contentBreakdown = [
+            'song' => (clone $songHistoryQuery)->where('content_type', 'song')->count(),
+            'station_id' => (clone $songHistoryQuery)->where('content_type', 'station_id')->count(),
+            'ad_spot' => (clone $songHistoryQuery)->where('content_type', 'ad_spot')->count(),
+            'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
+            'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
+            'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+            'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
+        ];
+
+        $topParentTracks = RadioTrack::orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get(['canonical_title', 'canonical_artist', 'play_count']);
+
+        return Inertia::render('radio/Analytics', [
+            'filters' => [
+                'timeframe' => $timeframe,
+                'station_id' => $numericStationId ? (string) $numericStationId : 'all',
+            ],
+            'metrics' => [
+                'total_plays' => $totalPlays,
+                'unique_songs' => $uniqueSongs,
+                'peak_listeners' => $peakListeners,
+                'avg_listeners' => $avgListeners,
+            ],
+            'topSongs' => $topSongs,
+            'topArtists' => $topArtists,
+            'topGenres' => $topGenres,
+            'topParentTracks' => $topParentTracks,
+            'contentBreakdown' => $contentBreakdown,
+            'listenersTrend' => $listenersTrend,
+            'hourlyDistribution' => $hourlyDistribution,
+            'stationBreakdown' => $stationBreakdown,
+            'stations' => $allStations->map(fn ($s) => [
+                'id' => (string) $s->id,
+                'name' => $s->name,
+            ]),
+        ]);
+    }
+
+    /**
+     * @return literal-string
+     */
+    protected function hourSqlExpression(): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%H', recorded_at)"
+            : "LPAD(HOUR(recorded_at), 2, '0')";
+    }
+
+    public function exportAnalytics(Request $request): StreamedResponse
+    {
+        $timeframe = $request->query('timeframe', '24h');
+        $stationIdParam = $request->query('station_id');
+
+        $startDate = match ($timeframe) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => now()->subHours(24),
+        };
+
+        $numericStationId = (is_numeric($stationIdParam) && (int) $stationIdParam > 0) ? (int) $stationIdParam : null;
+
+        $fileName = 'radio_analytics_'.now()->format('Y-m-d_H-i').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ];
+
+        $callback = function () use ($startDate, $numericStationId) {
+            $file = fopen('php://output', 'w');
+
+            if ($file === false) {
+                return;
+            }
+
+            fputcsv($file, ['Radio Station Analytics Report']);
+            fputcsv($file, ['Generated At', now()->toDateTimeString()]);
+            fputcsv($file, []);
+
+            fputcsv($file, ['Play History (Song, Artist, Played At, Content Type)']);
+            fputcsv($file, ['Station ID', 'Title', 'Artist', 'Content Type', 'Played At']);
+
+            $query = RadioSongHistory::where('played_at', '>=', $startDate);
+            if ($numericStationId !== null) {
+                $query->where('station_id', $numericStationId);
+            }
+
+            $query->orderBy('played_at', 'desc')->chunk(500, function ($rows) use ($file) {
+                foreach ($rows as $row) {
+                    fputcsv($file, [
+                        $row->station_id,
+                        $row->title,
+                        $row->artist,
+                        $row->content_type,
+                        $row->played_at->toDateTimeString(),
+                    ]);
+                }
+            });
+
+            fclose($file);
+        };
+
+        return response()->streamDownload($callback, $fileName, $headers);
+    }
+
+    public function getClassificationItems(Request $request): JsonResponse
+    {
+        $type = $request->query('type', 'song');
+        $search = $request->query('search');
+
+        $query = RadioSongHistory::query()
+            ->where('content_type', $type)
+            ->select('title', 'artist', 'content_type', 'track_id')
+            ->selectRaw('COUNT(*) as play_count')
+            ->selectRaw('MAX(played_at) as last_played')
+            ->groupBy('title', 'artist', 'content_type', 'track_id');
+
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('artist', 'like', "%{$search}%");
+            });
+        }
+
+        $items = $query->orderByDesc('play_count')->paginate(15);
+
+        $enhancedCollection = [];
+        foreach ($items->items() as $item) {
+            $enhancedCollection[] = [
+                'title' => $item->title,
+                'artist' => $item->artist,
+                'content_type' => $item->content_type,
+                'track_id' => $item->track_id,
+                'play_count' => (int) $item->play_count,
+                'last_played' => $item->getAttribute('last_played'),
+                'catalog_match_found' => null,
+                'suggested_type' => null,
+                'matched_track_name' => null,
+            ];
+        }
+
+        return response()->json([
+            'data' => $enhancedCollection,
+            'current_page' => $items->currentPage(),
+            'last_page' => $items->lastPage(),
+            'total' => $items->total(),
+            'per_page' => $items->perPage(),
+        ]);
+    }
+
+    /**
+     * @param  list<array{title: string, artist: string}>  $tracks
+     * @return list<array{title: string, artist: string, catalog_match_found: bool, suggested_type: string|null, matched_track_name: string|null}>
+     */
+    protected function resolveSuggestions(array $tracks, string $type): array
+    {
+        $lookupResults = app(ItunesTrackLookup::class)->lookupMany($tracks);
+
+        $suggestions = [];
+        foreach ($tracks as $index => $track) {
+            $rawResult = $lookupResults[$index] ?? null;
+            $hasCatalogMatch = is_array($rawResult) && ! empty($rawResult['trackName']);
+
+            $suggestedType = null;
+            if ($type === 'song' && ! $hasCatalogMatch) {
+                $suggestedType = 'ad_spot';
+            } elseif ($type !== 'song' && $hasCatalogMatch) {
+                $suggestedType = 'song';
+            }
+
+            $suggestions[] = [
+                'title' => $track['title'],
+                'artist' => $track['artist'],
+                'catalog_match_found' => $hasCatalogMatch,
+                'suggested_type' => $suggestedType,
+                'matched_track_name' => $rawResult['trackName'] ?? null,
+            ];
+        }
+
+        return $suggestions;
+    }
+
+    public function getClassificationSuggestions(Request $request): JsonResponse
+    {
+        $type = $request->query('type', 'song');
+        $search = $request->query('search');
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = RadioSongHistory::query()
+            ->where('content_type', $type)
+            ->select('title', 'artist', 'content_type')
+            ->selectRaw('COUNT(*) as play_count')
+            ->groupBy('title', 'artist', 'content_type');
+
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('artist', 'like', "%{$search}%");
+            });
+        }
+
+        $items = $query->orderByDesc('play_count')->paginate(15, ['title', 'artist'], 'page', $page);
+
+        $tracks = [];
+        foreach ($items->items() as $item) {
+            $tracks[] = [
+                'title' => $item->title,
+                'artist' => $item->artist,
+            ];
+        }
+
+        return response()->json([
+            'suggestions' => $this->resolveSuggestions($tracks, $type),
+            'current_page' => $items->currentPage(),
+            'last_page' => $items->lastPage(),
+        ]);
+    }
+
+    public function recategorizeMetadata(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string',
+            'artist' => 'required|string',
+            'new_type' => 'required|string|in:song,ad_spot,sweeper,station_id,promo,cue_code,news',
+        ]);
+
+        $updatedCount = DB::transaction(function () use ($validated) {
+            $count = RadioSongHistory::where('title', $validated['title'])
+                ->where('artist', $validated['artist'])
+                ->update(['content_type' => $validated['new_type']]);
+
+            if (in_array($validated['new_type'], ['song', 'sweeper'], true)) {
+                RadioSanitizationRule::updateOrCreate(
+                    [
+                        'rule_type' => 'track_variant',
+                        'pattern_from' => mb_strtolower($validated['title']),
+                    ],
+                    [
+                        'replacement_to' => $validated['title'],
+                        'is_active' => true,
+                        'notes' => "Re-categorized to {$validated['new_type']} by admin",
+                    ]
+                );
+            }
+
+            return $count;
+        });
+
+        return response()->json([
+            'message' => 'Metadata re-categorized successfully.',
+            'updated_records' => $updatedCount,
+        ]);
+    }
+
+    public function mergeTracks(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'primary_title' => 'required|string',
+            'primary_artist' => 'required|string',
+            'secondary_items' => 'required|array|min:1',
+            'secondary_items.*.title' => 'required|string',
+            'secondary_items.*.artist' => 'required|string',
+        ]);
+
+        $result = DB::transaction(function () use ($validated) {
+            $slugBase = $validated['primary_artist'].'-'.$validated['primary_title'];
+            $primarySlug = Str::slug($slugBase) ?: 'track-'.md5($slugBase);
+
+            $parentTrack = RadioTrack::firstOrCreate(
+                ['slug' => $primarySlug],
+                [
+                    'canonical_title' => $validated['primary_title'],
+                    'canonical_artist' => $validated['primary_artist'],
+                    'genre' => 'Pop',
+                    'play_count' => 0,
+                ]
+            );
+
+            RadioSongHistory::where('title', $validated['primary_title'])
+                ->where('artist', $validated['primary_artist'])
+                ->whereNull('track_id')
+                ->update(['track_id' => $parentTrack->id]);
+
+            $mergedCount = 0;
+
+            foreach ($validated['secondary_items'] as $item) {
+                $count = RadioSongHistory::where('title', $item['title'])
+                    ->where('artist', $item['artist'])
+                    ->update([
+                        'title' => $validated['primary_title'],
+                        'artist' => $validated['primary_artist'],
+                        'track_id' => $parentTrack->id,
+                    ]);
+
+                $mergedCount += $count;
+
+                RadioTrackVariant::firstOrCreate([
+                    'track_id' => $parentTrack->id,
+                    'variant_title' => $item['title'],
+                    'variant_artist' => $item['artist'],
+                ], [
+                    'version_type' => 'original',
+                    'play_count' => $count,
+                ]);
+
+                RadioSanitizationRule::updateOrCreate(
+                    [
+                        'rule_type' => 'artist_variant',
+                        'pattern_from' => mb_strtolower($item['artist']),
+                    ],
+                    [
+                        'replacement_to' => $validated['primary_artist'],
+                        'is_active' => true,
+                        'notes' => "Merged into canonical artist {$validated['primary_artist']}",
+                    ]
+                );
+            }
+
+            $parentTrack->update([
+                'play_count' => RadioSongHistory::where('track_id', $parentTrack->id)->count(),
+            ]);
+
+            return [
+                'parent_track' => $parentTrack,
+                'merged_count' => $mergedCount,
+            ];
+        });
+
+        return response()->json([
+            'message' => 'Tracks merged successfully.',
+            'primary_track' => $result['parent_track'],
+            'merged_records' => $result['merged_count'],
+        ]);
+    }
+}

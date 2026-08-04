@@ -5,9 +5,11 @@
         "close": "Close",
         "confirm": "Confirm",
         "delete": "Delete",
+        "dismiss": "Dismiss",
         "done": "Done",
         "edit": "Edit",
-        "save": "Save"
+        "save": "Save",
+        "search": "Search"
     },
     "cancel": "Cancel",
     "date_time": {
@@ -17,6 +19,8 @@
     },
     "error": "Error",
     "next": "Next",
+    "of": "of",
+    "page": "Page",
     "pagination": {
         "next": "Next",
         "page_of": "Page {page} of {total}",
@@ -24,6 +28,7 @@
     },
     "previous": "Previous",
     "save": "Save",
+    "showing": "Showing",
     "states": {
         "loading": "Loading...",
         "saved": "Saved.",

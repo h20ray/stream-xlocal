@@ -3,8 +3,8 @@ import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
-import type { PlayerStation } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import type { PlayerStation } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
@@ -58,7 +58,7 @@ const props = withDefaults(
     },
 );
 
-const { play, pause, isStationPlaying, isStationLoading } = useXlocalPlayer();
+const { play, pause, isStationPlaying, isStationLoading } = useXLocalPlayer();
 
 function toPlayerStation(station: Station): PlayerStation {
     return {

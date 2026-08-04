@@ -1,0 +1,285 @@
+<?php
+
+namespace Modules\Radio\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Radio\Models\RadioMetadataCache;
+use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Models\RadioStation;
+
+class StationHarvesterController extends Controller
+{
+    /**
+     * Display plugins page.
+     */
+    public function plugins(): Response
+    {
+        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        $lastRun = $lastRunStr ? Carbon::parse($lastRunStr) : null;
+        $cronStatus = 'never';
+        if ($lastRun) {
+            $cronStatus = ($lastRun->diffInMinutes(now()) <= 10) ? 'healthy' : 'warning';
+        }
+
+        $scopeIds = $this->harvesterScopeIds();
+
+        return Inertia::render('radio/Plugins', [
+            'autoProbeSettings' => [
+                'enabled' => filter_var(Setting::get('auto_probe_plugin_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
+                'interval' => Setting::get('auto_probe_interval', '2m'),
+                'scope_ids' => $scopeIds,
+                'scope_stations' => $scopeIds === [] ? [] : $this->harvesterScopeStations($scopeIds),
+                'last_run_at' => $lastRun?->toIso8601String(),
+                'cron_status' => $cronStatus,
+            ],
+        ]);
+    }
+
+    /**
+     * Search published stations for the harvester scope tag box.
+     */
+    public function searchHarvesterStations(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $exclude = array_filter(array_map('intval', $request->query('exclude', [])));
+
+        $query = RadioStation::query()
+            ->where('status', 'published')
+            ->select('id', 'name', 'slug', 'logo_url')
+            ->orderBy('name');
+
+        if ($search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('slug', 'like', "%{$escaped}%");
+            });
+        }
+
+        if ($exclude !== []) {
+            $query->whereNotIn('id', $exclude);
+        }
+
+        $stations = $query->limit(8)->get()->map(fn (RadioStation $station): array => [
+            'id' => $station->id,
+            'name' => $station->name,
+            'slug' => $station->slug,
+            'logo_url' => $station->logo_url,
+        ])->all();
+
+        return response()->json(['stations' => $stations]);
+    }
+
+    /**
+     * Toggle a plugin status.
+     */
+    public function togglePlugin(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe',
+            'enabled' => 'required|boolean',
+        ]);
+
+        $plugin = $request->input('plugin');
+        $enabled = $request->boolean('enabled');
+
+        Setting::set($plugin.'_plugin_enabled', $enabled ? 'true' : 'false');
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $enabled ? __('Plugin enabled successfully.') : __('Plugin disabled successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Update Metadata Harvester plugin settings.
+     */
+    public function updateHarvesterSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'interval' => 'required|string|in:1m,2m,5m',
+            'scope_ids' => ['array', 'max:200'],
+            'scope_ids.*' => ['integer'],
+        ]);
+
+        Setting::set('auto_probe_interval', $validated['interval']);
+        Setting::set('auto_probe_scope_ids', (string) json_encode(array_values(array_unique($validated['scope_ids'] ?? []))));
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Metadata Harvester settings updated successfully.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Parse saved harvester station scope ids.
+     *
+     * @return list<int>
+     */
+    protected function harvesterScopeIds(): array
+    {
+        $raw = Setting::get('auto_probe_scope_ids', '[]');
+        $ids = json_decode((string) $raw, true);
+
+        if (! is_array($ids)) {
+            return [];
+        }
+
+        $ints = array_filter($ids, 'is_int');
+
+        return array_values(array_unique($ints));
+    }
+
+    /**
+     * Resolve station display data for saved harvester scope ids.
+     *
+     * @param  list<int>  $scopeIds
+     * @return list<array{id: int, name: string, slug: string, logo_url: string|null}>
+     */
+    protected function harvesterScopeStations(array $scopeIds): array
+    {
+        $stations = RadioStation::query()
+            ->whereIn('id', $scopeIds)
+            ->select('id', 'name', 'slug', 'logo_url')
+            ->orderBy('name')
+            ->get();
+
+        $result = [];
+        foreach ($stations as $station) {
+            $result[] = [
+                'id' => $station->id,
+                'name' => $station->name,
+                'slug' => $station->slug,
+                'logo_url' => $station->logo_url,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Manually trigger Metadata Harvester execution.
+     */
+    public function triggerManualHarvest(): RedirectResponse
+    {
+        Artisan::call('radio:harvest-metadata', ['--force' => true]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Metadata Harvester triggered successfully for all published stations.'),
+        ]);
+
+        return redirect()->back();
+    }
+
+    /**
+     * Get real-time report data for Metadata Harvester.
+     */
+    public function harvesterReport(Request $request): JsonResponse
+    {
+        $scopeIds = $this->harvesterScopeIds();
+
+        $totalHarvests = RadioSongHistory::count();
+        $uniqueTracks = DB::query()
+            ->fromSub(
+                RadioSongHistory::query()->select('title', 'artist')->distinct(),
+                'distinct_tracks',
+            )
+            ->count();
+
+        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        $lastRun = $lastRunStr ? Carbon::parse($lastRunStr) : null;
+        $cronStatus = 'never';
+        if ($lastRun) {
+            $cronStatus = ($lastRun->diffInMinutes(now()) <= 10) ? 'healthy' : 'warning';
+        }
+
+        $stationsQuery = RadioStation::query()
+            ->where('status', 'published')
+            ->select('id', 'name', 'slug', 'logo_url', 'health_status', 'last_metadata_sync')
+            ->orderBy('name')
+            ->get();
+
+        $stationHarvestCounts = RadioSongHistory::query()
+            ->select('station_id', DB::raw('count(*) as aggregate'))
+            ->groupBy('station_id')
+            ->pluck('aggregate', 'station_id');
+
+        $caches = RadioMetadataCache::query()
+            ->whereIn('station_id', $stationsQuery->pluck('id'))
+            ->get()
+            ->keyBy('station_id');
+
+        $stationDetails = [];
+        foreach ($stationsQuery as $station) {
+            $cache = $caches->get($station->id);
+            $isInScope = in_array($station->id, $scopeIds, true);
+
+            $stationDetails[] = [
+                'id' => $station->id,
+                'name' => $station->name,
+                'slug' => $station->slug,
+                'logo_url' => $station->logo_url,
+                'health_status' => $station->health_status,
+                'last_metadata_sync' => $station->last_metadata_sync?->toIso8601String(),
+                'is_in_scope' => $isInScope,
+                'total_harvests' => (int) ($stationHarvestCounts[$station->id] ?? 0),
+                'current_song' => [
+                    'title' => $cache->title ?? '—',
+                    'artist' => $cache->artist ?? '—',
+                    'listeners' => (int) ($cache->listeners ?? 0),
+                    'artwork_url' => $cache?->artwork_url,
+                    'updated_at' => $cache?->updated_at?->toIso8601String(),
+                ],
+            ];
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        $stationIdFilter = $request->query('station_id') ? (int) $request->query('station_id') : null;
+
+        $historyQuery = RadioSongHistory::query()
+            ->with(['station:id,name,slug,logo_url'])
+            ->latest('played_at');
+
+        if ($stationIdFilter) {
+            $historyQuery->where('station_id', $stationIdFilter);
+        }
+
+        if ($search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $historyQuery->where(function ($q) use ($escaped) {
+                $q->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('artist', 'like', "%{$escaped}%")
+                    ->orWhere('album', 'like', "%{$escaped}%");
+            });
+        }
+
+        $recentLogs = $historyQuery->paginate(25);
+
+        return response()->json([
+            'overview' => [
+                'total_harvests' => $totalHarvests,
+                'unique_tracks' => $uniqueTracks,
+                'monitored_stations_count' => count($scopeIds),
+                'total_published_stations' => $stationsQuery->count(),
+                'last_run_at' => $lastRun?->toIso8601String(),
+                'cron_status' => $cronStatus,
+            ],
+            'stations' => $stationDetails,
+            'recent_logs' => $recentLogs,
+        ]);
+    }
+}

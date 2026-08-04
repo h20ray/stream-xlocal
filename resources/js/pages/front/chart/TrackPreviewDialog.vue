@@ -9,7 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import ServiceIcon from './ServiceIcon.vue';
 import type { ServiceName } from './ServiceIcon.vue';
 import type { ChartTrack } from './types';
@@ -23,7 +23,7 @@ const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
 }>();
 
-const { state, duck, unDuck } = useXlocalPlayer();
+const { state, duck, unDuck } = useXLocalPlayer();
 
 const audio = ref<HTMLAudioElement | null>(null);
 const isPlaying = ref(false);

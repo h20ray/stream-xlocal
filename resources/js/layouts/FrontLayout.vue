@@ -7,11 +7,11 @@ import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { syncPwaHead } from '@/composables/usePwaInstall';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
 const page = usePage();
-const { state: playerState } = useXlocalPlayer();
+const { state: playerState } = useXLocalPlayer();
 
 watchEffect(() => {
     const props = page.props as any;
