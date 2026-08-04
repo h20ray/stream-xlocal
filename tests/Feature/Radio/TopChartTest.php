@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\ItunesTrackLookup;
+use Modules\Radio\Services\Analytics\TopChartService;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Tests\TestCase;
 
@@ -92,6 +93,54 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')->assertNotFound();
     }
 
+    public function test_top_chart_defers_tracks_prop_on_initial_load(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $response = $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->missing('tracks')
+            );
+
+        // The deferred group metadata is page-level (not inside props), so
+        // assert it directly on the page view data.
+        $this->assertSame(['tracks'], $response->viewData('page')['deferredProps']['default'] ?? null);
+    }
+
+    public function test_top_chart_recovers_from_deferred_prop_failure(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Popular Song', 'Artist A', now()->subDays(1));
+
+        // Force the deferred resolution to throw so the rescue flag kicks in.
+        $this->mock(TopChartService::class, fn ($mock) => $mock
+            ->shouldReceive('getChart')
+            ->andThrow(new \Exception('chart build failed'))
+        );
+
+        $page = $this->get('/top-chart')->assertOk()->viewData('page');
+
+        // Simulate the client-side deferred partial reload. The rescued prop
+        // stays missing, so the <Deferred> #rescue slot renders the error UI.
+        $reload = $this->get('/top-chart', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Partial-Component' => 'front/TopChart',
+            'X-Inertia-Partial-Only' => 'tracks',
+            'X-Inertia-Version' => $page['version'],
+        ])->assertOk();
+
+        $payload = json_decode($reload->getContent(), true);
+
+        $this->assertSame(['tracks'], $payload['rescuedProps'] ?? null);
+        $this->assertArrayNotHasKey('tracks', $payload['props']);
+    }
+
     public function test_top_chart_renders_deduped_tracks_ordered_by_play_count(): void
     {
         Setting::set('top_chart_plugin_enabled', 'true');
@@ -110,11 +159,13 @@ class TopChartTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('front/TopChart')
-                ->has('tracks', 2)
-                ->where('tracks.0.title', 'Popular Song')
-                ->where('tracks.0.play_count', 3)
-                ->where('tracks.0.rank', 1)
-                ->where('tracks.1.title', 'Second Song')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.title', 'Popular Song')
+                    ->where('tracks.0.play_count', 3)
+                    ->where('tracks.0.rank', 1)
+                    ->where('tracks.1.title', 'Second Song')
+                )
             );
     }
 
@@ -129,7 +180,12 @@ class TopChartTest extends TestCase
 
         $this->get('/top-chart')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->where('tracks.0.movement', 'new'));
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.movement', 'new')
+                )
+            );
     }
 
     public function test_top_chart_searches_itunes_preview_with_primary_artist_only(): void
@@ -145,8 +201,11 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('tracks.0.artist', 'The Lantis, Kunto Aji')
-                ->where('tracks.0.preview_url', 'https://example.com/preview.m4a')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artist', 'The Lantis, Kunto Aji')
+                    ->where('tracks.0.preview_url', 'https://example.com/preview.m4a')
+                )
             );
 
         // The full artist string returns 0 iTunes results — the term must use
@@ -188,7 +247,10 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover/600x600bb.jpg').'.jpg')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover/600x600bb.jpg').'.jpg')
+                )
             );
     }
 
@@ -215,7 +277,10 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('tracks.0.artwork_url', '/storage/brand/icon.png')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artwork_url', '/storage/brand/icon.png')
+                )
             );
     }
 
@@ -241,10 +306,13 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('tracks.0.title', 'Climber')
-                ->where('tracks.0.movement', 'up')
-                ->where('tracks.1.title', 'Faller')
-                ->where('tracks.1.movement', 'down')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.title', 'Climber')
+                    ->where('tracks.0.movement', 'up')
+                    ->where('tracks.1.title', 'Faller')
+                    ->where('tracks.1.movement', 'down')
+                )
             );
     }
 
@@ -276,8 +344,11 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('tracks', 1)
-                ->where('tracks.0.genre', 'Pop')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.genre', 'Pop')
+                )
             );
     }
 
@@ -351,9 +422,12 @@ class TopChartTest extends TestCase
         $this->get('/top-chart')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('tracks', 2)
-                ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover1/600x600bb.jpg').'.jpg')
-                ->where('tracks.1.artwork_url', '/storage/artwork/'.md5('https://example.com/cover2/600x600bb.jpg').'.jpg')
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover1/600x600bb.jpg').'.jpg')
+                    ->where('tracks.1.artwork_url', '/storage/artwork/'.md5('https://example.com/cover2/600x600bb.jpg').'.jpg')
+                )
             );
     }
 }
