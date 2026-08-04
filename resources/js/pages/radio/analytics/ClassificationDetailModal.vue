@@ -296,7 +296,7 @@ const formattedTypeTitle = computed(() => {
 
 <template>
     <Dialog :open="isOpen" @update:open="(open) => !open && emit('close')">
-        <DialogContent class="max-w-4xl">
+        <DialogContent class="sm:max-w-4xl">
             <DialogHeader class="pb-3">
                 <div class="flex items-center justify-between gap-3">
                     <div class="space-y-1">
@@ -339,11 +339,11 @@ const formattedTypeTitle = computed(() => {
                         />
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <Button
                             v-if="selectedItems.length >= 2"
                             size="sm"
-                            class="h-8 gap-1.5 text-xs"
+                            class="h-8 gap-1.5 text-xs shrink-0 whitespace-nowrap"
                             @click="isMergeModalOpen = true"
                         >
                             <GitMerge class="size-3.5" />
@@ -360,7 +360,7 @@ const formattedTypeTitle = computed(() => {
                         <Button
                             variant="outline"
                             size="sm"
-                            class="h-8 gap-1.5 text-xs"
+                            class="h-8 gap-1.5 text-xs shrink-0 whitespace-nowrap"
                             :class="
                                 showRecommendations
                                     ? 'border-primary/60 bg-primary/5 text-primary'
@@ -379,7 +379,7 @@ const formattedTypeTitle = computed(() => {
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="size-8"
+                            class="size-8 shrink-0"
                             :disabled="loading"
                             @click="fetchItems(currentPage)"
                         >
@@ -498,36 +498,36 @@ const formattedTypeTitle = computed(() => {
                             class="sticky top-0 z-10 border-b border-border bg-muted/80 text-muted-foreground backdrop-blur-xs"
                         >
                             <tr>
-                                <th class="w-8 px-3 py-2 text-center">#</th>
-                                <th class="px-3 py-2 font-medium">
+                                <th class="w-10 px-3 py-2 text-center">#</th>
+                                <th class="min-w-[180px] px-3 py-2 font-medium">
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_title',
                                         )
                                     }}
                                 </th>
-                                <th class="px-3 py-2 font-medium">
+                                <th class="min-w-[120px] px-3 py-2 font-medium">
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_artist',
                                         )
                                     }}
                                 </th>
-                                <th class="px-3 py-2 text-center font-medium">
+                                <th class="w-20 px-3 py-2 text-center font-medium">
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_plays',
                                         )
                                     }}
                                 </th>
-                                <th class="px-3 py-2 font-medium">
+                                <th class="w-40 whitespace-nowrap px-3 py-2 font-medium">
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_last_played',
                                         )
                                     }}
                                 </th>
-                                <th class="px-3 py-2 text-right font-medium">
+                                <th class="w-48 whitespace-nowrap px-3 py-2 text-right font-medium">
                                     {{
                                         $t(
                                             'radio.analytics.classification_modal.table_actions',
@@ -640,7 +640,7 @@ const formattedTypeTitle = computed(() => {
                                 >
                                     {{ item.play_count }}
                                 </td>
-                                <td class="px-3 py-2 text-muted-foreground">
+                                <td class="whitespace-nowrap px-3 py-2 text-muted-foreground">
                                     {{
                                         item.last_played
                                             ? new Date(
@@ -649,7 +649,7 @@ const formattedTypeTitle = computed(() => {
                                             : '—'
                                     }}
                                 </td>
-                                <td class="px-3 py-2 text-right">
+                                <td class="whitespace-nowrap px-3 py-2 text-right">
                                     <Select
                                         :model-value="item.content_type"
                                         :disabled="
@@ -664,7 +664,7 @@ const formattedTypeTitle = computed(() => {
                                         "
                                     >
                                         <SelectTrigger
-                                            class="h-7 w-[120px] justify-between text-[11px]"
+                                            class="h-7 w-[150px] justify-between text-[11px]"
                                         >
                                             <SelectValue />
                                         </SelectTrigger>
@@ -702,9 +702,9 @@ const formattedTypeTitle = computed(() => {
 
                 <!-- Footer with Pagination & Action Controls -->
                 <div
-                    class="flex items-center justify-between border-t border-border/40 pt-2"
+                    class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-border/40 pt-3"
                 >
-                    <span class="text-xs text-muted-foreground">
+                    <span class="text-xs text-muted-foreground whitespace-nowrap">
                         {{
                             $t(
                                 'radio.analytics.classification_modal.item_count',
@@ -715,7 +715,7 @@ const formattedTypeTitle = computed(() => {
                         }}
                     </span>
 
-                    <div v-if="lastPage > 1" class="flex items-center gap-2">
+                    <div v-if="lastPage > 1" class="flex items-center gap-2 shrink-0">
                         <Button
                             variant="outline"
                             size="sm"
@@ -728,7 +728,7 @@ const formattedTypeTitle = computed(() => {
                             }}
                         </Button>
 
-                        <span class="text-xs font-medium text-foreground">
+                        <span class="text-xs font-medium text-foreground whitespace-nowrap">
                             {{
                                 $t(
                                     'radio.analytics.classification_modal.page_x_of_y',
@@ -756,7 +756,7 @@ const formattedTypeTitle = computed(() => {
                     <Button
                         variant="ghost"
                         size="sm"
-                        class="h-7 text-xs"
+                        class="h-7 text-xs shrink-0"
                         @click="emit('close')"
                     >
                         {{ $t('radio.analytics.classification_modal.close') }}
