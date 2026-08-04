@@ -8,6 +8,8 @@
         "apply": "Terapkan",
         "close": "Tutup",
         "desc": "Periksa semua item metadata terperiksa, ubah kategori item untuk memperbarui aturan algoritma secara otomatis, atau gabungkan lagu duplikat.",
+        "ignore": "Abaikan",
+        "ignore_suggestion": "Abaikan Saran",
         "item_count": "{count} item unik",
         "merge_selected": "Gabungkan Terpilih ({count})",
         "move_success": "Metadata berhasil dikategorikan ulang.",
