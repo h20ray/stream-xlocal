@@ -98,18 +98,23 @@ class MetadataClassificationOperationsTest extends TestCase
             ]);
     }
 
-    public function test_wrong_artist_itunes_result_is_rejected_as_miss(): void
+    public function test_suggestion_skips_wrong_artist_and_picks_real_track(): void
     {
-        // iTunes relevance-ranking can return a different artist's track for
-        // the same title (e.g. "Slchld Love Is A Mystery" → Robbie Dupree's
-        // "Love is a Mystery (Remastered)"). It must not count as a catalog hit.
+        // iTunes relevance-ranking can surface a different artist's same-named
+        // track above the real one (e.g. "Slchld Love Is A Mystery" → Robbie
+        // Dupree first). The lookup must skip the wrong-artist result and pick
+        // the actual track by the searched artist.
         Http::fake([
             'https://itunes.apple.com/search*' => Http::response([
-                'resultCount' => 1,
+                'resultCount' => 2,
                 'results' => [
                     [
                         'trackName' => 'Love is a Mystery (Remastered)',
                         'artistName' => 'Robbie Dupree',
+                    ],
+                    [
+                        'trackName' => 'love is a mystery',
+                        'artistName' => 'slchld',
                     ],
                 ],
             ]),
@@ -130,8 +135,8 @@ class MetadataClassificationOperationsTest extends TestCase
             ->assertJsonFragment([
                 'title' => 'Love Is A Mystery',
                 'artist' => 'Slchld',
-                'catalog_match_found' => false,
-                'suggested_type' => 'ad_spot',
+                'catalog_match_found' => true,
+                'suggested_type' => null,
             ]);
     }
 

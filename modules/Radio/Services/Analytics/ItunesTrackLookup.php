@@ -133,7 +133,11 @@ class ItunesTrackLookup
                                 'term' => $this->searchTerm($miss['title'], $miss['artist']),
                                 'media' => 'music',
                                 'entity' => 'song',
-                                'limit' => 1,
+                                // Fetch a candidate pool rather than a single hit:
+                                // with limit=1 iTunes surfaces whatever ranks top
+                                // for the term (e.g. Robbie Dupree for a slchld
+                                // search) even when the real artist is present.
+                                'limit' => 10,
                             ]);
                     })
                     ->all();
@@ -141,7 +145,7 @@ class ItunesTrackLookup
 
             foreach ($chunk as $index => $miss) {
                 $response = $responses[(string) $index] ?? null;
-                $result = $this->parse($response);
+                $result = $this->parse($response, $miss['artist'], $miss['title']);
 
                 if ($result === null) {
                     // Only a successful-but-empty response is a definitive miss
@@ -150,17 +154,6 @@ class ItunesTrackLookup
                         Cache::put($miss['cache_key'], '', now()->addHours(24));
                     }
 
-                    $results[$index] = null;
-
-                    continue;
-                }
-
-                // Reject hits whose returned artist clearly does not match the
-                // searched artist (e.g. "Slchld" → Robbie Dupree). A wrong-artist
-                // result is a definitive miss worth caching so the shared 24h
-                // cache never feeds bad suggestions, genres, or artwork.
-                if (! $this->matchesArtist($miss['artist'], $miss['title'], $result)) {
-                    Cache::put($miss['cache_key'], '', now()->addHours(24));
                     $results[$index] = null;
 
                     continue;
@@ -203,21 +196,37 @@ class ItunesTrackLookup
     }
 
     /**
-     * Extract the raw first result from a single pool response.
+     * Pick the first result in a pool response whose artist matches the search.
+     *
+     * Relevance ranking is not a safe proxy for correctness: iTunes may place
+     * a different artist's same-named track above the real one. Scanning the
+     * candidate pool (limit=10) and returning the first artist-verified result
+     * resolves tracks like slchld's "love is a mystery" that rank below an
+     * unrelated cover.
      *
      * @param  mixed  $response
      * @return array<string, mixed>|null
      */
-    protected function parse($response): ?array
+    protected function parse($response, string $artist, string $title): ?array
     {
         try {
             if (! $response instanceof Response || ! $response->successful()) {
                 return null;
             }
 
-            $result = $response->json('results.0');
+            $results = $response->json('results') ?? [];
 
-            return is_array($result) ? $result : null;
+            foreach ($results as $result) {
+                if (! is_array($result)) {
+                    continue;
+                }
+
+                if ($this->matchesArtist($artist, $title, $result)) {
+                    return $result;
+                }
+            }
+
+            return null;
         } catch (\Throwable) {
             return null;
         }
