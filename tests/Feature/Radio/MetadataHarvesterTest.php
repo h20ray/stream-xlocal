@@ -87,7 +87,7 @@ class MetadataHarvesterTest extends TestCase
         Setting::set('auto_probe_plugin_enabled', 'true');
         Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
         Setting::set('auto_probe_interval', '5m');
-        Setting::set('auto_harvester_last_run_at', now()->subMinute()->toIso8601String());
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinute()->toIso8601String());
 
         $this->artisan('radio:harvest-metadata')
             ->assertExitCode(0);
@@ -102,12 +102,15 @@ class MetadataHarvesterTest extends TestCase
         Setting::set('auto_probe_plugin_enabled', 'true');
         Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
         Setting::set('auto_probe_interval', '5m');
-        Setting::set('auto_harvester_last_run_at', now()->subMinutes(5)->toIso8601String());
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinutes(5)->toIso8601String());
 
         $this->artisan('radio:harvest-metadata')
             ->assertExitCode(0);
 
         Queue::assertPushed(HarvestStationMetadataJob::class);
+
+        // A real dispatch advances the gate timestamp so the interval is measured from this run.
+        $this->assertNotNull(Setting::get('auto_harvester_last_dispatch_at'));
     }
 
     public function test_force_option_bypasses_interval_and_disabled_plugin(): void
@@ -117,12 +120,33 @@ class MetadataHarvesterTest extends TestCase
         Setting::set('auto_probe_plugin_enabled', 'false');
         Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
         Setting::set('auto_probe_interval', '5m');
-        Setting::set('auto_harvester_last_run_at', now()->subMinute()->toIso8601String());
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinute()->toIso8601String());
 
         $this->artisan('radio:harvest-metadata', ['--force' => true])
             ->assertExitCode(0);
 
         Queue::assertPushed(HarvestStationMetadataJob::class);
+    }
+
+    public function test_skipped_interval_tick_updates_heartbeat_but_not_dispatch_timestamp(): void
+    {
+        Queue::fake();
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
+        Setting::set('auto_probe_interval', '5m');
+        $lastDispatch = now()->subMinutes(4);
+        Setting::set('auto_harvester_last_dispatch_at', $lastDispatch->toIso8601String());
+
+        $this->artisan('radio:harvest-metadata')
+            ->assertExitCode(0);
+
+        Queue::assertNothingPushed();
+
+        // Heartbeat refreshes every tick so cron health stays green...
+        $this->assertNotNull(Setting::get('auto_harvester_last_run_at'));
+        // ...but the dispatch gate timestamp must not move, or the interval would never elapse.
+        $this->assertEquals($lastDispatch->toIso8601String(), Setting::get('auto_harvester_last_dispatch_at'));
     }
 
     public function test_admin_can_update_auto_harvester_settings(): void

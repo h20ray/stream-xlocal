@@ -8,7 +8,7 @@ import {
     RefreshCw,
     Search,
 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -93,13 +93,23 @@ const emit = defineEmits<{
 
 const activeTab = ref<'stations' | 'logs'>('stations');
 const loading = ref(false);
+const loadError = ref(false);
 const searchQuery = ref('');
 const selectedStationFilter = ref<string>('all');
 const currentPage = ref(1);
 
 const reportData = ref<ReportData | null>(null);
 
+let requestAbortController: AbortController | null = null;
+let requestId = 0;
+
 async function fetchReport(): Promise<void> {
+    // Cancel any in-flight request so the latest user action always wins and
+    // stale responses can never overwrite fresher data.
+    requestAbortController?.abort();
+    requestAbortController = new AbortController();
+    const currentRequestId = ++requestId;
+
     loading.value = true;
 
     try {
@@ -121,6 +131,7 @@ async function fetchReport(): Promise<void> {
                 headers: {
                     Accept: 'application/json',
                 },
+                signal: requestAbortController.signal,
             },
         );
 
@@ -129,10 +140,19 @@ async function fetchReport(): Promise<void> {
         }
 
         reportData.value = (await res.json()) as ReportData;
+        loadError.value = false;
     } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') {
+            // Superseded by a newer request or unmount; ignore.
+            return;
+        }
+
         console.error('[HarvesterReportModal] Error fetching report:', e);
+        loadError.value = true;
     } finally {
-        loading.value = false;
+        if (currentRequestId === requestId) {
+            loading.value = false;
+        }
     }
 }
 
@@ -183,10 +203,32 @@ function formatDate(value: string): string {
         ? '—'
         : date.toLocaleString(i18n.global.locale.value);
 }
+
+function formatTime(value: string): string {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+        ? '—'
+        : date.toLocaleTimeString(i18n.global.locale.value);
+}
+
+function onModalClose(val: boolean): void {
+    if (!val) {
+        emit('close');
+    }
+}
+
+onBeforeUnmount(() => {
+    requestAbortController?.abort();
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+});
 </script>
 
 <template>
-    <Dialog :open="isOpen" @update:open="(val) => !val && emit('close')">
+    <Dialog :open="isOpen" @update:open="onModalClose">
         <DialogContent
             class="flex max-h-[85vh] max-w-4xl flex-col gap-0 overflow-hidden p-0"
         >
@@ -226,14 +268,16 @@ function formatDate(value: string): string {
                     class="grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4"
                 >
                     <div
-                        class="rounded-lg border border-border bg-muted/30 p-3"
+                        class="min-w-0 overflow-hidden rounded-lg border border-border bg-muted/30 p-3"
                     >
                         <p
-                            class="text-[11px] font-medium text-muted-foreground"
+                            class="truncate text-[11px] font-medium text-muted-foreground"
                         >
                             {{ $t('radio.plugins.auto_probe.total_harvests') }}
                         </p>
-                        <p class="text-lg font-bold text-foreground">
+                        <p
+                            class="mt-0.5 truncate text-lg font-bold text-foreground"
+                        >
                             {{
                                 reportData.overview.total_harvests.toLocaleString()
                             }}
@@ -241,14 +285,16 @@ function formatDate(value: string): string {
                     </div>
 
                     <div
-                        class="rounded-lg border border-border bg-muted/30 p-3"
+                        class="min-w-0 overflow-hidden rounded-lg border border-border bg-muted/30 p-3"
                     >
                         <p
-                            class="text-[11px] font-medium text-muted-foreground"
+                            class="truncate text-[11px] font-medium text-muted-foreground"
                         >
                             {{ $t('radio.plugins.auto_probe.unique_tracks') }}
                         </p>
-                        <p class="text-lg font-bold text-foreground">
+                        <p
+                            class="mt-0.5 truncate text-lg font-bold text-foreground"
+                        >
                             {{
                                 reportData.overview.unique_tracks.toLocaleString()
                             }}
@@ -256,10 +302,10 @@ function formatDate(value: string): string {
                     </div>
 
                     <div
-                        class="rounded-lg border border-border bg-muted/30 p-3"
+                        class="min-w-0 overflow-hidden rounded-lg border border-border bg-muted/30 p-3"
                     >
                         <p
-                            class="text-[11px] font-medium text-muted-foreground"
+                            class="truncate text-[11px] font-medium text-muted-foreground"
                         >
                             {{
                                 $t(
@@ -267,35 +313,37 @@ function formatDate(value: string): string {
                                 )
                             }}
                         </p>
-                        <p class="text-lg font-bold text-foreground">
+                        <p
+                            class="mt-0.5 truncate text-lg font-bold text-foreground"
+                        >
                             {{ reportData.overview.monitored_stations_count }} /
                             {{ reportData.overview.total_published_stations }}
                         </p>
                     </div>
 
                     <div
-                        class="rounded-lg border border-border bg-muted/30 p-3"
+                        class="min-w-0 overflow-hidden rounded-lg border border-border bg-muted/30 p-3"
                     >
                         <p
-                            class="text-[11px] font-medium text-muted-foreground"
+                            class="truncate text-[11px] font-medium text-muted-foreground"
                         >
                             {{ $t('radio.plugins.auto_probe.cron_status') }}
                         </p>
-                        <div class="mt-1 flex items-center gap-1.5">
+                        <div class="mt-1 flex min-w-0 items-center">
                             <Badge
                                 v-if="
                                     reportData.overview.cron_status ===
                                     'healthy'
                                 "
                                 variant="outline"
-                                class="border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-500"
+                                class="inline-flex max-w-full items-center gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-500"
                             >
-                                <CheckCircle2 class="mr-1 size-3" />
-                                {{
+                                <CheckCircle2 class="size-3 shrink-0" />
+                                <span class="truncate">{{
                                     $t(
                                         'radio.plugins.auto_probe.cron_healthy_short',
                                     )
-                                }}
+                                }}</span>
                             </Badge>
                             <Badge
                                 v-else-if="
@@ -303,20 +351,22 @@ function formatDate(value: string): string {
                                     'warning'
                                 "
                                 variant="outline"
-                                class="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-500"
+                                class="inline-flex max-w-full items-center gap-1 border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-500"
                             >
-                                <AlertTriangle class="mr-1 size-3" />
-                                {{
+                                <AlertTriangle class="size-3 shrink-0" />
+                                <span class="truncate">{{
                                     $t('radio.plugins.auto_probe.cron_warning')
-                                }}
+                                }}</span>
                             </Badge>
                             <Badge
                                 v-else
                                 variant="outline"
-                                class="border-muted text-[10px] text-muted-foreground"
+                                class="inline-flex max-w-full items-center gap-1 border-muted px-2 py-0.5 text-[10px] text-muted-foreground"
                             >
-                                <Clock class="mr-1 size-3" />
-                                {{ $t('radio.plugins.auto_probe.cron_never') }}
+                                <Clock class="size-3 shrink-0" />
+                                <span class="truncate">{{
+                                    $t('radio.plugins.auto_probe.cron_never')
+                                }}</span>
                             </Badge>
                         </div>
                     </div>
@@ -358,6 +408,26 @@ function formatDate(value: string): string {
                     <Skeleton class="h-10 w-full" />
                     <Skeleton class="h-10 w-full" />
                     <Skeleton class="h-10 w-full" />
+                </div>
+
+                <!-- Error State -->
+                <div
+                    v-else-if="loadError"
+                    class="flex flex-col items-center justify-center gap-3 py-12 text-center"
+                >
+                    <AlertTriangle class="size-8 text-destructive" />
+                    <p class="text-sm font-medium text-foreground">
+                        {{ $t('radio.plugins.auto_probe.report_load_error') }}
+                    </p>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        class="gap-1.5 text-xs"
+                        @click="fetchReport"
+                    >
+                        <RefreshCw class="size-3.5" />
+                        {{ $t('radio.plugins.auto_probe.report_retry') }}
+                    </Button>
                 </div>
 
                 <template v-else-if="reportData">
@@ -416,6 +486,18 @@ function formatDate(value: string): string {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-border">
+                                <tr v-if="reportData.stations.length === 0">
+                                    <td
+                                        colspan="6"
+                                        class="p-6 text-center text-xs text-muted-foreground"
+                                    >
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.no_stations_found',
+                                            )
+                                        }}
+                                    </td>
+                                </tr>
                                 <tr
                                     v-for="st in reportData.stations"
                                     :key="st.id"
@@ -628,15 +710,13 @@ function formatDate(value: string): string {
                                         class="hover:bg-muted/20"
                                     >
                                         <td
-                                            class="p-3 whitespace-nowrap text-muted-foreground"
+                                            class="px-3 py-2.5 align-middle whitespace-nowrap text-muted-foreground"
                                         >
-                                            {{
-                                                new Date(
-                                                    log.played_at,
-                                                ).toLocaleTimeString()
-                                            }}
+                                            {{ formatTime(log.played_at) }}
                                         </td>
-                                        <td class="p-3 font-medium">
+                                        <td
+                                            class="px-3 py-2.5 align-middle font-medium"
+                                        >
                                             {{
                                                 log.station?.name ||
                                                 $t(
@@ -644,36 +724,42 @@ function formatDate(value: string): string {
                                                 )
                                             }}
                                         </td>
-                                        <td class="p-3">
+                                        <td class="px-3 py-2.5 align-middle">
                                             <div
-                                                class="flex items-center gap-2"
+                                                class="flex items-center gap-2.5"
                                             >
                                                 <img
                                                     v-if="log.artwork_url"
                                                     :src="log.artwork_url"
-                                                    class="size-7 rounded border border-border object-cover"
+                                                    class="size-8 shrink-0 rounded border border-border object-cover"
                                                 />
                                                 <div
                                                     v-else
-                                                    class="flex size-7 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"
+                                                    class="flex size-8 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground"
                                                 >
-                                                    <Music class="size-3.5" />
+                                                    <Music class="size-4" />
                                                 </div>
-                                                <div class="min-w-0">
+                                                <div
+                                                    class="min-w-0 flex-1 py-0.5 leading-snug"
+                                                >
                                                     <p
-                                                        class="max-w-[260px] truncate font-semibold text-foreground"
+                                                        class="truncate leading-snug font-semibold text-foreground"
+                                                        :title="log.title"
                                                     >
                                                         {{ log.title }}
                                                     </p>
                                                     <p
-                                                        class="max-w-[260px] truncate text-[11px] text-muted-foreground"
+                                                        class="truncate text-[11px] leading-snug text-muted-foreground"
+                                                        :title="log.artist"
                                                     >
                                                         {{ log.artist }}
                                                     </p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="p-3 text-right font-medium">
+                                        <td
+                                            class="px-3 py-2.5 text-right align-middle font-medium"
+                                        >
                                             {{
                                                 log.listeners_count.toLocaleString()
                                             }}
