@@ -83,7 +83,11 @@ class CanonicalTrackResolver
                 if ($this->isSimilarString($cleanArtist, $itunesMatch['artist'])) {
                     $finalArtist = $this->sanitizer->formatCasing($itunesMatch['artist']);
                 }
-                if ($this->isSimilarString($cleanTitle, $itunesMatch['title'])) {
+
+                $itunesVersionType = $this->sanitizer->detectVersionType($itunesMatch['title']);
+
+                // Only adopt iTunes title if version types match (e.g. don't replace an original track with a remix variant)
+                if ($versionType === $itunesVersionType && $this->isSimilarString($cleanTitle, $itunesMatch['title'])) {
                     $finalTitle = $this->sanitizer->formatCasing($itunesMatch['title']);
                 }
 
