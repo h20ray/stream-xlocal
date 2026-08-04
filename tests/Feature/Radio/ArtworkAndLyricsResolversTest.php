@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Models\RadioLyricsCache;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Modules\Radio\Services\Artwork\ArtworkSearchStrategyBuilder;
@@ -125,5 +126,57 @@ class ArtworkAndLyricsResolversTest extends TestCase
         // File storage is checked before the negative cache, so a locally stored
         // lyric must still win even when a prior upstream fetch failed.
         $this->assertSame('cached lyrics content', $lyrics);
+    }
+
+    public function test_database_cache_match_is_case_insensitive(): void
+    {
+        Storage::fake('local');
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        RadioLyricsCache::create([
+            'artist' => 'Frances',
+            'title' => "Don't Worry About Me",
+            'lyrics' => 'db cached lyrics',
+        ]);
+
+        $service = app(LyricsService::class);
+        $lyrics = $service->getLyrics($station, "don't worry about me", 'frances');
+
+        $this->assertSame('db cached lyrics', $lyrics);
+    }
+
+    public function test_negative_cache_blocks_upstream_but_not_per_provider_file(): void
+    {
+        Storage::fake('local');
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        // A prior miss on musixmatch must NOT block a locally present xlocal .lrc file.
+        Cache::put('lyrics_not_found:'.md5('musixmatch|happy|pharrell williams'), true, 86400);
+        Storage::disk('local')->put('lyrics/lrc/Pharrell Williams - Happy.lrc', '[00:10.00] local file lyrics');
+
+        $service = app(LyricsService::class);
+        $lyrics = $service->getLyrics($station, 'Happy', 'Pharrell Williams');
+
+        $this->assertStringContainsString('local file lyrics', $lyrics);
     }
 }

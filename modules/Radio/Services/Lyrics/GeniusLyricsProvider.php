@@ -10,7 +10,7 @@ class GeniusLyricsProvider implements LyricsProviderContract
     /**
      * Fetch lyrics from Genius API and parse HTML.
      */
-    public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
+    public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
     {
         if (empty($apiKey)) {
             return null;
