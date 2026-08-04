@@ -62,6 +62,7 @@ const testInputTitle = ref('Tulu - Gajah (Official Audio)');
 const testInputArtist = ref('Tulu');
 const testLoading = ref(false);
 const testResult = ref<{ title: string; artist: string } | null>(null);
+const testError = ref<string | null>(null);
 
 const filteredRules = computed(() => {
     return props.rules.filter((rule) => {
@@ -172,9 +173,27 @@ async function runSandboxTest(): Promise<void> {
                 output: { title: string; artist: string };
             };
             testResult.value = data.output;
+        } else {
+            // Surface validation errors (422) so the user knows why the test
+            // produced no output instead of failing silently.
+            let message: string | null = null;
+
+            try {
+                const errData = (await res.json()) as {
+                    message?: string;
+                };
+                message = errData.message ?? null;
+            } catch {
+                // Non-JSON error body — fall back to the generic message.
+            }
+
+            testError.value =
+                message || t('radio.plugins.sanitization.test_failed');
+            testResult.value = null;
         }
     } catch (err) {
         console.error('Sandbox Test Error:', err);
+        testError.value = t('radio.plugins.sanitization.test_failed');
     } finally {
         testLoading.value = false;
     }
@@ -339,6 +358,9 @@ function getRuleTypeBadgeClass(type: string): string {
                             {{ testResult.title }}</span
                         >
                     </div>
+                    <p v-if="testError" class="text-xs text-destructive">
+                        {{ testError }}
+                    </p>
                 </div>
             </CardContent>
         </Card>

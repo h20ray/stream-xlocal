@@ -31,8 +31,14 @@ class CanonicalTrackResolver
 
     /**
      * Resolve incoming track metadata to canonical parent track & variant models.
+     *
+     * Play counts are only incremented when $incrementPlayCount is true. The
+     * caller (MetadataService) passes whether the station actually switched
+     * tracks — the resolver runs on every metadata sync tick, and counting each
+     * tick (not each distinct track) would inflate play counts dozens-fold for
+     * a single song that plays for several minutes.
      */
-    public function resolve(string $title, string $artist, ?string $streamArtworkUrl = null): CanonicalTrackResult
+    public function resolve(string $title, string $artist, ?string $streamArtworkUrl = null, bool $incrementPlayCount = true): CanonicalTrackResult
     {
         // 1. Algorithmic Sanitization
         $sanitized = $this->sanitizer->sanitize($title, $artist);
@@ -135,8 +141,10 @@ class CanonicalTrackResolver
         }
 
         // Increment play counts
-        $parentTrack->increment('play_count');
-        $trackVariant->increment('play_count');
+        if ($incrementPlayCount) {
+            $parentTrack->increment('play_count');
+            $trackVariant->increment('play_count');
+        }
 
         if ($artworkUrl && empty($trackVariant->artwork_url)) {
             $trackVariant->update(['artwork_url' => $artworkUrl]);

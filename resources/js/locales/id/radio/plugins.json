@@ -151,6 +151,7 @@
         "save_rule": "Simpan Aturan",
         "search_placeholder": "Filter aturan...",
         "test_button": "Uji Sanitasi",
+        "test_failed": "Tes sanitasi gagal. Periksa kembali input Anda.",
         "track_variant": "Varian Lagu",
         "track_variants": "Varian Judul"
     },

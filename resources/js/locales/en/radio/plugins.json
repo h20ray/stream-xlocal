@@ -151,6 +151,7 @@
         "save_rule": "Save Rule",
         "search_placeholder": "Filter rules...",
         "test_button": "Test Sanitization",
+        "test_failed": "Sanitization test failed. Please check your input.",
         "track_variant": "Track Variant",
         "track_variants": "Track Variants"
     },

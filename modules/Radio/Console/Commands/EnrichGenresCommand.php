@@ -47,11 +47,54 @@ class EnrichGenresCommand extends Command
             });
         }
 
-        $records = $query->select('title', 'artist')
-            ->distinct()
-            ->get();
+        $enrichedCount = 0;
+        $seen = [];
+        $tracksToLookup = [];
+        $trackIndexMap = [];
+        $batchSize = 50;
 
-        $totalSongs = $records->count();
+        // Stream the source rows with a lazy cursor and dedupe in memory instead
+        // of SELECT DISTINCT ... get(), which materializes every unique pair on
+        // an unbounded history table before any lookup happens.
+        $records = $query->select('title', 'artist')->lazy(200);
+
+        $totalSongs = 0;
+
+        foreach ($records as $item) {
+            $sanitized = $sanitizer->sanitize($item->title, $item->artist);
+            $cleanTitle = $sanitized['title'];
+            $cleanArtist = $sanitized['artist'];
+
+            $dedupeKey = mb_strtolower($cleanArtist).'|'.mb_strtolower($cleanTitle);
+            if (isset($seen[$dedupeKey])) {
+                continue;
+            }
+            $seen[$dedupeKey] = true;
+            $totalSongs++;
+
+            $index = count($tracksToLookup);
+            $tracksToLookup[] = ['title' => $cleanTitle, 'artist' => $cleanArtist];
+            $trackIndexMap[$index] = [
+                'original_title' => $item->title,
+                'original_artist' => $item->artist,
+                'clean_title' => $cleanTitle,
+                'clean_artist' => $cleanArtist,
+            ];
+
+            if (count($tracksToLookup) < $batchSize) {
+                continue;
+            }
+
+            $this->processLookupBatch($tracksToLookup, $trackIndexMap, $lookup, $sanitizer, $force, $enrichedCount);
+            $tracksToLookup = [];
+            $trackIndexMap = [];
+        }
+
+        // Drain the final partial batch
+        if ($tracksToLookup !== []) {
+            $this->processLookupBatch($tracksToLookup, $trackIndexMap, $lookup, $sanitizer, $force, $enrichedCount);
+        }
+
         $this->info("Step 2: Found {$totalSongs} unique song history entries to check via iTunes.");
 
         if ($totalSongs === 0) {
@@ -60,86 +103,78 @@ class EnrichGenresCommand extends Command
             return self::SUCCESS;
         }
 
-        $enrichedCount = 0;
-        $chunks = $records->chunk(50);
-
-        foreach ($chunks as $chunk) {
-            $tracksToLookup = [];
-            $trackIndexMap = [];
-
-            foreach ($chunk as $item) {
-                $sanitized = $sanitizer->sanitize($item->title, $item->artist);
-                $cleanTitle = $sanitized['title'];
-                $cleanArtist = $sanitized['artist'];
-
-                $index = count($tracksToLookup);
-                $tracksToLookup[] = ['title' => $cleanTitle, 'artist' => $cleanArtist];
-                $trackIndexMap[$index] = [
-                    'original_title' => $item->title,
-                    'original_artist' => $item->artist,
-                    'clean_title' => $cleanTitle,
-                    'clean_artist' => $cleanArtist,
-                ];
-            }
-
-            $lookupResults = $lookup->lookupMany($tracksToLookup);
-
-            foreach ($lookupResults as $idx => $result) {
-                $meta = $trackIndexMap[$idx] ?? null;
-                if (! $meta) {
-                    continue;
-                }
-
-                $genre = null;
-                if (is_array($result) && ! empty($result['primaryGenreName'])) {
-                    $genre = (string) $result['primaryGenreName'];
-                }
-
-                $baseTitle = $sanitizer->extractBaseTitle($meta['clean_title']);
-
-                // Fallback attempt: if the primary lookup failed (miss or error),
-                // retry with the base title stripped of version/feature tags.
-                if (! $genre && $baseTitle !== $meta['clean_title']) {
-                    $fallbackRes = $lookup->lookup($baseTitle, $meta['clean_artist']);
-                    if (is_array($fallbackRes) && ! empty($fallbackRes['primaryGenreName'])) {
-                        $genre = (string) $fallbackRes['primaryGenreName'];
-                    }
-                }
-
-                if (! $genre) {
-                    continue;
-                }
-
-                // Only touch records that still lack a genre unless forcing.
-                $blankGenre = fn ($q) => $q->where(function ($q) {
-                    $q->whereNull('genre')->orWhere('genre', '');
-                });
-
-                // Update radio_song_history
-                $updatedRows = RadioSongHistory::where('title', $meta['original_title'])
-                    ->where('artist', $meta['original_artist'])
-                    ->when(! $force, $blankGenre)
-                    ->update(['genre' => $genre]);
-
-                // Update radio_tracks
-                RadioTrack::where('canonical_title', $baseTitle)
-                    ->where('canonical_artist', $meta['clean_artist'])
-                    ->when(! $force, $blankGenre)
-                    ->update(['genre' => $genre]);
-
-                // Update radio_track_variants
-                RadioTrackVariant::where('variant_title', $meta['clean_title'])
-                    ->where('variant_artist', $meta['clean_artist'])
-                    ->when(! $force, $blankGenre)
-                    ->update(['genre' => $genre]);
-
-                $enrichedCount += $updatedRows;
-            }
-        }
-
         $this->info("Genre enrichment complete! Updated {$enrichedCount} song history entries with enriched genres.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Run a pooled iTunes lookup for one batch of tracks and persist any genres found.
+     *
+     * @param  list<array{title: string, artist: string}>  $tracksToLookup
+     * @param  array<int, array{original_title: string, original_artist: string, clean_title: string, clean_artist: string}>  $trackIndexMap
+     */
+    protected function processLookupBatch(
+        array $tracksToLookup,
+        array $trackIndexMap,
+        ItunesTrackLookup $lookup,
+        TrackSanitizer $sanitizer,
+        bool $force,
+        int &$enrichedCount
+    ): void {
+        $lookupResults = $lookup->lookupMany($tracksToLookup);
+
+        foreach ($lookupResults as $idx => $result) {
+            $meta = $trackIndexMap[$idx] ?? null;
+            if (! $meta) {
+                continue;
+            }
+
+            $genre = null;
+            if (is_array($result) && ! empty($result['primaryGenreName'])) {
+                $genre = (string) $result['primaryGenreName'];
+            }
+
+            $baseTitle = $sanitizer->extractBaseTitle($meta['clean_title']);
+
+            // Fallback attempt: if the primary lookup failed (miss or error),
+            // retry with the base title stripped of version/feature tags.
+            if (! $genre && $baseTitle !== $meta['clean_title']) {
+                $fallbackRes = $lookup->lookup($baseTitle, $meta['clean_artist']);
+                if (is_array($fallbackRes) && ! empty($fallbackRes['primaryGenreName'])) {
+                    $genre = (string) $fallbackRes['primaryGenreName'];
+                }
+            }
+
+            if (! $genre) {
+                continue;
+            }
+
+            // Only touch records that still lack a genre unless forcing.
+            $blankGenre = fn ($q) => $q->where(function ($q) {
+                $q->whereNull('genre')->orWhere('genre', '');
+            });
+
+            // Update radio_song_history
+            $updatedRows = RadioSongHistory::where('title', $meta['original_title'])
+                ->where('artist', $meta['original_artist'])
+                ->when(! $force, $blankGenre)
+                ->update(['genre' => $genre]);
+
+            // Update radio_tracks
+            RadioTrack::where('canonical_title', $baseTitle)
+                ->where('canonical_artist', $meta['clean_artist'])
+                ->when(! $force, $blankGenre)
+                ->update(['genre' => $genre]);
+
+            // Update radio_track_variants
+            RadioTrackVariant::where('variant_title', $meta['clean_title'])
+                ->where('variant_artist', $meta['clean_artist'])
+                ->when(! $force, $blankGenre)
+                ->update(['genre' => $genre]);
+
+            $enrichedCount += (int) $updatedRows;
+        }
     }
 
     /**
