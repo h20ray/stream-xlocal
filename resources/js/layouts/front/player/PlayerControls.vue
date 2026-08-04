@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronUp, Loader2, Pause, Play, Volume2, VolumeX } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import type { PlayerState } from '@/composables/useXlocalPlayer';
+import type { PlayerState } from '@/composables/useXLocalPlayer';
 
 interface Props {
     state: PlayerState;

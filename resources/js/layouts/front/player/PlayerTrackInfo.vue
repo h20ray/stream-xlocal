@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertCircle, BadgeCheck, Gem, Music } from '@lucide/vue';
-import type { PlayerState } from '@/composables/useXlocalPlayer';
+import type { PlayerState } from '@/composables/useXLocalPlayer';
 
 interface Props {
     state: PlayerState;

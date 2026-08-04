@@ -12,7 +12,7 @@ import SongRequestTrackList from '@/components/song-request/SongRequestTrackList
 import type { RequestableSong } from '@/components/song-request/SongRequestTrackList.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 
 const props = defineProps<{
     stationId: number;
@@ -25,7 +25,7 @@ const props = defineProps<{
 
 const { pendingRequest, registerRequest, requestNotificationPermission } =
     useRequestPlayedNotification();
-const { state: playerState } = useXlocalPlayer();
+const { state: playerState } = useXLocalPlayer();
 
 // Geofencing / Location validation state
 const locationState = ref<'idle' | 'prompt' | 'loading' | 'ready' | 'failed'>(

@@ -3,7 +3,7 @@ import {
     requestNotificationPermission as reqPermission,
     sendDesktopNotification,
 } from '@/composables/notification/useWebNotification';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 
 export interface PendingRequest {
     stationId: number;
@@ -157,7 +157,7 @@ function checkAndSetPlayed(
     return true;
 }
 
-const { state: playerState } = useXlocalPlayer();
+const { state: playerState } = useXLocalPlayer();
 let backgroundTimer: ReturnType<typeof setInterval> | null = null;
 
 function runMatchForStation(

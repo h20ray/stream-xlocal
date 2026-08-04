@@ -20,8 +20,8 @@ const { state, duck, unDuck } = vi.hoisted(() => {
     };
 });
 
-vi.mock('@/composables/useXlocalPlayer', () => ({
-    useXlocalPlayer: () => ({ state, duck, unDuck }),
+vi.mock('@/composables/useXLocalPlayer', () => ({
+    useXLocalPlayer: () => ({ state, duck, unDuck }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({

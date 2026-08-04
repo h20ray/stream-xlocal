@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import StationProfileSkeleton from '@/components/skeleton/StationProfileSkeleton.vue';
 import { Card } from '@/components/ui/card';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import type { SocialLink } from '@/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
@@ -31,7 +31,7 @@ const props = withDefaults(
 );
 
 const { state, play, pause, load, isStationPlaying, isStationLoading } =
-    useXlocalPlayer();
+    useXLocalPlayer();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));

@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { PlayedRequest } from '@/composables/useRequestPlayedNotification';
-import type { PlayerState } from '@/composables/useXlocalPlayer';
+import type { PlayerState } from '@/composables/useXLocalPlayer';
 
 interface Props {
     playedRequest: PlayedRequest | null;

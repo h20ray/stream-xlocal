@@ -1,14 +1,21 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
 
-// The FrontLayout mounts the real useXlocalPlayer, which transitively pulls in
+// The FrontLayout mounts the real useXLocalPlayer, which transitively pulls in
 // Echo/Pusher and wayfinder routes. Mock the player module so this test focuses
 // purely on the layout glue: it must tear the player down on unmount.
 const { dispose } = vi.hoisted(() => ({ dispose: vi.fn() }));
 
-vi.mock('@/composables/useXlocalPlayer', () => {
-    const state = {
+vi.mock('@/composables/useXLocalPlayer', () => {
+    const state = reactive({
+        isPlaying: false,
+        isLoading: false,
         station: null,
+        error: null,
+        volume: 1,
+        isMuted: false,
+        isExpanded: false,
         metadata: {
             title: '',
             artist: '',
@@ -16,13 +23,12 @@ vi.mock('@/composables/useXlocalPlayer', () => {
             listeners: 0,
             playedAt: null,
             duration: null,
-            lyrics: null,
         },
-    };
+    });
+    const dispose = vi.fn();
 
     return {
-        state,
-        useXlocalPlayer: () => ({ state, dispose }),
+        useXLocalPlayer: () => ({ state, dispose }),
     };
 });
 
