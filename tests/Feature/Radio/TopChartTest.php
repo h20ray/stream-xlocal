@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\ItunesTrackLookup;
-use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
 use Tests\TestCase;
 
@@ -299,7 +298,7 @@ class TopChartTest extends TestCase
         ]);
 
         // Warm the shared lookup cache exactly like a chart build would.
-        (new ItunesTrackLookup(new TrackSanitizer))->lookup('Beat It', 'Michael Jackson');
+        app(ItunesTrackLookup::class)->lookup('Beat It', 'Michael Jackson');
 
         // The scored resolver must reuse the shared cache — the iTunes stub is
         // consumed by the lookup above, so any second request would stray.

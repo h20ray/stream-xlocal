@@ -98,6 +98,43 @@ class MetadataClassificationOperationsTest extends TestCase
             ]);
     }
 
+    public function test_wrong_artist_itunes_result_is_rejected_as_miss(): void
+    {
+        // iTunes relevance-ranking can return a different artist's track for
+        // the same title (e.g. "Slchld Love Is A Mystery" → Robbie Dupree's
+        // "Love is a Mystery (Remastered)"). It must not count as a catalog hit.
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'resultCount' => 1,
+                'results' => [
+                    [
+                        'trackName' => 'Love is a Mystery (Remastered)',
+                        'artistName' => 'Robbie Dupree',
+                    ],
+                ],
+            ]),
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Love Is A Mystery',
+            'artist' => 'Slchld',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson('/admin/radio/analytics/classification-suggestions?type=song');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'title' => 'Love Is A Mystery',
+                'artist' => 'Slchld',
+                'catalog_match_found' => false,
+                'suggested_type' => 'ad_spot',
+            ]);
+    }
+
     public function test_admin_can_recategorize_metadata_and_auto_create_sanitization_rule(): void
     {
         RadioSongHistory::create([
