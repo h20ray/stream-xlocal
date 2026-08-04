@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { AlertTriangle, GitMerge, Music, RefreshCw, Search } from '@lucide/vue';
+import {
+    AlertTriangle,
+    GitMerge,
+    Lightbulb,
+    Music,
+    RefreshCw,
+    Search,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +18,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import TrackMergeDialog from './TrackMergeDialog.vue';
 
@@ -66,6 +80,38 @@ const totalItems = ref(0);
 const selectedItems = ref<Item[]>([]);
 const isMergeModalOpen = ref(false);
 
+// Recommendations toggle for the re-classification suggestion panel
+const showRecommendations = ref(false);
+
+const contentTypeOptions: Array<{ value: string; label: string }> = [
+    { value: 'song', label: 'type_song' },
+    { value: 'ad_spot', label: 'type_ad_spot' },
+    { value: 'sweeper', label: 'type_sweeper' },
+    { value: 'station_id', label: 'type_station_id' },
+    { value: 'promo', label: 'type_promo' },
+    { value: 'cue_code', label: 'type_cue_code' },
+    { value: 'news', label: 'type_news' },
+];
+
+const recommendedItems = computed(() => {
+    return items.value.filter(
+        (item) =>
+            item.suggested_type && item.suggested_type !== item.content_type,
+    );
+});
+
+function itemKey(item: Item): string {
+    // Content type is part of the identity: the classification endpoint groups
+    // by (title, artist, content_type), so the same title+artist can appear
+    // once per type on a page. Keying on type keeps v-for keys and the
+    // in-flight recategorize guard unique.
+    return `${item.artist}|${item.title}|${item.content_type}`;
+}
+
+function contentTypeTitle(value: string): string {
+    return contentTypeTitles[value] || value;
+}
+
 const contentTypeTitles: Record<string, string> = {
     song: t('radio.analytics.type_song'),
     ad_spot: t('radio.analytics.type_ad_spot'),
@@ -73,6 +119,7 @@ const contentTypeTitles: Record<string, string> = {
     station_id: t('radio.analytics.type_station_id'),
     promo: t('radio.analytics.type_promo'),
     cue_code: t('radio.analytics.type_cue_code'),
+    news: t('radio.analytics.type_news'),
 };
 
 watch(
@@ -81,6 +128,7 @@ watch(
         if (open) {
             searchQuery.value = '';
             selectedItems.value = [];
+            showRecommendations.value = false;
             currentPage.value = 1;
             fetchItems(1);
         }
@@ -182,7 +230,7 @@ async function recategorizeItem(item: Item, newType: string): Promise<void> {
         return;
     }
 
-    recategorizingItem.value = `${item.artist}-${item.title}`;
+    recategorizingItem.value = itemKey(item);
 
     try {
         const csrfToken =
@@ -310,6 +358,25 @@ const formattedTypeTitle = computed(() => {
                         </Button>
 
                         <Button
+                            variant="outline"
+                            size="sm"
+                            class="h-8 gap-1.5 text-xs"
+                            :class="
+                                showRecommendations
+                                    ? 'border-primary/60 bg-primary/5 text-primary'
+                                    : ''
+                            "
+                            @click="showRecommendations = !showRecommendations"
+                        >
+                            <Lightbulb class="size-3.5" />
+                            {{
+                                $t(
+                                    'radio.analytics.classification_modal.show_recommendations',
+                                )
+                            }}
+                        </Button>
+
+                        <Button
                             variant="ghost"
                             size="icon"
                             class="size-8"
@@ -321,6 +388,104 @@ const formattedTypeTitle = computed(() => {
                                 :class="loading ? 'animate-spin' : ''"
                             />
                         </Button>
+                    </div>
+                </div>
+
+                <!-- Recommendation Panel -->
+                <div
+                    v-if="showRecommendations"
+                    class="flex flex-col gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-foreground">
+                            {{
+                                $t(
+                                    'radio.analytics.classification_modal.recommendations_title',
+                                )
+                            }}
+                        </span>
+                        <Badge
+                            variant="outline"
+                            class="border-primary/30 bg-primary/10 text-[10px] text-primary"
+                        >
+                            {{ recommendedItems.length }}
+                        </Badge>
+                    </div>
+
+                    <div v-if="suggestionsLoading" class="space-y-1.5">
+                        <Skeleton class="h-5 w-full" shimmer />
+                        <Skeleton class="h-5 w-full" shimmer />
+                    </div>
+
+                    <div v-else-if="recommendedItems.length === 0">
+                        <p class="text-xs text-muted-foreground">
+                            {{
+                                $t(
+                                    'radio.analytics.classification_modal.no_recommendations',
+                                )
+                            }}
+                        </p>
+                    </div>
+
+                    <div
+                        v-else
+                        class="flex max-h-44 flex-col gap-1 overflow-y-auto"
+                    >
+                        <div
+                            v-for="item in recommendedItems"
+                            :key="itemKey(item)"
+                            class="flex items-center justify-between gap-3 rounded-md border border-border bg-background/60 px-2.5 py-1.5"
+                        >
+                            <div class="min-w-0 flex-1">
+                                <p
+                                    class="truncate text-xs font-medium text-foreground"
+                                >
+                                    {{ item.title }}
+                                </p>
+                                <p
+                                    class="truncate text-[10px] text-muted-foreground"
+                                >
+                                    {{ item.artist }}
+                                </p>
+                            </div>
+                            <div class="flex shrink-0 items-center gap-1.5">
+                                <Badge
+                                    variant="outline"
+                                    class="text-[10px]"
+                                    :class="
+                                        item.suggested_type === 'song'
+                                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
+                                            : 'border-amber-500/30 bg-amber-500/10 text-amber-500'
+                                    "
+                                >
+                                    {{
+                                        contentTypeTitle(
+                                            item.suggested_type ?? '',
+                                        )
+                                    }}
+                                </Badge>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    class="h-6 px-2 text-[10px] font-medium"
+                                    :disabled="
+                                        recategorizingItem === itemKey(item)
+                                    "
+                                    @click="
+                                        recategorizeItem(
+                                            item,
+                                            item.suggested_type ?? '',
+                                        )
+                                    "
+                                >
+                                    {{
+                                        $t(
+                                            'radio.analytics.classification_modal.apply',
+                                        )
+                                    }}
+                                </Button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -485,62 +650,38 @@ const formattedTypeTitle = computed(() => {
                                     }}
                                 </td>
                                 <td class="px-3 py-2 text-right">
-                                    <select
-                                        :value="item.content_type"
+                                    <Select
+                                        :model-value="item.content_type"
                                         :disabled="
-                                            recategorizingItem ===
-                                            `${item.artist}-${item.title}`
+                                            recategorizingItem === itemKey(item)
                                         "
-                                        class="rounded border border-input bg-background px-2 py-1 text-[11px] focus:ring-1 focus:ring-primary focus:outline-none"
-                                        @change="
-                                            (e) =>
+                                        @update:model-value="
+                                            (val) =>
                                                 recategorizeItem(
                                                     item,
-                                                    (
-                                                        e.target as HTMLSelectElement
-                                                    ).value,
+                                                    String(val),
                                                 )
                                         "
                                     >
-                                        <option value="song">
-                                            {{
-                                                $t('radio.analytics.type_song')
-                                            }}
-                                        </option>
-                                        <option value="ad_spot">
-                                            {{
-                                                $t(
-                                                    'radio.analytics.type_ad_spot',
-                                                )
-                                            }}
-                                        </option>
-                                        <option value="sweeper">
-                                            {{
-                                                $t(
-                                                    'radio.analytics.type_sweeper',
-                                                )
-                                            }}
-                                        </option>
-                                        <option value="station_id">
-                                            {{
-                                                $t(
-                                                    'radio.analytics.type_station_id',
-                                                )
-                                            }}
-                                        </option>
-                                        <option value="promo">
-                                            {{
-                                                $t('radio.analytics.type_promo')
-                                            }}
-                                        </option>
-                                        <option value="cue_code">
-                                            {{
-                                                $t(
-                                                    'radio.analytics.type_cue_code',
-                                                )
-                                            }}
-                                        </option>
-                                    </select>
+                                        <SelectTrigger
+                                            class="h-7 w-[120px] justify-between text-[11px]"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem
+                                                v-for="opt in contentTypeOptions"
+                                                :key="opt.value"
+                                                :value="opt.value"
+                                            >
+                                                {{
+                                                    $t(
+                                                        `radio.analytics.${opt.label}`,
+                                                    )
+                                                }}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </td>
                             </tr>
                             <tr v-if="items.length === 0 && !loading">

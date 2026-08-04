@@ -3,6 +3,7 @@ import {
     AudioWaveform,
     Disc3,
     Megaphone,
+    Newspaper,
     Radio,
     Sparkles,
     Tag,
@@ -23,6 +24,7 @@ interface ContentBreakdown {
     promo: number;
     sweeper: number;
     cue_code: number;
+    news: number;
 }
 
 const props = defineProps<{
@@ -36,7 +38,8 @@ const totalItems = computed(() => {
         (props.breakdown?.ad_spot || 0) +
         (props.breakdown?.promo || 0) +
         (props.breakdown?.sweeper || 0) +
-        (props.breakdown?.cue_code || 0)
+        (props.breakdown?.cue_code || 0) +
+        (props.breakdown?.news || 0)
     );
 });
 
@@ -82,6 +85,13 @@ const items = computed(() => [
         count: props.breakdown?.cue_code || 0,
         icon: Tag,
         color: 'text-slate-500 bg-slate-500/10 border-slate-500/20',
+    },
+    {
+        key: 'news',
+        label: 'type_news',
+        count: props.breakdown?.news || 0,
+        icon: Newspaper,
+        color: 'text-rose-500 bg-rose-500/10 border-rose-500/20',
     },
 ]);
 

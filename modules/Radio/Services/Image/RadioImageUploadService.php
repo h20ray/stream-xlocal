@@ -17,8 +17,8 @@ class RadioImageUploadService
      */
     private const TYPE_CONFIG = [
         'logo' => ['dir' => 'radio/logos', 'max_width' => 600, 'max_height' => 600],
-        'banner' => ['dir' => 'radio/banners', 'max_width' => 1200, 'max_height' => 450],
-        'cover' => ['dir' => 'radio/covers', 'max_width' => 800, 'max_height' => 800],
+        'banner' => ['dir' => 'radio/banners', 'max_width' => 2660, 'max_height' => 1496],
+        'cover' => ['dir' => 'radio/covers', 'max_width' => 1200, 'max_height' => 1200],
         'pwa_icon' => ['dir' => 'radio/pwa_icons', 'max_width' => 512, 'max_height' => 512],
     ];
 

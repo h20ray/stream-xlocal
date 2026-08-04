@@ -161,22 +161,26 @@ class MetadataService
 
     public function processMetadataUpdate(RadioStation $station, MetadataInfo $metadata): RadioMetadataCache
     {
-        return DB::transaction(function () use ($station, $metadata) {
+        $title = $metadata->title ?? 'Offline';
+        $artist = $metadata->artist ?? 'Offline';
+        $listeners = $metadata->listeners;
+        $artworkUrl = $metadata->artworkUrl;
+
+        // 1. Run Metadata Analytics & Sanitization Pipeline first, OUTSIDE the
+        //    DB transaction. Contested classifications can trigger an iTunes
+        //    catalog lookup (pooled, up to ~3s on a cold cache); holding the
+        //    transaction open across that would pin the connection and block
+        //    concurrent station syncs. The 24h shared cache absorbs repeat hits.
+        $pipelineResult = $this->metadataPipeline->process($title, $artist, $station->name, $artworkUrl);
+        $cleanTitle = $pipelineResult->cleanTitle;
+        $cleanArtist = $pipelineResult->cleanArtist;
+        if ($pipelineResult->artworkUrl) {
+            $artworkUrl = $pipelineResult->artworkUrl;
+        }
+
+        return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist) {
             // Get or create metadata cache
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
-
-            $title = $metadata->title ?? 'Offline';
-            $artist = $metadata->artist ?? 'Offline';
-            $listeners = $metadata->listeners;
-            $artworkUrl = $metadata->artworkUrl;
-
-            // 1. Run Metadata Analytics & Sanitization Pipeline first
-            $pipelineResult = $this->metadataPipeline->process($title, $artist, $station->name, $artworkUrl);
-            $cleanTitle = $pipelineResult->cleanTitle;
-            $cleanArtist = $pipelineResult->cleanArtist;
-            if ($pipelineResult->artworkUrl) {
-                $artworkUrl = $pipelineResult->artworkUrl;
-            }
 
             $trackChanged = ($cache->title !== $cleanTitle || $cache->artist !== $cleanArtist);
             $listenersChanged = ($cache->listeners !== $listeners);

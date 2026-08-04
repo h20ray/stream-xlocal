@@ -225,6 +225,7 @@ class PartnerDashboardController extends Controller
             'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
             'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
             'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+            'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
         ];
 
         return Inertia::render('partner/Analytics', [

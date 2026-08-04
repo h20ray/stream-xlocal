@@ -55,15 +55,18 @@ class HarvestMetadataCommand extends Command
             return self::SUCCESS;
         }
 
-        $scope = Setting::get('auto_probe_scope', 'all'); // 'all', 'promoted_only'
+        $scopeIds = json_decode((string) Setting::get('auto_probe_scope_ids', '[]'), true) ?: [];
 
-        $query = RadioStation::where('status', 'published');
+        if ($scopeIds === []) {
+            $this->info('No stations selected in harvester scope; skipping.');
 
-        if ($scope === 'promoted_only') {
-            $query->whereHas('activePromotions');
+            return self::SUCCESS;
         }
 
-        $stations = $query->get();
+        $stations = RadioStation::where('status', 'published')
+            ->whereIn('id', $scopeIds)
+            ->get();
+
         $dispatched = 0;
 
         foreach ($stations as $station) {

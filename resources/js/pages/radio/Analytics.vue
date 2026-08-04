@@ -48,6 +48,7 @@ interface Props {
         promo: number;
         sweeper: number;
         cue_code: number;
+        news: number;
     };
     topSongs: Array<{
         title: string;

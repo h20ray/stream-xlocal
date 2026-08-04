@@ -242,6 +242,7 @@ class RadioSettingsController extends Controller
             'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
             'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
             'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+            'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
         ];
 
         $topParentTracks = RadioTrack::orderBy('play_count', 'desc')
@@ -485,7 +486,7 @@ class RadioSettingsController extends Controller
         $validated = $request->validate([
             'title' => 'required|string',
             'artist' => 'required|string',
-            'new_type' => 'required|string|in:song,ad_spot,sweeper,station_id,promo,cue_code',
+            'new_type' => 'required|string|in:song,ad_spot,sweeper,station_id,promo,cue_code,news',
         ]);
 
         $updatedCount = DB::transaction(function () use ($validated) {
@@ -493,18 +494,24 @@ class RadioSettingsController extends Controller
                 ->where('artist', $validated['artist'])
                 ->update(['content_type' => $validated['new_type']]);
 
-            // Auto-create dynamic sanitization rule for self-learning
-            RadioSanitizationRule::updateOrCreate(
-                [
-                    'rule_type' => 'track_variant',
-                    'pattern_from' => mb_strtolower($validated['title']),
-                ],
-                [
-                    'replacement_to' => $validated['title'],
-                    'is_active' => true,
-                    'notes' => "Re-categorized to {$validated['new_type']} by admin",
-                ]
-            );
+            // Auto-create a dynamic sanitization rule for self-learning, but only
+            // for music-ish types where the title is a track title worth
+            // normalizing. Ad/spot/news/station-id titles are not songs; writing
+            // them into the track_variant override map pollutes the sanitizer's
+            // lookup and could rewrite unrelated text downstream.
+            if (in_array($validated['new_type'], ['song', 'sweeper'], true)) {
+                RadioSanitizationRule::updateOrCreate(
+                    [
+                        'rule_type' => 'track_variant',
+                        'pattern_from' => mb_strtolower($validated['title']),
+                    ],
+                    [
+                        'replacement_to' => $validated['title'],
+                        'is_active' => true,
+                        'notes' => "Re-categorized to {$validated['new_type']} by admin",
+                    ]
+                );
+            }
 
             return $count;
         });
@@ -724,15 +731,55 @@ class RadioSettingsController extends Controller
             $cronStatus = ($lastRun->diffInMinutes(now()) <= 10) ? 'healthy' : 'warning';
         }
 
+        $scopeIds = $this->harvesterScopeIds();
+
         return Inertia::render('radio/Plugins', [
             'autoProbeSettings' => [
                 'enabled' => filter_var(Setting::get('auto_probe_plugin_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
                 'interval' => Setting::get('auto_probe_interval', '2m'),
-                'scope' => Setting::get('auto_probe_scope', 'all'),
+                'scope_ids' => $scopeIds,
+                'scope_stations' => $scopeIds === [] ? [] : $this->harvesterScopeStations($scopeIds),
                 'last_run_at' => $lastRun?->toIso8601String(),
                 'cron_status' => $cronStatus,
             ],
         ]);
+    }
+
+    /**
+     * Search published stations for the harvester scope tag box.
+     */
+    public function searchHarvesterStations(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $exclude = array_filter(array_map('intval', $request->query('exclude', [])));
+
+        $query = RadioStation::query()
+            ->where('status', 'published')
+            ->select('id', 'name', 'slug', 'logo_url')
+            ->orderBy('name');
+
+        if ($search !== '') {
+            // Escape LIKE wildcards so a search of "%" or "_" matches literally
+            // instead of expanding into a full-table pattern scan.
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('slug', 'like', "%{$escaped}%");
+            });
+        }
+
+        if ($exclude !== []) {
+            $query->whereNotIn('id', $exclude);
+        }
+
+        $stations = $query->limit(8)->get()->map(fn (RadioStation $station): array => [
+            'id' => $station->id,
+            'name' => $station->name,
+            'slug' => $station->slug,
+            'logo_url' => $station->logo_url,
+        ])->all();
+
+        return response()->json(['stations' => $stations]);
     }
 
     /**
@@ -765,11 +812,12 @@ class RadioSettingsController extends Controller
     {
         $validated = $request->validate([
             'interval' => 'required|string|in:1m,2m,5m',
-            'scope' => 'required|string|in:all,promoted_only',
+            'scope_ids' => ['array', 'max:200'],
+            'scope_ids.*' => ['integer'],
         ]);
 
         Setting::set('auto_probe_interval', $validated['interval']);
-        Setting::set('auto_probe_scope', $validated['scope']);
+        Setting::set('auto_probe_scope_ids', (string) json_encode(array_values(array_unique($validated['scope_ids'] ?? []))));
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -777,6 +825,54 @@ class RadioSettingsController extends Controller
         ]);
 
         return redirect()->back();
+    }
+
+    /**
+     * Parse the saved harvester station scope ids from settings.
+     *
+     * @return list<int>
+     */
+    protected function harvesterScopeIds(): array
+    {
+        $raw = Setting::get('auto_probe_scope_ids', '[]');
+        $ids = json_decode((string) $raw, true);
+
+        if (! is_array($ids)) {
+            return [];
+        }
+
+        // Keep only scalar ints so a malformed/corrupted setting cannot crash
+        // intval with an array argument.
+        $ints = array_filter($ids, 'is_int');
+
+        return array_values(array_unique($ints));
+    }
+
+    /**
+     * Resolve station display data for the saved harvester scope ids.
+     *
+     * @param  list<int>  $scopeIds
+     * @return list<array{id: int, name: string, slug: string, logo_url: string|null}>
+     */
+    protected function harvesterScopeStations(array $scopeIds): array
+    {
+        $stations = RadioStation::query()
+            ->whereIn('id', $scopeIds)
+            ->select('id', 'name', 'slug', 'logo_url')
+            ->orderBy('name')
+            ->get();
+
+        $result = [];
+        foreach ($stations as $station) {
+            $result[] = [
+                'id' => $station->id,
+                'name' => $station->name,
+                'slug' => $station->slug,
+                'logo_url' => $station->logo_url,
+            ];
+        }
+
+        return $result;
     }
 
     /**

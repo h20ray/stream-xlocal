@@ -16,11 +16,27 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import StationTagInput from '@/pages/radio/plugins/components/StationTagInput.vue';
+
+interface ScopeStation {
+    id: number;
+    name: string;
+    slug: string;
+    logo_url: string | null;
+}
 
 interface AutoProbeProps {
     enabled: boolean;
     interval: string;
-    scope: string;
+    scope_ids: number[];
+    scope_stations: ScopeStation[];
     last_run_at?: string | null;
     cron_status?: 'healthy' | 'warning' | 'never';
 }
@@ -36,7 +52,8 @@ const autoProbeData = computed(() => {
         (page.props.autoProbeSettings as AutoProbeProps) || {
             enabled: true,
             interval: '2m',
-            scope: 'all',
+            scope_ids: [],
+            scope_stations: [],
             last_run_at: null,
             cron_status: 'never',
         }
@@ -74,13 +91,15 @@ const isAutoProbeEnabled = computed({
 });
 
 const selectedInterval = ref(autoProbeData.value.interval);
-const selectedScope = ref(autoProbeData.value.scope);
+const scopeIds = ref<number[]>(autoProbeData.value.scope_ids);
+const scopeStations = ref<ScopeStation[]>(autoProbeData.value.scope_stations);
 
 watch(
     () => autoProbeData.value,
     (newData) => {
         selectedInterval.value = newData.interval;
-        selectedScope.value = newData.scope;
+        scopeIds.value = newData.scope_ids;
+        scopeStations.value = newData.scope_stations;
     },
 );
 
@@ -109,13 +128,22 @@ function togglePlugin(
     );
 }
 
+function onIntervalChange(value: unknown): void {
+    if (typeof value !== 'string') {
+        return;
+    }
+
+    selectedInterval.value = value;
+    saveAutoProbeSettings();
+}
+
 function saveAutoProbeSettings(): void {
     savingSettings.value = true;
     router.post(
         '/admin/radio/plugins/auto-harvester/settings',
         {
             interval: selectedInterval.value,
-            scope: selectedScope.value,
+            scope_ids: scopeIds.value,
         },
         {
             preserveState: true,
@@ -267,36 +295,40 @@ function triggerManualProbe(): void {
                                         )
                                     }}
                                 </label>
-                                <select
-                                    v-model="selectedInterval"
-                                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                                    @change="saveAutoProbeSettings"
+                                <Select
+                                    :model-value="selectedInterval"
+                                    @update:model-value="onIntervalChange"
                                 >
-                                    <option value="1m">
-                                        {{
-                                            $t(
-                                                'radio.plugins.auto_probe.interval_1m',
-                                            )
-                                        }}
-                                    </option>
-                                    <option value="2m">
-                                        {{
-                                            $t(
-                                                'radio.plugins.auto_probe.interval_2m',
-                                            )
-                                        }}
-                                    </option>
-                                    <option value="5m">
-                                        {{
-                                            $t(
-                                                'radio.plugins.auto_probe.interval_5m',
-                                            )
-                                        }}
-                                    </option>
-                                </select>
+                                    <SelectTrigger class="w-full text-xs">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="1m">
+                                            {{
+                                                $t(
+                                                    'radio.plugins.auto_probe.interval_1m',
+                                                )
+                                            }}
+                                        </SelectItem>
+                                        <SelectItem value="2m">
+                                            {{
+                                                $t(
+                                                    'radio.plugins.auto_probe.interval_2m',
+                                                )
+                                            }}
+                                        </SelectItem>
+                                        <SelectItem value="5m">
+                                            {{
+                                                $t(
+                                                    'radio.plugins.auto_probe.interval_5m',
+                                                )
+                                            }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
 
-                            <div class="space-y-1.5">
+                            <div class="space-y-1.5 sm:col-span-2">
                                 <label
                                     class="text-[11px] font-medium text-foreground"
                                 >
@@ -306,26 +338,32 @@ function triggerManualProbe(): void {
                                         )
                                     }}
                                 </label>
-                                <select
-                                    v-model="selectedScope"
-                                    class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                                    @change="saveAutoProbeSettings"
+                                <StationTagInput
+                                    v-model="scopeIds"
+                                    :stations="scopeStations"
+                                    :disabled="savingSettings"
+                                    @update:model-value="saveAutoProbeSettings"
+                                />
+                                <p
+                                    v-if="scopeIds.length === 0"
+                                    class="text-[10px] leading-relaxed text-amber-500"
                                 >
-                                    <option value="all">
-                                        {{
-                                            $t(
-                                                'radio.plugins.auto_probe.scope_all',
-                                            )
-                                        }}
-                                    </option>
-                                    <option value="promoted_only">
-                                        {{
-                                            $t(
-                                                'radio.plugins.auto_probe.scope_promoted',
-                                            )
-                                        }}
-                                    </option>
-                                </select>
+                                    {{
+                                        $t(
+                                            'radio.plugins.auto_probe.scope_empty',
+                                        )
+                                    }}
+                                </p>
+                                <p
+                                    v-else
+                                    class="text-[10px] leading-relaxed text-muted-foreground"
+                                >
+                                    {{
+                                        $t(
+                                            'radio.plugins.auto_probe.scope_hint',
+                                        )
+                                    }}
+                                </p>
                             </div>
                         </div>
                     </CardContent>

@@ -130,7 +130,9 @@ const emit = defineEmits<{
                                 >
                                     <Upload class="mr-1 size-3" />
                                     <span>{{
-                                        $t('radio.stations.upload_cover')
+                                        $t(
+                                            'radio.stations.upload_fallback_artwork',
+                                        )
                                     }}</span>
                                     <input
                                         type="file"
