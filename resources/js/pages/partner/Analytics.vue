@@ -58,6 +58,7 @@ interface Props {
         promo: number;
         sweeper: number;
         cue_code: number;
+        news: number;
     };
     listenersTrend?: Array<{
         time: string;

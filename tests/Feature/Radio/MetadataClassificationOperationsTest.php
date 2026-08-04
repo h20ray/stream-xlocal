@@ -132,6 +132,39 @@ class MetadataClassificationOperationsTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_recategorize_metadata_to_news(): void
+    {
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'BREAKING: Update Pagi',
+            'artist' => 'News Desk',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'BREAKING: Update Pagi',
+                'artist' => 'News Desk',
+                'new_type' => 'news',
+            ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'updated_records' => 1,
+            ]);
+
+        $this->assertDatabaseHas('radio_song_history', [
+            'title' => 'BREAKING: Update Pagi',
+            'content_type' => 'news',
+        ]);
+
+        // Non-song types must not pollute the track_variant sanitizer map.
+        $this->assertDatabaseMissing('radio_sanitization_rules', [
+            'pattern_from' => 'breaking: update pagi',
+        ]);
+    }
+
     public function test_admin_can_merge_duplicate_tracks(): void
     {
         $primaryHistory = RadioSongHistory::create([

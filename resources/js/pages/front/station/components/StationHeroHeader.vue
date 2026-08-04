@@ -65,16 +65,13 @@ function handleLogoError(): void {
             >
                 <!-- Banner image -->
                 <Skeleton
-                    v-if="
-                        (station.banner_url || station.cover_url) &&
-                        !isBannerLoaded
-                    "
+                    v-if="station.banner_url && !isBannerLoaded"
                     shimmer
                     class="absolute inset-0 size-full rounded-none"
                 />
                 <img
-                    v-if="station.banner_url || station.cover_url"
-                    :src="station.banner_url ?? station.cover_url ?? ''"
+                    v-if="station.banner_url"
+                    :src="station.banner_url"
                     :alt="station.name"
                     class="size-full object-cover transition-opacity duration-300"
                     :class="!isBannerLoaded ? 'opacity-0' : 'opacity-100'"

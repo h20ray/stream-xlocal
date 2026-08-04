@@ -53,7 +53,7 @@ export function useStationCropper(
             case 'banner':
                 return t('radio.stations.crop_banner');
             case 'cover':
-                return t('radio.stations.crop_cover');
+                return t('radio.stations.crop_fallback_artwork');
             case 'pwa_icon':
                 return t('radio.stations.crop_pwa_icon');
         }

@@ -10,7 +10,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $adKeywords = [
-        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP',
+        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'SPOTBAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP',
     ];
 
     /**
@@ -43,9 +43,22 @@ class ContentClassifier
     ];
 
     /**
+     * Keywords indicating a News Bulletin / Talk Segment.
+     *
+     * @var list<string>
+     */
+    protected array $newsKeywords = [
+        'INSERT NEWS', 'BREAKING', 'HEADLINE', 'BERITA', 'NEWS UPDATE', 'NEWS FLASH',
+    ];
+
+    public function __construct(
+        protected ItunesTrackLookup $trackLookup,
+    ) {}
+
+    /**
      * Classify incoming radio metadata into a content type.
      *
-     * Returns one of: 'song', 'station_id', 'ad_spot', 'promo', 'sweeper', 'cue_code', 'unknown'
+     * Returns one of: 'song', 'station_id', 'ad_spot', 'promo', 'sweeper', 'cue_code', 'news', 'unknown'
      */
     public function classify(string $title, string $artist, ?string $stationName = null): string
     {
@@ -53,7 +66,6 @@ class ContentClassifier
         $cleanArtist = trim($artist);
         $upperTitle = mb_strtoupper($cleanTitle);
         $upperArtist = mb_strtoupper($cleanArtist);
-        $combined = $upperArtist.' '.$upperTitle;
 
         // 1. Generic / Offline check
         if (empty($cleanTitle) || in_array($upperTitle, ['OFFLINE', 'UNKNOWN', 'STATION STREAM'], true)) {
@@ -78,39 +90,103 @@ class ContentClassifier
             }
         }
 
-        foreach ($this->stationIdKeywords as $keyword) {
-            if (str_contains($upperTitle, $keyword) || str_contains($upperArtist, $keyword)) {
-                return 'station_id';
+        // 4. Automation keyword match against the ARTIST field. Automation codes
+        //    travel in the artist (e.g. "SWEEPER TAGLINE VS MID MALE",
+        //    "SPOT BAPENDA DKI"); a hit here is decisive. Matching the artist
+        //    with word boundaries prevents real songs whose titles contain
+        //    keyword substrings (TALKING, RADIOACTIVE, SPOTLIGHT, IDENTITY,
+        //    BED, RADIO) from being swept into non-song buckets.
+        $keywordType = $this->matchAutomationKeywords($upperArtist);
+
+        // 5. Contested title-only keyword hit. The keyword lives in the title
+        //    but not the artist (e.g. title "BED" / artist "NICKI MINAJ", or
+        //    title "SWEEPER TAGLINE" / artist "AUTOMATION CUT"). Ask iTunes
+        //    whether the pair is a real song before falling back to the keyword
+        //    verdict; the 24h shared pool cache absorbs repeat hits.
+        if ($keywordType === null) {
+            $titleKeywordType = $this->matchAutomationKeywords($upperTitle);
+
+            if ($titleKeywordType !== null) {
+                if ($this->trackLookup->lookup($cleanTitle, $cleanArtist) !== null) {
+                    return 'song';
+                }
+
+                return $titleKeywordType;
             }
         }
 
-        // 4. Sweeper / Jingle Check (e.g., "FEMAL - SWEEPER TAGLINE VS MID MALE-FEMALE")
-        foreach ($this->sweeperKeywords as $keyword) {
-            if (str_contains($combined, $keyword)) {
-                return 'sweeper';
-            }
+        if ($keywordType !== null) {
+            return $keywordType;
         }
 
-        // 5. Promo Check (e.g., "PC PROMO CAPT EDA")
-        foreach ($this->promoKeywords as $keyword) {
-            if (str_contains($combined, $keyword)) {
-                return 'promo';
-            }
-        }
-
-        // 6. Ad / Spot Check (e.g., "SPOTBAPENDA DKI VS PEMBEBASAN POKOK 2026")
-        foreach ($this->adKeywords as $keyword) {
-            if (str_contains($combined, $keyword)) {
-                return 'ad_spot';
-            }
-        }
-
-        // 7. Identical Artist & Title Check (e.g., Title & Artist both set to "SPOTBAPENDA DKI...")
+        // 6. Identical Artist & Title Check. When both fields carry the same
+        //    string, the stream is usually labelling a non-song cut — an ad
+        //    ("SPOTBAPENDA DKI") or a live segment ("Pot Chelsea vs. Ac Milan").
+        //    But identical fields are not decisive on their own, so the result
+        //    is contested: an iTunes catalog hit proves it is a real song,
+        //    otherwise it is treated as a spot.
         if ($upperTitle === $upperArtist && strlen($upperTitle) > 3) {
+            if ($this->trackLookup->lookup($cleanTitle, $cleanArtist) !== null) {
+                return 'song';
+            }
+
             return 'ad_spot';
         }
 
         // Default: Music Track
         return 'song';
+    }
+
+    /**
+     * Match automation keywords against a field with word boundaries.
+     *
+     * Returns the content type of the first matching keyword group, or null when
+     * no automation keyword is present.
+     *
+     * @return string|null One of 'station_id', 'sweeper', 'promo', 'ad_spot', 'news'
+     */
+    protected function matchAutomationKeywords(string $field): ?string
+    {
+        if ($field === '') {
+            return null;
+        }
+
+        $groups = [
+            'station_id' => $this->stationIdKeywords,
+            'sweeper' => $this->sweeperKeywords,
+            'promo' => $this->promoKeywords,
+            'ad_spot' => $this->adKeywords,
+            'news' => $this->newsKeywords,
+        ];
+
+        foreach ($groups as $type => $keywords) {
+            foreach ($keywords as $keyword) {
+                if ($this->keywordPresent($field, $keyword)) {
+                    return $type;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Determine whether a keyword is present in a field.
+     *
+     * Uses a Unicode-aware word-boundary match so plain words (RADIO, BED) or
+     * substrings inside longer words (TALKING, SPOTLIGHT, IDENTITY) never
+     * trigger automation keywords. Compound automation codes that glue a code
+     * to a following word (e.g. SPOT + BAPENDA -> SPOTBAPENDA) are listed
+     * explicitly in the keyword lists, since boundary regexes cannot
+     * distinguish a glued code from a longer dictionary word.
+     */
+    protected function keywordPresent(string $field, string $keyword): bool
+    {
+        // \p{L} makes the boundary Unicode-aware so Indonesian text is matched
+        // correctly. Regex is built per keyword; the lists are tiny and the
+        // classifier runs once per metadata tick, so this is not a hot path.
+        $pattern = '/(?<![\p{L}\p{N}])'.preg_quote($keyword, '/').'(?![\p{L}\p{N}])/u';
+
+        return (bool) preg_match($pattern, $field);
     }
 }

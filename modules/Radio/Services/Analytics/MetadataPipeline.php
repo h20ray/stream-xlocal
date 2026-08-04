@@ -23,7 +23,7 @@ class MetadataPipeline
     public function __construct(
         protected ContentClassifier $classifier,
         protected TrackSanitizer $sanitizer,
-        protected CanonicalTrackResolver $resolver
+        protected CanonicalTrackResolver $resolver,
     ) {}
 
     /**
@@ -34,7 +34,9 @@ class MetadataPipeline
         // 1. Classify Content Type
         $contentType = $this->classifier->classify($rawTitle, $rawArtist, $stationName);
 
-        // 2. If music song -> resolve canonical track & variant
+        // 2. If music song -> resolve canonical track & variant.
+        //    The classifier and resolver share one pooled iTunes lookup, so the
+        //    tiebreaker lookup below is served from cache when the resolver runs.
         if ($contentType === 'song') {
             $resolved = $this->resolver->resolve($rawTitle, $rawArtist, $streamArtworkUrl);
 
