@@ -30,13 +30,13 @@ defineProps<{
                         $t('partner.seo.custom_slug')
                     }}</Label>
                     <div class="flex items-center gap-2">
-                        <span class="select-none text-sm text-muted-foreground"
+                        <span class="text-sm text-muted-foreground select-none"
                             >https://radio.xlocal.id/</span
                         >
                         <Input
                             id="custom-slug"
                             v-model="form.custom_slug"
-                            placeholder="e.g. redsoul"
+                            placeholder="e.g. xlocal"
                         />
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -58,7 +58,7 @@ defineProps<{
                         id="seo-desc"
                         v-model="form.seo_description"
                         rows="4"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     ></textarea>
                 </div>
             </CardContent>

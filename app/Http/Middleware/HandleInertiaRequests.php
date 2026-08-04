@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Radio\Services\Analytics\TopChartService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -57,6 +58,7 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['base_color'] = Setting::get('base_color', 'xlocal');
             $siteSettings['radius'] = Setting::get('radius', '0.5');
             $siteSettings['lyrics_plugin_enabled'] = Setting::get('lyrics_plugin_enabled', 'false') === 'true';
+            $siteSettings['top_chart_enabled'] = TopChartService::isAvailable();
             $siteSettings['seo_default_title'] = Setting::get('radio_seo_default_title', $siteSettings['site_title']);
             $siteSettings['seo_default_description'] = Setting::get('radio_seo_default_description', 'Listen to live radio stations');
             $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');

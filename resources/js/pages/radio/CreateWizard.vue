@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, useForm, useHttp } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Check, FileText, Link as LinkIcon, Radio, Sliders } from '@lucide/vue';
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    FileText,
+    Link as LinkIcon,
+    Radio,
+    Sliders,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -85,9 +93,9 @@ const form = useForm<WizardFormState>({
     slug: '',
     description: '',
     website: '',
-    country: '',
-    city: '',
-    language: '',
+    country: 'Indonesia',
+    city: 'Jakarta',
+    language: 'Bahasa Indonesia',
     genre: '',
     tags: [] as string[],
     category_id: '' as string | number,
@@ -135,9 +143,15 @@ const activeCropField = ref<'logo' | 'banner'>('logo');
 const logoPreview = ref<string | null>(null);
 const bannerPreview = ref<string | null>(null);
 
-const cropAspect = computed(() => (activeCropField.value === 'logo' ? 1 : 16 / 9));
-const cropWidth = computed(() => (activeCropField.value === 'logo' ? 1200 : 2660));
-const cropHeight = computed(() => (activeCropField.value === 'logo' ? 1200 : 1496));
+const cropAspect = computed(() =>
+    activeCropField.value === 'logo' ? 1 : 16 / 9,
+);
+const cropWidth = computed(() =>
+    activeCropField.value === 'logo' ? 1200 : 2660,
+);
+const cropHeight = computed(() =>
+    activeCropField.value === 'logo' ? 1200 : 1496,
+);
 
 function handleFileSelect(event: Event, field: string) {
     const targetField = field as 'logo' | 'banner';
@@ -176,16 +190,15 @@ async function startDiscovery() {
         discoverHttp.url = form.stream_url;
         discoverHttp.provider = form.provider || null;
 
-        const startResponse = (await discoverHttp.submit(
-            discoverAction(),
-        )) as { token: string; status: string };
+        const startResponse = (await discoverHttp.submit(discoverAction())) as {
+            token: string;
+            status: string;
+        };
 
         const token = startResponse.token;
 
         // Step 2: Poll discovery status (runs sync, so usually ready immediately)
-        const statusResponse = await fetch(
-            checkDiscoveryStatus.url(token),
-        );
+        const statusResponse = await fetch(checkDiscoveryStatus.url(token));
         const data = await statusResponse.json();
 
         if (data.status === 'success' && data.result) {
@@ -314,21 +327,33 @@ function submit() {
         </div>
 
         <!-- Wizard Stepper Indicator -->
-        <div class="flex items-start justify-between w-full px-4 py-1">
+        <div class="flex w-full items-start justify-between px-4 py-1">
             <template v-for="(step, index) in wizardSteps" :key="step.number">
                 <!-- Step Item -->
                 <div
                     role="button"
                     :tabindex="step.number <= currentStep ? 0 : -1"
-                    class="group flex flex-col items-center gap-2 cursor-pointer select-none focus:outline-hidden z-10"
-                    @click="step.number < currentStep ? (currentStep = step.number) : null"
-                    @keydown.enter="step.number < currentStep ? (currentStep = step.number) : null"
-                    @keydown.space.prevent="step.number < currentStep ? (currentStep = step.number) : null"
+                    class="group z-10 flex cursor-pointer flex-col items-center gap-2 select-none focus:outline-hidden"
+                    @click="
+                        step.number < currentStep
+                            ? (currentStep = step.number)
+                            : null
+                    "
+                    @keydown.enter="
+                        step.number < currentStep
+                            ? (currentStep = step.number)
+                            : null
+                    "
+                    @keydown.space.prevent="
+                        step.number < currentStep
+                            ? (currentStep = step.number)
+                            : null
+                    "
                 >
                     <div
                         class="flex size-10 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-200"
                         :class="{
-                            'border-primary bg-primary text-primary-foreground shadow-md ring-4 ring-primary/20 scale-105':
+                            'scale-105 border-primary bg-primary text-primary-foreground shadow-md ring-4 ring-primary/20':
                                 currentStep === step.number,
                             'border-primary bg-primary text-primary-foreground shadow-xs hover:bg-primary/90':
                                 currentStep > step.number,
@@ -336,14 +361,19 @@ function submit() {
                                 currentStep < step.number,
                         }"
                     >
-                        <Check v-if="currentStep > step.number" class="size-4 stroke-[3]" />
+                        <Check
+                            v-if="currentStep > step.number"
+                            class="size-4 stroke-[3]"
+                        />
                         <component v-else :is="step.icon" class="size-4" />
                     </div>
                     <span
-                        class="text-xs text-center transition-colors max-w-[110px]"
+                        class="max-w-[110px] text-center text-xs transition-colors"
                         :class="{
-                            'font-bold text-primary': currentStep === step.number,
-                            'font-medium text-foreground': currentStep > step.number,
+                            'font-bold text-primary':
+                                currentStep === step.number,
+                            'font-medium text-foreground':
+                                currentStep > step.number,
                             'text-muted-foreground': currentStep < step.number,
                         }"
                     >
@@ -354,8 +384,12 @@ function submit() {
                 <!-- Connecting Line Segment (between steps) -->
                 <div
                     v-if="index < wizardSteps.length - 1"
-                    class="flex-1 mt-5 mx-2 h-0.5 transition-colors duration-300"
-                    :class="currentStep > step.number ? 'bg-primary' : 'bg-border/60'"
+                    class="mx-2 mt-5 h-0.5 flex-1 transition-colors duration-300"
+                    :class="
+                        currentStep > step.number
+                            ? 'bg-primary'
+                            : 'bg-border/60'
+                    "
                 ></div>
             </template>
         </div>

@@ -165,21 +165,45 @@ class AzuraCastProvider implements ProviderContract
     public function fetchMetadata(string $apiBaseUrl, string $stationIdentifier): MetadataInfo
     {
         try {
-            $url = sprintf('%s/api/nowplaying/%s', rtrim($apiBaseUrl, '/'), urlencode($stationIdentifier));
+            $base = rtrim($apiBaseUrl, '/');
+            $url = (! empty($stationIdentifier) && $stationIdentifier !== 'nowplaying')
+                ? sprintf('%s/api/nowplaying/%s', $base, urlencode($stationIdentifier))
+                : sprintf('%s/api/nowplaying', $base);
+
             $response = Http::connectTimeout(1)
                 ->timeout(2)
                 ->get($url)
                 ->throw();
 
             $data = $response->json();
+
+            // If $data is a list of stations, find matching station or default to first
+            if (is_array($data) && array_is_list($data)) {
+                $matched = null;
+                foreach ($data as $stItem) {
+                    $stInfo = $stItem['station'] ?? [];
+                    if (($stInfo['shortcode'] ?? '') === $stationIdentifier || (string) ($stInfo['id'] ?? '') === $stationIdentifier) {
+                        $matched = $stItem;
+                        break;
+                    }
+                }
+                $data = $matched ?? ($data[0] ?? []);
+            }
+
             $nowPlaying = $data['now_playing'] ?? [];
             $song = $nowPlaying['song'] ?? [];
 
-            $listeners = (int) ($data['listeners']['total'] ?? 0);
-            $title = $song['title'] ?? null;
-            $artist = $song['artist'] ?? null;
-            $album = $song['album'] ?? null;
-            $artworkUrl = $song['art'] ?? null;
+            $rawListeners = $data['listeners']['total'] ?? $data['listeners'] ?? $data['listeners_count'] ?? 0;
+            $listeners = is_numeric($rawListeners) ? (int) $rawListeners : 0;
+
+            $title = $song['title'] ?? $data['title'] ?? $data['song'] ?? null;
+            $artist = $song['artist'] ?? $data['artist'] ?? null;
+            $album = $song['album'] ?? $data['album'] ?? null;
+            $artworkUrl = $song['art'] ?? $data['artwork_url'] ?? $data['art'] ?? null;
+
+            if (! empty($title) && empty($artist) && str_contains($title, ' - ')) {
+                [$artist, $title] = explode(' - ', $title, 2);
+            }
 
             // Extract timing: AzuraCast provides played_at (Unix timestamp) and duration (seconds)
             $playedAt = isset($nowPlaying['played_at']) ? (int) $nowPlaying['played_at'] : null;
@@ -235,7 +259,10 @@ class AzuraCastProvider implements ProviderContract
 
         // 1. Check API Reachability
         try {
-            $url = sprintf('%s/api/nowplaying/%s', rtrim($apiBaseUrl, '/'), urlencode($stationIdentifier));
+            $base = rtrim($apiBaseUrl, '/');
+            $url = (! empty($stationIdentifier) && $stationIdentifier !== 'nowplaying')
+                ? sprintf('%s/api/nowplaying/%s', $base, urlencode($stationIdentifier))
+                : sprintf('%s/api/nowplaying', $base);
             $apiResponse = Http::timeout(3)->connectTimeout(2)->get($url);
             if ($apiResponse->failed()) {
                 $score -= 30;

@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Services\Lyrics\LyricsScanner;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StationLyricsController extends Controller
@@ -253,11 +254,6 @@ class StationLyricsController extends Controller
         return redirect()->back();
     }
 
-    public function deleteLocalLyric(string $filename): RedirectResponse
-    {
-        return $this->deleteLyricFile($filename);
-    }
-
     /**
      * Get raw content and metadata of a specific .lrc file.
      */
@@ -303,74 +299,27 @@ class StationLyricsController extends Controller
     /**
      * Audit and scan all stored .lrc files for format validity and timestamp synchronization.
      */
-    public function scanLyrics(): SymfonyResponse
+    public function scanLyrics(Request $request): SymfonyResponse
     {
         if (Setting::get('lyrics_plugin_enabled', 'false') !== 'true') {
             abort(403, 'Lyrics plugin is disabled.');
         }
 
-        $storageFiles = Storage::disk('local')->files('lyrics/lrc');
-        $total = 0;
-        $valid = 0;
-        $static = 0;
-        $invalid = 0;
-        $results = [];
-
-        foreach ($storageFiles as $file) {
-            if (pathinfo($file, PATHINFO_EXTENSION) !== 'lrc') {
-                continue;
-            }
-
-            $total++;
-            $filename = pathinfo($file, PATHINFO_BASENAME);
-            $content = Storage::disk('local')->get($file);
-
-            if (empty(trim($content))) {
-                $invalid++;
-                $results[] = [
-                    'filename' => $filename,
-                    'status' => 'invalid',
-                    'synced_lines' => 0,
-                    'total_lines' => 0,
-                    'reason' => 'Empty file',
-                ];
-
-                continue;
-            }
-
-            $lines = preg_split('/\r\n|\r|\n/', $content);
-            $totalLines = count($lines);
-            $syncedLines = 0;
-
-            foreach ($lines as $line) {
-                if (preg_match('/\[\d{2,}:\d{2}(\.\d{1,3})?\]/', $line)) {
-                    $syncedLines++;
-                }
-            }
-
-            if ($syncedLines > 0) {
-                $valid++;
-                $status = 'valid';
-            } else {
-                $static++;
-                $status = 'static';
-            }
-
-            $results[] = [
-                'filename' => $filename,
-                'status' => $status,
-                'synced_lines' => $syncedLines,
-                'total_lines' => $totalLines,
-            ];
-        }
-
-        return response()->json([
-            'total' => $total,
-            'valid' => $valid,
-            'static' => $static,
-            'invalid' => $invalid,
-            'results' => $results,
+        $validated = $request->validate([
+            'status' => ['sometimes', 'in:all,valid,static,invalid'],
+            'per_page' => ['sometimes', 'integer', 'min:1'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
+
+        $page = (int) ($validated['page'] ?? 1);
+        $perPage = (int) ($validated['per_page'] ?? 50);
+        $statusFilter = $validated['status'] ?? LyricsScanner::STATUS_ALL;
+        $search = $validated['search'] ?? null;
+
+        $scan = app(LyricsScanner::class)->scan($statusFilter, $search, $page, $perPage);
+
+        return response()->json($scan);
     }
 
     protected function sanitizeFilename(string $name): string

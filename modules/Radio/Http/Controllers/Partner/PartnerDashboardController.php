@@ -5,12 +5,16 @@ namespace Modules\Radio\Http\Controllers\Partner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
+use Modules\Radio\Services\Image\RadioImageUploadService;
 
 class PartnerDashboardController extends Controller
 {
@@ -44,7 +48,7 @@ class PartnerDashboardController extends Controller
     /**
      * Update the station branding settings.
      */
-    public function updateBranding(Request $request): RedirectResponse
+    public function updateBranding(Request $request, RadioImageUploadService $imageService): RedirectResponse
     {
         $station = $this->resolveStation($request);
 
@@ -58,16 +62,13 @@ class PartnerDashboardController extends Controller
         ]);
 
         if ($request->hasFile('logo')) {
-            $path = $request->file('logo')->store('radio/logos', 'public');
-            $validated['logo_url'] = Storage::url($path);
+            $validated['logo_url'] = $imageService->uploadStationImage($request->file('logo'), 'logo', $station->logo_url);
         }
         if ($request->hasFile('banner')) {
-            $path = $request->file('banner')->store('radio/banners', 'public');
-            $validated['banner_url'] = Storage::url($path);
+            $validated['banner_url'] = $imageService->uploadStationImage($request->file('banner'), 'banner', $station->banner_url);
         }
         if ($request->hasFile('cover')) {
-            $path = $request->file('cover')->store('radio/covers', 'public');
-            $validated['cover_url'] = Storage::url($path);
+            $validated['cover_url'] = $imageService->uploadStationImage($request->file('cover'), 'cover', $station->cover_url);
         }
 
         // Clean up fields not in model
@@ -142,8 +143,106 @@ class PartnerDashboardController extends Controller
         $station = $this->resolveStation($request);
         $station->load(['activePromotions']);
 
+        $timeframe = $request->query('timeframe', '24h');
+        $startDate = match ($timeframe) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => now()->subHours(24),
+        };
+
+        $songHistoryQuery = RadioSongHistory::where('station_id', $station->id)
+            ->where('played_at', '>=', $startDate);
+
+        $totalPlays = (clone $songHistoryQuery)->count();
+
+        $musicQuery = (clone $songHistoryQuery)->where('content_type', 'song');
+        $uniqueSongs = (clone $musicQuery)->distinct('title')->count('title');
+
+        $sanitizer = app(TrackSanitizer::class);
+
+        $effectiveGenreRaw = "COALESCE(NULLIF(radio_song_history.genre, ''), NULLIF(radio_tracks.genre, ''), NULLIF(radio_track_variants.genre, ''))";
+
+        // MySQL/MariaDB strict mode (ONLY_FULL_GROUP_BY) requires every column
+        // referenced in the COALESCE below to appear in GROUP BY.
+        $genreGroupBy = ['radio_song_history.genre', 'radio_tracks.genre', 'radio_track_variants.genre'];
+
+        $topSongs = (clone $musicQuery)
+            ->leftJoin('radio_tracks', 'radio_song_history.track_id', '=', 'radio_tracks.id')
+            ->leftJoin('radio_track_variants', 'radio_song_history.track_variant_id', '=', 'radio_track_variants.id')
+            ->select(
+                'radio_song_history.title',
+                'radio_song_history.artist',
+                'radio_song_history.artwork_url',
+                DB::raw("{$effectiveGenreRaw} as genre"),
+                DB::raw('count(*) as play_count')
+            )
+            ->groupBy('radio_song_history.title', 'radio_song_history.artist', 'radio_song_history.artwork_url', ...$genreGroupBy)
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(function ($item) use ($sanitizer) {
+                $sanitized = $sanitizer->sanitize($item->title, $item->artist);
+
+                return [
+                    'title' => $sanitized['title'],
+                    'artist' => $sanitized['artist'],
+                    'genre' => $item->genre,
+                    'artwork_url' => $item->artwork_url,
+                    'play_count' => (int) $item->play_count,
+                ];
+            });
+
+        $topArtists = (clone $musicQuery)
+            ->select('artist', DB::raw('count(*) as play_count'))
+            ->groupBy('artist')
+            ->orderBy('play_count', 'desc')
+            ->limit(10)
+            ->get()
+            ->map(fn ($item) => [
+                'artist' => $sanitizer->formatCasing($item->artist),
+                'play_count' => (int) $item->play_count,
+            ]);
+
+        $analyticsQuery = RadioStationAnalytics::where('station_id', $station->id)
+            ->where('recorded_at', '>=', $startDate);
+
+        $peakListeners = (int) ((clone $analyticsQuery)->max('listeners_count') ?? 0);
+        $avgListeners = (int) round((float) ((clone $analyticsQuery)->avg('listeners_count') ?? 0));
+
+        $listenersTrend = (clone $analyticsQuery)
+            ->select('recorded_at', 'listeners_count')
+            ->orderBy('recorded_at', 'asc')
+            ->get()
+            ->map(fn ($item) => [
+                'time' => $item->recorded_at->toIso8601String(),
+                'listeners' => $item->listeners_count,
+            ]);
+
+        $contentBreakdown = [
+            'song' => (clone $songHistoryQuery)->where('content_type', 'song')->count(),
+            'station_id' => (clone $songHistoryQuery)->where('content_type', 'station_id')->count(),
+            'ad_spot' => (clone $songHistoryQuery)->where('content_type', 'ad_spot')->count(),
+            'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
+            'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
+            'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
+            'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
+        ];
+
         return Inertia::render('partner/Analytics', [
             'station' => new StationResource($station),
+            'filters' => [
+                'timeframe' => $timeframe,
+            ],
+            'metrics' => [
+                'total_plays' => $totalPlays,
+                'unique_songs' => $uniqueSongs,
+                'peak_listeners' => $peakListeners,
+                'avg_listeners' => $avgListeners,
+            ],
+            'topSongs' => $topSongs,
+            'topArtists' => $topArtists,
+            'contentBreakdown' => $contentBreakdown,
+            'listenersTrend' => $listenersTrend,
         ]);
     }
 

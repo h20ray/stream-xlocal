@@ -51,7 +51,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-function statusBadge(): { variant: 'default' | 'secondary' | 'destructive' | 'outline'; label: string } {
+function statusBadge(): {
+    variant: 'default' | 'secondary' | 'destructive' | 'outline';
+    label: string;
+} {
     if (props.banner.is_expired) {
         return { variant: 'destructive', label: t('banner.banners.expired') };
     }
@@ -130,7 +133,11 @@ function daysUntilExpiry(): number | null {
                 <!-- Placement -->
                 <span class="flex items-center gap-1">
                     <Globe class="size-3" />
-                    {{ banner.placement.map((p) => $t(`banner.banners.placement_${p}`)).join(', ') }}
+                    {{
+                        banner.placement
+                            .map((p) => $t(`banner.banners.placement_${p}`))
+                            .join(', ')
+                    }}
                 </span>
 
                 <!-- Link -->
@@ -172,7 +179,11 @@ function daysUntilExpiry(): number | null {
 
                 <!-- Scheduled -->
                 <span
-                    v-if="banner.starts_at && !banner.is_live && !banner.is_expired"
+                    v-if="
+                        banner.starts_at &&
+                        !banner.is_live &&
+                        !banner.is_expired
+                    "
                     class="flex items-center gap-1 text-blue-500"
                 >
                     <Clock class="size-3" />
@@ -210,11 +221,7 @@ function daysUntilExpiry(): number | null {
                 <XCircle v-else class="size-4" />
             </button>
 
-            <Button
-                variant="ghost"
-                size="sm"
-                @click="emit('edit')"
-            >
+            <Button variant="ghost" size="sm" @click="emit('edit')">
                 <Edit2 class="size-3.5" />
             </Button>
 

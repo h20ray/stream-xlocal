@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Compass, Home, LogIn, Radio, UserPlus, X } from '@lucide/vue';
+import {
+    Compass,
+    Home,
+    LogIn,
+    Radio,
+    TrendingUp,
+    UserPlus,
+    X,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
@@ -24,6 +32,11 @@ const { t } = useI18n();
 const { showIosPrompt, closeIosPrompt } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const isTopChartEnabled = computed(
+    () =>
+        !!(page.props.siteSettings as { top_chart_enabled?: boolean })
+            ?.top_chart_enabled,
+);
 </script>
 
 <template>
@@ -56,6 +69,14 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem v-if="isTopChartEnabled">
+                        <SidebarMenuButton as-child>
+                            <Link href="/top-chart">
+                                <TrendingUp class="size-4" />
+                                <span>{{ t('front.nav.top_chart') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroup>
 
@@ -84,7 +105,10 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
             <template v-else>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child :tooltip="t('front.nav.login')">
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.nav.login')"
+                        >
                             <Link href="/login">
                                 <LogIn class="size-4" />
                                 <span>{{ t('front.nav.login') }}</span>
@@ -92,7 +116,10 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child :tooltip="t('front.nav.register')">
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.nav.register')"
+                        >
                             <Link href="/register">
                                 <UserPlus class="size-4" />
                                 <span>{{ t('front.nav.register') }}</span>
@@ -106,7 +133,7 @@ const isLoggedIn = computed(() => !!page.props.auth?.user);
 
     <div
         v-if="showIosPrompt"
-        class="fixed inset-x-4 bottom-20 z-50 rounded-xl border border-border bg-background p-4 shadow-xl sm:left-auto sm:right-6 sm:max-w-sm"
+        class="fixed inset-x-4 bottom-20 z-50 rounded-xl border border-border bg-background p-4 shadow-xl sm:right-6 sm:left-auto sm:max-w-sm"
     >
         <div class="flex items-start justify-between gap-3">
             <div>

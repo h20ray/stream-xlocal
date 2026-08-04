@@ -45,6 +45,13 @@ const allProviders: ProviderOption[] = [
         colorClass: 'bg-sky-500/10 text-sky-500',
     },
     {
+        id: 'radiojar',
+        nameKey: 'radio.stations.wizard.radiojar_name',
+        descKey: 'radio.stations.wizard.radiojar_desc',
+        icon: RadioIcon,
+        colorClass: 'bg-pink-500/10 text-pink-500',
+    },
+    {
         id: 'manual',
         nameKey: 'radio.stations.wizard.manual_name',
         descKey: 'radio.stations.wizard.manual_desc',

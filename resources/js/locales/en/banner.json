@@ -26,6 +26,10 @@
         "report_generated_at": "Report generated on {date}",
         "reset_filter": "Reset Filter",
         "selected_banner": "Selected Banner",
+        "timeframe_24h": "Last 24 Hours",
+        "timeframe_30d": "Last 30 Days",
+        "timeframe_7d": "Last 7 Days",
+        "timeframe_90d": "Last 90 Days",
         "title": "Analytics",
         "top_performing": "Top Performing Banner",
         "total_clicks": "Total Clicks"

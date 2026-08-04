@@ -38,6 +38,7 @@ class RadioController extends Controller
         return Inertia::render('front/Home', [
             'featured' => StationResource::collection($featured)->resolve(),
             'latest' => StationResource::collection($latest)->resolve(),
+            'isLoading' => false,
         ]);
     }
 
@@ -78,6 +79,7 @@ class RadioController extends Controller
         return Inertia::render('front/Discover', [
             'stations' => StationResource::collection($stations),
             'filters' => (object) $request->only(['genre', 'country', 'language', 'q']),
+            'isLoading' => false,
         ]);
     }
 }

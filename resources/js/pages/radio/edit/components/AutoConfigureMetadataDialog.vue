@@ -103,9 +103,10 @@ async function runProbe() {
         discoverHttp.url = targetUrl.value;
         discoverHttp.provider = props.provider || null;
 
-        const startResponse = (await discoverHttp.submit(
-            discoverAction(),
-        )) as { token: string; status: string };
+        const startResponse = (await discoverHttp.submit(discoverAction())) as {
+            token: string;
+            status: string;
+        };
 
         const token = startResponse.token;
 
@@ -128,8 +129,7 @@ async function runProbe() {
                     data.result.availableStations[0].id ||
                     '';
             } else {
-                selectedShortcode.value =
-                    data.result.station_identifier || '';
+                selectedShortcode.value = data.result.station_identifier || '';
             }
         } else {
             probeError.value =
@@ -151,9 +151,7 @@ function handleApply() {
     const appliedConfig = {
         api_base_url: result.value?.api_base_url || targetUrl.value,
         station_identifier:
-            selectedShortcode.value ||
-            result.value?.station_identifier ||
-            '',
+            selectedShortcode.value || result.value?.station_identifier || '',
         supports_history: result.value?.supports_history ?? true,
         supports_listeners: result.value?.supports_listeners ?? true,
         supports_artwork: result.value?.supports_artwork ?? true,
@@ -176,7 +174,9 @@ function handleApply() {
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-2">
                     <Wand2 class="size-5 text-primary" />
-                    <span>{{ $t('radio.stations.auto_config_dialog_title') }}</span>
+                    <span>{{
+                        $t('radio.stations.auto_config_dialog_title')
+                    }}</span>
                 </DialogTitle>
                 <DialogDescription>
                     {{ $t('radio.stations.auto_config_dialog_desc') }}
@@ -193,7 +193,7 @@ function handleApply() {
                         <Input
                             id="metadata-target-url"
                             v-model="targetUrl"
-                            placeholder="https://relay.mrn.co.id or https://prambors.live"
+                            placeholder="https://stream.xlocal.id or https://radio.tujuhcahaya.com"
                             class="flex-1"
                             @keydown.enter.prevent="runProbe"
                         />
@@ -242,12 +242,19 @@ function handleApply() {
                     v-else-if="result"
                     class="space-y-3 rounded-lg border border-border bg-muted/20 p-4 text-xs"
                 >
-                    <div class="flex items-center justify-between border-b pb-2">
+                    <div
+                        class="flex items-center justify-between border-b pb-2"
+                    >
                         <span class="font-semibold text-foreground">
-                            {{ result.name || $t('radio.stations.server_provider') }}
+                            {{
+                                result.name ||
+                                $t('radio.stations.server_provider')
+                            }}
                         </span>
-                        <Badge variant="outline" class="uppercase text-[10px]">
-                            {{ result.provider || props.provider || 'azuracast' }}
+                        <Badge variant="outline" class="text-[10px] uppercase">
+                            {{
+                                result.provider || props.provider || 'azuracast'
+                            }}
                         </Badge>
                     </div>
 
@@ -278,7 +285,8 @@ function handleApply() {
                     <!-- Detected Field Previews -->
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <div class="rounded-md border bg-background p-2">
-                            <span class="block text-[10px] text-muted-foreground uppercase"
+                            <span
+                                class="block text-[10px] text-muted-foreground uppercase"
                                 >{{ $t('radio.stations.api_base_url') }}</span
                             >
                             <span
@@ -288,54 +296,91 @@ function handleApply() {
                             </span>
                         </div>
                         <div class="rounded-md border bg-background p-2">
-                            <span class="block text-[10px] text-muted-foreground uppercase"
-                                >{{ $t('radio.stations.identifier_shortcode') }}</span
+                            <span
+                                class="block text-[10px] text-muted-foreground uppercase"
+                                >{{
+                                    $t('radio.stations.identifier_shortcode')
+                                }}</span
                             >
                             <span
                                 class="mt-0.5 block truncate font-medium text-foreground"
                             >
-                                {{ selectedShortcode || result.station_identifier || '-' }}
+                                {{
+                                    selectedShortcode ||
+                                    result.station_identifier ||
+                                    '-'
+                                }}
                             </span>
                         </div>
                     </div>
 
                     <!-- Detected Capabilities Badges -->
                     <div class="space-y-1.5 pt-2">
-                        <span class="block text-[10px] font-semibold text-muted-foreground uppercase">
+                        <span
+                            class="block text-[10px] font-semibold text-muted-foreground uppercase"
+                        >
                             {{ $t('radio.stations.detected_capabilities') }}
                         </span>
                         <div class="flex flex-wrap gap-1.5">
                             <Badge
-                                :variant="result.supports_history ? 'default' : 'secondary'"
+                                :variant="
+                                    result.supports_history
+                                        ? 'default'
+                                        : 'secondary'
+                                "
                                 class="gap-1 text-[10px]"
                             >
                                 <History class="size-3" />
                                 <span>History</span>
-                                <CheckCircle2 v-if="result.supports_history" class="size-2.5 ml-0.5" />
+                                <CheckCircle2
+                                    v-if="result.supports_history"
+                                    class="ml-0.5 size-2.5"
+                                />
                             </Badge>
                             <Badge
-                                :variant="result.supports_listeners ? 'default' : 'secondary'"
+                                :variant="
+                                    result.supports_listeners
+                                        ? 'default'
+                                        : 'secondary'
+                                "
                                 class="gap-1 text-[10px]"
                             >
                                 <Users class="size-3" />
                                 <span>Listeners</span>
-                                <CheckCircle2 v-if="result.supports_listeners" class="size-2.5 ml-0.5" />
+                                <CheckCircle2
+                                    v-if="result.supports_listeners"
+                                    class="ml-0.5 size-2.5"
+                                />
                             </Badge>
                             <Badge
-                                :variant="result.supports_artwork ? 'default' : 'secondary'"
+                                :variant="
+                                    result.supports_artwork
+                                        ? 'default'
+                                        : 'secondary'
+                                "
                                 class="gap-1 text-[10px]"
                             >
                                 <ImageIcon class="size-3" />
                                 <span>Artwork</span>
-                                <CheckCircle2 v-if="result.supports_artwork" class="size-2.5 ml-0.5" />
+                                <CheckCircle2
+                                    v-if="result.supports_artwork"
+                                    class="ml-0.5 size-2.5"
+                                />
                             </Badge>
                             <Badge
-                                :variant="result.supports_requests ? 'default' : 'secondary'"
+                                :variant="
+                                    result.supports_requests
+                                        ? 'default'
+                                        : 'secondary'
+                                "
                                 class="gap-1 text-[10px]"
                             >
                                 <Music class="size-3" />
                                 <span>Requests</span>
-                                <CheckCircle2 v-if="result.supports_requests" class="size-2.5 ml-0.5" />
+                                <CheckCircle2
+                                    v-if="result.supports_requests"
+                                    class="ml-0.5 size-2.5"
+                                />
                             </Badge>
                         </div>
                     </div>

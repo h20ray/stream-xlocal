@@ -16,7 +16,8 @@ class LyricsService
     private const LYRICS_STORAGE_PATH = 'lyrics';
 
     public function __construct(
-        protected LyricsProviderManager $providerManager
+        protected LyricsProviderManager $providerManager,
+        protected XLocalProvider $xlocalProvider
     ) {}
 
     /**
@@ -24,11 +25,22 @@ class LyricsService
      */
     public function getLyrics(RadioStation $station, string $title, string $artist): ?string
     {
+        return $this->getLyricsWithSource($station, $title, $artist)['lyrics'];
+    }
+
+    /**
+     * Like getLyrics, but also reports which source produced the result
+     * (e.g. 'xlocal-lrc', 'database', 'musixmatch', 'xlocal-mirror').
+     *
+     * @return array{lyrics: ?string, source: ?string}
+     */
+    public function getLyricsWithSource(RadioStation $station, string $title, string $artist): array
+    {
         $title = trim($title);
         $artist = trim($artist);
 
         if ($title === '' || $artist === '') {
-            return null;
+            return ['lyrics' => null, 'source' => null];
         }
 
         $provider = $station->settings_json['lyrics_provider'] ?? 'auto';
@@ -39,32 +51,39 @@ class LyricsService
         $titleNorm = $this->normalize($title);
         $artistNorm = $this->normalize($artist);
 
-        $negativeCacheKey = 'lyrics_not_found:'.md5("{$provider}|{$titleNorm}|{$artistNorm}");
-        if (Cache::has($negativeCacheKey)) {
-            return null;
-        }
-
         if ($provider === 'auto') {
             $chain = ['xlocal', 'musixmatch', 'chartlyrics', 'genius'];
 
-            // 1. Try file storage first across all chain providers
-            foreach ($chain as $p) {
-                $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
-                $lyrics = $this->tryFromFileStorage($p, $title, $artist, $titleNorm, $artistNorm, $filePath);
-                if ($lyrics !== null) {
-                    return $lyrics;
-                }
-            }
-
-            // 2. Try database cache (using 'auto' directory file path for cache sync)
-            $filePath = $this->getLyricsFilePath('auto', $titleNorm, $artistNorm);
-            $lyrics = $this->tryFromDatabase('auto', $title, $artist, $titleNorm, $artistNorm, $filePath);
+            // 1. Try the synced .lrc library first — it is the authoritative,
+            //    user-curated source and may carry timestamps the caches lack.
+            $lyrics = $this->resolveFromLocalLrc($title, $artist);
             if ($lyrics !== null) {
                 return $lyrics;
             }
 
-            // 3. Fetch from provider upstream in sequence (smart fallback)
+            // 2. Try file storage JSON cache across all chain providers
             foreach ($chain as $p) {
+                $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
+                $lyrics = $this->tryFromFileStorage($p, $title, $artist, $titleNorm, $artistNorm, $filePath);
+                if ($lyrics !== null) {
+                    return ['lyrics' => $lyrics, 'source' => 'file-cache:'.$p];
+                }
+            }
+
+            // 3. Try database cache (using 'auto' directory file path for cache sync)
+            $filePath = $this->getLyricsFilePath('auto', $titleNorm, $artistNorm);
+            $lyrics = $this->tryFromDatabase('auto', $title, $artist, $titleNorm, $artistNorm, $filePath);
+            if ($lyrics !== null) {
+                return ['lyrics' => $lyrics, 'source' => 'database'];
+            }
+
+            // 4. Fetch from provider upstream in sequence (smart fallback), skipping providers with a negative cache entry
+            foreach ($chain as $p) {
+                $pNegativeCacheKey = $this->negativeCacheKey($p, $titleNorm, $artistNorm);
+                if (Cache::has($pNegativeCacheKey)) {
+                    continue;
+                }
+
                 $apiKey = null;
                 if ($p === 'genius') {
                     $apiKey = Setting::get('genius_api_token', '');
@@ -74,15 +93,17 @@ class LyricsService
                 }
 
                 $filePath = $this->getLyricsFilePath($p, $titleNorm, $artistNorm);
-                $lyrics = $this->fetchFromUpstream($p, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+                $lyrics = $this->fetchFromUpstream($p, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey, $station->slug);
                 if ($lyrics !== null) {
-                    return $lyrics;
+                    $source = $p === 'xlocal' ? 'xlocal-mirror' : $p;
+
+                    return ['lyrics' => $lyrics, 'source' => $source];
                 }
+
+                Cache::put($pNegativeCacheKey, true, 3600);
             }
 
-            Cache::put($negativeCacheKey, true, 86400);
-
-            return null;
+            return ['lyrics' => null, 'source' => null];
         }
 
         // Single specific provider logic
@@ -93,25 +114,64 @@ class LyricsService
 
         $filePath = $this->getLyricsFilePath($provider, $titleNorm, $artistNorm);
 
-        // 1. Try file storage first
+        // 1. For xlocal, prefer the synced .lrc library over cached files or plain database text.
+        if ($provider === 'xlocal') {
+            $lyrics = $this->resolveFromLocalLrc($title, $artist);
+            if ($lyrics !== null) {
+                return $lyrics;
+            }
+        }
+
+        // 2. Try file storage next
         $lyrics = $this->tryFromFileStorage($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
         if ($lyrics !== null) {
-            return $lyrics;
+            return ['lyrics' => $lyrics, 'source' => 'file-cache:'.$provider];
         }
 
-        // 2. Try database cache
+        // 3. Try database cache
         $lyrics = $this->tryFromDatabase($provider, $title, $artist, $titleNorm, $artistNorm, $filePath);
         if ($lyrics !== null) {
-            return $lyrics;
+            return ['lyrics' => $lyrics, 'source' => 'database'];
         }
 
-        // 3. Fetch from provider
-        $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey);
+        // 4. Skip external upstream fetch if negative cached
+        if (Cache::has($this->negativeCacheKey($provider, $titleNorm, $artistNorm))) {
+            return ['lyrics' => null, 'source' => 'negative-cache'];
+        }
+
+        // 5. Fetch from provider
+        $lyrics = $this->fetchFromUpstream($provider, $title, $artist, $titleNorm, $artistNorm, $filePath, $apiKey, $station->slug);
         if ($lyrics === null) {
-            Cache::put($negativeCacheKey, true, 86400);
+            // Short TTL so a transient provider outage is retried soon instead
+            // of withholding lyrics for a full day.
+            Cache::put($this->negativeCacheKey($provider, $titleNorm, $artistNorm), true, 3600);
+
+            return ['lyrics' => null, 'source' => 'upstream-miss'];
         }
 
-        return $lyrics;
+        $source = $provider === 'xlocal' ? 'xlocal-mirror' : $provider;
+
+        return ['lyrics' => $lyrics, 'source' => $source];
+    }
+
+    /**
+     * Resolve lyrics from the synced .lrc library, reconciling a stale plain
+     * DB row so the metadata endpoint also serves the timestamped content.
+     *
+     * @return array{lyrics: string, source: 'xlocal-lrc'}|null
+     */
+    protected function resolveFromLocalLrc(string $title, string $artist): ?array
+    {
+        $lyrics = $this->xlocalProvider->findLocalLyrics($title, $artist);
+        if ($lyrics === null) {
+            return null;
+        }
+
+        // Reconcile a stale plain DB row (written by an earlier upstream fetch)
+        // with the synced .lrc so the metadata endpoint serves the timestamps too.
+        $this->ensureDatabaseEntry($title, $artist, $lyrics);
+
+        return ['lyrics' => $lyrics, 'source' => 'xlocal-lrc'];
     }
 
     protected function tryFromFileStorage(
@@ -151,7 +211,11 @@ class LyricsService
         string $artistNorm,
         string $filePath
     ): ?string {
-        $cached = RadioLyricsCache::where('artist', $artist)->where('title', $title)->first();
+        // Case-insensitive lookup: the DB row is written with the sanitized title/artist
+        // (metadata pipeline), while the player request may carry raw casing.
+        $cached = RadioLyricsCache::whereRaw('LOWER(artist) = ?', [mb_strtolower($artist)])
+            ->whereRaw('LOWER(title) = ?', [mb_strtolower($title)])
+            ->first();
         if (! $cached || ! $cached->lyrics) {
             return null;
         }
@@ -178,10 +242,11 @@ class LyricsService
         string $titleNorm,
         string $artistNorm,
         string $filePath,
-        ?string $apiKey
+        ?string $apiKey,
+        ?string $stationSlug = null
     ): ?string {
         try {
-            $lyrics = $this->providerManager->driver($provider)->fetch($title, $artist, $apiKey);
+            $lyrics = $this->providerManager->driver($provider)->fetch($title, $artist, $apiKey, $stationSlug);
             if (! is_string($lyrics) || trim($lyrics) === '') {
                 return null;
             }
@@ -214,10 +279,25 @@ class LyricsService
 
     protected function ensureDatabaseEntry(string $title, string $artist, string $lyrics): void
     {
+        // updateOrCreate runs the lookup + upsert atomically in one query.
+        // A manual first()+create() sequence races when two concurrent requests
+        // (e.g. the metadata poll and the lyrics endpoint) both miss and both
+        // try to insert — the second then throws a unique (artist, title)
+        // violation.
         RadioLyricsCache::updateOrCreate(
-            ['artist' => $artist, 'title' => $title],
-            ['lyrics' => $lyrics]
+            [
+                'artist' => $artist,
+                'title' => $title,
+            ],
+            [
+                'lyrics' => $lyrics,
+            ]
         );
+    }
+
+    protected function negativeCacheKey(string $provider, string $titleNorm, string $artistNorm): string
+    {
+        return 'lyrics_not_found:'.md5("{$provider}|{$titleNorm}|{$artistNorm}");
     }
 
     protected function getLyricsFilePath(string $provider, string $titleNorm, string $artistNorm): string

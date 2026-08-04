@@ -11,11 +11,13 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
+import { ref, watch } from 'vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { StationProfile } from '../types';
 
-defineProps<{
+const props = defineProps<{
     station: StationProfile;
     isFollowed: boolean;
     isCurrentPlaying: boolean;
@@ -29,6 +31,28 @@ const emit = defineEmits<{
     (e: 'toggle-follow'): void;
     (e: 'request-click'): void;
 }>();
+
+const isBannerLoaded = ref(false);
+const isLogoLoaded = ref(false);
+
+// Reset image-load state when navigating between stations (component is reused).
+watch(
+    () => props.station.id,
+    () => {
+        isBannerLoaded.value = false;
+        isLogoLoaded.value = false;
+    },
+    { immediate: true },
+);
+
+function handleBannerError(): void {
+    // Avoid a stuck skeleton + invisible image when the banner fails to load.
+    isBannerLoaded.value = true;
+}
+
+function handleLogoError(): void {
+    isLogoLoaded.value = true;
+}
 </script>
 
 <template>
@@ -40,11 +64,19 @@ const emit = defineEmits<{
                 style="aspect-ratio: 16/9; max-height: 480px"
             >
                 <!-- Banner image -->
+                <Skeleton
+                    v-if="station.banner_url && !isBannerLoaded"
+                    shimmer
+                    class="absolute inset-0 size-full rounded-none"
+                />
                 <img
-                    v-if="station.banner_url || station.cover_url"
-                    :src="station.banner_url ?? station.cover_url ?? ''"
+                    v-if="station.banner_url"
+                    :src="station.banner_url"
                     :alt="station.name"
-                    class="size-full object-cover"
+                    class="size-full object-cover transition-opacity duration-300"
+                    :class="!isBannerLoaded ? 'opacity-0' : 'opacity-100'"
+                    @load="isBannerLoaded = true"
+                    @error="handleBannerError"
                 />
                 <div
                     v-else
@@ -63,13 +95,23 @@ const emit = defineEmits<{
                     <!-- Logo + name row -->
                     <div class="mb-4 flex items-end gap-4">
                         <div
-                            class="size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
+                            class="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
                         >
+                            <Skeleton
+                                v-if="station.logo_url && !isLogoLoaded"
+                                shimmer
+                                class="absolute inset-0 size-full rounded-none"
+                            />
                             <img
                                 v-if="station.logo_url"
                                 :src="station.logo_url"
                                 :alt="station.name"
-                                class="size-full object-cover"
+                                class="size-full object-cover transition-opacity duration-300"
+                                :class="
+                                    !isLogoLoaded ? 'opacity-0' : 'opacity-100'
+                                "
+                                @load="isLogoLoaded = true"
+                                @error="handleLogoError"
                             />
                             <div
                                 v-else
@@ -87,7 +129,9 @@ const emit = defineEmits<{
                                     class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
                                 >
                                     <BadgeCheck class="size-3.5" />
-                                    <span>{{ $t('front.station.verified') }}</span>
+                                    <span>{{
+                                        $t('front.station.verified')
+                                    }}</span>
                                 </div>
                             </div>
                             <h1
@@ -99,10 +143,10 @@ const emit = defineEmits<{
                                 v-if="station.genre"
                                 class="truncate text-sm text-muted-foreground"
                             >
-                                {{ station.genre }}<span
-                                    v-if="station.country"
-                                    class="ml-1.5"
-                                >· {{ station.country }}</span>
+                                {{ station.genre
+                                }}<span v-if="station.country" class="ml-1.5"
+                                    >· {{ station.country }}</span
+                                >
                             </p>
                             <div
                                 v-if="station.listeners > 0"
@@ -163,7 +207,11 @@ const emit = defineEmits<{
                             :variant="isFollowed ? 'default' : 'outline'"
                             size="lg"
                             class="gap-2"
-                            :class="!isFollowed ? 'border-white/20 bg-white/10 text-white hover:bg-white/20' : ''"
+                            :class="
+                                !isFollowed
+                                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                    : ''
+                            "
                             @click="emit('toggle-follow')"
                         >
                             <Heart
@@ -196,7 +244,10 @@ const emit = defineEmits<{
                             size="lg"
                             class="ml-auto gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
                         >
-                            <Link :href="editUrl" class="flex items-center gap-2">
+                            <Link
+                                :href="editUrl"
+                                class="flex items-center gap-2"
+                            >
                                 <Edit class="size-4" />
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
@@ -212,11 +263,19 @@ const emit = defineEmits<{
             <div
                 class="relative z-10 mx-auto -mt-24 size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg"
             >
+                <Skeleton
+                    v-if="station.logo_url && !isLogoLoaded"
+                    shimmer
+                    class="absolute inset-0 size-full rounded-none"
+                />
                 <img
                     v-if="station.logo_url"
                     :src="station.logo_url"
                     :alt="station.name"
-                    class="size-full object-cover"
+                    class="size-full object-cover transition-opacity duration-300"
+                    :class="!isLogoLoaded ? 'opacity-0' : 'opacity-100'"
+                    @load="isLogoLoaded = true"
+                    @error="handleLogoError"
                 />
                 <div v-else class="flex size-full items-center justify-center">
                     <Headphones class="size-10 text-muted-foreground/30" />
@@ -241,10 +300,10 @@ const emit = defineEmits<{
                     v-if="station.genre"
                     class="mt-1 truncate text-sm text-muted-foreground"
                 >
-                    {{ station.genre }}<span
-                        v-if="station.country"
-                        class="ml-1.5"
-                    >· {{ station.country }}</span>
+                    {{ station.genre
+                    }}<span v-if="station.country" class="ml-1.5"
+                        >· {{ station.country }}</span
+                    >
                 </p>
                 <div
                     v-if="station.listeners > 0"
@@ -252,7 +311,9 @@ const emit = defineEmits<{
                 >
                     <Headphones class="size-3.5" />
                     <span>{{
-                        $t('front.station.listeners', { count: station.listeners })
+                        $t('front.station.listeners', {
+                            count: station.listeners,
+                        })
                     }}</span>
                 </div>
             </div>
@@ -266,7 +327,10 @@ const emit = defineEmits<{
                     :disabled="isCurrentLoading"
                     @click="emit('toggle-play')"
                 >
-                    <Loader2 v-if="isCurrentLoading" class="size-5 animate-spin" />
+                    <Loader2
+                        v-if="isCurrentLoading"
+                        class="size-5 animate-spin"
+                    />
                     <Pause
                         v-else-if="isCurrentPlaying"
                         class="size-5"
@@ -301,7 +365,10 @@ const emit = defineEmits<{
                     class="min-w-[120px] flex-1 gap-2"
                     @click="emit('toggle-follow')"
                 >
-                    <Heart class="size-4" :class="{ 'fill-current': isFollowed }" />
+                    <Heart
+                        class="size-4"
+                        :class="{ 'fill-current': isFollowed }"
+                    />
                     {{
                         isFollowed
                             ? $t('front.station.following')

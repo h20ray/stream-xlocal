@@ -7,6 +7,7 @@ use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Providers\AzuraCast\AzuraCastProvider;
 use Modules\Radio\Providers\Icecast\IcecastProvider;
 use Modules\Radio\Providers\Manual\ManualProvider;
+use Modules\Radio\Providers\RadioJar\RadioJarProvider;
 use Modules\Radio\Providers\Revma\RevmaProvider;
 use Modules\Radio\Providers\Shoutcast\ShoutcastProvider;
 
@@ -50,6 +51,14 @@ class ProviderManager extends Manager
     public function createRevmaDriver(): ProviderContract
     {
         return new RevmaProvider;
+    }
+
+    /**
+     * Create the RadioJar driver.
+     */
+    public function createRadiojarDriver(): ProviderContract
+    {
+        return new RadioJarProvider;
     }
 
     /**

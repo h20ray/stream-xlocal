@@ -76,6 +76,8 @@ export interface PlayerState {
     lyricsLoading: boolean;
     volume: number;
     isMuted: boolean;
+    /** Whether the radio stream is ducked while external audio (e.g. a track preview) plays. */
+    isDucked: boolean;
     isExpanded: boolean;
     isFullscreen: boolean;
     activeTab: 'lyrics' | 'requests';
@@ -116,6 +118,7 @@ export const state = reactive<PlayerState>({
     lyricsLoading: false,
     volume: savedVolume ? parseFloat(savedVolume) : 0.8,
     isMuted: savedMuted === 'true',
+    isDucked: false,
     isExpanded: false,
     isFullscreen: false,
     activeTab: 'lyrics',

@@ -1,0 +1,21 @@
+{
+    "card_title": "Station Import & Backup Wizard",
+    "coming_soon": "Upload and mapping wizard stepper is coming soon.",
+    "download_sample": "Download Sample JSON Template",
+    "export_button": "Export All Stations (JSON)",
+    "export_card_desc": "Download a full JSON backup of all stations including categories, stream configurations, and SEO metadata.",
+    "export_card_title": "Export Backup",
+    "file_hint": "Select a valid .json file generated from an export or following the standard schema.",
+    "file_label": "JSON Configuration File",
+    "import_button": "Import Stations",
+    "import_card_desc": "Upload a JSON file containing station configurations to bulk import or update radio stations.",
+    "import_card_title": "Import Stations from File",
+    "page_subtitle": "Export station backups or bulk import radio station configurations from JSON files.",
+    "page_title": "Import & Export Stations",
+    "policy_label": "Duplicate Policy",
+    "policy_overwrite": "Overwrite - Update existing stations with matching slug",
+    "policy_rename": "Rename - Add number suffix to slug for duplicate stations",
+    "policy_skip": "Skip - Keep existing stations and ignore duplicates",
+    "title": "Imports",
+    "uploading": "Importing Stations..."
+}

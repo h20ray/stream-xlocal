@@ -62,8 +62,12 @@ const emit = defineEmits<{
                         $t('radio.stations.artwork_source')
                     }}</Label>
                     <Select
-                        :model-value="form.settings_json.artwork_source || 'auto'"
-                        @update:model-value="(v) => (form.settings_json.artwork_source = v)"
+                        :model-value="
+                            form.settings_json.artwork_source || 'auto'
+                        "
+                        @update:model-value="
+                            (v) => (form.settings_json.artwork_source = v)
+                        "
                     >
                         <SelectTrigger>
                             <SelectValue
@@ -126,18 +130,16 @@ const emit = defineEmits<{
                                 >
                                     <Upload class="mr-1 size-3" />
                                     <span>{{
-                                        $t('radio.stations.upload_cover')
+                                        $t(
+                                            'radio.stations.upload_fallback_artwork',
+                                        )
                                     }}</span>
                                     <input
                                         type="file"
                                         accept="image/*"
                                         class="absolute inset-0 cursor-pointer opacity-0"
                                         @change="
-                                            emit(
-                                                'fileSelect',
-                                                $event,
-                                                'cover',
-                                            )
+                                            emit('fileSelect', $event, 'cover')
                                         "
                                     />
                                 </Button>
@@ -157,9 +159,7 @@ const emit = defineEmits<{
                             </div>
                             <Input
                                 id="default-artwork"
-                                v-model="
-                                    form.settings_json.default_artwork_url
-                                "
+                                v-model="form.settings_json.default_artwork_url"
                                 :placeholder="
                                     $t(
                                         'radio.stations.default_artwork_placeholder',

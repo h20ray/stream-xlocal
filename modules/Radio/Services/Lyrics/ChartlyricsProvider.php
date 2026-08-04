@@ -10,7 +10,7 @@ class ChartlyricsProvider implements LyricsProviderContract
     /**
      * Fetch lyrics from Chartlyrics XML API.
      */
-    public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
+    public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
     {
         try {
             $response = Http::timeout(5)->get('http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect', [

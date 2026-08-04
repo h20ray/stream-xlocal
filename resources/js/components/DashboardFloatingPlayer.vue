@@ -2,10 +2,10 @@
 import { Link } from '@inertiajs/vue3';
 import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
-const { state, pause, resume, stop } = useXlocalPlayer();
+const { state, pause, resume, stop } = useXLocalPlayer();
 
 function handleTogglePlay() {
     if (state.isPlaying) {
@@ -23,7 +23,7 @@ function handleClose() {
 <template>
     <div
         v-if="state.station"
-        class="fixed right-6 bottom-6 z-50 flex items-center gap-3 rounded-2xl border border-border/80 bg-card/95 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 hover:border-primary/40"
+        class="fixed right-6 bottom-6 z-50 flex animate-in items-center gap-3 rounded-2xl border border-border/80 bg-card/95 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 slide-in-from-bottom-5 fade-in hover:border-primary/40"
     >
         <!-- Clickable Station Card -->
         <Link
@@ -55,7 +55,7 @@ function handleClose() {
 
             <!-- Station Info & Track Title -->
             <div
-                class="flex min-w-[140px] max-w-[220px] flex-col justify-center text-left"
+                class="flex max-w-[220px] min-w-[140px] flex-col justify-center text-left"
             >
                 <div class="flex items-center gap-1.5">
                     <span class="truncate text-xs font-bold text-foreground">
@@ -83,7 +83,9 @@ function handleClose() {
                     "
                 >
                     {{
-                        state.metadata.artist ? `${state.metadata.artist} — ` : ''
+                        state.metadata.artist
+                            ? `${state.metadata.artist} — `
+                            : ''
                     }}{{ state.metadata.title }}
                 </p>
                 <p
@@ -94,7 +96,11 @@ function handleClose() {
                 </p>
                 <p v-else class="truncate text-[11px] text-muted-foreground/70">
                     {{ $t('radio.monitoring.status') }}:
-                    {{ state.isPlaying ? $t('player.live') : $t('player.paused') }}
+                    {{
+                        state.isPlaying
+                            ? $t('player.live')
+                            : $t('player.paused')
+                    }}
                 </p>
             </div>
         </Link>

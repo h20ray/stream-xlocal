@@ -1,4 +1,3 @@
-import { getCurrentInstance, onUnmounted } from 'vue';
 import type { PlayerStation } from './types';
 
 export function useAudioLiveness() {
@@ -59,7 +58,10 @@ export function useAudioLiveness() {
         }, 3000);
     }
 
-    function setupNetworkListeners(onOnline: () => void, onOffline: () => void): void {
+    function setupNetworkListeners(
+        onOnline: () => void,
+        onOffline: () => void,
+    ): void {
         cleanupNetworkListeners();
 
         if (typeof window === 'undefined') {
@@ -92,12 +94,6 @@ export function useAudioLiveness() {
     function dispose(): void {
         stopLivenessCheck();
         cleanupNetworkListeners();
-    }
-
-    if (getCurrentInstance()) {
-        onUnmounted(() => {
-            dispose();
-        });
     }
 
     return {

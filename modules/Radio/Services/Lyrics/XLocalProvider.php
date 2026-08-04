@@ -12,7 +12,30 @@ class XLocalProvider implements LyricsProviderContract
     /**
      * Fetch lyrics locally from uploaded .lrc files or mirror from production if missing locally.
      */
-    public function fetch(string $title, string $artist, ?string $apiKey = null): ?string
+    public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
+    {
+        $local = $this->findLocalLyrics($title, $artist);
+        if ($local !== null) {
+            return $local;
+        }
+
+        // Production Storage Mirroring:
+        // If missing in local storage, attempt to mirror lyrics from production (same as banners and images)
+        $prodUrl = config('filesystems.production_storage_url');
+        if (! empty($prodUrl) && ! empty($stationSlug)) {
+            $lyrics = $this->fetchFromProductionMirror((string) $prodUrl, $stationSlug, $title, $artist);
+            if ($lyrics !== null) {
+                return $lyrics;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Scan the locally uploaded .lrc library for a matching file.
+     */
+    public function findLocalLyrics(string $title, string $artist): ?string
     {
         try {
             $files = Storage::disk('local')->files('lyrics/lrc');
@@ -43,22 +66,12 @@ class XLocalProvider implements LyricsProviderContract
             // fail-silent
         }
 
-        // Production Storage Mirroring:
-        // If missing in local storage, attempt to mirror lyrics from production (same as banners and images)
-        $prodUrl = config('filesystems.production_storage_url');
-        if (! empty($prodUrl)) {
-            $lyrics = $this->fetchFromProductionMirror((string) $prodUrl, $title, $artist);
-            if ($lyrics !== null) {
-                return $lyrics;
-            }
-        }
-
         return null;
     }
 
-    protected function fetchFromProductionMirror(string $prodUrl, string $title, string $artist): ?string
+    protected function fetchFromProductionMirror(string $prodUrl, string $stationSlug, string $title, string $artist): ?string
     {
-        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$artist}|{$title}");
+        $cacheKey = 'xlocal_lyrics_mirror:'.md5("{$prodUrl}|{$stationSlug}|{$artist}|{$title}");
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
             return $cached !== '' ? $cached : null;
@@ -66,7 +79,7 @@ class XLocalProvider implements LyricsProviderContract
 
         try {
             $baseUrl = rtrim($prodUrl, '/');
-            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/api/radio/lyrics", [
+            $response = Http::connectTimeout(1)->timeout(2)->get("{$baseUrl}/radio/{$stationSlug}/lyrics", [
                 'title' => $title,
                 'artist' => $artist,
             ]);
@@ -76,7 +89,13 @@ class XLocalProvider implements LyricsProviderContract
                 if (is_array($data) && ! empty($data['lyrics']) && is_string($data['lyrics'])) {
                     $lyrics = $data['lyrics'];
                     $safeFilename = preg_replace('/[\x00-\x1F\x7F\/\\\\]/u', '', "{$artist} - {$title}.lrc");
-                    Storage::disk('local')->put("lyrics/lrc/{$safeFilename}", $lyrics);
+
+                    // Never overwrite a locally uploaded .lrc (which may be synced) with a
+                    // plain text mirror — the user's curated file is authoritative.
+                    if (! Storage::disk('local')->exists("lyrics/lrc/{$safeFilename}")) {
+                        Storage::disk('local')->put("lyrics/lrc/{$safeFilename}", $lyrics);
+                    }
+
                     Cache::put($cacheKey, $lyrics, 86400);
 
                     return $lyrics;

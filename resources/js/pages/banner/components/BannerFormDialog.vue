@@ -83,7 +83,9 @@ watch(
             form.link_target = props.banner.link_target ?? '_self';
             form.placement = [...props.banner.placement];
             form.is_active = props.banner.is_active;
-            form.starts_at = props.banner.starts_at ? props.banner.starts_at : '';
+            form.starts_at = props.banner.starts_at
+                ? props.banner.starts_at
+                : '';
             form.ends_at = props.banner.ends_at ? props.banner.ends_at : '';
         } else {
             revokeObjectUrl();
@@ -96,7 +98,7 @@ watch(
             form.ends_at = '';
         }
     },
-    { immediate: true }
+    { immediate: true },
 );
 
 function handleImageChange(event: Event) {
@@ -146,7 +148,9 @@ function submit() {
 
 <template>
     <Dialog :open="open" @update:open="(val) => emit('update:open', val)">
-        <DialogContent class="max-h-[90vh] max-w-2xl overflow-y-auto border-border bg-card">
+        <DialogContent
+            class="max-h-[90vh] max-w-2xl overflow-y-auto border-border bg-card"
+        >
             <DialogHeader>
                 <DialogTitle class="text-xl font-bold text-foreground">
                     {{
@@ -164,16 +168,14 @@ function submit() {
                 </DialogDescription>
             </DialogHeader>
 
-            <form
-                id="banner-form"
-                class="space-y-5"
-                @submit.prevent="submit"
-            >
+            <form id="banner-form" class="space-y-5" @submit.prevent="submit">
                 <!-- Title -->
                 <div class="space-y-2">
-                    <Label for="banner-title" class="text-sm font-medium text-foreground/90">{{
-                        $t('banner.banners.title_field')
-                    }}</Label>
+                    <Label
+                        for="banner-title"
+                        class="text-sm font-medium text-foreground/90"
+                        >{{ $t('banner.banners.title_field') }}</Label
+                    >
                     <Input
                         id="banner-title"
                         v-model="form.title"
@@ -190,9 +192,11 @@ function submit() {
 
                 <!-- Image Upload -->
                 <div class="space-y-2">
-                    <Label for="banner-image" class="text-sm font-medium text-foreground/90">{{
-                        $t('banner.banners.image')
-                    }}</Label>
+                    <Label
+                        for="banner-image"
+                        class="text-sm font-medium text-foreground/90"
+                        >{{ $t('banner.banners.image') }}</Label
+                    >
                     <p class="text-xs text-muted-foreground">
                         {{ $t('banner.banners.image_hint') }}
                     </p>
@@ -237,9 +241,11 @@ function submit() {
 
                 <!-- Alt Text -->
                 <div class="space-y-2">
-                    <Label for="banner-alt" class="text-sm font-medium text-foreground/90">{{
-                        $t('banner.banners.alt_text')
-                    }}</Label>
+                    <Label
+                        for="banner-alt"
+                        class="text-sm font-medium text-foreground/90"
+                        >{{ $t('banner.banners.alt_text') }}</Label
+                    >
                     <Input
                         id="banner-alt"
                         v-model="form.alt_text"
@@ -250,20 +256,26 @@ function submit() {
                 <!-- Link URL + Target -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-2">
-                        <Label for="banner-link" class="text-sm font-medium text-foreground/90">{{
-                            $t('banner.banners.link_url')
-                        }}</Label>
+                        <Label
+                            for="banner-link"
+                            class="text-sm font-medium text-foreground/90"
+                            >{{ $t('banner.banners.link_url') }}</Label
+                        >
                         <Input
                             id="banner-link"
                             v-model="form.link_url"
                             type="url"
-                            :placeholder="$t('banner.banners.link_url_placeholder')"
+                            :placeholder="
+                                $t('banner.banners.link_url_placeholder')
+                            "
                         />
                     </div>
                     <div class="space-y-2">
-                        <Label for="banner-target" class="text-sm font-medium text-foreground/90">{{
-                            $t('banner.banners.link_target')
-                        }}</Label>
+                        <Label
+                            for="banner-target"
+                            class="text-sm font-medium text-foreground/90"
+                            >{{ $t('banner.banners.link_target') }}</Label
+                        >
                         <Select v-model="form.link_target">
                             <SelectTrigger id="banner-target">
                                 <SelectValue />
@@ -282,7 +294,9 @@ function submit() {
 
                 <!-- Placement -->
                 <div class="space-y-2">
-                    <Label class="text-sm font-medium text-foreground/90">{{ $t('banner.banners.placement') }}</Label>
+                    <Label class="text-sm font-medium text-foreground/90">{{
+                        $t('banner.banners.placement')
+                    }}</Label>
                     <div class="flex flex-wrap gap-3">
                         <label
                             v-for="page in ['home', 'discover']"
@@ -292,7 +306,8 @@ function submit() {
                             :class="{
                                 'border-primary bg-primary/10 text-primary':
                                     form.placement.includes(page),
-                                'border-border text-muted-foreground': !form.placement.includes(page),
+                                'border-border text-muted-foreground':
+                                    !form.placement.includes(page),
                             }"
                         >
                             <input
@@ -312,23 +327,31 @@ function submit() {
                 <!-- Schedule: DateTimePickers with Calendar & Clock dropdowns -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-2">
-                        <Label for="banner-starts" class="text-sm font-medium text-foreground/90">{{
-                            $t('banner.banners.starts_at')
-                        }}</Label>
+                        <Label
+                            for="banner-starts"
+                            class="text-sm font-medium text-foreground/90"
+                            >{{ $t('banner.banners.starts_at') }}</Label
+                        >
                         <DateTimePicker
                             id="banner-starts"
                             v-model="form.starts_at"
-                            :placeholder="$t('banner.banners.starts_at_placeholder')"
+                            :placeholder="
+                                $t('banner.banners.starts_at_placeholder')
+                            "
                         />
                     </div>
                     <div class="space-y-2">
-                        <Label for="banner-ends" class="text-sm font-medium text-foreground/90">{{
-                            $t('banner.banners.ends_at')
-                        }}</Label>
+                        <Label
+                            for="banner-ends"
+                            class="text-sm font-medium text-foreground/90"
+                            >{{ $t('banner.banners.ends_at') }}</Label
+                        >
                         <DateTimePicker
                             id="banner-ends"
                             v-model="form.ends_at"
-                            :placeholder="$t('banner.banners.ends_at_placeholder')"
+                            :placeholder="
+                                $t('banner.banners.ends_at_placeholder')
+                            "
                         />
                     </div>
                 </div>
@@ -341,17 +364,16 @@ function submit() {
                         :key="form.is_active ? 'active' : 'inactive'"
                         @update:checked="(val) => (form.is_active = !!val)"
                     />
-                    <Label for="banner-active" class="cursor-pointer text-sm font-medium text-foreground/90">{{
-                        $t('banner.banners.is_active')
-                    }}</Label>
+                    <Label
+                        for="banner-active"
+                        class="cursor-pointer text-sm font-medium text-foreground/90"
+                        >{{ $t('banner.banners.is_active') }}</Label
+                    >
                 </div>
             </form>
 
             <DialogFooter class="gap-2">
-                <Button
-                    variant="outline"
-                    @click="emit('update:open', false)"
-                >
+                <Button variant="outline" @click="emit('update:open', false)">
                     {{ $t('banner.banners.cancel') }}
                 </Button>
                 <Button

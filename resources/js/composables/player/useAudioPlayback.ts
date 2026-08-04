@@ -1,4 +1,3 @@
-import { getCurrentInstance, onUnmounted } from 'vue';
 import { translate } from '@/lib/i18n';
 import type { PlayerState, PlayerStation } from './types';
 
@@ -62,7 +61,11 @@ export function useAudioPlayback() {
     ): void {
         // Guard against a failure fired for a station the user has already
         // switched away from (stale play()/error from the previous stream).
-        if (!state.station || state.station.id !== station.id || isReconnecting) {
+        if (
+            !state.station ||
+            state.station.id !== station.id ||
+            isReconnecting
+        ) {
             return;
         }
 
@@ -95,11 +98,25 @@ export function useAudioPlayback() {
         retryTimer = setTimeout(() => {
             retryTimer = null;
 
-            if (state.station && state.station.id === station.id && isReconnecting) {
+            if (
+                state.station &&
+                state.station.id === station.id &&
+                isReconnecting
+            ) {
                 isReconnecting = false;
                 initAudio(station, state, stopLiveness);
             }
         }, delay);
+    }
+
+    function applyVolume(state: PlayerState): void {
+        if (!audio) {
+            return;
+        }
+
+        audio.volume = state.isMuted
+            ? 0
+            : state.volume * (state.isDucked ? 0.05 : 1);
     }
 
     function initAudio(
@@ -117,7 +134,10 @@ export function useAudioPlayback() {
         let streamUrl = station.streamUrl;
 
         try {
-            const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+            const baseOrigin =
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost';
             const url = new URL(streamUrl, baseOrigin);
 
             url.searchParams.set('_t', Date.now().toString());
@@ -128,7 +148,7 @@ export function useAudioPlayback() {
 
         audio.src = streamUrl;
         audio.load();
-        audio.volume = state.isMuted ? 0 : state.volume;
+        applyVolume(state);
 
         const startLoadTimeout = (): void => {
             clearLoadTimeout();
@@ -202,7 +222,10 @@ export function useAudioPlayback() {
         });
     }
 
-    function pausePlayback(state: PlayerState, stopLiveness?: () => void): void {
+    function pausePlayback(
+        state: PlayerState,
+        stopLiveness?: () => void,
+    ): void {
         clearRetry(stopLiveness);
         destroyAudio();
         state.isPlaying = false;
@@ -246,29 +269,49 @@ export function useAudioPlayback() {
     function setVolume(v: number, state: PlayerState): void {
         state.volume = Math.max(0, Math.min(1, v));
 
-        if (audio) {
-            audio.volume = state.isMuted ? 0 : state.volume;
-        }
+        applyVolume(state);
     }
 
     function toggleMute(state: PlayerState): void {
         state.isMuted = !state.isMuted;
 
-        if (audio) {
-            audio.volume = state.isMuted ? 0 : state.volume;
-        }
+        applyVolume(state);
     }
 
-    if (getCurrentInstance()) {
-        onUnmounted(() => {
-            clearRetry();
-            destroyAudio();
-        });
+    /** Duck the radio stream while external audio (e.g. track preview) plays. */
+    function duck(state: PlayerState): void {
+        state.isDucked = true;
+
+        applyVolume(state);
+    }
+
+    /** Restore the radio stream's volume after external audio stops. */
+    function unDuck(state: PlayerState): void {
+        state.isDucked = false;
+
+        applyVolume(state);
+    }
+
+    /** Stop the stream and release every timer/listener held by this composable. */
+    function dispose(): void {
+        clearRetry();
+        destroyAudio();
+    }
+
+    /** Test/debug helper: whether a retry is scheduled. */
+    function getRetryTimer(): boolean {
+        return retryTimer !== null;
+    }
+
+    /** Test/debug helper: whether a load timeout is pending. */
+    function getLoadTimeout(): boolean {
+        return loadTimeout !== null;
     }
 
     return {
         getAudio,
         getIsReconnecting,
+        applyVolume,
         initAudio,
         handleStreamFailure,
         clearRetry,
@@ -278,5 +321,10 @@ export function useAudioPlayback() {
         resumePlayback,
         setVolume,
         toggleMute,
+        duck,
+        unDuck,
+        dispose,
+        getRetryTimer,
+        getLoadTimeout,
     };
 }

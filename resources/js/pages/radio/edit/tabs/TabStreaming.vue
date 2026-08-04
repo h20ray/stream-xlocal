@@ -48,14 +48,20 @@ const emit = defineEmits<{
                     }}</Label>
                     <Select v-model="form.provider">
                         <SelectTrigger id="server-provider" class="w-full">
-                            <SelectValue :placeholder="$t('radio.stations.server_provider')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('radio.stations.server_provider')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
                                 v-if="availableProviders?.azuracast ?? true"
                                 value="azuracast"
                             >
-                                {{ $t('radio.stations.wizard.azura_cast_name') }}
+                                {{
+                                    $t('radio.stations.wizard.azura_cast_name')
+                                }}
                             </SelectItem>
                             <SelectItem
                                 v-if="availableProviders?.icecast ?? true"
@@ -74,6 +80,12 @@ const emit = defineEmits<{
                                 value="revma"
                             >
                                 {{ $t('radio.stations.wizard.revma_name') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-if="availableProviders?.radiojar ?? true"
+                                value="radiojar"
+                            >
+                                {{ $t('radio.stations.wizard.radiojar_name') }}
                             </SelectItem>
                             <SelectItem
                                 v-if="availableProviders?.manual ?? true"

@@ -5,29 +5,34 @@
         "close": "Tutup",
         "confirm": "Konfirmasi",
         "delete": "Hapus",
+        "dismiss": "Tutup",
         "done": "Selesai",
         "edit": "Edit",
-        "save": "Simpan"
+        "save": "Simpan",
+        "search": "Cari"
     },
-    "cancel": "Cancel",
+    "cancel": "Batal",
     "date_time": {
         "now": "Sekarang",
         "placeholder": "Pilih tanggal & waktu",
         "time": "Waktu"
     },
-    "error": "Error",
-    "next": "Next",
+    "error": "Gagal",
+    "next": "Berikutnya",
+    "of": "dari",
+    "page": "Halaman",
     "pagination": {
         "next": "Berikutnya",
         "page_of": "Halaman {page} dari {total}",
         "previous": "Sebelumnya"
     },
-    "previous": "Previous",
-    "save": "Save",
+    "previous": "Sebelumnya",
+    "save": "Simpan",
+    "showing": "Menampilkan",
     "states": {
         "loading": "Memuat...",
         "saved": "Tersimpan.",
         "saving": "Menyimpan..."
     },
-    "success": "Success"
+    "success": "Berhasil"
 }

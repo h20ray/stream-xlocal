@@ -18,7 +18,9 @@ export function useStationCropper(
 
     const cropperOpen = ref(false);
     const cropperImageSrc = ref<string>('');
-    const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>('logo');
+    const cropperTargetField = ref<'logo' | 'banner' | 'cover' | 'pwa_icon'>(
+        'logo',
+    );
 
     const cropperAspectRatio = computed(() => {
         if (cropperTargetField.value === 'banner') {
@@ -51,7 +53,7 @@ export function useStationCropper(
             case 'banner':
                 return t('radio.stations.crop_banner');
             case 'cover':
-                return t('radio.stations.crop_cover');
+                return t('radio.stations.crop_fallback_artwork');
             case 'pwa_icon':
                 return t('radio.stations.crop_pwa_icon');
         }

@@ -9,6 +9,11 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
+use Modules\Radio\Console\Commands\ClearLyricsCacheCommand;
+use Modules\Radio\Console\Commands\EnrichGenresCommand;
+use Modules\Radio\Console\Commands\HarvestMetadataCommand;
+use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Models\RadioStation;
@@ -113,6 +118,16 @@ class RadioServiceProvider extends ServiceProvider
             ], 'radio-config');
         }
 
+        // Register commands unconditionally so they can also be triggered from
+        // HTTP (e.g. the admin "Harvest All Now" button via Artisan::call()).
+        $this->commands([
+            ClassifyHistoryCommand::class,
+            ClearLyricsCacheCommand::class,
+            EnrichGenresCommand::class,
+            HarvestMetadataCommand::class,
+            PruneAnalyticsCommand::class,
+        ]);
+
         // Register authorization gates
         $this->registerGates();
 
@@ -204,6 +219,10 @@ class RadioServiceProvider extends ServiceProvider
 
         Gate::define('radio.monitor', function (User $user) {
             return in_array($user->role, [UserRole::Editor, UserRole::Admin, UserRole::SuperAdmin], true);
+        });
+
+        Gate::define('radio.manage', function (User $user) {
+            return in_array($user->role, [UserRole::RadioManager, UserRole::Admin, UserRole::SuperAdmin], true);
         });
 
         Gate::define('radio.manage-station', function (User $user, RadioStation $station) {

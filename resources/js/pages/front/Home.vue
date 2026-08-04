@@ -2,8 +2,9 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
-import { useXlocalPlayer } from '@/composables/useXlocalPlayer';
-import type { PlayerStation } from '@/composables/useXlocalPlayer';
+import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
+import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import type { PlayerStation } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Station {
@@ -46,12 +47,18 @@ interface Station {
     };
 }
 
-const props = defineProps<{
-    featured: Station[];
-    latest: Station[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        featured: Station[];
+        latest: Station[];
+        isLoading?: boolean;
+    }>(),
+    {
+        isLoading: false,
+    },
+);
 
-const { play, pause, isStationPlaying, isStationLoading } = useXlocalPlayer();
+const { play, pause, isStationPlaying, isStationLoading } = useXLocalPlayer();
 
 function toPlayerStation(station: Station): PlayerStation {
     return {
@@ -103,8 +110,8 @@ function toPlayerStation(station: Station): PlayerStation {
             station.settings_json?.lyrics_sync_offset !== null
                 ? Number(station.settings_json.lyrics_sync_offset)
                 : 0,
-        metadataMethod: (station.settings_json?.metadata_method || 'auto') as 'auto' | 'websocket' | 'sse' | 'polling',
-
+        metadataMethod: (station.settings_json?.metadata_method || 'auto') as
+            'auto' | 'websocket' | 'sse' | 'polling',
     };
 }
 
@@ -144,7 +151,7 @@ const stations = props.featured.concat(props.latest);
     <BannerSlider page="home" />
 
     <!-- Station Grid -->
-    <section v-if="stations.length">
+    <section v-if="!isLoading && stations.length">
         <h2 class="mb-4 text-lg font-semibold">
             {{ $t('front.discovery.title') }}
         </h2>
@@ -159,6 +166,7 @@ const stations = props.featured.concat(props.latest);
                 <!-- Artwork with play button -->
                 <Link
                     :href="stationUrl(station)"
+                    :aria-label="station.name"
                     class="relative aspect-square w-full overflow-hidden rounded-lg bg-muted shadow-sm"
                 >
                     <img
@@ -177,14 +185,19 @@ const stations = props.featured.concat(props.latest);
                     <div
                         class="absolute right-3 bottom-3 translate-y-2 opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100"
                         :class="{
-                            'translate-y-0 opacity-100': isStationPlaying(
-                                station.id,
-                            ) || isStationLoading(station.id),
+                            'translate-y-0 opacity-100':
+                                isStationPlaying(station.id) ||
+                                isStationLoading(station.id),
                         }"
                     >
                         <button
                             type="button"
                             class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
+                            :aria-label="
+                                isStationPlaying(station.id)
+                                    ? $t('player.pause')
+                                    : $t('player.play')
+                            "
                             :disabled="isStationLoading(station.id)"
                             @click="handlePlayClick($event, station)"
                         >
@@ -225,4 +238,7 @@ const stations = props.featured.concat(props.latest);
             </div>
         </div>
     </section>
+
+    <!-- Station grid loading skeleton -->
+    <StationGridSkeleton v-else-if="isLoading" />
 </template>

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Radio\Contracts\ArtworkResolverContract;
+use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 
 /**
  * Resolves album art from the iTunes Search API.
@@ -29,9 +30,6 @@ use Modules\Radio\Contracts\ArtworkResolverContract;
  */
 class ItunesArtworkResolver implements ArtworkResolverContract
 {
-    /** iTunes CDN size token to request. 600×600 is the highest reliable size. */
-    private const ARTWORK_SIZE = '600x600bb.jpg';
-
     /** Minimum combined artist+track score to accept a result. */
     private const MIN_SCORE = 15;
 
@@ -49,6 +47,7 @@ class ItunesArtworkResolver implements ArtworkResolverContract
         private readonly ArtistMatcher $artistMatcher,
         private readonly TrackMatcher $trackMatcher,
         private readonly ArtworkStorageService $storage,
+        private readonly ItunesTrackLookup $trackLookup,
     ) {}
 
     /**
@@ -64,6 +63,18 @@ class ItunesArtworkResolver implements ArtworkResolverContract
 
         if ($this->isNonMusicTrack($title, $artist)) {
             return null;
+        }
+
+        // Fast path: the shared iTunes lookup cache (fed by the chart and
+        // preview pipelines) already resolved this track — reuse it instead of
+        // re-running the scored multi-strategy loop.
+        $shared = $this->trackLookup->lookup($title, $artist);
+        if (is_array($shared) && ! empty($shared['artworkUrl100'])) {
+            $url = $this->localise($this->trackLookup->upgradeArtworkUrl((string) $shared['artworkUrl100']));
+
+            if ($url !== null) {
+                return $url;
+            }
         }
 
         $strategy = $this->strategyBuilder->build($artist, $title);
@@ -160,6 +171,13 @@ class ItunesArtworkResolver implements ArtworkResolverContract
                 );
 
                 if ($best !== null) {
+                    // Feed the shared lookup cache so future chart/preview
+                    // builds reuse this scored match instead of re-querying.
+                    // Consumers call lookup($title, $artist) with the cleaned
+                    // values, and cacheKey() is md5(artist:title) — pass them in
+                    // that exact order or the seeded entry is never found.
+                    $this->trackLookup->remember($cleanTrack, $cleanArtist, $best);
+
                     $url = $this->localise($best['artworkUrl100'] ?? '');
 
                     if ($url) {
@@ -406,23 +424,6 @@ class ItunesArtworkResolver implements ArtworkResolverContract
     }
 
     /**
-     * Upgrade an iTunes artwork URL to the configured size.
-     * Input may be artworkUrl30, artworkUrl60, or artworkUrl100 — all are
-     * normalised to the same 600×600 format.
-     */
-    private function upgradeArtworkUrl(string $url): ?string
-    {
-        if (empty($url)) {
-            return null;
-        }
-
-        // Replace any existing NNNxNNNbb.jpg token with our target size
-        $upgraded = preg_replace('/\d+x\d+bb\.jpg/', self::ARTWORK_SIZE, $url);
-
-        return $upgraded ?: $url;
-    }
-
-    /**
      * Upgrade the URL to 600×600, then download and store it locally.
      *
      * Returns the local URL on success, the remote URL as a fallback if
@@ -430,9 +431,9 @@ class ItunesArtworkResolver implements ArtworkResolverContract
      */
     private function localise(string $rawUrl): ?string
     {
-        $cdnUrl = $this->upgradeArtworkUrl($rawUrl);
+        $cdnUrl = $this->trackLookup->upgradeArtworkUrl($rawUrl);
 
-        if (! $cdnUrl) {
+        if ($cdnUrl === '') {
             return null;
         }
 
