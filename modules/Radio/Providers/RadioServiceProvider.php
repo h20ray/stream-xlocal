@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
+use Modules\Radio\Console\Commands\ClearLyricsCacheCommand;
 use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\HarvestMetadataCommand;
 use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
@@ -121,6 +122,7 @@ class RadioServiceProvider extends ServiceProvider
         // HTTP (e.g. the admin "Harvest All Now" button via Artisan::call()).
         $this->commands([
             ClassifyHistoryCommand::class,
+            ClearLyricsCacheCommand::class,
             EnrichGenresCommand::class,
             HarvestMetadataCommand::class,
             PruneAnalyticsCommand::class,
