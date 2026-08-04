@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSanitizationRule;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
@@ -888,5 +889,106 @@ class RadioSettingsController extends Controller
         ]);
 
         return redirect()->back();
+    }
+
+    /**
+     * Get real-time report data for the Metadata Harvester.
+     */
+    public function harvesterReport(Request $request): JsonResponse
+    {
+        $scopeIds = $this->harvesterScopeIds();
+
+        // Aggregate statistics
+        $totalHarvests = RadioSongHistory::count();
+        $uniqueTracks = DB::query()
+            ->fromSub(
+                RadioSongHistory::query()->select('title', 'artist')->distinct(),
+                'distinct_tracks',
+            )
+            ->count();
+
+        $lastRunStr = Setting::get('auto_harvester_last_run_at');
+        $lastRun = $lastRunStr ? Carbon::parse($lastRunStr) : null;
+        $cronStatus = 'never';
+        if ($lastRun) {
+            $cronStatus = ($lastRun->diffInMinutes(now()) <= 10) ? 'healthy' : 'warning';
+        }
+
+        // Station-level overview
+        $stationsQuery = RadioStation::query()
+            ->where('status', 'published')
+            ->select('id', 'name', 'slug', 'logo_url', 'health_status', 'last_metadata_sync')
+            ->orderBy('name')
+            ->get();
+
+        $stationHarvestCounts = RadioSongHistory::query()
+            ->select('station_id', DB::raw('count(*) as aggregate'))
+            ->groupBy('station_id')
+            ->pluck('aggregate', 'station_id');
+
+        $caches = RadioMetadataCache::query()
+            ->whereIn('station_id', $stationsQuery->pluck('id'))
+            ->get()
+            ->keyBy('station_id');
+
+        $stationDetails = [];
+        foreach ($stationsQuery as $station) {
+            $cache = $caches->get($station->id);
+            $isInScope = in_array($station->id, $scopeIds, true);
+
+            $stationDetails[] = [
+                'id' => $station->id,
+                'name' => $station->name,
+                'slug' => $station->slug,
+                'logo_url' => $station->logo_url,
+                'health_status' => $station->health_status,
+                'last_metadata_sync' => $station->last_metadata_sync?->toIso8601String(),
+                'is_in_scope' => $isInScope,
+                'total_harvests' => (int) ($stationHarvestCounts[$station->id] ?? 0),
+                'current_song' => [
+                    'title' => $cache->title ?? '—',
+                    'artist' => $cache->artist ?? '—',
+                    'listeners' => (int) ($cache->listeners ?? 0),
+                    'artwork_url' => $cache?->artwork_url,
+                    'updated_at' => $cache?->updated_at?->toIso8601String(),
+                ],
+            ];
+        }
+
+        // Recent Harvest Activity Log Feed
+        $search = trim((string) $request->query('search', ''));
+        $stationIdFilter = $request->query('station_id') ? (int) $request->query('station_id') : null;
+
+        $historyQuery = RadioSongHistory::query()
+            ->with(['station:id,name,slug,logo_url'])
+            ->latest('played_at');
+
+        if ($stationIdFilter) {
+            $historyQuery->where('station_id', $stationIdFilter);
+        }
+
+        if ($search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $historyQuery->where(function ($q) use ($escaped) {
+                $q->where('title', 'like', "%{$escaped}%")
+                    ->orWhere('artist', 'like', "%{$escaped}%")
+                    ->orWhere('album', 'like', "%{$escaped}%");
+            });
+        }
+
+        $recentLogs = $historyQuery->paginate(25);
+
+        return response()->json([
+            'overview' => [
+                'total_harvests' => $totalHarvests,
+                'unique_tracks' => $uniqueTracks,
+                'monitored_stations_count' => count($scopeIds),
+                'total_published_stations' => $stationsQuery->count(),
+                'last_run_at' => $lastRun?->toIso8601String(),
+                'cron_status' => $cronStatus,
+            ],
+            'stations' => $stationDetails,
+            'recent_logs' => $recentLogs,
+        ]);
     }
 }

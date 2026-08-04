@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
+    BarChart3,
     CheckCircle2,
     Clock,
     Music,
@@ -24,6 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import StationTagInput from '@/pages/radio/plugins/components/StationTagInput.vue';
+import HarvesterReportModal from '@/pages/radio/plugins/HarvesterReportModal.vue';
 
 interface ScopeStation {
     id: number;
@@ -46,6 +48,7 @@ const page = usePage();
 const toggling = ref(false);
 const probing = ref(false);
 const savingSettings = ref(false);
+const showReportModal = ref(false);
 
 const autoProbeData = computed(() => {
     return (
@@ -389,24 +392,37 @@ function triggerManualProbe(): void {
                         >
                     </span>
 
-                    <Button
-                        v-if="isAutoProbeEnabled"
-                        size="sm"
-                        variant="secondary"
-                        class="h-7 gap-1.5 text-xs"
-                        :disabled="probing"
-                        @click="triggerManualProbe"
-                    >
-                        <RefreshCw
-                            class="size-3"
-                            :class="probing ? 'animate-spin' : ''"
-                        />
-                        {{
-                            probing
-                                ? $t('radio.plugins.auto_probe.harvesting')
-                                : $t('radio.plugins.auto_probe.harvest_now')
-                        }}
-                    </Button>
+                    <div class="flex items-center gap-2">
+                        <Button
+                            v-if="isAutoProbeEnabled"
+                            size="sm"
+                            variant="outline"
+                            class="h-7 gap-1.5 text-xs"
+                            @click="showReportModal = true"
+                        >
+                            <BarChart3 class="size-3" />
+                            {{ $t('radio.plugins.auto_probe.view_report') }}
+                        </Button>
+
+                        <Button
+                            v-if="isAutoProbeEnabled"
+                            size="sm"
+                            variant="secondary"
+                            class="h-7 gap-1.5 text-xs"
+                            :disabled="probing"
+                            @click="triggerManualProbe"
+                        >
+                            <RefreshCw
+                                class="size-3"
+                                :class="probing ? 'animate-spin' : ''"
+                            />
+                            {{
+                                probing
+                                    ? $t('radio.plugins.auto_probe.harvesting')
+                                    : $t('radio.plugins.auto_probe.harvest_now')
+                            }}
+                        </Button>
+                    </div>
                 </CardContent>
             </Card>
 
@@ -609,4 +625,9 @@ function triggerManualProbe(): void {
             </Card>
         </div>
     </div>
+
+    <HarvesterReportModal
+        :is-open="showReportModal"
+        @close="showReportModal = false"
+    />
 </template>
