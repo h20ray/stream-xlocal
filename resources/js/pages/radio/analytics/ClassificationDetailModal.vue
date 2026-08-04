@@ -324,7 +324,7 @@ function handleMerged(): void {
 <template>
     <Dialog :open="isOpen" @update:open="(val) => !val && emit('close')">
         <DialogContent
-            class="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden"
+            class="flex max-h-[90vh] w-full sm:max-w-4xl lg:max-w-5xl flex-col overflow-hidden"
         >
             <DialogHeader>
                 <DialogTitle>
