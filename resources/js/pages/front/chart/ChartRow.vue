@@ -5,6 +5,7 @@ import type { ChartTrack } from './types';
 
 const props = defineProps<{
     track: ChartTrack;
+    index?: number;
 }>();
 
 defineEmits<{
@@ -48,7 +49,10 @@ const movement = computed(() => {
 <template>
     <button
         type="button"
-        class="group flex w-full items-center gap-3 rounded-xl border border-border/50 bg-card/50 p-2.5 text-left transition-colors hover:border-border hover:bg-accent/40 sm:gap-4 sm:p-3"
+        class="group animate-row-enter flex w-full items-center gap-3 rounded-xl border border-border/50 bg-card/50 p-2.5 text-left transition-colors hover:border-border hover:bg-accent/40 sm:gap-4 sm:p-3"
+        :style="{
+            animationDelay: `${200 + Math.min(props.index ?? 0, 10) * 35}ms`,
+        }"
         @click="$emit('select', track)"
     >
         <!-- Rank -->
@@ -133,3 +137,20 @@ const movement = computed(() => {
         </div>
     </button>
 </template>
+
+<style scoped>
+@keyframes row-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-row-enter {
+    animation: row-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+</style>

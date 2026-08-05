@@ -28,6 +28,7 @@ interface Station {
     supports_requests?: boolean;
     is_premium?: boolean;
     is_verified?: boolean;
+    custom_slug?: string | null;
     route_alias?: string | null;
     settings_json?: {
         lyrics_enabled?: boolean;
@@ -105,6 +106,8 @@ function toPlayerStation(station: Station): PlayerStation {
                 : null,
         isPremium: station.is_premium,
         isVerified: station.is_verified,
+        route_alias: station.route_alias ?? null,
+        custom_slug: station.custom_slug ?? null,
         lyricsSyncOffset:
             station.settings_json?.lyrics_sync_offset !== undefined &&
             station.settings_json?.lyrics_sync_offset !== null

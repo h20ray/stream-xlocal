@@ -34,6 +34,8 @@ export interface StationProfile {
     listeners: number;
     is_verified: boolean;
     is_premium?: boolean;
+    custom_slug?: string | null;
+    route_alias?: string | null;
     broadcast_year: number | null;
     social_links: SocialLink[];
     primary_color: string | null;

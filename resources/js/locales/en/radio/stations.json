@@ -119,6 +119,7 @@
     "logo_crop_description": "Adjust the crop area for your station logo.",
     "logo_crop_title": "Crop Logo",
     "logo_hint": "Square image (aspect ratio 1:1)",
+    "logo_short": "Logo",
     "logs_live_probe_state": "Live Probe State Logs",
     "logs_live_probe_state_desc": "After each health probe the system saves a snapshot of the stream and API state.",
     "longitude": "Longitude",

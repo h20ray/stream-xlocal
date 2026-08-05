@@ -109,6 +109,7 @@ watch(
             isLoadingContent.value = false;
         }
     },
+    { immediate: true },
 );
 </script>
 

@@ -14,12 +14,15 @@ class StreamProxyController extends Controller
 {
     /**
      * Generate a signed, time-limited token for a station audio stream.
-     * Tokens are valid for 24 hours and rounded to 1-hour time windows
+     * Tokens are valid for 24–25 hours and rounded down to 1-hour time windows
      * so that repeated serialization produces a stable URL without thrashing.
      */
     public static function generateToken(int $stationId, int $ttlSeconds = 86400): string
     {
-        $expires = time() + $ttlSeconds;
+        $expires = $ttlSeconds >= 3600
+            ? (int) (floor(time() / 3600) * 3600) + $ttlSeconds
+            : time() + $ttlSeconds;
+
         $appKey = config('app.key', 'secret');
         $signature = hash_hmac('sha256', "stream:{$stationId}:{$expires}", $appKey);
 
@@ -56,12 +59,6 @@ class StreamProxyController extends Controller
         $stationProxyEnabled = filter_var($station->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
         if (! $stationProxyEnabled || $station->provider === 'radiojar' || str_contains(strtolower($station->stream_url), 'radiojar.com')) {
-            return $station->stream_url;
-        }
-
-        // Single-threaded PHP CLI server (e.g. Windows php artisan serve) cannot proxy continuous audio stream bytes
-        // without blocking subsequent HTTP requests. Return direct stream URL during cli-server execution.
-        if (php_sapi_name() === 'cli-server') {
             return $station->stream_url;
         }
 
@@ -119,9 +116,14 @@ class StreamProxyController extends Controller
             abort(404, 'Audio stream unavailable.');
         }
 
-        // Web Server Offloading (X-Accel-Redirect for Nginx / X-Sendfile for Apache)
+        // Web Server Offloading (X-Accel-Redirect for Nginx).
+        // Only activated when PHP actually runs behind Nginx — a plain client
+        // cannot be trusted to announce the web server. Requires the nginx
+        // `location /internal-stream-proxy { internal; proxy_pass ...; }` block
+        // to be configured, otherwise the stream response is empty.
         $offloadingEnabled = (bool) Setting::get('radio_stream_offloading_enabled', false);
-        if ($offloadingEnabled && $request->hasHeader('X-Nginx-Accel')) {
+        $serverSoftware = $request->server('SERVER_SOFTWARE', '');
+        if ($offloadingEnabled && is_string($serverSoftware) && str_contains(strtolower($serverSoftware), 'nginx')) {
             return response('', 200, [
                 'X-Accel-Redirect' => '/internal-stream-proxy?url='.urlencode($streamUrl),
                 'Content-Type' => $this->detectContentType($streamUrl),
@@ -146,10 +148,6 @@ class StreamProxyController extends Controller
                     'follow_location' => 1,
                     'max_redirects' => 5,
                 ],
-                // Note: peer verification is intentionally relaxed here because many
-                // Icecast/Shoutcast origins serve self-signed or expired certs. The
-                // upstream URL is admin-configured (not user input), so the SSRF surface
-                // is limited to the initial-URL guard in isAllowedUrl().
                 'ssl' => [
                     'verify_peer' => false,
                     'verify_peer_name' => false,
@@ -167,9 +165,6 @@ class StreamProxyController extends Controller
             stream_set_timeout($fp, 15);
             stream_set_chunk_size($fp, 16384);
 
-            $initialBurstBytes = 131072; // 128KB initial burst (~8s buffer)
-            $bytesSent = 0;
-
             while (! feof($fp) && ! connection_aborted()) {
                 $buffer = fread($fp, 16384);
                 if ($buffer === false) {
@@ -181,16 +176,11 @@ class StreamProxyController extends Controller
                     continue;
                 }
                 echo $buffer;
-                $bytesSent += strlen($buffer);
 
                 if (ob_get_level() > 0) {
                     @ob_flush();
                 }
                 flush();
-
-                if ($bytesSent < $initialBurstBytes) {
-                    continue;
-                }
             }
 
             fclose($fp);

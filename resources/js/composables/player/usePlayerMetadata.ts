@@ -19,6 +19,13 @@ let currentTrackingStationId: number | null = null;
 // lyrics" flash it was meant to prevent.
 let lyricsResolvedTrack: string | null = null;
 
+function isLyricsDebug(): boolean {
+    return (
+        typeof import.meta !== 'undefined' &&
+        import.meta.env?.VITE_DEBUG_LYRICS === 'true'
+    );
+}
+
 export function usePlayerMetadata() {
     function stopPolling(): void {
         if (pollTimer !== null) {
@@ -301,7 +308,7 @@ export function usePlayerMetadata() {
                     state.lyricsLoading = false;
                     lyricsResolvedTrack = `${title}|${artist}`;
 
-                    if (import.meta.env.DEV) {
+                    if (isLyricsDebug()) {
                         console.info('[lyrics] resolved (metadata)', {
                             title,
                             artist,
@@ -442,7 +449,7 @@ export function usePlayerMetadata() {
                             state.metadata.lyrics = data.lyrics ?? null;
 
                             // DEBUG: trace where lyrics were resolved from on the backend.
-                            if (import.meta.env.DEV) {
+                            if (isLyricsDebug()) {
                                 console.info('[lyrics] resolved', {
                                     title,
                                     artist,
@@ -500,7 +507,7 @@ export function usePlayerMetadata() {
                 ) {
                     state.metadata.lyrics = data.lyrics ?? null;
 
-                    if (import.meta.env.DEV) {
+                    if (isLyricsDebug()) {
                         console.info('[lyrics] resolved (retry)', {
                             title,
                             artist,

@@ -1,23 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import {
-    Activity,
-    Copy,
-    Edit,
-    ExternalLink,
-    MoreVertical,
-    RefreshCw,
-    Trash2,
-} from '@lucide/vue';
+import { Activity, ExternalLink } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { edit as radioStationsEdit } from '@/routes/admin/radio/stations';
+import { getPublicStationUrl } from '@/lib/stationUrl';
+import StationRowActions from './StationRowActions.vue';
 
 export interface Category {
     id: number;
@@ -29,8 +15,10 @@ export interface Station {
     id: number;
     name: string;
     slug: string;
+    country: string | null;
+    is_premium: boolean;
+    custom_slug: string | null;
     provider: string;
-    website: string | null;
     genre: string | null;
     category_id: number | null;
     category: Category | null;
@@ -87,7 +75,7 @@ const emit = defineEmits<{
             >
                 <tr>
                     <th class="w-12 px-4 py-3 whitespace-nowrap">
-                        {{ $t('radio.stations.logo') }}
+                        {{ $t('radio.stations.logo_short') }}
                     </th>
                     <th class="px-4 py-3 whitespace-nowrap">
                         {{ $t('radio.stations.name') }}
@@ -109,11 +97,6 @@ const emit = defineEmits<{
                         {{ $t('radio.stations.listeners') }}
                     </th>
                     <th
-                        class="hidden max-w-[200px] px-4 py-3 whitespace-nowrap lg:table-cell"
-                    >
-                        {{ $t('radio.stations.current_song') }}
-                    </th>
-                    <th
                         class="w-10 px-4 py-3 text-right whitespace-nowrap"
                     ></th>
                 </tr>
@@ -121,7 +104,7 @@ const emit = defineEmits<{
             <tbody class="divide-y divide-border">
                 <tr v-if="props.stations.length === 0">
                     <td
-                        colspan="8"
+                        colspan="7"
                         class="px-4 py-10 text-center text-muted-foreground"
                     >
                         {{ $t('radio.stations.no_stations') }}
@@ -158,12 +141,15 @@ const emit = defineEmits<{
                                 station.genre || '-'
                             }}</span>
                             <a
-                                v-if="station.website"
-                                :href="station.website"
+                                v-if="station.status === 'published'"
+                                :href="getPublicStationUrl(station)"
                                 target="_blank"
+                                rel="noopener noreferrer"
                                 class="mt-0.5 flex items-center gap-1 text-xs text-primary hover:underline"
                             >
-                                <span>{{ $t('radio.stations.website') }}</span>
+                                <span>{{
+                                    $t('radio.stations.view_public')
+                                }}</span>
                                 <ExternalLink class="size-3" />
                             </a>
                         </div>
@@ -219,106 +205,15 @@ const emit = defineEmits<{
                     >
                         {{ station.metadata?.listeners ?? 0 }}
                     </td>
-                    <td class="hidden max-w-[200px] px-4 py-3 lg:table-cell">
-                        <div
-                            v-if="station.metadata?.title"
-                            class="flex max-w-full flex-col overflow-hidden"
-                            :title="
-                                station.metadata.artist
-                                    ? `${station.metadata.title} — ${station.metadata.artist}`
-                                    : station.metadata.title
-                            "
-                        >
-                            <span
-                                class="truncate text-xs font-medium text-foreground"
-                                >{{ station.metadata.title }}</span
-                            >
-                            <span
-                                class="truncate text-[11px] text-muted-foreground"
-                                >{{
-                                    station.metadata.artist || 'Unknown Artist'
-                                }}</span
-                            >
-                        </div>
-                        <span
-                            v-else
-                            class="text-xs text-muted-foreground italic"
-                        >
-                            {{ $t('radio.stations.offline') }}
-                        </span>
-                    </td>
                     <td class="w-10 px-4 py-3 text-right whitespace-nowrap">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger as-child>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    class="size-8"
-                                >
-                                    <MoreVertical class="size-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem as-child>
-                                    <Link
-                                        :href="
-                                            radioStationsEdit.url(station.id)
-                                        "
-                                        class="flex w-full cursor-pointer items-center gap-2"
-                                    >
-                                        <Edit
-                                            class="size-4 text-muted-foreground"
-                                        />
-                                        <span>{{
-                                            $t('radio.stations.edit')
-                                        }}</span>
-                                    </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    class="flex cursor-pointer items-center gap-2"
-                                    @click="emit('quickEdit', station)"
-                                >
-                                    <Edit
-                                        class="size-4 text-muted-foreground"
-                                    />
-                                    <span>{{
-                                        $t('radio.stations.quick_edit')
-                                    }}</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    class="flex cursor-pointer items-center gap-2"
-                                    @click="emit('duplicate', station.id)"
-                                >
-                                    <Copy
-                                        class="size-4 text-muted-foreground"
-                                    />
-                                    <span>{{
-                                        $t('radio.stations.duplicate')
-                                    }}</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    class="flex cursor-pointer items-center gap-2"
-                                    @click="emit('refreshMetadata', station.id)"
-                                >
-                                    <RefreshCw
-                                        class="size-4 text-muted-foreground"
-                                    />
-                                    <span>{{
-                                        $t('radio.stations.refresh_metadata')
-                                    }}</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    v-if="props.canDelete"
-                                    class="flex cursor-pointer items-center gap-2 text-destructive focus:text-destructive"
-                                    @click="emit('delete', station.id)"
-                                >
-                                    <Trash2 class="size-4" />
-                                    <span>{{
-                                        $t('radio.stations.delete')
-                                    }}</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <StationRowActions
+                            :station="station"
+                            :can-delete="props.canDelete"
+                            @quick-edit="emit('quickEdit', $event)"
+                            @duplicate="emit('duplicate', $event)"
+                            @refresh-metadata="emit('refreshMetadata', $event)"
+                            @delete="emit('delete', $event)"
+                        />
                     </td>
                 </tr>
             </tbody>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Deferred, router } from '@inertiajs/vue3';
+import { Deferred, Head, router } from '@inertiajs/vue3';
 import { AlertCircle, TrendingUp } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import TopChartSkeleton from '@/components/skeleton/TopChartSkeleton.vue';
@@ -37,7 +37,9 @@ function selectTrack(track: ChartTrack): void {
 
     <Deferred data="tracks">
         <template #fallback>
-            <TopChartSkeleton />
+            <Transition name="fade" mode="out-in" appear>
+                <TopChartSkeleton />
+            </Transition>
         </template>
 
         <template #rescue="{ reloading }">
@@ -62,51 +64,69 @@ function selectTrack(track: ChartTrack): void {
         </template>
 
         <template #default>
-            <div class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
-                <ChartWheel :artworks="topArtworks" />
+            <Transition name="fade" mode="out-in" appear>
+                <div class="relative -mx-6 -mt-6 overflow-x-clip pt-6">
+                    <ChartWheel :artworks="topArtworks" />
 
-                <div
-                    class="relative mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pb-16 md:pt-24"
-                >
-                    <ChartHeader :count="props.tracks?.length ?? 0" />
-
-                    <section
-                        v-if="props.tracks?.length"
-                        class="flex flex-col gap-2"
+                    <div
+                        class="relative mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pb-16 md:pt-24"
                     >
-                        <ChartRow
-                            v-for="track in props.tracks"
-                            :key="`${track.rank}-${track.title}-${track.artist}`"
-                            :track="track"
-                            @select="selectTrack"
-                        />
-                    </section>
+                        <ChartHeader :count="props.tracks?.length ?? 0" />
 
-                    <section
-                        v-else
-                        class="flex h-60 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 text-center"
-                    >
-                        <div
-                            class="rounded-full bg-muted p-3 text-muted-foreground"
+                        <section
+                            v-if="props.tracks?.length"
+                            class="flex flex-col gap-2"
                         >
-                            <TrendingUp class="size-6" />
-                        </div>
-                        <div>
-                            <p class="text-sm font-medium text-foreground">
-                                {{ $t('front.chart.empty_title') }}
-                            </p>
-                            <p class="mt-1 text-xs text-muted-foreground">
-                                {{ $t('front.chart.empty_subtitle') }}
-                            </p>
-                        </div>
-                    </section>
+                            <ChartRow
+                                v-for="(track, index) in props.tracks"
+                                :key="`${track.rank}-${track.title}-${track.artist}`"
+                                :track="track"
+                                :index="index"
+                                @select="selectTrack"
+                            />
+                        </section>
 
-                    <TrackPreviewDialog
-                        v-model:open="dialogOpen"
-                        :track="selectedTrack"
-                    />
+                        <section
+                            v-else
+                            class="flex h-60 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 text-center"
+                        >
+                            <div
+                                class="rounded-full bg-muted p-3 text-muted-foreground"
+                            >
+                                <TrendingUp class="size-6" />
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-foreground">
+                                    {{ $t('front.chart.empty_title') }}
+                                </p>
+                                <p class="mt-1 text-xs text-muted-foreground">
+                                    {{ $t('front.chart.empty_subtitle') }}
+                                </p>
+                            </div>
+                        </section>
+
+                        <TrackPreviewDialog
+                            v-model:open="dialogOpen"
+                            :track="selectedTrack"
+                        />
+                    </div>
                 </div>
-            </div>
+            </Transition>
         </template>
     </Deferred>
 </template>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+    transform: translateY(4px);
+}
+</style>

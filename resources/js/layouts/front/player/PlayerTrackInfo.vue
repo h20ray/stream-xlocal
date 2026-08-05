@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { AlertCircle, BadgeCheck, Gem, Music } from '@lucide/vue';
+import { computed } from 'vue';
 import type { PlayerState } from '@/composables/useXLocalPlayer';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface Props {
     state: PlayerState;
@@ -18,6 +21,17 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
     (e: 'clickBar'): void;
 }>();
+
+const stationUrl = computed(() =>
+    props.state.station ? getPublicStationUrl(props.state.station) : '#',
+);
+
+const metadataKey = computed(
+    () =>
+        `title:${props.state.metadata.title ?? ''}:${
+            props.state.metadata.artist ?? ''
+        }`,
+);
 </script>
 
 <template>
@@ -76,9 +90,14 @@ const emit = defineEmits<{
         <!-- Track info / error -->
         <div class="min-w-0">
             <div class="flex min-w-0 items-center gap-1">
-                <p class="truncate text-sm font-medium">
+                <Link
+                    :href="stationUrl"
+                    class="max-w-full truncate text-sm font-medium text-foreground no-underline"
+                    :title="props.state.station?.name"
+                    @click.stop
+                >
                     {{ props.state.station?.name }}
-                </p>
+                </Link>
                 <BadgeCheck
                     v-if="props.state.station?.isVerified"
                     class="size-3.5 shrink-0 text-blue-400"
@@ -88,29 +107,51 @@ const emit = defineEmits<{
                     class="size-3.5 shrink-0 text-purple-400"
                 />
             </div>
-            <p
-                v-if="props.state.error"
-                class="flex items-center gap-1 truncate text-xs text-destructive"
-            >
-                <AlertCircle class="size-3 shrink-0" />
-                {{ props.state.error }}
-            </p>
-            <p
-                v-else-if="props.state.metadata?.title"
-                class="truncate text-xs text-muted-foreground"
-            >
-                {{
-                    props.state.metadata.artist
-                        ? `${props.state.metadata.artist} — `
-                        : ''
-                }}{{ props.state.metadata.title }}
-            </p>
-            <p
-                v-else-if="props.state.isLoading"
-                class="text-xs text-muted-foreground"
-            >
-                {{ $t('player.loading') }}
-            </p>
+            <Transition name="fade-slide" mode="out-in">
+                <p
+                    v-if="props.state.error"
+                    key="error"
+                    class="flex items-center gap-1 truncate text-xs text-destructive"
+                >
+                    <AlertCircle class="size-3 shrink-0" />
+                    {{ props.state.error }}
+                </p>
+                <p
+                    v-else-if="props.state.metadata?.title"
+                    :key="metadataKey"
+                    class="truncate text-xs text-muted-foreground"
+                >
+                    {{
+                        props.state.metadata.artist
+                            ? `${props.state.metadata.artist} — `
+                            : ''
+                    }}{{ props.state.metadata.title }}
+                </p>
+                <p
+                    v-else-if="props.state.isLoading"
+                    key="loading"
+                    class="text-xs text-muted-foreground"
+                >
+                    {{ $t('player.loading') }}
+                </p>
+            </Transition>
         </div>
     </div>
 </template>
+
+<style scoped>
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+    transition:
+        opacity 300ms ease-in-out,
+        transform 300ms ease-in-out;
+}
+.fade-slide-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+}
+.fade-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+</style>

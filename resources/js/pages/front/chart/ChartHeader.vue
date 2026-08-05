@@ -8,7 +8,7 @@ defineProps<{
 
 <template>
     <header
-        class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-bl from-primary/15 via-card/90 to-card p-6 backdrop-blur-md sm:p-8"
+        class="animate-header-enter relative overflow-hidden rounded-2xl border border-border bg-gradient-to-bl from-primary/15 via-card/90 to-card p-6 backdrop-blur-md sm:p-8"
     >
         <div
             class="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-primary/15 blur-3xl"
@@ -40,3 +40,20 @@ defineProps<{
         </div>
     </header>
 </template>
+
+<style scoped>
+@keyframes header-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.animate-header-enter {
+    animation: header-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
+}
+</style>

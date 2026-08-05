@@ -119,6 +119,7 @@
     "logo_crop_description": "Sesuaikan area potong untuk logo stasiun Anda.",
     "logo_crop_title": "Potong Logo",
     "logo_hint": "Gambar persegi (rasio aspek 1:1)",
+    "logo_short": "Logo",
     "logs_live_probe_state": "Log Status Probe Langsung",
     "logs_live_probe_state_desc": "Setelah setiap probe kesehatan, sistem menyimpan snapshot status stream dan API.",
     "longitude": "Longitude",

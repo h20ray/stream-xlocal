@@ -22,5 +22,9 @@
     "seo_keywords_desc": "Comma-separated keywords for SEO metadata.",
     "seo_og_image_desc": "URL to a default Open Graph image (1200×630 recommended).",
     "seo_title_desc": "Fallback title used when station does not define its own.",
+    "stream_offloading": "Web Server Stream Offloading (X-Accel-Redirect)",
+    "stream_offloading_desc": "Offload continuous stream byte delivery from PHP to Nginx or Apache for high concurrency.",
+    "stream_protection": "Stream Token Protection",
+    "stream_protection_desc": "Enforce time-limited signed tokens on cloaked streams to prevent hotlinking.",
     "title": "Radio Settings"
 }

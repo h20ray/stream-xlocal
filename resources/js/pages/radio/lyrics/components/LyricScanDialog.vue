@@ -10,7 +10,7 @@ import {
     ShieldCheck,
     XCircle,
 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Badge } from '@/components/ui/badge';
@@ -39,9 +39,43 @@ const isScanning = ref(false);
 const activeScanTab = ref<'all' | 'valid' | 'static' | 'invalid'>('all');
 const searchQuery = ref('');
 const currentPage = ref(1);
-const perPage = ref(50);
 const lastPage = ref(1);
 const filteredTotal = ref(0);
+
+// Rows-per-page derived from viewport height so the result list fits without
+// scrolling. Row ≈ 44px; dialog is capped at 88vh with ~300px of chrome
+// (header, stats, search bar, footer). Clamped to LyricsScanner::MAX_PER_PAGE.
+const ROW_HEIGHT = 44;
+const DIALOG_CHROME = 300;
+const MAX_PER_PAGE = 200;
+const viewportHeight = ref(
+    typeof window === 'undefined' ? 768 : window.innerHeight,
+);
+const perPage = computed(() =>
+    Math.min(
+        MAX_PER_PAGE,
+        Math.max(
+            5,
+            Math.floor(
+                (viewportHeight.value * 0.88 - DIALOG_CHROME) / ROW_HEIGHT,
+            ),
+        ),
+    ),
+);
+
+function handleResize(): void {
+    viewportHeight.value = window.innerHeight;
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('resize', handleResize);
+}
+
+onUnmounted(() => {
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('resize', handleResize);
+    }
+});
 
 const scanSummary = ref<{
     total: number;
@@ -124,6 +158,35 @@ function selectTab(tab: 'all' | 'valid' | 'static' | 'invalid') {
 function onSearch() {
     runScan(1);
 }
+
+// Re-run the scan when the viewport-driven per-page count changes (window
+// resize, dialog already open) so the list always fills the available height.
+// Debounced: a drag-resize fires dozens of resize events, each of which would
+// otherwise restart the scan.
+let perPageTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(
+    () => perPage.value,
+    () => {
+        if (perPageTimer !== null) {
+            clearTimeout(perPageTimer);
+        }
+
+        perPageTimer = setTimeout(() => {
+            perPageTimer = null;
+
+            if (props.open && !isScanning.value) {
+                runScan(1);
+            }
+        }, 200);
+    },
+);
+
+onUnmounted(() => {
+    if (perPageTimer !== null) {
+        clearTimeout(perPageTimer);
+    }
+});
 
 watch(
     () => props.open,

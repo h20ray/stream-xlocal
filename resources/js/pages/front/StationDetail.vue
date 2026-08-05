@@ -153,6 +153,8 @@ function getStationPayload() {
             sj?.radius_meters != null ? Number(sj.radius_meters) : null,
         isPremium: s.is_premium,
         isVerified: s.is_verified,
+        route_alias: s.route_alias ?? null,
+        custom_slug: s.custom_slug ?? null,
         lyricsSyncOffset:
             sj?.lyrics_sync_offset != null ? Number(sj.lyrics_sync_offset) : 0,
         metadataMethod: (sj?.metadata_method || 'auto') as

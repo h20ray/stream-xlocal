@@ -9,6 +9,55 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let loadTimeout: ReturnType<typeof setTimeout> | null = null;
 let isReconnecting = false;
 
+function getAudioDiagnostics(el: HTMLAudioElement | null) {
+    if (!el) {
+        return null;
+    }
+
+    let bufferAheadSec = 0;
+
+    try {
+        if (el.buffered && el.buffered.length > 0) {
+            bufferAheadSec = Math.max(
+                0,
+                el.buffered.end(el.buffered.length - 1) - el.currentTime,
+            );
+        }
+    } catch {
+        // ignore
+    }
+
+    const networkStates = [
+        'NETWORK_EMPTY',
+        'NETWORK_IDLE',
+        'NETWORK_LOADING',
+        'NETWORK_NO_SOURCE',
+    ];
+    const readyStates = [
+        'HAVE_NOTHING',
+        'HAVE_METADATA',
+        'HAVE_CURRENT_DATA',
+        'HAVE_FUTURE_DATA',
+        'HAVE_ENOUGH_DATA',
+    ];
+
+    return {
+        currentTimeSec: Number(el.currentTime.toFixed(2)),
+        bufferAheadSec: Number(bufferAheadSec.toFixed(2)),
+        readyState: readyStates[el.readyState] || el.readyState,
+        networkState: networkStates[el.networkState] || el.networkState,
+        paused: el.paused,
+        seeking: el.seeking,
+    };
+}
+
+function isStreamProxyDebug(): boolean {
+    return (
+        typeof import.meta !== 'undefined' &&
+        import.meta.env?.VITE_DEBUG_STREAM_PROXY === 'true'
+    );
+}
+
 export function useAudioPlayback() {
     function getAudio(): HTMLAudioElement | null {
         return audio;
@@ -146,6 +195,22 @@ export function useAudioPlayback() {
             // Fallback
         }
 
+        const isProxied = streamUrl.includes('/live-stream');
+
+        if (isStreamProxyDebug()) {
+            console.group(`[StreamProxy Log] Playing Station: ${station.name}`);
+            console.info(`[StreamProxy Log] Station & Stream Details:`, {
+                stationId: station.id,
+                stationSlug: station.slug,
+                stationName: station.name,
+                isProxiedStream: isProxied,
+                playbackUrl: streamUrl,
+                rawStationStreamUrl: station.streamUrl,
+                provider: station.provider || 'custom/manual',
+            });
+            console.groupEnd();
+        }
+
         audio.src = streamUrl;
         audio.load();
         applyVolume(state);
@@ -156,10 +221,25 @@ export function useAudioPlayback() {
                 loadTimeout = null;
 
                 if (state.isLoading || !state.isPlaying) {
+                    if (isStreamProxyDebug()) {
+                        console.warn(
+                            `[StreamProxy Log] Stream load timed out after 10s:`,
+                            {
+                                stationId: station.id,
+                                stationName: station.name,
+                                playbackUrl: streamUrl,
+                                diagnostics: getAudioDiagnostics(audio),
+                            },
+                        );
+                    }
+
                     handleStreamFailure(station, state, stopLiveness);
                 }
             }, 10000);
         };
+
+        let initialPlayLogged = false;
+        let lastWaitingTimestamp: number | null = null;
 
         const onPlaying = (): void => {
             clearLoadTimeout();
@@ -169,6 +249,36 @@ export function useAudioPlayback() {
             retryCount = 0;
             isReconnecting = false;
 
+            const stallDurationMs = lastWaitingTimestamp
+                ? Math.round(performance.now() - lastWaitingTimestamp)
+                : null;
+            lastWaitingTimestamp = null;
+
+            if (isStreamProxyDebug()) {
+                if (!initialPlayLogged) {
+                    initialPlayLogged = true;
+                    console.log(
+                        `[StreamProxy Advanced Debug] HTML5 'playing' event (initial start):`,
+                        {
+                            stationId: station.id,
+                            stationName: station.name,
+                            activeSrc: audio?.src,
+                            diagnostics: getAudioDiagnostics(audio),
+                        },
+                    );
+                } else {
+                    console.log(
+                        `[StreamProxy Advanced Debug] HTML5 'playing' event (resumed after ${stallDurationMs ?? 0}ms stall):`,
+                        {
+                            stationId: station.id,
+                            stationName: station.name,
+                            stallDurationMs,
+                            diagnostics: getAudioDiagnostics(audio),
+                        },
+                    );
+                }
+            }
+
             if (startLiveness && state.station) {
                 startLiveness(state.station);
             }
@@ -176,21 +286,74 @@ export function useAudioPlayback() {
 
         const onWaiting = (): void => {
             state.isLoading = true;
+            lastWaitingTimestamp = performance.now();
+
+            if (isStreamProxyDebug()) {
+                console.warn(
+                    `[StreamProxy Advanced Debug] HTML5 'waiting' event (audio stalled / buffer empty):`,
+                    {
+                        stationId: station.id,
+                        stationName: station.name,
+                        diagnostics: getAudioDiagnostics(audio),
+                    },
+                );
+            }
+        };
+
+        const onStalled = (): void => {
+            if (isStreamProxyDebug()) {
+                console.warn(
+                    `[StreamProxy Advanced Debug] HTML5 'stalled' event (browser not receiving data):`,
+                    {
+                        stationId: station.id,
+                        stationName: station.name,
+                        diagnostics: getAudioDiagnostics(audio),
+                    },
+                );
+            }
+        };
+
+        const onSuspend = (): void => {
+            // HTML5 'suspend' fires whenever the browser's audio buffer is full and it intentionally
+            // pauses network fetching. This is normal healthy browser behavior when playing smoothly.
         };
 
         const onError = (): void => {
             clearLoadTimeout();
+
+            if (isStreamProxyDebug()) {
+                console.error(
+                    `[StreamProxy Advanced Debug] ❌ Audio playback error:`,
+                    {
+                        stationId: station.id,
+                        stationName: station.name,
+                        activeSrc: audio?.src,
+                        diagnostics: getAudioDiagnostics(audio),
+                        error: audio?.error
+                            ? {
+                                  code: audio.error.code,
+                                  message: audio.error.message,
+                              }
+                            : 'Unknown HTML5 Audio Error',
+                    },
+                );
+            }
+
             handleStreamFailure(station, state, stopLiveness);
         };
 
         audio.addEventListener('playing', onPlaying);
         audio.addEventListener('waiting', onWaiting);
+        audio.addEventListener('stalled', onStalled);
+        audio.addEventListener('suspend', onSuspend);
         audio.addEventListener('error', onError);
 
         (audio as any).__playerCleanup = (): void => {
             if (audio) {
                 audio.removeEventListener('playing', onPlaying);
                 audio.removeEventListener('waiting', onWaiting);
+                audio.removeEventListener('stalled', onStalled);
+                audio.removeEventListener('suspend', onSuspend);
                 audio.removeEventListener('error', onError);
             }
 
@@ -215,6 +378,13 @@ export function useAudioPlayback() {
             // That is an intentional stop, not a stream failure; ignore it.
             if (err instanceof DOMException && err.name === 'AbortError') {
                 return;
+            }
+
+            if (isStreamProxyDebug()) {
+                console.warn(
+                    `[StreamProxy Log] ⚠️ audio.play() promise rejected:`,
+                    err,
+                );
             }
 
             clearLoadTimeout();

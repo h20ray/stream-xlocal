@@ -8,10 +8,24 @@ export function toRelativeUrl(url: string | null): string | null {
     try {
         if (url.startsWith('http://') || url.startsWith('https://')) {
             const parsed = new URL(url);
+            const currentOrigin =
+                typeof window !== 'undefined' ? window.location.origin : null;
 
-            if (parsed.pathname.includes('/storage/')) {
+            // Only convert to relative URL if the origin matches the current host.
+            // If pointing to external production storage or CDN, preserve full URL.
+            if (
+                currentOrigin &&
+                parsed.origin === currentOrigin &&
+                parsed.pathname.includes('/storage/')
+            ) {
                 return parsed.pathname;
             }
+
+            if (!currentOrigin && parsed.pathname.includes('/storage/')) {
+                return parsed.pathname;
+            }
+
+            return url;
         }
     } catch {
         // Fallback
@@ -19,7 +33,11 @@ export function toRelativeUrl(url: string | null): string | null {
 
     const storageIndex = url.indexOf('/storage/');
 
-    if (storageIndex !== -1) {
+    if (
+        storageIndex !== -1 &&
+        !url.startsWith('http://') &&
+        !url.startsWith('https://')
+    ) {
         return url.substring(storageIndex);
     }
 
@@ -31,6 +49,9 @@ export interface PlayerStation {
     name: string;
     slug: string;
     country: string | null;
+    country_code?: string | null;
+    custom_slug?: string | null;
+    route_alias?: string | null;
     streamUrl: string;
     logoUrl: string | null;
     coverUrl: string | null;

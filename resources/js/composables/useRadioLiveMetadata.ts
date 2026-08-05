@@ -153,10 +153,16 @@ export function connectRadioLiveMetadata(
     // SSE fallback — Echo unavailable / setup threw.
     // Centrifugo SSE (/api/live/nowplaying/sse) is an AzuraCast-specific protocol endpoint.
     // For non-AzuraCast providers (RadioJar, Revma, Icecast, Shoutcast, Manual), do not attempt external SSE.
-    // Use the explicit provider field; fall back to URL-based hint only when provider is unknown.
+    const isRadioJar =
+        provider === 'radiojar' ||
+        (apiBaseUrl && apiBaseUrl.includes('radiojar.com'));
+
     const isAzuraCast =
-        provider === 'azuracast' ||
-        (provider == null && apiBaseUrl && apiBaseUrl.includes('azuracast'));
+        !isRadioJar &&
+        (provider === 'azuracast' ||
+            (provider == null &&
+                apiBaseUrl &&
+                apiBaseUrl.includes('azuracast')));
 
     if (apiBaseUrl && stationIdentifier && isAzuraCast) {
         cleanups.push(
