@@ -40,18 +40,33 @@ function readCssVar(name: string): string {
  * Falls back gracefully to null on CORS failure or canvas unavailability.
  */
 export async function notifyArtworkReady(url: string): Promise<void> {
-    const palette = await extractPalette(url);
-    const accent = pickAccent(palette);
-
-    // Guard: ignore stale extractions that arrived after the artwork changed.
-    const isStillCurrent =
-        state.metadata.artworkUrl === url || state.station?.logoUrl === url;
-
-    if (!isStillCurrent) {
+    if (!url) {
         return;
     }
 
-    rawArtworkColor.value = accent;
+    // Skip cross-origin extraction on production storage URLs to prevent CORS console errors
+    if (url.includes('radio.xlocal.id/storage')) {
+        rawArtworkColor.value = null;
+
+        return;
+    }
+
+    try {
+        const palette = await extractPalette(url);
+        const accent = pickAccent(palette);
+
+        // Guard: ignore stale extractions that arrived after the artwork changed.
+        const isStillCurrent =
+            state.metadata.artworkUrl === url || state.station?.logoUrl === url;
+
+        if (!isStillCurrent) {
+            return;
+        }
+
+        rawArtworkColor.value = accent;
+    } catch {
+        rawArtworkColor.value = null;
+    }
 }
 
 // Reset colour when the station changes — new station starts neutral

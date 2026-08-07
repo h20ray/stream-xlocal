@@ -1,0 +1,23 @@
+/* 24 Still-Water — floating text over smooth brand reflection */
+.fx-mirror {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: var(--andoru-ink);
+  -webkit-box-reflect: below -0.24em linear-gradient(transparent 35%, color-mix(in srgb, var(--andoru-ink) 40%, transparent));
+  animation: fx-mirror-float 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.andoru-fx-compact .fx-mirror {
+  -webkit-box-reflect: below -0.2em linear-gradient(transparent 30%, color-mix(in srgb, var(--andoru-ink) 35%, transparent));
+}
+
+@keyframes fx-mirror-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}

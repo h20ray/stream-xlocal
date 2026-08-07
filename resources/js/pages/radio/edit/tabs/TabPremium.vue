@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Image as ImageIcon, Info, Trash2, Upload } from '@lucide/vue';
+import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import SocialLinksEditor from '@/pages/radio/components/SocialLinksEditor.vue';
 
 defineProps<{
@@ -357,6 +359,91 @@ const emit = defineEmits<{
                                 maxlength="7"
                             />
                         </div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
+        <!-- Premium Radio Title Text Effect -->
+        <Card v-if="form.is_premium" class="border-border bg-card">
+            <CardHeader class="border-b border-border">
+                <CardTitle>{{
+                    $t('radio.stations.title_effect_card')
+                }}</CardTitle>
+                <CardDescription>{{
+                    $t('radio.stations.title_effect_card_desc')
+                }}</CardDescription>
+            </CardHeader>
+            <CardContent class="space-y-4 pt-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <!-- Effect Selection -->
+                    <div class="space-y-2">
+                        <Label for="title_effect" class="text-sm font-medium">
+                            {{ $t('radio.stations.title_effect_select') }}
+                        </Label>
+                        <select
+                            id="title_effect"
+                            v-model="form.settings_json.title_effect"
+                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                        >
+                            <option value="none">
+                                {{ $t('common.none') }}
+                            </option>
+                            <option
+                                v-for="fx in ANDORU_TEXT_EFFECTS"
+                                :key="fx.id"
+                                :value="fx.id"
+                            >
+                                {{ fx.name }} ({{ fx.category }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Trigger Mode -->
+                    <div class="space-y-2">
+                        <Label
+                            for="title_effect_trigger"
+                            class="text-sm font-medium"
+                        >
+                            {{ $t('radio.stations.title_effect_trigger') }}
+                        </Label>
+                        <select
+                            id="title_effect_trigger"
+                            v-model="form.settings_json.title_effect_trigger"
+                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                        >
+                            <option value="hover">
+                                {{ $t('radio.stations.trigger_hover') }}
+                            </option>
+                            <option value="click">
+                                {{ $t('radio.stations.trigger_click') }}
+                            </option>
+                            <option value="always">
+                                {{ $t('radio.stations.trigger_always') }}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Live Preview Stage -->
+                <div
+                    class="space-y-2 rounded-lg border border-border/80 bg-muted/40 p-4"
+                >
+                    <Label
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                    >
+                        {{ $t('radio.stations.title_effect_preview') }}
+                    </Label>
+                    <div
+                        class="flex h-20 items-center justify-center overflow-hidden rounded-md bg-background/80 p-2 shadow-inner"
+                    >
+                        <AndoruTextEffect
+                            :text="form.name || $t('common.radio_station')"
+                            :effect="form.settings_json.title_effect"
+                            :trigger="form.settings_json.title_effect_trigger"
+                            custom-class="text-xl font-bold"
+                            :seed-color="form.settings_json.pwa_theme_color"
+                        />
                     </div>
                 </div>
             </CardContent>

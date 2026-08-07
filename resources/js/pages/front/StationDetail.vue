@@ -5,6 +5,10 @@ import { computed, onMounted, ref, watch } from 'vue';
 import StationProfileSkeleton from '@/components/skeleton/StationProfileSkeleton.vue';
 import { Card } from '@/components/ui/card';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import {
+    applyAndoruInkTokens,
+    resolveStationSeedColor,
+} from '@/lib/andoruColorSystem';
 import type { SocialLink } from '@/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
@@ -47,6 +51,29 @@ watch(
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));
 const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
+const detailContainerRef = ref<HTMLElement | null>(null);
+
+function updateStationColor() {
+    if (detailContainerRef.value) {
+        const seedColor = resolveStationSeedColor(
+            props.station,
+            siteSettings.value?.theme_color,
+        );
+        applyAndoruInkTokens(detailContainerRef.value, seedColor);
+    }
+}
+
+onMounted(() => {
+    updateStationColor();
+});
+
+watch(
+    () => [props.station, siteSettings.value?.theme_color],
+    () => {
+        updateStationColor();
+    },
+    { deep: true },
+);
 
 const isDescriptionExpanded = ref(false);
 
@@ -152,7 +179,9 @@ function getStationPayload() {
         radiusMeters:
             sj?.radius_meters != null ? Number(sj.radius_meters) : null,
         isPremium: s.is_premium,
+        is_premium: s.is_premium,
         isVerified: s.is_verified,
+        settings_json: s.settings_json,
         route_alias: s.route_alias ?? null,
         custom_slug: s.custom_slug ?? null,
         lyricsSyncOffset:
@@ -201,7 +230,7 @@ function handleRequestClick(): void {
 </script>
 
 <template>
-    <div>
+    <div ref="detailContainerRef">
         <Head>
             <title>{{ station.seo_title || station.name }}</title>
             <meta

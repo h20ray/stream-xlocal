@@ -7,8 +7,11 @@ use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Jobs\HarvestStationMetadataJob;
+use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\MetadataService;
 use Tests\TestCase;
 
 class MetadataHarvesterTest extends TestCase
@@ -199,5 +202,82 @@ class MetadataHarvesterTest extends TestCase
         $response->assertRedirect();
 
         Queue::assertPushed(HarvestStationMetadataJob::class);
+    }
+
+    public function test_harvest_metadata_logs_skip_event_on_offline_health_backoff(): void
+    {
+        Queue::fake();
+
+        $this->station->update([
+            'health_status' => 'offline',
+            'last_metadata_sync' => now()->subMinutes(2),
+        ]);
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
+
+        $this->artisan('radio:harvest-metadata')
+            ->assertExitCode(0);
+
+        Queue::assertNothingPushed();
+
+        $this->assertDatabaseHas('radio_harvester_logs', [
+            'station_id' => $this->station->id,
+            'status' => 'skipped',
+        ]);
+    }
+
+    public function test_job_failed_handler_creates_harvester_log(): void
+    {
+        $job = new HarvestStationMetadataJob($this->station);
+        $job->failed(new \RuntimeException('Connection timed out'));
+
+        $this->assertDatabaseHas('radio_harvester_logs', [
+            'station_id' => $this->station->id,
+            'status' => 'failed',
+            'message' => 'Job execution failed: Connection timed out',
+        ]);
+    }
+
+    public function test_harvester_report_endpoint_returns_harvester_logs(): void
+    {
+        RadioHarvesterLog::create([
+            'station_id' => $this->station->id,
+            'status' => 'success',
+            'message' => 'Synced Hits — Artist',
+            'title' => 'Hits',
+            'artist' => 'Artist',
+            'listeners' => 12,
+            'response_ms' => 45,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->get('/admin/radio/plugins/auto-harvester/report');
+
+        $response->assertOk()
+            ->assertJsonPath('overview.total_harvests', 1)
+            ->assertJsonPath('recent_logs.data.0.status', 'success')
+            ->assertJsonPath('recent_logs.data.0.title', 'Hits');
+    }
+
+    public function test_success_harvester_logs_are_throttled_to_one_per_five_minutes(): void
+    {
+        $service = app(MetadataService::class);
+
+        $service->processMetadataUpdate($this->station, new MetadataInfo(
+            title: 'Same Song',
+            artist: 'Same Artist',
+            listeners: 5,
+        ));
+
+        $service->processMetadataUpdate($this->station, new MetadataInfo(
+            title: 'Same Song',
+            artist: 'Same Artist',
+            listeners: 6,
+        ));
+
+        $this->assertSame(1, RadioHarvesterLog::where('station_id', $this->station->id)
+            ->where('status', 'success')
+            ->count());
     }
 }

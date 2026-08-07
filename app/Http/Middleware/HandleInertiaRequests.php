@@ -70,6 +70,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // TEMP DEBUG: exposes the app environment to the frontend so the
+            // premium text-effect debug switcher (StationHeroHeader.vue) only
+            // renders in local/dev. Remove this + the debug UI before release.
+            'appEnv' => app()->environment(),
             'menu' => app(MenuRegistry::class)->getGroups(),
             'auth' => [
                 'user' => $request->user(),

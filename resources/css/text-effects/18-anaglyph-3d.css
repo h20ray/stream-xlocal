@@ -1,0 +1,36 @@
+/* 18 Anaglyph 3D — classic red/cyan stereo 3D channels drift apart, snap back, and clear text on hold pause */
+.fx-anaglyph {
+  display: inline-block;
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  text-shadow: none;
+  animation: fx-anaglyph-drift 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes fx-anaglyph-drift {
+  0% {
+    text-shadow: none;
+  }
+  /* Slow drift apart */
+  35% {
+    text-shadow:
+      -5px -0.5px 0px rgba(255, 0, 85, 0.9),
+      5px 0.5px 0px rgba(0, 240, 255, 0.9);
+  }
+  /* Sudden snap back */
+  42% {
+    text-shadow:
+      -1px 0 0px rgba(255, 0, 85, 0.8),
+      1px 0 0px rgba(0, 240, 255, 0.8);
+  }
+  /* Rebound micro-drift */
+  48% {
+    text-shadow:
+      -2.5px 0 0px rgba(255, 0, 85, 0.85),
+      2.5px 0 0px rgba(0, 240, 255, 0.85);
+  }
+  /* Final snap & hold pause: RED & CYAN GONE -> 100% CLEAN TEXT */
+  55%, 100% {
+    text-shadow: none;
+  }
+}

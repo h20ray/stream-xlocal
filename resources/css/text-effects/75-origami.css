@@ -1,0 +1,11 @@
+/* 75 Origami — 3D folded paper facet shadow */
+.fx-fold {
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  text-shadow: 2px 2px 4px color-mix(in srgb, var(--andoru-ink) 30%, transparent);
+  animation: fx-fold-fold 4s ease-in-out infinite alternate;
+}
+@keyframes fx-fold-fold {
+  0%   { transform: perspective(400px) rotateX(0deg); }
+  100% { transform: perspective(400px) rotateX(6deg); }
+}

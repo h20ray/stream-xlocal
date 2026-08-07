@@ -1,0 +1,11 @@
+/* 64 Frostbite — icy crystalline halo */
+.fx-frost {
+  letter-spacing: inherit;
+  color: var(--andoru-ink-3);
+  text-shadow: 0 0 8px var(--andoru-ink-3);
+  animation: fx-frost-shimmer 3s ease-in-out infinite alternate;
+}
+@keyframes fx-frost-shimmer {
+  0%   { opacity: 0.9; }
+  100% { opacity: 1; filter: brightness(1.15); }
+}

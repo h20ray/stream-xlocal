@@ -1,0 +1,72 @@
+/* 03 Teletype — typewriter typing effect with blinking caret (supports non-mono & proportional fonts) */
+.fx-typewriter {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  position: relative;
+  overflow: visible;
+  color: var(--andoru-ink);
+  padding-right: 8px;
+}
+
+.fx-typewriter-inner {
+  display: inline-block;
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+  clip-path: inset(0 0% 0 0);
+}
+
+.andoru-fx-trigger-always.is-active .fx-typewriter-inner,
+.andoru-fx-trigger-hover.is-active .fx-typewriter-inner,
+.andoru-fx-trigger-click.is-active .fx-typewriter-inner,
+.andoru-fx-trigger-hover:hover .fx-typewriter-inner {
+  animation: fx-type-clip 7.3s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+/* Stable 3.5px Caret Cursor Line — travels continuously with the typing edge */
+.fx-typewriter::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  width: 3.5px;
+  background-color: var(--andoru-ink-2);
+  border-radius: 1px;
+  opacity: 0;
+}
+
+.andoru-fx-trigger-always.is-active .fx-typewriter::after,
+.andoru-fx-trigger-hover.is-active .fx-typewriter::after,
+.andoru-fx-trigger-click.is-active .fx-typewriter::after,
+.andoru-fx-trigger-hover:hover .fx-typewriter::after {
+  opacity: 1;
+  animation: fx-type-caret-move 7.3s cubic-bezier(0.25, 1, 0.5, 1) infinite,
+             fx-caret-blink 0.65s steps(1) infinite;
+}
+
+.andoru-fx-trigger-hover:not(.is-active) .fx-typewriter-inner,
+.andoru-fx-trigger-click:not(.is-active) .fx-typewriter-inner {
+    clip-path: none !important;
+}
+
+.andoru-fx-trigger-hover:not(.is-active) .fx-typewriter::after,
+.andoru-fx-trigger-click:not(.is-active) .fx-typewriter::after {
+    opacity: 0 !important;
+}
+
+@keyframes fx-type-clip {
+  0%       { clip-path: inset(0 100% 0 0); }
+  25%, 92% { clip-path: inset(0 0% 0 0); }
+  100%     { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes fx-type-caret-move {
+  0%       { left: 0; }
+  25%, 92% { left: calc(100% - 6px); }
+  100%     { left: 0; }
+}
+
+@keyframes fx-caret-blink {
+  50% { opacity: 0; }
+}

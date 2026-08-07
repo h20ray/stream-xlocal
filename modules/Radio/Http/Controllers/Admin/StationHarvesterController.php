@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
@@ -192,7 +193,9 @@ class StationHarvesterController extends Controller
     {
         $scopeIds = $this->harvesterScopeIds();
 
-        $totalHarvests = RadioSongHistory::count();
+        $totalProbeLogs = RadioHarvesterLog::count();
+        $totalHarvests = $totalProbeLogs > 0 ? $totalProbeLogs : RadioSongHistory::count();
+
         $uniqueTracks = DB::query()
             ->fromSub(
                 RadioSongHistory::query()->select('title', 'artist')->distinct(),
@@ -213,10 +216,17 @@ class StationHarvesterController extends Controller
             ->orderBy('name')
             ->get();
 
-        $stationHarvestCounts = RadioSongHistory::query()
+        $stationHarvestCounts = RadioHarvesterLog::query()
             ->select('station_id', DB::raw('count(*) as aggregate'))
             ->groupBy('station_id')
             ->pluck('aggregate', 'station_id');
+
+        if ($stationHarvestCounts->isEmpty()) {
+            $stationHarvestCounts = RadioSongHistory::query()
+                ->select('station_id', DB::raw('count(*) as aggregate'))
+                ->groupBy('station_id')
+                ->pluck('aggregate', 'station_id');
+        }
 
         $caches = RadioMetadataCache::query()
             ->whereIn('station_id', $stationsQuery->pluck('id'))
@@ -250,24 +260,61 @@ class StationHarvesterController extends Controller
         $search = trim((string) $request->query('search', ''));
         $stationIdFilter = $request->query('station_id') ? (int) $request->query('station_id') : null;
 
-        $historyQuery = RadioSongHistory::query()
-            ->with(['station:id,name,slug,logo_url'])
-            ->latest('played_at');
+        if ($totalProbeLogs > 0) {
+            $logQuery = RadioHarvesterLog::query()
+                ->with(['station:id,name,slug,logo_url'])
+                ->latest('created_at');
 
-        if ($stationIdFilter) {
-            $historyQuery->where('station_id', $stationIdFilter);
-        }
+            if ($stationIdFilter) {
+                $logQuery->where('station_id', $stationIdFilter);
+            }
 
-        if ($search !== '') {
-            $escaped = addcslashes($search, '%_\\');
-            $historyQuery->where(function ($q) use ($escaped) {
-                $q->where('title', 'like', "%{$escaped}%")
-                    ->orWhere('artist', 'like', "%{$escaped}%")
-                    ->orWhere('album', 'like', "%{$escaped}%");
+            if ($search !== '') {
+                $escaped = addcslashes($search, '%_\\');
+                $logQuery->where(function ($q) use ($escaped) {
+                    $q->where('title', 'like', "%{$escaped}%")
+                        ->orWhere('artist', 'like', "%{$escaped}%")
+                        ->orWhere('message', 'like', "%{$escaped}%");
+                });
+            }
+
+            $paginated = $logQuery->paginate(25);
+            $paginated->getCollection()->transform(function (RadioHarvesterLog $log): array {
+                return [
+                    'id' => $log->id,
+                    'status' => $log->status,
+                    'message' => $log->message,
+                    'title' => $log->title ?? '—',
+                    'artist' => $log->artist ?? '—',
+                    'listeners_count' => $log->listeners,
+                    'response_ms' => $log->response_ms,
+                    'played_at' => $log->created_at?->toIso8601String(),
+                    'created_at' => $log->created_at?->toIso8601String(),
+                    'station' => $log->station,
+                ];
             });
-        }
 
-        $recentLogs = $historyQuery->paginate(25);
+            $recentLogs = $paginated;
+        } else {
+            $historyQuery = RadioSongHistory::query()
+                ->with(['station:id,name,slug,logo_url'])
+                ->latest('played_at');
+
+            if ($stationIdFilter) {
+                $historyQuery->where('station_id', $stationIdFilter);
+            }
+
+            if ($search !== '') {
+                $escaped = addcslashes($search, '%_\\');
+                $historyQuery->where(function ($q) use ($escaped) {
+                    $q->where('title', 'like', "%{$escaped}%")
+                        ->orWhere('artist', 'like', "%{$escaped}%")
+                        ->orWhere('album', 'like', "%{$escaped}%");
+                });
+            }
+
+            $recentLogs = $historyQuery->paginate(25);
+        }
 
         return response()->json([
             'overview' => [

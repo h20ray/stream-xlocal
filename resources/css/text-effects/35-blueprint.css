@@ -1,0 +1,34 @@
+/* 35 Blueprint (CAD-Line) — solid bold technical letters over a moving drafting grid box */
+.fx-blueprint {
+  position: relative;
+  display: inline-block;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 0.08em 0.24em;
+  border-radius: 3px;
+  color: var(--andoru-ink);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--andoru-ink-3) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(0deg, color-mix(in srgb, var(--andoru-ink-3) 18%, transparent) 1px, transparent 1px),
+    color-mix(in srgb, var(--andoru-ink-3) 12%, transparent);
+  background-size: 10px 10px, 10px 10px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
+  border: 1px solid color-mix(in srgb, var(--andoru-ink-3) 45%, transparent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--andoru-ink-3) 20%, transparent);
+  animation: fx-blueprint-grid 6s linear infinite;
+}
+
+.andoru-fx-compact .fx-blueprint {
+  padding: 0.04em 0.18em;
+  line-height: 1.1;
+}
+
+@keyframes fx-blueprint-grid {
+  0% {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  100% {
+    background-position: 20px 0, 0 20px, 0 0;
+  }
+}

@@ -482,6 +482,7 @@ function handleBarClick(): void {
         <!-- Main Player Bar (56px h-14) -->
         <div
             class="absolute right-0 bottom-0 left-0 flex h-14 items-center px-4 sm:px-6"
+            style="overflow: visible"
         >
             <!-- Progress bar (top edge) -->
             <div

@@ -115,13 +115,22 @@ class IcyMetadataExtractor
      */
     protected function readExact($stream, int $length): string
     {
+        stream_set_timeout($stream, 3);
         $data = '';
-        while (strlen($data) < $length && ! feof($stream)) {
+        $attempts = 0;
+
+        while (strlen($data) < $length && ! feof($stream) && $attempts < 50) {
+            $attempts++;
             $chunk = @fread($stream, max(1, $length - strlen($data)));
             if ($chunk === false || $chunk === '') {
                 break;
             }
             $data .= $chunk;
+
+            $meta = stream_get_meta_data($stream);
+            if ($meta['timed_out']) {
+                break;
+            }
         }
 
         return $data;

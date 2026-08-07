@@ -1,0 +1,57 @@
+/* 29 Sundial — a long cast shadow circles the letters like a passing sun */
+.fx-sundial {
+  
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  animation: fx-sundial 5s linear infinite;
+}
+@keyframes fx-sundial {
+  0%, 100% {
+    text-shadow:
+      4px 0 var(--andoru-ink-2),
+      8px 0 color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      12px 0 color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  12.5% {
+    text-shadow:
+      2.8px 2.8px var(--andoru-ink-2),
+      5.6px 5.6px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      8.4px 8.4px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  25% {
+    text-shadow:
+      0 4px var(--andoru-ink-2),
+      0 8px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      0 12px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  37.5% {
+    text-shadow:
+      -2.8px 2.8px var(--andoru-ink-2),
+      -5.6px 5.6px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      -8.4px 8.4px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  50% {
+    text-shadow:
+      -4px 0 var(--andoru-ink-2),
+      -8px 0 color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      -12px 0 color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  62.5% {
+    text-shadow:
+      -2.8px -2.8px var(--andoru-ink-2),
+      -5.6px -5.6px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      -8.4px -8.4px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  75% {
+    text-shadow:
+      0 -4px var(--andoru-ink-2),
+      0 -8px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      0 -12px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+  87.5% {
+    text-shadow:
+      2.8px -2.8px var(--andoru-ink-2),
+      5.6px -5.6px color-mix(in srgb, var(--andoru-ink-2) 55%, transparent),
+      8.4px -8.4px color-mix(in srgb, var(--andoru-ink-2) 25%, transparent);
+  }
+}

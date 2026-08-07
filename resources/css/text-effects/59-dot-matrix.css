@@ -1,0 +1,35 @@
+/* 59 Dot-Matrix — halftone dot letters printed row by row under a bright head */
+.fx-dotmatrix {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: transparent;
+  background:
+    linear-gradient(180deg, transparent 0 16%, #ffffff 24%, transparent 32% 100%) 0 -100% / 100% 300%,
+    radial-gradient(circle, var(--andoru-ink-3) 0 1.4px, transparent 1.9px) 0 0 / 5px 5px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent));
+  animation: fx-dotmatrix 2.8s linear infinite;
+}
+
+/* Light mode high-contrast halftone calibration (>= 4.5:1 WCAG AA) */
+.light .fx-dotmatrix,
+:root:not(.dark) .fx-dotmatrix {
+  background:
+    linear-gradient(180deg, transparent 0 16%, color-mix(in srgb, var(--andoru-ink-3) 50%, #ffffff) 24%, transparent 32% 100%) 0 -100% / 100% 300%,
+    radial-gradient(circle, color-mix(in srgb, var(--andoru-ink-3) 85%, #000) 0 1.4px, transparent 1.9px) 0 0 / 5px 5px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--andoru-ink-3) 30%, transparent));
+}
+
+@keyframes fx-dotmatrix {
+  0% {
+    background-position: 0 -100%, 0 0;
+  }
+  100% {
+    background-position: 0 200%, 0 0;
+  }
+}

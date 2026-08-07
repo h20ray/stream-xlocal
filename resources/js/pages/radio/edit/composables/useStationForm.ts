@@ -244,6 +244,9 @@ export function useStationForm(station: { data: StationData }) {
                 station.data.settings_json?.pwa_theme_color || '#4f46e5',
             pwa_background_color:
                 station.data.settings_json?.pwa_background_color || '#0f172a',
+            title_effect: station.data.settings_json?.title_effect || 'aurora',
+            title_effect_trigger:
+                station.data.settings_json?.title_effect_trigger || 'hover',
         },
     });
 

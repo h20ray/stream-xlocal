@@ -1,0 +1,173 @@
+/* Andoru 75 CSS Text Effects Library */
+:root {
+    --andoru-ink-dark: #ffffff;
+    --andoru-ink-light: #7c3aed;
+    --andoru-ink-2-dark: #ff4fd8;
+    --andoru-ink-2-light: #d926b4;
+    --andoru-ink-3-dark: #4ff8ff;
+    --andoru-ink-3-light: #16949b;
+    --andoru-ink-4-dark: #ffb74d;
+    --andoru-ink-4-light: #e65100;
+    --andoru-ink-5-dark: #a78bfa;
+    --andoru-ink-5-light: #6d28d9;
+    --andoru-ink-glow-dark: rgba(255, 79, 216, 0.4);
+    --andoru-ink-glow-light: rgba(180, 20, 140, 0.35);
+
+    --andoru-ink: var(--andoru-ink-light);
+    --andoru-ink-2: var(--andoru-ink-2-light);
+    --andoru-ink-3: var(--andoru-ink-3-light);
+    --andoru-ink-4: var(--andoru-ink-4-light);
+    --andoru-ink-5: var(--andoru-ink-5-light);
+    --andoru-ink-glow: var(--andoru-ink-glow-light);
+}
+
+html.dark,
+html.dark * {
+    --andoru-ink: var(--andoru-ink-dark);
+    --andoru-ink-2: var(--andoru-ink-2-dark);
+    --andoru-ink-3: var(--andoru-ink-3-dark);
+    --andoru-ink-4: var(--andoru-ink-4-dark);
+    --andoru-ink-5: var(--andoru-ink-5-dark);
+    --andoru-ink-glow: var(--andoru-ink-glow-dark);
+}
+
+/*
+ * Re-declare the light-mode alias on the effect subtree. The :root alias
+ * `--andoru-ink: var(--andoru-ink-light)` is substituted once at :root scope,
+ * so a station's inline `--andoru-ink-light` (applied per-effect by
+ * applyAndoruInkTokens) would otherwise be ignored by descendants — leaving
+ * the pink/purple CSS fallback visible in light mode. Re-declaring on the
+ * stage subtree makes the alias resolve at the effect element, where the
+ * inline override lives.
+ */
+.andoru-fx-stage,
+.andoru-fx-stage * {
+    --andoru-ink: var(--andoru-ink-light);
+    --andoru-ink-2: var(--andoru-ink-2-light);
+    --andoru-ink-3: var(--andoru-ink-3-light);
+    --andoru-ink-4: var(--andoru-ink-4-light);
+    --andoru-ink-5: var(--andoru-ink-5-light);
+    --andoru-ink-glow: var(--andoru-ink-glow-light);
+}
+
+/* Dark overrides the stage subtree (html.dark * has higher precedence than a
+   bare element selector for the same property, and inline dark values apply). */
+html.dark .andoru-fx-stage,
+html.dark .andoru-fx-stage * {
+    --andoru-ink: var(--andoru-ink-dark);
+    --andoru-ink-2: var(--andoru-ink-2-dark);
+    --andoru-ink-3: var(--andoru-ink-3-dark);
+    --andoru-ink-4: var(--andoru-ink-4-dark);
+    --andoru-ink-5: var(--andoru-ink-5-dark);
+    --andoru-ink-glow: var(--andoru-ink-glow-dark);
+}
+
+.andoru-fx-stage,
+.andoru-fx-stage *,
+.andoru-fx-active-layer,
+.andoru-fx-rest-layer {
+    overflow: visible !important;
+}
+
+.andoru-fx-stage {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    font: inherit !important;
+    font-family: inherit !important;
+    font-weight: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    letter-spacing: inherit !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    transition: filter 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.andoru-fx-stage * {
+    font: inherit !important;
+    font-family: inherit !important;
+    font-weight: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    letter-spacing: inherit !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+}
+
+.andoru-fx-trigger-hover {
+    cursor: inherit;
+}
+
+/* Pause animation motion when trigger is hover, click, or disabled and NOT active */
+.andoru-fx-trigger-disabled,
+.andoru-fx-trigger-disabled *,
+.andoru-fx-trigger-disabled::before,
+.andoru-fx-trigger-disabled::after,
+.andoru-fx-trigger-disabled *::before,
+.andoru-fx-trigger-disabled *::after,
+.andoru-fx-trigger-hover:not(.is-active),
+.andoru-fx-trigger-hover:not(.is-active) *,
+.andoru-fx-trigger-hover:not(.is-active)::before,
+.andoru-fx-trigger-hover:not(.is-active)::after,
+.andoru-fx-trigger-hover:not(.is-active) *::before,
+.andoru-fx-trigger-hover:not(.is-active) *::after,
+.andoru-fx-trigger-click:not(.is-active),
+.andoru-fx-trigger-click:not(.is-active) *,
+.andoru-fx-trigger-click:not(.is-active)::before,
+.andoru-fx-trigger-click:not(.is-active)::after,
+.andoru-fx-trigger-click:not(.is-active) *::before,
+.andoru-fx-trigger-click:not(.is-active) *::after {
+    animation-play-state: paused !important;
+}
+
+/* Smooth transition container */
+.andoru-fx-stage [class*="fx-"] {
+    transition: color 400ms ease-out,
+                background 400ms ease-out,
+                filter 400ms ease-out,
+                text-shadow 400ms ease-out,
+                opacity 400ms ease-out,
+                -webkit-text-stroke 400ms ease-out;
+}
+
+/* Individual letter pause override for completed sequence loop */
+.andoru-fx-stage .is-paused-letter, .andoru-fx-stage span.is-paused-letter {
+    animation-play-state: paused !important;
+}
+
+/* Inactive / Disabled state — disabled trigger safety reset */
+.andoru-fx-trigger-disabled [class*="fx-"] {
+    color: inherit !important;
+    background: transparent !important;
+    text-shadow: none !important;
+    filter: none !important;
+}
+
+.andoru-fx-trigger-always.is-active,
+.andoru-fx-trigger-always.is-active *,
+.andoru-fx-trigger-always.is-active::before,
+.andoru-fx-trigger-always.is-active::after,
+.andoru-fx-trigger-always.is-active *::before,
+.andoru-fx-trigger-always.is-active *::after,
+.andoru-fx-trigger-hover:hover,
+.andoru-fx-trigger-hover.is-active,
+.andoru-fx-trigger-hover:hover *,
+.andoru-fx-trigger-hover.is-active *,
+.andoru-fx-trigger-hover:hover::before,
+.andoru-fx-trigger-hover.is-active::before,
+.andoru-fx-trigger-hover:hover::after,
+.andoru-fx-trigger-hover.is-active::after,
+.andoru-fx-trigger-hover:hover *::before,
+.andoru-fx-trigger-hover.is-active *::before,
+.andoru-fx-trigger-hover:hover *::after,
+.andoru-fx-trigger-hover.is-active *::after,
+.andoru-fx-trigger-click.is-active,
+.andoru-fx-trigger-click.is-active *,
+.andoru-fx-trigger-click.is-active *::before,
+.andoru-fx-trigger-click.is-active *::after {
+    animation-play-state: running !important;
+    filter: brightness(1.15) saturate(1.1);
+}

@@ -1,0 +1,15 @@
+/* 46 Soft-Blur — a modern bloom effect that breathes between crisp and hazy */
+.fx-softblur {
+  
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  text-shadow:
+    0 0 0 var(--andoru-ink),
+    0 0 18px color-mix(in srgb, var(--andoru-ink-2) 45%, transparent),
+    0 0 34px color-mix(in srgb, var(--andoru-ink-3) 35%, transparent);
+  animation: fx-softblur 3.2s ease-in-out infinite;
+}
+@keyframes fx-softblur {
+  0%, 100% { filter: blur(0); opacity: 1; transform: scale(1); }
+  50%      { filter: blur(2.4px); opacity: .72; transform: scale(1.045); }
+}

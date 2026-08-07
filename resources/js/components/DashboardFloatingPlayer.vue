@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
+import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import { Button } from '@/components/ui/button';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
@@ -59,7 +60,24 @@ function handleClose() {
             >
                 <div class="flex items-center gap-1.5">
                     <span class="truncate text-xs font-bold text-foreground">
-                        {{ state.station.name }}
+                        <AndoruTextEffect
+                            v-if="
+                                (state.station.isPremium ||
+                                    state.station.is_premium) &&
+                                state.station.settings_json?.title_effect
+                            "
+                            :text="state.station.name"
+                            :effect="state.station.settings_json?.title_effect"
+                            :trigger="state.isPlaying ? 'always' : 'disabled'"
+                            :seed-color="
+                                state.station.settings_json?.pwa_theme_color ||
+                                state.station.primaryColor ||
+                                state.station.secondaryColor
+                            "
+                        />
+                        <template v-else>
+                            {{ state.station.name }}
+                        </template>
                     </span>
                     <span
                         v-if="state.isPlaying"

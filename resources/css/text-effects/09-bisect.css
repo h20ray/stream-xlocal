@@ -1,0 +1,41 @@
+/* 09 Bisect — halves drift 6px apart then hold 3s pause on non-split text at the end */
+.fx-sliced {
+  position: relative;
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+}
+.fx-sliced::before, .fx-sliced::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--andoru-ink);
+  transition: transform 350ms ease-out, color 350ms ease-out;
+}
+.fx-sliced::before {
+  clip-path: inset(0 0 50% 0);
+  animation: fx-sliced-top 4.8s ease-in-out infinite;
+}
+.fx-sliced::after {
+  clip-path: inset(50% 0 0 0);
+  animation: fx-sliced-bot 4.8s ease-in-out infinite;
+}
+@keyframes fx-sliced-top {
+  0%, 37.5%, 100% {
+    transform: translateX(0);
+    color: var(--andoru-ink);
+  }
+  12.5%, 27% {
+    transform: translateX(6px);
+    color: var(--andoru-ink);
+  }
+}
+@keyframes fx-sliced-bot {
+  0%, 37.5%, 100% {
+    transform: translateX(0);
+    color: var(--andoru-ink);
+  }
+  12.5%, 27% {
+    transform: translateX(-6px);
+    color: var(--andoru-ink-3);
+  }
+}

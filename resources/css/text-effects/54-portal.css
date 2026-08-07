@@ -1,0 +1,64 @@
+/* 54 Portal — a conic vortex opens inside the letters and rotates behind them */
+.fx-portal {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: transparent;
+  background: conic-gradient(from 0deg, var(--andoru-ink-2), var(--andoru-ink), var(--andoru-ink-3), var(--andoru-ink-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: fx-portal 3.6s linear infinite;
+}
+
+.fx-portal::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: transparent;
+  background: radial-gradient(circle, transparent 0 30%, #ffffff 34% 36%, transparent 40% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0.72;
+  animation: fx-portal-pulse 1.8s ease-in-out infinite;
+}
+
+/* Light mode high-contrast vortex calibration (>= 4.5:1 WCAG AA) */
+.light .fx-portal,
+:root:not(.dark) .fx-portal {
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--andoru-ink-2) 90%, #000),
+    var(--andoru-ink-2),
+    color-mix(in srgb, var(--andoru-ink-3) 90%, #000),
+    color-mix(in srgb, var(--andoru-ink-2) 90%, #000)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.light .fx-portal::after,
+:root:not(.dark) .fx-portal::after {
+  background: radial-gradient(circle, transparent 0 30%, color-mix(in srgb, var(--andoru-ink-3) 60%, white 40%) 34% 36%, transparent 40% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@keyframes fx-portal {
+  to {
+    filter: hue-rotate(360deg);
+    transform: rotate(0.001deg);
+  }
+}
+
+@keyframes fx-portal-pulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}

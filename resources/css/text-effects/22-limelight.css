@@ -1,0 +1,17 @@
+/* 22 Limelight — a spotlight sweeps across otherwise unlit letters */
+.fx-spotlight {
+  
+  letter-spacing: inherit;
+  background: radial-gradient(3.5ch 100% at 50% 50%,
+      var(--andoru-ink) 20%,
+      color-mix(in srgb, var(--andoru-ink) 14%, transparent) 75%
+    ) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-spotlight 3.4s ease-in-out infinite alternate;
+}
+@keyframes fx-spotlight {
+  0%   { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}

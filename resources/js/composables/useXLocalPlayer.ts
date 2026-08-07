@@ -65,6 +65,9 @@ liveness.setupNetworkListeners(
 function normalizeStation(station: PlayerStation): PlayerStation {
     return {
         ...station,
+        isPremium: station.isPremium ?? station.is_premium ?? false,
+        is_premium: station.is_premium ?? station.isPremium ?? false,
+        settings_json: station.settings_json ?? {},
         logoUrl: toRelativeUrl(station.logoUrl),
         coverUrl: toRelativeUrl(station.coverUrl),
         cachedArtworkUrl: toRelativeUrl(station.cachedArtworkUrl),

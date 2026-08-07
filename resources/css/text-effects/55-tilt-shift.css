@@ -1,0 +1,67 @@
+/* 55 Tilt-Shift — a sharp focal strip travels through blurred duplicate text */
+.fx-tiltshift {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: transparent !important;
+}
+
+.fx-tiltshift::before,
+.fx-tiltshift::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Sharp crystal focal strip (100% un-blurred) */
+.fx-tiltshift::before {
+  color: var(--andoru-ink);
+  filter: none !important;
+  z-index: 2;
+  clip-path: inset(32% 0 32% 0);
+  animation: fx-tiltshift 2.8s ease-in-out infinite alternate;
+}
+
+/* Blurred optical background base */
+.fx-tiltshift::after {
+  color: var(--andoru-ink-3);
+  filter: blur(4px);
+  opacity: 0.65;
+  z-index: 1;
+}
+
+/* Light mode contrast calibration */
+.light .fx-tiltshift::after,
+:root:not(.dark) .fx-tiltshift::after {
+  color: color-mix(in srgb, var(--andoru-ink) 75%, #000);
+  filter: blur(3px);
+  opacity: 0.55;
+}
+
+.andoru-fx-compact .fx-tiltshift::before {
+  animation: fx-tiltshift-compact 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes fx-tiltshift {
+  0% {
+    clip-path: inset(0 0 64% 0);
+    transform: translateY(-2px);
+  }
+  100% {
+    clip-path: inset(64% 0 0 0);
+    transform: translateY(2px);
+  }
+}
+
+@keyframes fx-tiltshift-compact {
+  0% {
+    clip-path: inset(0 0 64% 0);
+    transform: translateY(-1px);
+  }
+  100% {
+    clip-path: inset(64% 0 0 0);
+    transform: translateY(1px);
+  }
+}

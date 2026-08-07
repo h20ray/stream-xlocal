@@ -1,0 +1,45 @@
+/* 49 Heatmap — thermal colour blooms migrate across dense letter shapes */
+.fx-heatmap {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: transparent;
+  background:
+    radial-gradient(circle at 20% 50%, #fff26d 0 8%, transparent 24%),
+    radial-gradient(circle at 70% 40%, #ff4f8b 0 12%, transparent 28%),
+    radial-gradient(circle at 44% 78%, var(--andoru-ink-3) 0 14%, transparent 32%),
+    linear-gradient(90deg, #2d7dff, #36f0b2, #ffcf4a, #ff4f8b);
+  background-size: 140% 140%, 160% 160%, 150% 150%, 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: fx-heatmap 6.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+/* Light mode high-contrast thermal calibration (>= 4.5:1 WCAG AA) */
+.light .fx-heatmap,
+:root:not(.dark) .fx-heatmap {
+  background:
+    radial-gradient(circle at 20% 50%, color-mix(in srgb, #ffcf4a 80%, #000) 0 10%, transparent 24%),
+    radial-gradient(circle at 70% 40%, color-mix(in srgb, #ff4f8b 80%, #000) 0 14%, transparent 28%),
+    radial-gradient(circle at 44% 78%, color-mix(in srgb, var(--andoru-ink-3) 80%, #000) 0 16%, transparent 32%),
+    linear-gradient(90deg, #1b4b9b, #0d825b, #c48a00, #b81c4e);
+  background-size: 140% 140%, 160% 160%, 150% 150%, 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@keyframes fx-heatmap {
+  0% {
+    background-position: 0% 10%, 100% 20%, 30% 90%, 0% 0;
+    filter: saturate(1);
+  }
+  50% {
+    background-position: 50% 80%, 40% 60%, 70% 20%, -60% 0;
+    filter: saturate(1.2);
+  }
+  100% {
+    background-position: 100% 30%, 0% 90%, 90% 10%, -120% 0;
+    filter: saturate(1.35);
+  }
+}

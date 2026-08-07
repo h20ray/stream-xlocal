@@ -53,6 +53,11 @@ class StreamProxyController extends Controller
 
     /**
      * Get the public cloaked stream URL for a station.
+     *
+     * The proxy path is emitted relative (not absolute) so it resolves against
+     * whichever scheme the page is actually served over. An absolute URL built
+     * from `APP_URL` (default http://localhost) would be blocked as mixed
+     * content on HTTPS deployments where nginx terminates TLS.
      */
     public static function getCloakedStreamUrl(RadioStation $station): string
     {
@@ -66,12 +71,12 @@ class StreamProxyController extends Controller
         $identifier = $station->slug ?: (string) $station->id;
 
         if (! $protectionEnabled) {
-            return route('radio.stream.proxy', ['station' => $identifier]);
+            return route('radio.stream.proxy', ['station' => $identifier], false);
         }
 
         $token = self::generateToken($station->id);
 
-        return route('radio.stream.proxy', ['station' => $identifier, 'token' => $token]);
+        return route('radio.stream.proxy', ['station' => $identifier, 'token' => $token], false);
     }
 
     /**

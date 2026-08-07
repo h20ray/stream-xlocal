@@ -17,14 +17,14 @@ const movement = computed(() => {
         case 'up':
             return {
                 icon: ArrowUp,
-                classes: 'text-emerald-500',
+                classes: 'text-emerald-600 dark:text-emerald-400',
                 label: `+${props.track.movement_delta}`,
                 aria: 'front.chart.movement.up',
             };
         case 'down':
             return {
                 icon: ArrowDown,
-                classes: 'text-rose-500',
+                classes: 'text-rose-600 dark:text-rose-400',
                 label: `-${props.track.movement_delta}`,
                 aria: 'front.chart.movement.down',
             };

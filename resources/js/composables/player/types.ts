@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue';
+import type { StationSettingsJson } from '@/types/radio';
 
 export function toRelativeUrl(url: string | null): string | null {
     if (!url) {
@@ -73,7 +74,10 @@ export interface PlayerStation {
     longitude?: number | null;
     radiusMeters?: number | null;
     isPremium?: boolean;
+    is_premium?: boolean;
+    settings_json?: StationSettingsJson;
     isVerified?: boolean;
+    is_verified?: boolean;
     lyricsSyncOffset?: number;
     metadataMethod?: 'auto' | 'websocket' | 'sse' | 'polling' | null;
     listeners?: number;

@@ -1,0 +1,12 @@
+/* 10 Cipher — scrambled characters decode into target text, then hold and re-encrypt */
+.fx-decoder {
+  font-family: inherit;
+  letter-spacing: inherit;
+  color: var(--andoru-ink-3);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--andoru-ink-3) 50%, transparent);
+  transition: color 300ms ease, text-shadow 300ms ease;
+}
+.fx-decoder.is-decoded {
+  color: var(--andoru-ink);
+  text-shadow: 0 0 4px color-mix(in srgb, var(--andoru-ink) 30%, transparent);
+}

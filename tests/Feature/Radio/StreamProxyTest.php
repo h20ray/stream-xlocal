@@ -55,6 +55,11 @@ class StreamProxyTest extends TestCase
         $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
         $this->assertStringContainsString('/radio/prambors-fm/live-stream?token=', $streamUrl);
         $this->assertStringNotContainsString('stream.tujuhcahaya.com', $streamUrl);
+
+        // Relative URL — must not carry an http:// scheme that breaks HTTPS pages (mixed content).
+        $this->assertStringStartsNotWith('http://', $streamUrl);
+        $this->assertStringStartsNotWith('https://', $streamUrl);
+        $this->assertStringStartsWith('/', $streamUrl);
     }
 
     public function test_admin_can_access_stream_proxy_route_with_valid_token(): void

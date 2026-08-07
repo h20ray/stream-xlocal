@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Modules\Radio\Jobs\HarvestStationMetadataJob;
+use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioStation;
 
 class HarvestMetadataCommand extends Command
@@ -41,6 +42,13 @@ class HarvestMetadataCommand extends Command
     public function handle(): int
     {
         $force = (bool) $this->option('force');
+
+        // Prune probe log history older than 30 days so the table stays bounded.
+        try {
+            RadioHarvesterLog::where('created_at', '<', now()->subDays(30))->delete();
+        } catch (\Throwable $e) {
+            // fail-silent for pruning error
+        }
 
         // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
         // regardless of whether this tick actually harvests (plugin disabled or interval not elapsed yet).
@@ -80,6 +88,16 @@ class HarvestMetadataCommand extends Command
 
             // Health Backoff: skip offline stations that were synced within 15 minutes unless --force
             if (! $force && $station->health_status === 'offline' && $lastSync && $lastSync->diffInMinutes(now()) < 15) {
+                try {
+                    RadioHarvesterLog::create([
+                        'station_id' => $station->id,
+                        'status' => 'skipped',
+                        'message' => 'Skipped harvest probe: offline health backoff (< 15 min since last sync)',
+                    ]);
+                } catch (\Throwable $e) {
+                    // fail-silent
+                }
+
                 continue;
             }
 
@@ -123,6 +141,7 @@ class HarvestMetadataCommand extends Command
 
         $lastRun = Carbon::parse($lastRunStr);
 
-        return $lastRun->diffInMinutes(now()) >= $minInterval;
+        // Use exact second calculation with 5s grace margin to avoid minute truncation drift
+        return $lastRun->diffInSeconds(now()) >= (($minInterval * 60) - 5);
     }
 }

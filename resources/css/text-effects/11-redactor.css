@@ -1,0 +1,37 @@
+/* 11 Redactor — a scanning bar sweeps the word, lighting letters as it passes */
+.fx-scanner {
+  position: relative;
+  letter-spacing: inherit;
+  background: linear-gradient(90deg,
+      color-mix(in srgb, var(--andoru-ink) 25%, transparent) 0%,
+      color-mix(in srgb, var(--andoru-ink) 25%, transparent) 35%,
+      var(--andoru-ink) 50%,
+      color-mix(in srgb, var(--andoru-ink) 25%, transparent) 65%,
+      color-mix(in srgb, var(--andoru-ink) 25%, transparent) 100%
+    );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-scan-glow 2.6s ease-in-out infinite alternate;
+}
+.fx-scanner::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--andoru-ink-2);
+  box-shadow: 0 0 8px var(--andoru-ink-2), 0 0 2px var(--andoru-ink-2);
+  animation: fx-scan-bar 2.6s ease-in-out infinite alternate;
+}
+@keyframes fx-scan-glow {
+  0%   { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+@keyframes fx-scan-bar {
+  0%   { left: 0%; transform: translateX(0); }
+  100% { left: 100%; transform: translateX(-100%); }
+}

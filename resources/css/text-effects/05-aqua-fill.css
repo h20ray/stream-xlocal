@@ -1,0 +1,20 @@
+/* 05 Aqua Fill — continuous liquid wave rising and lowering inside letters */
+.fx-liquid {
+  letter-spacing: inherit;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--andoru-ink) 22%, transparent) 0%,
+    color-mix(in srgb, var(--andoru-ink) 22%, transparent) 45%,
+    var(--andoru-ink-3) 48%,
+    var(--andoru-ink) 100%
+  ) 0 0 / 100% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fx-liquid-wave 4s ease-in-out infinite alternate;
+  will-change: background-position;
+}
+@keyframes fx-liquid-wave {
+  0%   { background-position: 0 0%; }
+  100% { background-position: 0 100%; }
+}

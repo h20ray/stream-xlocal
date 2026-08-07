@@ -1,0 +1,11 @@
+/* 62 Eclipse — solar corona silhouette */
+.fx-eclipse {
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  text-shadow: 0 0 16px var(--andoru-ink-glow);
+  animation: fx-eclipse-corona 4s ease-in-out infinite alternate;
+}
+@keyframes fx-eclipse-corona {
+  0%   { text-shadow: 0 0 10px var(--andoru-ink-glow); }
+  100% { text-shadow: 0 0 22px var(--andoru-ink-2); }
+}

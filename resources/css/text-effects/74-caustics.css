@@ -1,0 +1,18 @@
+/* 74 Caustics — underwater sun ray refraction */
+.fx-caustic {
+  letter-spacing: inherit;
+  background: linear-gradient(
+    45deg,
+    var(--andoru-ink) 0%,
+    var(--andoru-ink-3) 50%,
+    var(--andoru-ink-2) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fx-caustic-flow 4s ease-in-out infinite alternate;
+}
+@keyframes fx-caustic-flow {
+  0%   { filter: brightness(1); }
+  100% { filter: brightness(1.2); }
+}

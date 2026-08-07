@@ -133,10 +133,28 @@ function onStationSelect(val: unknown): void {
                             {{ formatTime(log.played_at) }}
                         </td>
                         <td class="px-3 py-2.5 align-middle font-medium">
-                            {{
-                                log.station?.name ||
-                                $t('radio.plugins.auto_probe.station_removed')
-                            }}
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    v-if="log.status"
+                                    class="inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                                    :class="{
+                                        'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400':
+                                            log.status === 'success',
+                                        'bg-amber-500/10 text-amber-600 dark:text-amber-400':
+                                            log.status === 'skipped',
+                                        'bg-rose-500/10 text-rose-600 dark:text-rose-400':
+                                            log.status === 'failed',
+                                    }"
+                                >
+                                    {{ log.status }}
+                                </span>
+                                <span>{{
+                                    log.station?.name ||
+                                    $t(
+                                        'radio.plugins.auto_probe.station_removed',
+                                    )
+                                }}</span>
+                            </div>
                         </td>
                         <td class="px-3 py-2.5 align-middle">
                             <div class="flex items-center gap-2.5">
@@ -160,9 +178,25 @@ function onStationSelect(val: unknown): void {
                                     </p>
                                     <p
                                         class="truncate text-[11px] leading-snug text-muted-foreground"
-                                        :title="log.artist"
+                                        :title="log.message || log.artist"
                                     >
                                         {{ log.artist }}
+                                        <span
+                                            v-if="log.response_ms != null"
+                                            class="opacity-75"
+                                        >
+                                            ({{ log.response_ms }}ms)
+                                        </span>
+                                    </p>
+                                    <p
+                                        v-if="
+                                            log.message &&
+                                            log.status !== 'success'
+                                        "
+                                        class="truncate text-[10px] text-amber-600 dark:text-amber-400"
+                                        :title="log.message"
+                                    >
+                                        {{ log.message }}
                                     </p>
                                 </div>
                             </div>

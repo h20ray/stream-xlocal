@@ -19,12 +19,13 @@ const props = withDefaults(
 const selectedTrack = ref<ChartTrack | null>(null);
 const dialogOpen = ref(false);
 
-const topArtworks = computed(() =>
-    (props.tracks ?? [])
-        .slice(0, 20)
+const topArtworks = computed(() => {
+    const urls = (props.tracks ?? [])
         .map((t) => t.artwork_url)
-        .filter((url): url is string => url !== null),
-);
+        .filter((url): url is string => Boolean(url && url.trim()));
+
+    return Array.from(new Set(urls)).slice(0, 20);
+});
 
 function selectTrack(track: ChartTrack): void {
     selectedTrack.value = track;

@@ -1,0 +1,10 @@
+/* 73 Film Grain — analog celluloid noise */
+.fx-grain {
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  animation: fx-grain-flicker 2s steps(4) infinite alternate;
+}
+@keyframes fx-grain-flicker {
+  0%   { opacity: 0.94; }
+  100% { opacity: 1; }
+}

@@ -1,0 +1,61 @@
+/* 43 Datastream — matrix-like data bands flow through clipped letterforms */
+.fx-datastream {
+  position: relative;
+  display: inline-block;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: transparent;
+  background:
+    repeating-linear-gradient(0deg,
+      #00ff66 0 2px,
+      color-mix(in srgb, var(--andoru-ink-3) 40%, transparent) 2px 4px,
+      transparent 4px 8px
+    ),
+    linear-gradient(110deg, var(--andoru-ink-3), #00ff66, var(--andoru-ink-2));
+  background-size: 100% 24px, 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, #00ff66 35%, transparent));
+  animation: fx-datastream-flow 2.4s linear infinite;
+}
+
+.fx-datastream::after {
+  content: "010101 110011";
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 0.05em);
+  font-size: 0.42em;
+  font-family: monospace;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, #00ff66 75%, var(--andoru-ink-3));
+  opacity: 0.7;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: fx-datastream-code 2.4s ease-in-out infinite;
+}
+
+.andoru-fx-compact .fx-datastream::after {
+  top: 100%;
+  font-size: 0.38em;
+}
+
+@keyframes fx-datastream-flow {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+  100% {
+    background-position: 0 24px, -110% 0;
+  }
+}
+
+@keyframes fx-datastream-code {
+  0%, 100% {
+    opacity: 0.4;
+    transform: translate(-50%, 0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate(-50%, 1.5px);
+  }
+}

@@ -172,6 +172,8 @@ class UpdateStationRequest extends FormRequest
             'settings_json.pwa_icon_url' => ['nullable', 'string', 'max:2048'],
             'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'settings_json.title_effect' => ['nullable', 'string', 'max:255'],
+            'settings_json.title_effect_trigger' => ['nullable', 'string', 'in:hover,click,always'],
 
             'social_links' => ['nullable'],
         ];

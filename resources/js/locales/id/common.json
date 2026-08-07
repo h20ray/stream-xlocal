@@ -19,7 +19,9 @@
     },
     "error": "Gagal",
     "next": "Berikutnya",
+    "none": "Tidak Ada",
     "of": "dari",
+    "radio_station": "Stasiun Radio",
     "page": "Halaman",
     "pagination": {
         "next": "Berikutnya",

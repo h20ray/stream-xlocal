@@ -1,0 +1,23 @@
+/* 01 Borealis — 7-stop continuous 1-way liquid aurora flowing seamlessly through letters */
+.fx-aurora {
+  letter-spacing: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--andoru-ink) 0% 22%,
+    var(--andoru-ink-2) 32%,
+    var(--andoru-ink) 42% 62%,
+    var(--andoru-ink-3) 72%,
+    var(--andoru-ink-4) 82%,
+    var(--andoru-ink-5) 92%,
+    var(--andoru-ink) 96% 100%
+  ) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fx-aurora 8s linear infinite;
+  will-change: background-position;
+}
+@keyframes fx-aurora {
+  0%   { background-position: 0% 0; }
+  100% { background-position: -200% 0; }
+}

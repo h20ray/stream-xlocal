@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
@@ -11,10 +12,12 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import type { StationProfile } from '../types';
 
 const props = defineProps<{
@@ -25,6 +28,8 @@ const props = defineProps<{
     activeListeners: number;
     editUrl: string | null;
 }>();
+
+const page = usePage();
 
 const emit = defineEmits<{
     (e: 'toggle-play'): void;
@@ -48,10 +53,82 @@ watch(
 function handleBannerError(): void {
     // Avoid a stuck skeleton + invisible image when the banner fails to load.
     isBannerLoaded.value = true;
+
+    if (props.station) {
+        props.station.banner_url = null;
+    }
 }
 
 function handleLogoError(): void {
     isLogoLoaded.value = true;
+
+    if (props.station) {
+        props.station.logo_url = null;
+    }
+}
+
+// TEMP DEBUG: local/dev-only premium text-effect switcher so effects can be
+// previewed without editing station settings back & forth.
+const isDebugEnv = computed(() => {
+    const env = (page.props as any).appEnv;
+
+    return env === 'local' || env === 'dev';
+});
+
+const debugEffectOptions = computed(() => {
+    return [
+        { id: '', name: '— none —' },
+        ...ANDORU_TEXT_EFFECTS.map((fx) => ({ id: fx.id, name: fx.name })),
+    ];
+});
+
+const debugStorageKey = computed(() => {
+    return `andoru_debug_title_effect_${props.station?.id ?? 'global'}`;
+});
+
+const selectedDebugEffect = ref<string>('');
+
+function applyDebugEffect(val: string): void {
+    selectedDebugEffect.value = val;
+
+    if (!props.station.settings_json) {
+        props.station.settings_json = {};
+    }
+
+    if (val) {
+        props.station.settings_json.title_effect = val;
+        props.station.is_premium = true;
+
+        try {
+            localStorage.setItem(debugStorageKey.value, val);
+        } catch {}
+    } else {
+        delete props.station.settings_json.title_effect;
+
+        try {
+            localStorage.removeItem(debugStorageKey.value);
+        } catch {}
+    }
+}
+
+onMounted(() => {
+    if (isDebugEnv.value && typeof window !== 'undefined') {
+        try {
+            const saved = localStorage.getItem(debugStorageKey.value);
+
+            if (saved !== null) {
+                applyDebugEffect(saved);
+            } else if (props.station.settings_json?.title_effect) {
+                selectedDebugEffect.value =
+                    props.station.settings_json.title_effect;
+            }
+        } catch {}
+    }
+});
+
+function onDebugEffectChange(e: Event): void {
+    const val = (e.target as HTMLSelectElement).value;
+    applyDebugEffect(val);
 }
 </script>
 
@@ -126,7 +203,7 @@ function handleLogoError(): void {
                             <div class="mb-0.5 flex items-center gap-2.5">
                                 <div
                                     v-if="station.is_verified"
-                                    class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
+                                    class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400"
                                 >
                                     <BadgeCheck class="size-3.5" />
                                     <span>{{
@@ -135,9 +212,31 @@ function handleLogoError(): void {
                                 </div>
                             </div>
                             <h1
-                                class="truncate text-xl font-bold text-foreground sm:text-3xl"
+                                class="-mx-2 truncate overflow-visible px-2 py-1 text-xl font-bold text-foreground sm:text-3xl"
                             >
-                                {{ station.name }}
+                                <AndoruTextEffect
+                                    v-if="
+                                        station.is_premium &&
+                                        station.settings_json?.title_effect
+                                    "
+                                    :text="station.name"
+                                    :effect="
+                                        station.settings_json?.title_effect
+                                    "
+                                    :trigger="
+                                        station.settings_json
+                                            ?.title_effect_trigger || 'always'
+                                    "
+                                    :seed-color="
+                                        station.settings_json
+                                            ?.pwa_theme_color ||
+                                        station.primary_color ||
+                                        station.secondary_color
+                                    "
+                                />
+                                <template v-else>
+                                    {{ station.name }}
+                                </template>
                             </h1>
                             <p
                                 v-if="station.genre"
@@ -197,7 +296,7 @@ function handleLogoError(): void {
                             v-if="station.supports_requests"
                             variant="outline"
                             size="lg"
-                            class="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            class="gap-2 border-input bg-background/80 text-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-accent-foreground dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                             @click.stop="emit('request-click')"
                         >
                             <Music class="size-4" />
@@ -209,7 +308,7 @@ function handleLogoError(): void {
                             class="gap-2"
                             :class="
                                 !isFollowed
-                                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                    ? 'border-input bg-background/80 text-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-accent-foreground dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20'
                                     : ''
                             "
                             @click="emit('toggle-follow')"
@@ -226,23 +325,26 @@ function handleLogoError(): void {
                         </Button>
                         <div
                             v-if="activeListeners > 0"
-                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 text-sm font-medium text-white"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background/80 px-4 text-sm font-medium text-foreground shadow-xs backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-white"
                         >
-                            <Users class="size-4 text-white/80" />
+                            <Users
+                                class="size-4 text-muted-foreground dark:text-white/80"
+                            />
                             <AnimatedNumber
                                 :value="activeListeners"
-                                class="font-bold text-white"
+                                class="font-bold text-foreground dark:text-white"
                             />
-                            <span class="text-white/80">{{
-                                $t('front.station.listeners_unit')
-                            }}</span>
+                            <span
+                                class="text-muted-foreground dark:text-white/80"
+                                >{{ $t('front.station.listeners_unit') }}</span
+                            >
                         </div>
                         <Button
                             v-if="editUrl"
                             as-child
                             variant="secondary"
                             size="lg"
-                            class="ml-auto gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
+                            class="ml-auto gap-2 border border-input bg-background/80 text-foreground backdrop-blur-md hover:bg-accent dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                         >
                             <Link
                                 :href="editUrl"
@@ -252,6 +354,26 @@ function handleLogoError(): void {
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
                         </Button>
+                        <!-- TEMP DEBUG (local/dev only): premium text-effect switcher -->
+                        <select
+                            v-if="isDebugEnv"
+                            :value="
+                                selectedDebugEffect ||
+                                station.settings_json?.title_effect ||
+                                ''
+                            "
+                            title="DEBUG: preview text effect (remove before release)"
+                            class="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                            @change="onDebugEffectChange"
+                        >
+                            <option
+                                v-for="opt in debugEffectOptions"
+                                :key="opt.id"
+                                :value="opt.id"
+                            >
+                                {{ opt.name }}
+                            </option>
+                        </select>
                     </div>
                 </div>
             </div>

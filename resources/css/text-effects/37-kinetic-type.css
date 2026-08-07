@@ -1,0 +1,58 @@
+/* 37 Kinetic-Type — characters slide on staggered rails and lock into place */
+.fx-kinetic {
+  display: inline-flex;
+  letter-spacing: inherit;
+  font-weight: inherit;
+  color: var(--andoru-ink);
+}
+
+.fx-kinetic span {
+  display: inline-block;
+  font-weight: inherit;
+  transform-origin: center center;
+  animation: fx-kinetic-rail 4.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation-delay: calc(var(--i) * 0.07s);
+}
+
+.fx-kinetic span:nth-child(2n) {
+  color: var(--andoru-ink-3);
+}
+
+.fx-kinetic span:nth-child(3n) {
+  color: var(--andoru-ink-2);
+}
+
+.andoru-fx-compact .fx-kinetic span {
+  animation: fx-kinetic-rail-compact 4.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes fx-kinetic-rail {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-7px) rotate(-4deg);
+  }
+  30% {
+    transform: translateY(2px) rotate(2deg);
+  }
+  /* 38% to 100% (1.6s to 4.2s) = 2.6s HOLD PAUSE on locked-in text */
+  38%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes fx-kinetic-rail-compact {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+  30% {
+    transform: translateY(1px) rotate(1.5deg);
+  }
+  38%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}

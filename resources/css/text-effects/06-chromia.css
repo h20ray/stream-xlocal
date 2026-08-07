@@ -1,0 +1,26 @@
+/* 06 Chromia — brushed-metal letters with a passing specular sheen */
+.fx-chrome {
+  letter-spacing: inherit;
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--andoru-ink) 40%, transparent) 0 38%,
+    var(--andoru-ink) 47%,
+    #fff 50%,
+    var(--andoru-ink) 53%,
+    color-mix(in srgb, var(--andoru-ink) 40%, transparent) 62% 100%
+  ) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-chrome-sheen 4s linear infinite;
+}
+/* One-way seamless loop, no ping-pong. background-position percentage offsets
+   follow offset = (container − image) · p/100, so with image width 200% of the
+   container the travel +100% → −100% moves the gradient exactly one full
+   period (200px on a 100px element) — the slice at the loop end is identical
+   to the slice at the start, making the wrap invisible. Linear timing keeps the
+   sheen moving at constant speed with no acceleration glitch. */
+@keyframes fx-chrome-sheen {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}

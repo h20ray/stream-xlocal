@@ -1,0 +1,45 @@
+/* 04 Neon Haus — dual-layer tube neon flicker with soft ambient glow */
+.fx-neon {
+  letter-spacing: inherit;
+  color: var(--andoru-ink);
+  text-shadow:
+    0 0  4px var(--andoru-ink),
+    0 0 12px var(--andoru-ink-glow),
+    0 0 28px var(--andoru-ink-glow),
+    0 0 54px var(--andoru-ink-2);
+  animation: fx-neon 3.2s ease-in-out infinite;
+}
+@keyframes fx-neon {
+  0%, 100% {
+    opacity: 1;
+    text-shadow:
+      0 0  4px var(--andoru-ink),
+      0 0 12px var(--andoru-ink-glow),
+      0 0 28px var(--andoru-ink-glow),
+      0 0 54px var(--andoru-ink-2);
+  }
+  42% {
+    opacity: 0.88;
+    text-shadow:
+      0 0  2px var(--andoru-ink),
+      0 0  6px var(--andoru-ink-glow),
+      0 0 14px var(--andoru-ink-glow),
+      0 0 26px var(--andoru-ink-2);
+  }
+  43% { opacity: 0.35; text-shadow: none; }
+  44% {
+    opacity: 0.95;
+    text-shadow:
+      0 0  4px var(--andoru-ink),
+      0 0 12px var(--andoru-ink-glow);
+  }
+  45% { opacity: 0.4; text-shadow: none; }
+  47% {
+    opacity: 1;
+    text-shadow:
+      0 0  4px var(--andoru-ink),
+      0 0 12px var(--andoru-ink-glow),
+      0 0 28px var(--andoru-ink-glow),
+      0 0 54px var(--andoru-ink-2);
+  }
+}
