@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Image as ImageIcon, Info, Trash2, Upload } from '@lucide/vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
+import ColorSafetyBadge from '@/components/ColorSafetyBadge.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -302,6 +303,9 @@ const emit = defineEmits<{
                                 maxlength="7"
                             />
                         </div>
+                        <ColorSafetyBadge
+                            :color="form.settings_json.pwa_theme_color"
+                        />
                     </div>
 
                     <!-- Background Color -->
@@ -359,6 +363,9 @@ const emit = defineEmits<{
                                 maxlength="7"
                             />
                         </div>
+                        <ColorSafetyBadge
+                            :color="form.settings_json.pwa_background_color"
+                        />
                     </div>
                 </div>
             </CardContent>

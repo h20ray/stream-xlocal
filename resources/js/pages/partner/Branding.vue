@@ -3,6 +3,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { Palette, Upload } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ColorSafetyBadge from '@/components/ColorSafetyBadge.vue';
 import ImageCropper from '@/components/ImageCropper.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -163,6 +164,7 @@ function submit() {
                                     placeholder="#000000"
                                 />
                             </div>
+                            <ColorSafetyBadge :color="form.primary_color" />
                         </div>
 
                         <!-- Secondary Color -->

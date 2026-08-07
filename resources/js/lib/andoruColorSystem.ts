@@ -6,6 +6,10 @@
  * and eye-comfort on both Light and Dark backgrounds.
  */
 
+import { hexFromArgb, TonalPalette } from '@material/material-color-utilities';
+import { generateAndoruScheme } from '@/lib/color/andoruScheme';
+import { seedToHct } from '@/lib/color/tonalPalette';
+
 export interface AndoruColorTokens {
     ink: string;
     ink2: string;
@@ -271,143 +275,6 @@ export function normalizeSeedColorForWcag(
 }
 
 /**
- * Hue offsets used to derive the ink2-5 harmonic companions from the primary hue.
- *
- * Warm seeds (hue <= 70: red/orange/yellow) use positive-only offsets so their
- * companions climb red → orange → amber → yellow → green. Fixed ±30/±55 offsets
- * on a warm seed would sweep the negative-side companion into the magenta/pink
- * zone (hue 330-360 or 0-15), which reads as "off-brand pink" next to a warm
- * primary. Magenta-family seeds (hue 275-350) keep symmetric offsets because
- * their magenta companions are natural there.
- *
- * Returns 4 hue targets (0-360) in the order ink2, ink3, ink4, ink5.
- */
-function companionHuesFor(hue: number, isDarkTheme: boolean): number[] {
-    const n2 = isDarkTheme ? 55 : 50;
-
-    if (hue <= 70) {
-        return [hue + 15, hue + 30, hue + 40, hue + 55].map(
-            (h) => ((h % 360) + 360) % 360,
-        );
-    }
-
-    return [
-        (hue + 30) % 360,
-        (hue - 30 + 360) % 360,
-        (hue + n2) % 360,
-        (hue - n2 + 360) % 360,
-    ];
-}
-
-/**
- * Computes the WCAG contrast ratio between two relative-luminance values.
- */
-function contrastRatio(l1: number, l2: number): number {
-    const [brighter, darker] = l1 > l2 ? [l1, l2] : [l2, l1];
-
-    return (brighter + 0.05) / (darker + 0.05);
-}
-
-/**
- * Converts an HSL tuple to its relative luminance (0-1) for contrast math.
- */
-function hslLuminance(
-    hue: number,
-    saturation: number,
-    lightness: number,
-): number {
-    const c = (1 - Math.abs(2 * lightness - 1)) * saturation;
-    const m = lightness - c / 2;
-    const hp = ((hue % 360) / 360) * 6;
-    const x = c * (1 - Math.abs((hp % 2) - 1));
-    let r: number;
-    let g: number;
-    let b: number;
-
-    if (hp < 1) {
-        r = c;
-        g = x;
-        b = 0;
-    } else if (hp < 2) {
-        r = x;
-        g = c;
-        b = 0;
-    } else if (hp < 3) {
-        r = 0;
-        g = c;
-        b = x;
-    } else if (hp < 4) {
-        r = 0;
-        g = x;
-        b = c;
-    } else if (hp < 5) {
-        r = x;
-        g = 0;
-        b = c;
-    } else {
-        r = c;
-        g = 0;
-        b = x;
-    }
-
-    const srgb = (v: number) => {
-        const n = v + m;
-
-        return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
-    };
-
-    return 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b);
-}
-
-/**
- * Returns the highest lightness (0-100) for a hue at full saturation that still
- * reaches the given contrast ratio against the background luminance. Used to keep
- * decorative companion colors above the large-text/component 3:1 WCAG threshold
- * on light backgrounds, where vivid warm hues (gold/yellow/green) otherwise fall
- * below it. Higher lightness = lower contrast against a light background.
- */
-function maxLightnessForContrast(
-    hue: number,
-    bgLuminance: number,
-    threshold: number,
-): number {
-    let best = -1;
-
-    for (let lightness = 0; lightness <= 100; lightness++) {
-        const lum = hslLuminance(hue, 1, lightness / 100);
-
-        if (contrastRatio(lum, bgLuminance) >= threshold) {
-            best = lightness;
-        }
-    }
-
-    return best;
-}
-
-/**
- * Returns the lowest lightness (0-100) for a hue at full saturation that reaches
- * the given contrast ratio against a dark background. Higher lightness = higher
- * contrast against a dark background, so low-luminance companion hues (blue,
- * purple) must be lifted at least this much to stay above the large-text 3:1
- * threshold. The inverse of {@link maxLightnessForContrast}.
- */
-function minLightnessForContrast(
-    hue: number,
-    bgLuminance: number,
-    threshold: number,
-): number {
-    for (let lightness = 0; lightness <= 100; lightness++) {
-        const lum = hslLuminance(hue, 1, lightness / 100);
-
-        if (contrastRatio(lum, bgLuminance) >= threshold) {
-            return lightness;
-        }
-    }
-
-    return 100;
-}
-
-/**
  * Generates dynamic Material Design HSL harmonic tokens from 1 seed color.
  * Normalizes seed color to ensure eye comfort and WCAG AA/AAA compliance on both themes.
  */
@@ -415,76 +282,41 @@ export function generateAndoruInkTokens(
     seedColor?: string | null,
     isDarkTheme: boolean = true,
 ): AndoruColorTokens {
-    const rawHsl = parseColorToHsl(seedColor);
-
-    if (!rawHsl) {
+    if (!seedColor || seedColor.trim() === '' || !seedToHct(seedColor)) {
         return FALLBACK_ANDORU_TOKENS;
     }
 
-    const { h, s, l } = normalizeSeedColorForWcag(rawHsl, isDarkTheme);
+    const scheme = generateAndoruScheme(seedColor);
+    const roles = isDarkTheme ? scheme.dark : scheme.light;
+    const hue = scheme.seedHue;
+    const chroma = scheme.seedChroma;
+    const tone = scheme.seedTone;
 
-    // Ink 1: WCAG-normalized primary station color
-    const ink = `hsl(${h}, ${s}%, ${l}%)`;
+    // Ink 1: M3 primary (light tone 40 / dark tone 80).
+    const ink = roles.primary.hex;
 
-    const [h2, h3, h4, h5] = companionHuesFor(h, isDarkTheme);
+    // Ink 2/3: secondary (reduced chroma) and tertiary (rotated hue) roles.
+    const ink2 = roles.secondary.hex;
+    const ink3 = roles.tertiary.hex;
 
-    let ink2: string;
-    let ink3: string;
-    let ink4: string;
-    let ink5: string;
+    // Ink 4/5: hue-rotated companions from the seed's own tonal palette at
+    // fixed tones. Keeps the warm-family gradient identities (gold-foil,
+    // heatmap) while staying in the same HCT family as the primary.
+    const ink4Palette = tonalPaletteAtHue(hue + 40, chroma);
+    const ink5Palette = tonalPaletteAtHue(hue + 55, chroma);
+    const companionTone = isDarkTheme ? 80 : 40;
 
-    if (isDarkTheme) {
-        // Dark Mode (#09090b): Brand-dominant harmonic accent shifts.
-        // Companion hues are decorative, so they target the large-text 3:1 ratio.
-        // Low-luminance companion hues (blue/purple) are lifted to stay above it.
-        const darkBg = 0.0032;
-        const l2 = Math.max(
-            Math.min(l + 6, 78),
-            minLightnessForContrast(h2, darkBg, 3.0),
-        );
-        const l3 = Math.max(
-            Math.max(l - 6, 54),
-            minLightnessForContrast(h3, darkBg, 3.0),
-        );
-        const l4 = Math.max(
-            Math.min(l + 8, 80),
-            minLightnessForContrast(h4, darkBg, 3.0),
-        );
-        const l5 = Math.max(
-            Math.max(l - 8, 50),
-            minLightnessForContrast(h5, darkBg, 3.0),
-        );
-
-        ink2 = `hsl(${h2}, ${s}%, ${Math.min(l2, 90)}%)`;
-        ink3 = `hsl(${h3}, ${s}%, ${Math.min(l3, 90)}%)`;
-        ink4 = `hsl(${h4}, ${s}%, ${Math.min(l4, 90)}%)`;
-        ink5 = `hsl(${h5}, ${s}%, ${Math.min(l5, 90)}%)`;
-    } else {
-        // Light Mode: Vibrant contrast brand-dominant harmonic shifts (WCAG AAA >= 5.5:1).
-        // Companion hues are decorative (gradient stops, glitch slices, glow) so they
-        // target the large-text/component 3:1 ratio instead of 4.5:1, keeping warm
-        // brand colors vivid. Lightness is clamped per-hue so no companion drops below 3:1.
-        const whiteBg = 1;
-        const l2 = Math.min(40, maxLightnessForContrast(h2, whiteBg, 3.0));
-        const l3 = Math.min(38, maxLightnessForContrast(h3, whiteBg, 3.0));
-        const l4 = Math.min(42, maxLightnessForContrast(h4, whiteBg, 3.0));
-        const l5 = Math.min(36, maxLightnessForContrast(h5, whiteBg, 3.0));
-
-        ink2 = `hsl(${h2}, ${s}%, ${l2}%)`;
-        ink3 = `hsl(${h3}, ${s}%, ${l3}%)`;
-        ink4 = `hsl(${h4}, ${s}%, ${l4}%)`;
-        ink5 = `hsl(${h5}, ${s}%, ${l5}%)`;
-    }
+    const ink4 = hexFromArgb(ink4Palette.tone(companionTone));
+    const ink5 = hexFromArgb(ink5Palette.tone(companionTone));
 
     // Glow is theme-aware: a bright semi-transparent halo reads red on a dark
-    // background but composites to pink on white (red at 45% alpha over white is
-    // rgb(237,140,140)). Light mode uses a much darker, more opaque core so the
-    // halo reads as a rich red/burgundy instead of pink (e.g. #d50000 → rgb(166,77,77)).
+    // background but composites to pink on white. Light mode uses a much darker,
+    // more opaque core so the halo reads as a rich brand shade instead of pink.
     const inkGlow = isDarkTheme
-        ? `hsla(${h}, ${s}%, ${l}%, 0.45)`
-        : `hsla(${h}, ${s}%, ${Math.max(Math.min(l - 17, 25), 20)}%, 0.7)`;
-    const inkLight = `hsl(${h}, 40%, 92%)`;
-    const inkDark = `hsl(${h}, 60%, 15%)`;
+        ? `hsla(${hue}, 100%, ${tone}%, 0.45)`
+        : `hsla(${hue}, 100%, ${Math.max(Math.min(tone - 17, 25), 20)}%, 0.7)`;
+    const inkLight = `hsl(${hue}, 40%, 92%)`;
+    const inkDark = `hsl(${hue}, 60%, 15%)`;
 
     return {
         ink,
@@ -496,6 +328,14 @@ export function generateAndoruInkTokens(
         inkLight,
         inkDark,
     };
+}
+
+/**
+ * Build a tonal palette at a rotated hue, reusing the seed chroma. Wraps the
+ * hue back into 0-360.
+ */
+function tonalPaletteAtHue(hue: number, chroma: number): TonalPalette {
+    return TonalPalette.fromHueAndChroma(((hue % 360) + 360) % 360, chroma);
 }
 
 /**

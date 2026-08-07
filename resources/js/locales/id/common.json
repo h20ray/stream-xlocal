@@ -12,6 +12,15 @@
         "search": "Cari"
     },
     "cancel": "Batal",
+    "color_safety": {
+        "adjusted": "Disesuaikan agar tetap terbaca",
+        "dark": "Gelap",
+        "invalid": "Warna tidak valid",
+        "light": "Terang",
+        "pass": "Terbaca di kedua tema",
+        "raw": "Merek",
+        "safe": "Render aman"
+    },
     "date_time": {
         "now": "Sekarang",
         "placeholder": "Pilih tanggal & waktu",
