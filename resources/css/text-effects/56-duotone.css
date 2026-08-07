@@ -1,31 +1,45 @@
 /* 56 Duotone — two offset colour plates slide across a crisp centre layer */
 .fx-duotone {
-  position: relative;
-  
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
+    position: relative;
+
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
 }
 .fx-duotone::before,
 .fx-duotone::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
 }
 .fx-duotone::before {
-  color: var(--andoru-ink-2);
-  animation: fx-duotone-a 2.6s ease-in-out infinite;
+    color: var(--andoru-ink-2);
+    animation: fx-duotone-a 2.6s ease-in-out infinite;
 }
 .fx-duotone::after {
-  color: var(--andoru-ink-3);
-  animation: fx-duotone-b 2.6s ease-in-out infinite;
+    color: var(--andoru-ink-3);
+    animation: fx-duotone-b 2.6s ease-in-out infinite;
 }
 @keyframes fx-duotone-a {
-  0%, 100% { transform: translate(-3px, 0); opacity: .42; }
-  50%      { transform: translate(-9px, -3px); opacity: .8; }
+    0%,
+    100% {
+        transform: translate(-3px, 0);
+        opacity: 0.42;
+    }
+    50% {
+        transform: translate(-9px, -3px);
+        opacity: 0.8;
+    }
 }
 @keyframes fx-duotone-b {
-  0%, 100% { transform: translate(3px, 0); opacity: .42; }
-  50%      { transform: translate(9px, 3px); opacity: .8; }
+    0%,
+    100% {
+        transform: translate(3px, 0);
+        opacity: 0.42;
+    }
+    50% {
+        transform: translate(9px, 3px);
+        opacity: 0.8;
+    }
 }

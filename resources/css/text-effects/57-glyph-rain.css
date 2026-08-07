@@ -1,65 +1,68 @@
 /* 57 Glyph-Rain — characters fall in staggered vertical trails and re-form */
 .fx-glyphrain {
-  display: inline-flex;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: var(--andoru-ink);
+    display: inline-flex;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: var(--andoru-ink);
 }
 
 .fx-glyphrain span {
-  display: inline-block;
-  font-weight: inherit;
-  text-shadow:
-    0 -4px 0 color-mix(in srgb, var(--andoru-ink-3) 45%, transparent),
-    0 -8px 0 color-mix(in srgb, var(--andoru-ink-2) 28%, transparent);
-  animation: fx-glyphrain 4.2s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
-  animation-delay: calc(var(--i) * 0.09s);
+    display: inline-block;
+    font-weight: inherit;
+    text-shadow:
+        0 -4px 0 color-mix(in srgb, var(--andoru-ink-3) 45%, transparent),
+        0 -8px 0 color-mix(in srgb, var(--andoru-ink-2) 28%, transparent);
+    animation: fx-glyphrain 4.2s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+    animation-delay: calc(var(--i) * 0.09s);
 }
 
 .fx-glyphrain span:nth-child(2n) {
-  color: var(--andoru-ink-3);
+    color: var(--andoru-ink-3);
 }
 
 .andoru-fx-compact .fx-glyphrain span {
-  animation: fx-glyphrain-compact 4.2s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
-  animation-delay: calc(var(--i) * 0.09s);
+    animation: fx-glyphrain-compact 4.2s cubic-bezier(0.25, 0.8, 0.25, 1)
+        infinite;
+    animation-delay: calc(var(--i) * 0.09s);
 }
 
 @keyframes fx-glyphrain {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  18% {
-    transform: translateY(6px);
-    opacity: 0.65;
-  }
-  30% {
-    transform: translateY(-2px);
-    opacity: 0.9;
-  }
-  /* 40% to 100% (1.68s to 4.2s) = 2.52s HOLD PAUSE on settled text */
-  40%, 100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
+    0% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    18% {
+        transform: translateY(6px);
+        opacity: 0.65;
+    }
+    30% {
+        transform: translateY(-2px);
+        opacity: 0.9;
+    }
+    /* 40% to 100% (1.68s to 4.2s) = 2.52s HOLD PAUSE on settled text */
+    40%,
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 @keyframes fx-glyphrain-compact {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  18% {
-    transform: translateY(4px);
-    opacity: 0.65;
-  }
-  30% {
-    transform: translateY(-1px);
-    opacity: 0.9;
-  }
-  40%, 100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
+    0% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    18% {
+        transform: translateY(4px);
+        opacity: 0.65;
+    }
+    30% {
+        transform: translateY(-1px);
+        opacity: 0.9;
+    }
+    40%,
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }

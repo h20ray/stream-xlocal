@@ -1,95 +1,115 @@
 /* 33 Pixel-Sort — blocky offsets smear the word into stepped digital columns */
 .fx-pixel {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: var(--andoru-ink);
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: var(--andoru-ink);
 }
 
 .fx-pixel::before,
 .fx-pixel::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
 }
 
 /* Hard red offset layer */
 .fx-pixel::before {
-  color: #ff0055;
-  clip-path: polygon(0 0, 100% 0, 100% 32%, 0 32%, 0 52%, 100% 52%, 100% 70%, 0 70%);
-  animation: fx-pixel-red 3.8s steps(1) infinite;
+    color: var(--andoru-ink-2);
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 32%,
+        0 32%,
+        0 52%,
+        100% 52%,
+        100% 70%,
+        0 70%
+    );
+    animation: fx-pixel-red 3.8s steps(1) infinite;
 }
 
 /* Hard cyan offset layer */
 .fx-pixel::after {
-  color: #00f0ff;
-  clip-path: polygon(0 25%, 100% 25%, 100% 45%, 0 45%, 0 68%, 100% 68%, 100% 88%, 0 88%);
-  animation: fx-pixel-cyan 3.8s steps(1) infinite;
+    color: var(--andoru-ink-3);
+    clip-path: polygon(
+        0 25%,
+        100% 25%,
+        100% 45%,
+        0 45%,
+        0 68%,
+        100% 68%,
+        100% 88%,
+        0 88%
+    );
+    animation: fx-pixel-cyan 3.8s steps(1) infinite;
 }
 
 @keyframes fx-pixel-red {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  12% {
-    transform: translate(7px, -2px);
-    opacity: 0.95;
-  }
-  16% {
-    transform: translate(-5px, 1px);
-    opacity: 0.85;
-  }
-  20% {
-    transform: translate(8px, -1px);
-    opacity: 0.9;
-  }
-  28% {
-    transform: translate(-6px, 2px);
-    opacity: 0.88;
-  }
-  34% {
-    transform: translate(4px, -1px);
-    opacity: 0.8;
-  }
-  /* 36% to 100% (1.37s to 3.8s) = 2.43s HOLD PAUSE on 100% clean text */
-  36%, 100% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
+    0% {
+        transform: translate(0, 0);
+        opacity: 0;
+    }
+    12% {
+        transform: translate(7px, -2px);
+        opacity: 0.95;
+    }
+    16% {
+        transform: translate(-5px, 1px);
+        opacity: 0.85;
+    }
+    20% {
+        transform: translate(8px, -1px);
+        opacity: 0.9;
+    }
+    28% {
+        transform: translate(-6px, 2px);
+        opacity: 0.88;
+    }
+    34% {
+        transform: translate(4px, -1px);
+        opacity: 0.8;
+    }
+    /* 36% to 100% (1.37s to 3.8s) = 2.43s HOLD PAUSE on 100% clean text */
+    36%,
+    100% {
+        transform: translate(0, 0);
+        opacity: 0;
+    }
 }
 
 @keyframes fx-pixel-cyan {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  12% {
-    transform: translate(-7px, 2px);
-    opacity: 0.95;
-  }
-  16% {
-    transform: translate(5px, -1px);
-    opacity: 0.85;
-  }
-  20% {
-    transform: translate(-8px, 1px);
-    opacity: 0.9;
-  }
-  28% {
-    transform: translate(6px, -2px);
-    opacity: 0.88;
-  }
-  34% {
-    transform: translate(-4px, 1px);
-    opacity: 0.8;
-  }
-  /* 36% to 100% (1.37s to 3.8s) = 2.43s HOLD PAUSE on 100% clean text */
-  36%, 100% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
+    0% {
+        transform: translate(0, 0);
+        opacity: 0;
+    }
+    12% {
+        transform: translate(-7px, 2px);
+        opacity: 0.95;
+    }
+    16% {
+        transform: translate(5px, -1px);
+        opacity: 0.85;
+    }
+    20% {
+        transform: translate(-8px, 1px);
+        opacity: 0.9;
+    }
+    28% {
+        transform: translate(6px, -2px);
+        opacity: 0.88;
+    }
+    34% {
+        transform: translate(-4px, 1px);
+        opacity: 0.8;
+    }
+    /* 36% to 100% (1.37s to 3.8s) = 2.43s HOLD PAUSE on 100% clean text */
+    36%,
+    100% {
+        transform: translate(0, 0);
+        opacity: 0;
+    }
 }

@@ -1,21 +1,34 @@
 /* 58 Zoetrope — letters whirl on a spinning 3D drum, one frame after another */
 .fx-zoetrope {
-  
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
-  display: inline-flex;
-  perspective: 480px;
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+    display: inline-flex;
+    perspective: 480px;
 }
 .fx-zoetrope span {
-  font-weight: inherit;
-  display: inline-block;
-  animation: fx-zoetrope 3s cubic-bezier(.55, 0, .25, 1) infinite;
-  animation-delay: calc(var(--i) * .09s);
+    font-weight: inherit;
+    display: inline-block;
+    animation: fx-zoetrope 3s cubic-bezier(0.55, 0, 0.25, 1) infinite;
+    animation-delay: calc(var(--i) * 0.09s);
 }
-.fx-zoetrope span:nth-child(3n)   { color: var(--andoru-ink-2); }
-.fx-zoetrope span:nth-child(3n+1) { color: var(--andoru-ink-3); }
+.fx-zoetrope span:nth-child(3n) {
+    color: var(--andoru-ink-2);
+}
+.fx-zoetrope span:nth-child(3n + 1) {
+    color: var(--andoru-ink-3);
+}
 @keyframes fx-zoetrope {
-  0%, 12%   { transform: rotateY(0); filter: blur(0); }
-  40%       { filter: blur(1px); }
-  62%, 100% { transform: rotateY(360deg); filter: blur(0); }
+    0%,
+    12% {
+        transform: rotateY(0);
+        filter: blur(0);
+    }
+    40% {
+        filter: blur(1px);
+    }
+    62%,
+    100% {
+        transform: rotateY(360deg);
+        filter: blur(0);
+    }
 }

@@ -1,92 +1,98 @@
 /* 31 Holograph — translucent scanline projection with drifting chroma edges */
 .fx-hologram {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: color-mix(in srgb, var(--andoru-ink-3) 80%, var(--andoru-ink));
-  text-shadow:
-    0 0 4px color-mix(in srgb, var(--andoru-ink-3) 60%, transparent),
-    0 0 14px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent);
-  isolation: isolate;
-  animation: fx-hologram-float 4.2s ease-in-out infinite;
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: color-mix(in srgb, var(--andoru-ink-3) 80%, var(--andoru-ink));
+    text-shadow:
+        0 0 4px color-mix(in srgb, var(--andoru-ink-3) 60%, transparent),
+        0 0 14px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent);
+    isolation: isolate;
+    animation: fx-hologram-float 4.2s ease-in-out infinite;
 }
 
 .fx-hologram::before,
 .fx-hologram::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
 }
 
 .fx-hologram::before {
-  color: var(--andoru-ink-2);
-  clip-path: inset(0 0 50% 0);
-  opacity: 0.45;
-  animation: fx-hologram-split 3.2s steps(1) infinite;
+    color: var(--andoru-ink-2);
+    clip-path: inset(0 0 50% 0);
+    opacity: 0.45;
+    animation: fx-hologram-split 3.2s steps(1) infinite;
 }
 
 .fx-hologram::after {
-  color: transparent;
-  background: repeating-linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--andoru-ink-3) 70%, transparent) 0 1px,
-    transparent 1px 4px
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  opacity: 0.4;
-  animation: fx-hologram-lines 1.6s linear infinite;
+    color: transparent;
+    background: repeating-linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--andoru-ink-3) 70%, transparent) 0 1px,
+        transparent 1px 4px
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    opacity: 0.4;
+    animation: fx-hologram-lines 1.6s linear infinite;
 }
 
 .andoru-fx-compact .fx-hologram {
-  animation: fx-hologram-float-compact 4.2s ease-in-out infinite;
+    animation: fx-hologram-float-compact 4.2s ease-in-out infinite;
 }
 
 @keyframes fx-hologram-float {
-  0%, 100% {
-    transform: translateY(0.5px) skewX(0deg);
-    filter: brightness(1);
-  }
-  50% {
-    transform: translateY(-1.5px) skewX(-1.5deg);
-    filter: brightness(1.2);
-  }
+    0%,
+    100% {
+        transform: translateY(0.5px) skewX(0deg);
+        filter: brightness(1);
+    }
+    50% {
+        transform: translateY(-1.5px) skewX(-1.5deg);
+        filter: brightness(1.2);
+    }
 }
 
 @keyframes fx-hologram-float-compact {
-  0%, 100% {
-    transform: translateY(0) skewX(0deg);
-    filter: brightness(1);
-  }
-  50% {
-    transform: translateY(-1px) skewX(-1deg);
-    filter: brightness(1.15);
-  }
+    0%,
+    100% {
+        transform: translateY(0) skewX(0deg);
+        filter: brightness(1);
+    }
+    50% {
+        transform: translateY(-1px) skewX(-1deg);
+        filter: brightness(1.15);
+    }
 }
 
 @keyframes fx-hologram-split {
-  0%, 14%, 40%, 72%, 100% {
-    transform: translateX(0);
-    opacity: 0.25;
-  }
-  15% {
-    transform: translateX(-1.8px);
-    opacity: 0.7;
-  }
-  17% {
-    transform: translateX(1.5px);
-    opacity: 0.55;
-  }
-  74% {
-    transform: translateX(1.2px);
-    opacity: 0.6;
-  }
+    0%,
+    14%,
+    40%,
+    72%,
+    100% {
+        transform: translateX(0);
+        opacity: 0.25;
+    }
+    15% {
+        transform: translateX(-1.8px);
+        opacity: 0.7;
+    }
+    17% {
+        transform: translateX(1.5px);
+        opacity: 0.55;
+    }
+    74% {
+        transform: translateX(1.2px);
+        opacity: 0.6;
+    }
 }
 
 @keyframes fx-hologram-lines {
-  to {
-    background-position: 0 12px;
-  }
+    to {
+        background-position: 0 12px;
+    }
 }

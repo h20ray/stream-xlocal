@@ -1,47 +1,48 @@
 /* 38 Blackout — redaction strips repeatedly hide and reveal classified text */
 .fx-blackout {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  line-height: 1.15;
-  color: var(--andoru-ink);
-  padding: 0 0.12em;
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    line-height: 1.15;
+    color: var(--andoru-ink);
+    padding: 0 0.12em;
 }
 
 .fx-blackout::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 0;
-  right: 0;
-  border-radius: 2px;
-  background: var(--andoru-ink);
-  transform-origin: left center;
-  animation: fx-blackout-tape 3.8s steps(1) infinite;
+    content: '';
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    right: 0;
+    border-radius: 2px;
+    background: var(--andoru-ink);
+    transform-origin: left center;
+    animation: fx-blackout-tape 3.8s steps(1) infinite;
 }
 
 .andoru-fx-compact .fx-blackout::after {
-  top: 0px;
-  bottom: 0px;
+    top: 0px;
+    bottom: 0px;
 }
 
 @keyframes fx-blackout-tape {
-  0% {
-    transform: scaleX(0);
-  }
-  14% {
-    transform: scaleX(1);
-  }
-  24% {
-    transform: scaleX(0.4);
-  }
-  32% {
-    transform: scaleX(1);
-  }
-  /* 42% to 100% (1.6s to 3.8s) = 2.2s HOLD PAUSE on clean revealed text */
-  42%, 100% {
-    transform: scaleX(0);
-  }
+    0% {
+        transform: scaleX(0);
+    }
+    14% {
+        transform: scaleX(1);
+    }
+    24% {
+        transform: scaleX(0.4);
+    }
+    32% {
+        transform: scaleX(1);
+    }
+    /* 42% to 100% (1.6s to 3.8s) = 2.2s HOLD PAUSE on clean revealed text */
+    42%,
+    100% {
+        transform: scaleX(0);
+    }
 }

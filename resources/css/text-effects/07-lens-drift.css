@@ -1,16 +1,26 @@
 /* 07 Lens-Drift — letters slip in and out of focus with 5s rest on completed text */
 .fx-focus {
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
 }
 .fx-focus span {
-  font-weight: inherit;
-  display: inline-block;
-  animation: fx-focus 7.5s ease-in-out infinite;
-  animation-delay: calc(var(--i) * .12s);
+    font-weight: inherit;
+    display: inline-block;
+    animation: fx-focus 7.5s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.12s);
 }
 @keyframes fx-focus {
-  0% { filter: blur(0px); opacity: 1; }
-  16% { filter: blur(6px); opacity: .35; }
-  33%, 100% { filter: blur(0px); opacity: 1; }
+    0% {
+        filter: blur(0px);
+        opacity: 1;
+    }
+    16% {
+        filter: blur(6px);
+        opacity: 0.35;
+    }
+    33%,
+    100% {
+        filter: blur(0px);
+        opacity: 1;
+    }
 }

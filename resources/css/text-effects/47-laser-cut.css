@@ -1,106 +1,126 @@
 /* 47 Laser-Cut — a fast laser/sword slash carves a bright split through the word */
 .fx-laser {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: transparent !important;
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: transparent !important;
 }
 
 /* Top half clipped text + fast laser slash beam */
 .fx-laser::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  color: var(--andoru-ink);
-  clip-path: polygon(0 0, 100% 0, 100% 49%, 0 49%);
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(110deg, transparent 30%, #ffffff 46%, #ff0044 50%, #ffffff 54%, transparent 70%) -150% 0 / 250% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: fx-laser-top-cut 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    color: var(--andoru-ink);
+    clip-path: polygon(0 0, 100% 0, 100% 49%, 0 49%);
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+            110deg,
+            transparent 30%,
+            #ffffff 46%,
+            var(--andoru-ink-2) 50%,
+            #ffffff 54%,
+            transparent 70%
+        ) -150%
+        0 / 250% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: fx-laser-top-cut 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
 
 /* Bottom half clipped text */
 .fx-laser::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  color: var(--andoru-ink);
-  clip-path: polygon(0 51%, 100% 51%, 100% 100%, 0 100%);
-  pointer-events: none;
-  z-index: 2;
-  animation: fx-laser-bottom-cut 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    color: var(--andoru-ink);
+    clip-path: polygon(0 51%, 100% 51%, 100% 100%, 0 100%);
+    pointer-events: none;
+    z-index: 2;
+    animation: fx-laser-bottom-cut 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
 
 @keyframes fx-laser-top-cut {
-  0% {
-    transform: translate(0, 0);
-    background-position: -150% 0;
-    filter: none;
-  }
-  8% {
-    background-position: 150% 0;
-  }
-  12%, 28% {
-    transform: translate(-3px, -1.5px);
-    filter: drop-shadow(0 -1px 3px #ff0044);
-  }
-  38%, 100% {
-    transform: translate(0, 0);
-    background-position: 150% 0;
-    filter: none;
-  }
+    0% {
+        transform: translate(0, 0);
+        background-position: -150% 0;
+        filter: none;
+    }
+    8% {
+        background-position: 150% 0;
+    }
+    12%,
+    28% {
+        transform: translate(-3px, -1.5px);
+        filter: drop-shadow(0 -1px 3px var(--andoru-ink-2));
+    }
+    38%,
+    100% {
+        transform: translate(0, 0);
+        background-position: 150% 0;
+        filter: none;
+    }
 }
 
 @keyframes fx-laser-bottom-cut {
-  0%, 8% {
-    transform: translate(0, 0);
-    filter: none;
-  }
-  12%, 28% {
-    transform: translate(3px, 1.5px);
-    filter: drop-shadow(0 1px 3px #ff0044);
-  }
-  38%, 100% {
-    transform: translate(0, 0);
-    filter: none;
-  }
+    0%,
+    8% {
+        transform: translate(0, 0);
+        filter: none;
+    }
+    12%,
+    28% {
+        transform: translate(3px, 1.5px);
+        filter: drop-shadow(0 1px 3px var(--andoru-ink-2));
+    }
+    38%,
+    100% {
+        transform: translate(0, 0);
+        filter: none;
+    }
 }
 
 .andoru-fx-compact .fx-laser::before {
-  animation: fx-laser-top-cut-compact 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    animation: fx-laser-top-cut-compact 3.8s cubic-bezier(0.2, 0.8, 0.2, 1)
+        infinite;
 }
 
 .andoru-fx-compact .fx-laser::after {
-  animation: fx-laser-bottom-cut-compact 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    animation: fx-laser-bottom-cut-compact 3.8s cubic-bezier(0.2, 0.8, 0.2, 1)
+        infinite;
 }
 
 @keyframes fx-laser-top-cut-compact {
-  0% {
-    transform: translate(0, 0);
-    background-position: -150% 0;
-  }
-  8% {
-    background-position: 150% 0;
-  }
-  12%, 28% {
-    transform: translate(-2px, -1px);
-  }
-  38%, 100% {
-    transform: translate(0, 0);
-  }
+    0% {
+        transform: translate(0, 0);
+        background-position: -150% 0;
+    }
+    8% {
+        background-position: 150% 0;
+    }
+    12%,
+    28% {
+        transform: translate(-2px, -1px);
+    }
+    38%,
+    100% {
+        transform: translate(0, 0);
+    }
 }
 
 @keyframes fx-laser-bottom-cut-compact {
-  0%, 8% {
-    transform: translate(0, 0);
-  }
-  12%, 28% {
-    transform: translate(2px, 1px);
-  }
-  38%, 100% {
-    transform: translate(0, 0);
-  }
+    0%,
+    8% {
+        transform: translate(0, 0);
+    }
+    12%,
+    28% {
+        transform: translate(2px, 1px);
+    }
+    38%,
+    100% {
+        transform: translate(0, 0);
+    }
 }

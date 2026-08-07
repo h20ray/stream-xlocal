@@ -1,39 +1,71 @@
 /* 53 Signal-Noise — broadcast interference bends the word into noisy bands */
 .fx-signal {
-  position: relative;
-  
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
-  animation: fx-signal 2s steps(1) infinite;
+    position: relative;
+
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+    animation: fx-signal 2s steps(1) infinite;
 }
 .fx-signal::before,
 .fx-signal::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
 }
 .fx-signal::before {
-  color: var(--andoru-ink-2);
-  clip-path: inset(0 0 58% 0);
-  animation: fx-signal-a 2s steps(1) infinite;
+    color: var(--andoru-ink-2);
+    clip-path: inset(0 0 58% 0);
+    animation: fx-signal-a 2s steps(1) infinite;
 }
 .fx-signal::after {
-  color: var(--andoru-ink-3);
-  clip-path: inset(42% 0 0 0);
-  animation: fx-signal-b 2s steps(1) infinite;
+    color: var(--andoru-ink-3);
+    clip-path: inset(42% 0 0 0);
+    animation: fx-signal-b 2s steps(1) infinite;
 }
 @keyframes fx-signal {
-  0%, 21%, 47%, 100% { filter: none; }
-  22%, 24% { filter: blur(.8px) contrast(1.4); }
+    0%,
+    21%,
+    47%,
+    100% {
+        filter: none;
+    }
+    22%,
+    24% {
+        filter: blur(0.8px) contrast(1.4);
+    }
 }
 @keyframes fx-signal-a {
-  0%, 20%, 52%, 100% { transform: translate(0); opacity: .15; }
-  23% { transform: translate(-8px, -1px); opacity: .9; }
-  54% { transform: translate(5px, 2px); opacity: .7; }
+    0%,
+    20%,
+    52%,
+    100% {
+        transform: translate(0);
+        opacity: 0.15;
+    }
+    23% {
+        transform: translate(-8px, -1px);
+        opacity: 0.9;
+    }
+    54% {
+        transform: translate(5px, 2px);
+        opacity: 0.7;
+    }
 }
 @keyframes fx-signal-b {
-  0%, 24%, 58%, 100% { transform: translate(0); opacity: .12; }
-  27% { transform: translate(8px, 1px); opacity: .86; }
-  60% { transform: translate(-5px, -2px); opacity: .72; }
+    0%,
+    24%,
+    58%,
+    100% {
+        transform: translate(0);
+        opacity: 0.12;
+    }
+    27% {
+        transform: translate(8px, 1px);
+        opacity: 0.86;
+    }
+    60% {
+        transform: translate(-5px, -2px);
+        opacity: 0.72;
+    }
 }

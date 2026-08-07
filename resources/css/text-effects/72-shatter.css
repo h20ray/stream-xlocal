@@ -1,68 +1,65 @@
 /* 72 Shatter — letters fracture outward then snap back into place */
 .fx-shatter {
-  
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
-  display: inline-flex;
-  perspective: 420px;
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+    display: inline-flex;
+    perspective: 420px;
 }
 .fx-shatter span {
-  font-weight: inherit;
-  display: inline-block;
-  transform-origin: 50% 60%;
-  animation: fx-shatter 3.2s cubic-bezier(.22, 1.15, .36, 1) infinite;
-  animation-delay: calc(var(--i) * .07s);
+    font-weight: inherit;
+    display: inline-block;
+    transform-origin: 50% 60%;
+    animation: fx-shatter 3.2s cubic-bezier(0.22, 1.15, 0.36, 1) infinite;
+    animation-delay: calc(var(--i) * 0.07s);
 }
 @keyframes fx-shatter {
-  0%, 18% {
-    transform: none;
-    opacity: 1;
-    filter: blur(0);
-    color: var(--andoru-ink);
-    text-shadow: none;
-  }
-  28% {
-    transform:
-      translate(
-        calc((var(--i) - 2.5) * 14px),
-        calc(-18px - var(--i) * 3px)
-      )
-      rotate(calc((var(--i) - 2.5) * 18deg))
-      scale(.88);
-    opacity: .55;
-    filter: blur(.4px);
-    color: var(--andoru-ink-2);
-    text-shadow:
-      2px 0 0 color-mix(in srgb, var(--andoru-ink-3) 70%, transparent),
-     -2px 0 0 color-mix(in srgb, var(--andoru-ink-2) 70%, transparent);
-  }
-  38% {
-    transform:
-      translate(
-        calc((var(--i) - 2.5) * 22px),
-        calc(8px + var(--i) * 2px)
-      )
-      rotate(calc((var(--i) - 2.5) * -12deg))
-      scale(1.05);
-    opacity: .25;
-    filter: blur(1.2px);
-  }
-  48% {
-    transform: translate(0, -6px) scale(1.08);
-    opacity: 0;
-    filter: blur(2px);
-  }
-  49% {
-    transform: scale(.7);
-    opacity: 0;
-    filter: blur(0);
-    color: var(--andoru-ink-3);
-  }
-  62%, 100% {
-    transform: none;
-    opacity: 1;
-    filter: blur(0);
-    color: var(--andoru-ink);
-    text-shadow: none;
-  }
+    0%,
+    18% {
+        transform: none;
+        opacity: 1;
+        filter: blur(0);
+        color: var(--andoru-ink);
+        text-shadow: none;
+    }
+    28% {
+        transform: translate(
+                calc((var(--i) - 2.5) * 14px),
+                calc(-18px - var(--i) * 3px)
+            )
+            rotate(calc((var(--i) - 2.5) * 18deg)) scale(0.88);
+        opacity: 0.55;
+        filter: blur(0.4px);
+        color: var(--andoru-ink-2);
+        text-shadow:
+            2px 0 0 color-mix(in srgb, var(--andoru-ink-3) 70%, transparent),
+            -2px 0 0 color-mix(in srgb, var(--andoru-ink-2) 70%, transparent);
+    }
+    38% {
+        transform: translate(
+                calc((var(--i) - 2.5) * 22px),
+                calc(8px + var(--i) * 2px)
+            )
+            rotate(calc((var(--i) - 2.5) * -12deg)) scale(1.05);
+        opacity: 0.25;
+        filter: blur(1.2px);
+    }
+    48% {
+        transform: translate(0, -6px) scale(1.08);
+        opacity: 0;
+        filter: blur(2px);
+    }
+    49% {
+        transform: scale(0.7);
+        opacity: 0;
+        filter: blur(0);
+        color: var(--andoru-ink-3);
+    }
+    62%,
+    100% {
+        transform: none;
+        opacity: 1;
+        filter: blur(0);
+        color: var(--andoru-ink);
+        text-shadow: none;
+    }
 }

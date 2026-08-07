@@ -1,11 +1,15 @@
 /* 67 LED Board — stadium digital display marquee */
 .fx-led {
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
-  text-shadow: 0 0 6px var(--andoru-ink-glow);
-  animation: fx-led-pulse 1.5s ease-in-out infinite alternate;
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+    text-shadow: 0 0 6px var(--andoru-ink-glow);
+    animation: fx-led-pulse 1.5s ease-in-out infinite alternate;
 }
 @keyframes fx-led-pulse {
-  0%   { opacity: 0.9; }
-  100% { opacity: 1; }
+    0% {
+        opacity: 0.9;
+    }
+    100% {
+        opacity: 1;
+    }
 }

@@ -1,19 +1,39 @@
 /* 61 Smoke-Signal — letters curl upward and dissipate like smoke, then re-form */
 .fx-smoke {
-  
-  letter-spacing: inherit;
-  color: var(--andoru-ink);
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
 }
 .fx-smoke span {
-  font-weight: inherit;
-  display: inline-block;
-  animation: fx-smoke 3.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * .16s);
+    font-weight: inherit;
+    display: inline-block;
+    animation: fx-smoke 3.4s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.16s);
 }
 @keyframes fx-smoke {
-  0%, 42%   { transform: none; opacity: 1; filter: blur(0); color: var(--andoru-ink); }
-  62%       { color: var(--andoru-ink-3); }
-  78%       { transform: translate(6px, -22px) rotate(14deg) scale(1.45); opacity: 0; filter: blur(7px); }
-  79%       { transform: translateY(10px) scale(.8); opacity: 0; filter: blur(4px); }
-  92%, 100% { transform: none; opacity: 1; filter: blur(0); }
+    0%,
+    42% {
+        transform: none;
+        opacity: 1;
+        filter: blur(0);
+        color: var(--andoru-ink);
+    }
+    62% {
+        color: var(--andoru-ink-3);
+    }
+    78% {
+        transform: translate(6px, -22px) rotate(14deg) scale(1.45);
+        opacity: 0;
+        filter: blur(7px);
+    }
+    79% {
+        transform: translateY(10px) scale(0.8);
+        opacity: 0;
+        filter: blur(4px);
+    }
+    92%,
+    100% {
+        transform: none;
+        opacity: 1;
+        filter: blur(0);
+    }
 }

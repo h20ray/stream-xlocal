@@ -1,57 +1,74 @@
 /* 20 Phosphor — CRT terminal: green glow, rolling scanlines, tube flicker */
 .fx-crt {
-  position: relative;
-  display: inline-block;
-  letter-spacing: 0.04em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  color: color-mix(in srgb, #00ff66 80%, var(--andoru-ink-3));
-  text-shadow:
-    0 0 2px #00ff66,
-    0 0 8px color-mix(in srgb, #00ff66 70%, transparent),
-    0 0 16px color-mix(in srgb, #00ff66 40%, transparent);
-  animation: fx-crt-flicker 0.18s infinite;
+    position: relative;
+    display: inline-block;
+    letter-spacing: 0.04em;
+    font-family:
+        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        'Liberation Mono', 'Courier New', monospace;
+    color: color-mix(in srgb, var(--andoru-ink-3) 80%, var(--andoru-ink));
+    text-shadow:
+        0 0 2px var(--andoru-ink-3),
+        0 0 8px color-mix(in srgb, var(--andoru-ink-3) 70%, transparent),
+        0 0 16px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent);
+    animation: fx-crt-flicker 0.18s infinite;
 }
 
-/* Light mode high-contrast green phosphor calibration (>= 4.5:1 WCAG AA) */
+/* Light mode high-contrast phosphor calibration (>= 4.5:1 WCAG AA) */
 .light .fx-crt,
 :root:not(.dark) .fx-crt {
-  color: #007722;
-  text-shadow:
-    0 0 1px #00aa33,
-    0 0 6px color-mix(in srgb, #00aa33 30%, transparent);
+    color: color-mix(in srgb, var(--andoru-ink-3) 65%, #000);
+    text-shadow:
+        0 0 1px color-mix(in srgb, var(--andoru-ink-3) 75%, #000),
+        0 0 6px color-mix(in srgb, var(--andoru-ink-3) 30%, transparent);
 }
 
 .fx-crt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.3) 0px,
-    rgba(0, 0, 0, 0.3) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  background-size: 100% 6px;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: fx-crt-scanlines 4s linear infinite;
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.3) 0px,
+        rgba(0, 0, 0, 0.3) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+    background-size: 100% 6px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: fx-crt-scanlines 4s linear infinite;
 }
 
 @keyframes fx-crt-flicker {
-  0%   { opacity: 0.94; transform: translateY(0); }
-  25%  { opacity: 1;    transform: translateY(0); }
-  50%  { opacity: 0.86; transform: translateY(0.5px); }
-  75%  { opacity: 0.98; transform: translateY(0); }
-  100% { opacity: 0.91; transform: translateY(-0.5px); }
+    0% {
+        opacity: 0.94;
+        transform: translateY(0);
+    }
+    25% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    50% {
+        opacity: 0.86;
+        transform: translateY(0.5px);
+    }
+    75% {
+        opacity: 0.98;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0.91;
+        transform: translateY(-0.5px);
+    }
 }
 
 @keyframes fx-crt-scanlines {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 0 100%;
-  }
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: 0 100%;
+    }
 }

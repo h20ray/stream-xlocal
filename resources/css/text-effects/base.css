@@ -81,9 +81,10 @@ html.dark .andoru-fx-stage * {
     letter-spacing: inherit !important;
     -webkit-font-smoothing: antialiased !important;
     -moz-osx-font-smoothing: grayscale !important;
-    transition: filter 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+        filter 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .andoru-fx-stage * {
@@ -124,22 +125,24 @@ html.dark .andoru-fx-stage * {
 }
 
 /* Smooth transition container */
-.andoru-fx-stage [class*="fx-"] {
-    transition: color 400ms ease-out,
-                background 400ms ease-out,
-                filter 400ms ease-out,
-                text-shadow 400ms ease-out,
-                opacity 400ms ease-out,
-                -webkit-text-stroke 400ms ease-out;
+.andoru-fx-stage [class*='fx-'] {
+    transition:
+        color 400ms ease-out,
+        background 400ms ease-out,
+        filter 400ms ease-out,
+        text-shadow 400ms ease-out,
+        opacity 400ms ease-out,
+        -webkit-text-stroke 400ms ease-out;
 }
 
 /* Individual letter pause override for completed sequence loop */
-.andoru-fx-stage .is-paused-letter, .andoru-fx-stage span.is-paused-letter {
+.andoru-fx-stage .is-paused-letter,
+.andoru-fx-stage span.is-paused-letter {
     animation-play-state: paused !important;
 }
 
 /* Inactive / Disabled state — disabled trigger safety reset */
-.andoru-fx-trigger-disabled [class*="fx-"] {
+.andoru-fx-trigger-disabled [class*='fx-'] {
     color: inherit !important;
     background: transparent !important;
     text-shadow: none !important;

@@ -1,17 +1,37 @@
 /* 65 Moiré — two line screens drift against each other, weaving interference bands */
 .fx-moire {
-  
-  letter-spacing: inherit;
-  color: transparent;
-  background:
-    repeating-linear-gradient(87deg, var(--andoru-ink-2) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(90deg, var(--andoru-ink-3) 0 1px, transparent 1px 4px),
-    linear-gradient(color-mix(in srgb, var(--andoru-ink) 30%, transparent), color-mix(in srgb, var(--andoru-ink) 30%, transparent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: fx-moire 6s linear infinite alternate;
+    letter-spacing: inherit;
+    color: transparent;
+    background:
+        repeating-linear-gradient(
+            87deg,
+            var(--andoru-ink-2) 0 1px,
+            transparent 1px 4px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            var(--andoru-ink-3) 0 1px,
+            transparent 1px 4px
+        ),
+        linear-gradient(
+            color-mix(in srgb, var(--andoru-ink) 30%, transparent),
+            color-mix(in srgb, var(--andoru-ink) 30%, transparent)
+        );
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: fx-moire 6s linear infinite alternate;
 }
 @keyframes fx-moire {
-  0%   { background-position: 0 0, 0 0, 0 0; }
-  100% { background-position: 48px 0, -48px 0, 0 0; }
+    0% {
+        background-position:
+            0 0,
+            0 0,
+            0 0;
+    }
+    100% {
+        background-position:
+            48px 0,
+            -48px 0,
+            0 0;
+    }
 }

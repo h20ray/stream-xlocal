@@ -1,41 +1,50 @@
 /* 63 Barcode — striped code bars fill the word while a red beam scans it */
 .fx-barcode {
-  position: relative;
-  
-  letter-spacing: inherit;
-  color: transparent;
-  background: repeating-linear-gradient(90deg,
-      var(--andoru-ink) 0 2px, transparent 2px 4px,
-      var(--andoru-ink) 4px 5px, transparent 5px 8px,
-      var(--andoru-ink) 8px 11px, transparent 11px 13px);
-  -webkit-background-clip: text;
-  background-clip: text;
+    position: relative;
+
+    letter-spacing: inherit;
+    color: transparent;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--andoru-ink) 0 2px,
+        transparent 2px 4px,
+        var(--andoru-ink) 4px 5px,
+        transparent 5px 8px,
+        var(--andoru-ink) 8px 11px,
+        transparent 11px 13px
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
 }
 .fx-barcode::before {
-  content: "9 780316 668111";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  color: color-mix(in srgb, var(--andoru-ink) 55%, transparent);
-  
-  letter-spacing: inherit;
-  white-space: nowrap;
+    content: '9 780316 668111';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: color-mix(in srgb, var(--andoru-ink) 55%, transparent);
+
+    letter-spacing: inherit;
+    white-space: nowrap;
 }
 .fx-barcode::after {
-  content: "";
-  position: absolute;
-  top: -12%;
-  bottom: -12%;
-  left: -2%;
-  width: 2px;
-  background: var(--andoru-ink-2);
-  box-shadow:
-    0 0 12px var(--andoru-ink-2),
-    0 0 26px color-mix(in srgb, var(--andoru-ink-2) 60%, transparent);
-  animation: fx-barcode 1.9s ease-in-out infinite alternate;
+    content: '';
+    position: absolute;
+    top: -12%;
+    bottom: -12%;
+    left: -2%;
+    width: 2px;
+    background: var(--andoru-ink-2);
+    box-shadow:
+        0 0 12px var(--andoru-ink-2),
+        0 0 26px color-mix(in srgb, var(--andoru-ink-2) 60%, transparent);
+    animation: fx-barcode 1.9s ease-in-out infinite alternate;
 }
 @keyframes fx-barcode {
-  0%   { left: -2%; }
-  100% { left: 101%; }
+    0% {
+        left: -2%;
+    }
+    100% {
+        left: 101%;
+    }
 }

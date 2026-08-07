@@ -1,44 +1,45 @@
 /* 30 Negative (Inverto) — an inversion bar sweeps the word, flipping letters to their
    photographic negative via mix-blend-mode: difference */
 .fx-negative {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  line-height: 1.2;
-  color: var(--andoru-ink);
-  padding: 0 0.15em;
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    line-height: 1.2;
+    color: var(--andoru-ink);
+    padding: 0 0.15em;
 }
 
 .fx-negative::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 0;
-  width: 32%;
-  border-radius: 2px;
-  background: var(--andoru-ink);
-  mix-blend-mode: difference;
-  animation: fx-negative-sweep 3.6s ease-in-out infinite alternate;
+    content: '';
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    width: 32%;
+    border-radius: 2px;
+    background: var(--andoru-ink);
+    mix-blend-mode: difference;
+    animation: fx-negative-sweep 3.6s ease-in-out infinite alternate;
 }
 
 .andoru-fx-compact .fx-negative::after {
-  top: 0px;
-  bottom: 0px;
+    top: 0px;
+    bottom: 0px;
 }
 
 @keyframes fx-negative-sweep {
-  0% {
-    left: 0;
-    transform: translateX(0);
-  }
-  45%, 55% {
-    left: 100%;
-    transform: translateX(-100%);
-  }
-  100% {
-    left: 0;
-    transform: translateX(0);
-  }
+    0% {
+        left: 0;
+        transform: translateX(0);
+    }
+    45%,
+    55% {
+        left: 100%;
+        transform: translateX(-100%);
+    }
+    100% {
+        left: 0;
+        transform: translateX(0);
+    }
 }

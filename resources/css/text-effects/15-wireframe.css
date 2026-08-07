@@ -1,45 +1,46 @@
 /* 15 Wireframe — letter-by-letter progressive solid text tracing animation */
 .fx-contour {
-  display: inline-flex;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: color-mix(in srgb, var(--andoru-ink) 25%, transparent);
+    display: inline-flex;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: color-mix(in srgb, var(--andoru-ink) 25%, transparent);
 }
 
 .fx-contour span {
-  position: relative;
-  display: inline-block;
-  color: color-mix(in srgb, var(--andoru-ink) 25%, transparent);
+    position: relative;
+    display: inline-block;
+    color: color-mix(in srgb, var(--andoru-ink) 25%, transparent);
 }
 
 .fx-contour span::after {
-  content: attr(data-char);
-  position: absolute;
-  inset: 0;
-  color: var(--andoru-ink);
-  clip-path: inset(100% 0 0 0);
-  animation: fx-contour-draw 3.6s cubic-bezier(0.25, 1, 0.5, 1) infinite;
-  animation-delay: calc(var(--i) * 0.12s);
+    content: attr(data-char);
+    position: absolute;
+    inset: 0;
+    color: var(--andoru-ink);
+    clip-path: inset(100% 0 0 0);
+    animation: fx-contour-draw 3.6s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+    animation-delay: calc(var(--i) * 0.12s);
 }
 
 @keyframes fx-contour-draw {
-  0% {
-    clip-path: inset(100% 0 0 0);
-    color: var(--andoru-ink-3);
-    opacity: 0;
-  }
-  30% {
-    clip-path: inset(0 0 0 0);
-    color: var(--andoru-ink-3);
-    opacity: 1;
-  }
-  60%, 85% {
-    clip-path: inset(0 0 0 0);
-    color: var(--andoru-ink);
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 0 100% 0);
-    opacity: 0;
-  }
+    0% {
+        clip-path: inset(100% 0 0 0);
+        color: var(--andoru-ink-3);
+        opacity: 0;
+    }
+    30% {
+        clip-path: inset(0 0 0 0);
+        color: var(--andoru-ink-3);
+        opacity: 1;
+    }
+    60%,
+    85% {
+        clip-path: inset(0 0 0 0);
+        color: var(--andoru-ink);
+        opacity: 1;
+    }
+    100% {
+        clip-path: inset(0 0 100% 0);
+        opacity: 0;
+    }
 }

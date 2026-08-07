@@ -1,78 +1,87 @@
 /* 42 Glass-Type — translucent frosted letters with an offset refraction layer */
 .fx-glass {
-  position: relative;
-  display: inline-block;
-  letter-spacing: inherit;
-  font-weight: inherit;
-  color: color-mix(in srgb, var(--andoru-ink) 78%, transparent);
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--andoru-ink) 52%, transparent);
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.4),
-    0 10px 20px rgba(0, 0, 0, 0.25);
-  animation: fx-glass-float 3.4s ease-in-out infinite;
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: color-mix(in srgb, var(--andoru-ink) 78%, transparent);
+    -webkit-text-stroke: 1px
+        color-mix(in srgb, var(--andoru-ink) 52%, transparent);
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.4),
+        0 10px 20px rgba(0, 0, 0, 0.25);
+    animation: fx-glass-float 3.4s ease-in-out infinite;
 }
 
 .fx-glass::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: var(--andoru-ink-3);
-  opacity: 0.34;
-  filter: blur(3px);
-  transform: translate(3px, 4px);
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--andoru-ink-3);
+    opacity: 0.34;
+    filter: blur(3px);
+    transform: translate(3px, 4px);
 }
 
 .fx-glass::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: transparent;
-  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.85) 44%, transparent 62%) 110% 0 / 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  opacity: 0.55;
-  animation: fx-glass-sheen 2.7s ease-in-out infinite;
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: transparent;
+    background: linear-gradient(
+            115deg,
+            transparent 22%,
+            rgba(255, 255, 255, 0.85) 44%,
+            transparent 62%
+        )
+        110% 0 / 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    opacity: 0.55;
+    animation: fx-glass-sheen 2.7s ease-in-out infinite;
 }
 
 /* Light mode high-contrast glassmorphism calibration (>= 4.5:1 WCAG AA) */
 .light .fx-glass,
 :root:not(.dark) .fx-glass {
-  color: color-mix(in srgb, var(--andoru-ink) 92%, #000);
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--andoru-ink) 75%, #000);
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6),
-    0 4px 12px rgba(0, 0, 0, 0.2);
+    color: color-mix(in srgb, var(--andoru-ink) 92%, #000);
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--andoru-ink) 75%, #000);
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.6),
+        0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .andoru-fx-compact .fx-glass {
-  animation: fx-glass-float-compact 3.4s ease-in-out infinite;
+    animation: fx-glass-float-compact 3.4s ease-in-out infinite;
 }
 
 @keyframes fx-glass-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-2px);
-  }
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-2px);
+    }
 }
 
 @keyframes fx-glass-float-compact {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1px);
-  }
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-1px);
+    }
 }
 
 @keyframes fx-glass-sheen {
-  0% {
-    background-position: 110% 0;
-  }
-  100% {
-    background-position: -110% 0;
-  }
+    0% {
+        background-position: 110% 0;
+    }
+    100% {
+        background-position: -110% 0;
+    }
 }

@@ -1,18 +1,22 @@
 /* 68 Light Leak — vintage film light flare */
 .fx-lightleak {
-  letter-spacing: inherit;
-  background: linear-gradient(
-    90deg,
-    var(--andoru-ink) 0%,
-    var(--andoru-ink-2) 50%,
-    var(--andoru-ink-4) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: fx-lightleak-sweep 4s ease-in-out infinite alternate;
+    letter-spacing: inherit;
+    background: linear-gradient(
+        90deg,
+        var(--andoru-ink) 0%,
+        var(--andoru-ink-2) 50%,
+        var(--andoru-ink-4) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fx-lightleak-sweep 4s ease-in-out infinite alternate;
 }
 @keyframes fx-lightleak-sweep {
-  0%   { filter: brightness(1); }
-  100% { filter: brightness(1.25); }
+    0% {
+        filter: brightness(1);
+    }
+    100% {
+        filter: brightness(1.25);
+    }
 }
