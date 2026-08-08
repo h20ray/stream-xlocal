@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Compass, ChevronsUpDown, Home, LayoutGrid, Radio } from '@lucide/vue';
+import { ChevronsUpDown, Home, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import {
@@ -28,14 +28,6 @@ const isOnDashboard = computed(() => {
         currentUrl.value.startsWith('/admin') ||
         currentUrl.value.startsWith('/partner')
     );
-});
-
-const isOnDiscover = computed(() => {
-    return currentUrl.value.startsWith('/discover');
-});
-
-const isOnRadio = computed(() => {
-    return currentUrl.value.startsWith('/radio');
 });
 </script>
 
@@ -71,24 +63,6 @@ const isOnRadio = computed(() => {
                 >
                     <Home class="size-4 opacity-75" />
                     <span>{{ $t('menu.visit_home') }}</span>
-                </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem v-if="!isOnDiscover" as-child>
-                <Link
-                    href="/discover"
-                    class="flex w-full cursor-pointer items-center gap-2"
-                >
-                    <Compass class="size-4 opacity-75" />
-                    <span>{{ $t('front.nav.discover') }}</span>
-                </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem v-if="!isOnRadio" as-child>
-                <Link
-                    href="/radio"
-                    class="flex w-full cursor-pointer items-center gap-2"
-                >
-                    <Radio class="size-4 opacity-75" />
-                    <span>{{ $t('front.browse.stations') }}</span>
                 </Link>
             </DropdownMenuItem>
         </DropdownMenuContent>

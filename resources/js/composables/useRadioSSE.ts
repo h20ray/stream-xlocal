@@ -8,6 +8,14 @@ export interface SSEMetadata {
 }
 
 /**
+ * How long to wait for the first Centrifugo message before treating the
+ * connection as failed. Some AzuraCast servers don't expose the SSE endpoint
+ * at all and accept the request without ever responding, so a silent
+ * connection must not block the caller's polling fallback forever.
+ */
+export const SSE_CONNECT_TIMEOUT_MS = 8000;
+
+/**
  * Build the AzuraCast Centrifugo SSE URL with cf_connect subscription.
  */
 function buildSSEUrl(apiBaseUrl: string, stationIdentifier: string): string {
@@ -36,8 +44,35 @@ export function connectRadioSSE(
     const sse = new EventSource(url);
 
     let currentTime: number | null = null;
+    let receivedFirstMessage = false;
+    let closed = false;
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+
+    const fail = (): void => {
+        if (closed) {
+            return;
+        }
+
+        closed = true;
+
+        if (watchdog !== null) {
+            clearTimeout(watchdog);
+            watchdog = null;
+        }
+
+        sse.close();
+        onError?.();
+    };
+
+    watchdog = setTimeout(() => {
+        if (!receivedFirstMessage) {
+            fail();
+        }
+    }, SSE_CONNECT_TIMEOUT_MS);
 
     sse.onmessage = (event: MessageEvent) => {
+        receivedFirstMessage = true;
+
         try {
             const msg = JSON.parse(event.data);
 
@@ -81,11 +116,17 @@ export function connectRadioSSE(
     };
 
     sse.onerror = () => {
-        sse.close();
-        onError?.();
+        fail();
     };
 
     return () => {
+        closed = true;
+
+        if (watchdog !== null) {
+            clearTimeout(watchdog);
+            watchdog = null;
+        }
+
         sse.close();
     };
 }

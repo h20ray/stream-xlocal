@@ -74,6 +74,7 @@
         "checking_location": "Checking Location",
         "checking_location_desc": "Checking Location Desc",
         "copy_stream": "Salin URL Streaming",
+        "debug_title_effect": "Pratinjau efek teks judul (khusus debug)",
         "distance_info": "Jarak: {distance}m (Diizinkan: {allowed}m)",
         "follow": "Ikuti",
         "following": "Mengikuti",

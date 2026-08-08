@@ -274,7 +274,6 @@
     "status_visibility": "Status & Visibility",
     "stream_proxy_config": "Stream Proxy Configuration",
     "stream_proxy_config_desc": "Configure audio stream proxying and URL cloaking for this station.",
-    "stream_proxy_disabled_radiojar": "Not supported for RadioJar (direct playback required)",
     "stream_url": "Stream Listen URL",
     "stream_url_required_for_discovery": "Stream URL is required for auto discovery.",
     "streaming_configuration": "Streaming Configuration",

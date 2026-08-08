@@ -37,12 +37,6 @@ class CreateStationRequest extends FormRequest
             }
         }
 
-        $provider = $this->input('provider');
-        $streamUrl = strtolower($this->input('stream_url', ''));
-        if ($provider === 'radiojar' || str_contains($streamUrl, 'radiojar.com')) {
-            $settings['stream_proxy_enabled'] = false;
-        }
-
         $merged = [
             'settings_json' => $settings,
         ];

@@ -274,7 +274,6 @@
     "status_visibility": "Status & Visibilitas",
     "stream_proxy_config": "Konfigurasi Proksi Stream",
     "stream_proxy_config_desc": "Konfigurasi proksi stream audio dan penyembunyian URL untuk stasiun ini.",
-    "stream_proxy_disabled_radiojar": "Tidak didukung untuk RadioJar (diperlukan pemutaran langsung)",
     "stream_url": "URL Stream Listen",
     "stream_url_required_for_discovery": "URL Stream diperlukan untuk deteksi otomatis.",
     "streaming_configuration": "Konfigurasi Streaming",

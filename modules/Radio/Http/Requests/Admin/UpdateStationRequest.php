@@ -44,12 +44,6 @@ class UpdateStationRequest extends FormRequest
             }
         }
 
-        $provider = $this->input('provider');
-        $streamUrl = strtolower($this->input('stream_url', ''));
-        if ($provider === 'radiojar' || str_contains($streamUrl, 'radiojar.com')) {
-            $settings['stream_proxy_enabled'] = false;
-        }
-
         // Normalize empty date strings and optional fields to null so validation rules don't fail
         $merged = [
             'settings_json' => $settings,

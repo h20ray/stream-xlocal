@@ -1,17 +1,28 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { watchEffect } from 'vue';
+import { computed, watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
-import { syncPwaHead } from '@/composables/usePwaInstall';
+import { syncPwaHead, usePwaInstall } from '@/composables/usePwaInstall';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
 const page = usePage();
 const { state: playerState } = useXLocalPlayer();
+const { isStandalone } = usePwaInstall();
+
+// Premium stations get their own standalone PWA. Inside that installed app the
+// web sidebar (and its toggle) would only add chrome, so hide them.
+const isPremiumPwa = computed(() => {
+    const station = (page.props as Record<string, unknown>).station as {
+        is_premium?: boolean;
+    } | null;
+
+    return Boolean(station?.is_premium) && isStandalone.value;
+});
 
 watchEffect(() => {
     const props = page.props as any;
@@ -25,11 +36,11 @@ watchEffect(() => {
 
 <template>
     <AppShell variant="sidebar">
-        <FrontSidebar />
+        <FrontSidebar v-if="!isPremiumPwa" />
 
         <AppContent variant="sidebar" class="relative">
             <OfflineBanner />
-            <FrontHeader />
+            <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
             <div class="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
                 <slot />

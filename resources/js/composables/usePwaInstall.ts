@@ -151,6 +151,7 @@ export function usePwaInstall() {
     return {
         isInstallable: canInstall,
         isIos,
+        isStandalone,
         showIosPrompt,
         closeIosPrompt,
         install,

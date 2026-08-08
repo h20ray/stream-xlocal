@@ -1,183 +1,78 @@
-import { translate } from '@/lib/i18n';
+import { getAudioDiagnostics, isStreamProxyDebug } from './streamDiagnostics';
 import type { PlayerState, PlayerStation } from './types';
-
-const MAX_RETRIES = 20;
-
-let audio: HTMLAudioElement | null = null;
-let retryCount = 0;
-let retryTimer: ReturnType<typeof setTimeout> | null = null;
-let loadTimeout: ReturnType<typeof setTimeout> | null = null;
-let isReconnecting = false;
+import { useAudioElement } from './useAudioElement';
+import { useStallBudget } from './useStallBudget';
+import { useStreamFailure } from './useStreamFailure';
+import { useStreamRecovery } from './useStreamRecovery';
 
 /**
- * Cancels any in-flight hot swap (standby stream). Stops the swap timer,
- * pauses the standby element and releases its 'playing' listener so a stale
- * callback can never re-init audio after the user paused or switched stations.
+ * Orchestrates a single HTML5 audio element for the radio player. Wires the
+ * element's media events to recovery/retry, stall-budgeting, and liveness
+ * callbacks, and exposes the control surface used by useXLocalPlayer.
+ *
+ * Media-element lifecycle lives in useAudioElement, retry scheduling in
+ * useStreamRecovery, the stall budget in useStallBudget, and the failure
+ * state machine in useStreamFailure — this module only composes them.
  */
-let cancelHotSwap: (() => void) | null = null;
-
-function getAudioDiagnostics(el: HTMLAudioElement | null) {
-    if (!el) {
-        return null;
-    }
-
-    let bufferAheadSec = 0;
-
-    try {
-        if (el.buffered && el.buffered.length > 0) {
-            bufferAheadSec = Math.max(
-                0,
-                el.buffered.end(el.buffered.length - 1) - el.currentTime,
-            );
-        }
-    } catch {
-        // ignore
-    }
-
-    const networkStates = [
-        'NETWORK_EMPTY',
-        'NETWORK_IDLE',
-        'NETWORK_LOADING',
-        'NETWORK_NO_SOURCE',
-    ];
-    const readyStates = [
-        'HAVE_NOTHING',
-        'HAVE_METADATA',
-        'HAVE_CURRENT_DATA',
-        'HAVE_FUTURE_DATA',
-        'HAVE_ENOUGH_DATA',
-    ];
-
-    return {
-        currentTimeSec: Number(el.currentTime.toFixed(2)),
-        bufferAheadSec: Number(bufferAheadSec.toFixed(2)),
-        readyState: readyStates[el.readyState] || el.readyState,
-        networkState: networkStates[el.networkState] || el.networkState,
-        paused: el.paused,
-        seeking: el.seeking,
-    };
-}
-
-function isStreamProxyDebug(): boolean {
-    return (
-        typeof import.meta !== 'undefined' &&
-        import.meta.env?.VITE_DEBUG_STREAM_PROXY === 'true'
-    );
-}
-
 export function useAudioPlayback() {
+    const audioElement = useAudioElement();
+    const recovery = useStreamRecovery();
+    const stallBudget = useStallBudget();
+    const streamFailure = useStreamFailure();
+
     function getAudio(): HTMLAudioElement | null {
-        return audio;
+        return audioElement.getAudio();
     }
 
     function getIsReconnecting(): boolean {
-        return isReconnecting;
-    }
-
-    function clearLoadTimeout(): void {
-        if (loadTimeout !== null) {
-            clearTimeout(loadTimeout);
-            loadTimeout = null;
-        }
+        return recovery.getIsReconnecting();
     }
 
     function clearRetry(
         stopLiveness?: () => void,
         preserveRetryCount = false,
     ): void {
-        if (retryTimer !== null) {
-            clearTimeout(retryTimer);
-            retryTimer = null;
-        }
-
-        cancelHotSwap?.();
-        cancelHotSwap = null;
-
-        if (!preserveRetryCount) {
-            retryCount = 0;
-        }
-
-        isReconnecting = false;
-        stopLiveness?.();
+        recovery.clearRetry(stopLiveness, preserveRetryCount);
     }
 
     function destroyAudio(): void {
-        clearLoadTimeout();
-        cancelHotSwap?.();
-        cancelHotSwap = null;
-
-        if (audio) {
-            try {
-                (audio as any).__beforeUnloadCleanup?.();
-                (audio as any).__playerCleanup?.();
-                audio.pause();
-                audio.src = '';
-                audio.load();
-            } catch {
-                // Ignore cleanup errors
-            }
-
-            audio = null;
-        }
+        audioElement.destroyAudio();
     }
 
+    function getRetryTimer(): boolean {
+        return recovery.getRetryTimer();
+    }
+
+    function getLoadTimeout(): boolean {
+        return recovery.getLoadTimeout();
+    }
+
+    /**
+     * Stream failed to keep producing audio. Schedules a recovery attempt via
+     * the failure state machine; when it fires, initAudio re-requests the
+     * stream with a fresh cache-busting timestamp.
+     */
     function handleStreamFailure(
         station: PlayerStation,
         state: PlayerState,
         stopLiveness: () => void,
         startLiveness?: (station: PlayerStation) => void,
-    ): void {
-        // Guard against a failure fired for a station the user has already
-        // switched away from (stale play()/error from the previous stream).
-        if (
-            !state.station ||
-            state.station.id !== station.id ||
-            isReconnecting
-        ) {
-            return;
-        }
-
-        // Every recovery attempt draws from the same budget so a permanently-dead
-        // stream still surfaces a hard error instead of retrying forever.
-        if (retryCount >= MAX_RETRIES) {
-            state.error = translate('player.error');
-            state.isPlaying = false;
-            state.isLoading = false;
-
-            destroyAudio();
-            clearRetry(stopLiveness);
-
-            return;
-        }
-
-        retryCount++;
-        isReconnecting = true;
-        state.isLoading = true;
-        state.isPlaying = true;
-        state.error = translate('player.reconnecting');
-
-        const delay = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
-
-        if (retryTimer !== null) {
-            clearTimeout(retryTimer);
-            retryTimer = null;
-        }
-
-        retryTimer = setTimeout(() => {
-            retryTimer = null;
-
-            if (
-                state.station &&
-                state.station.id === station.id &&
-                isReconnecting
-            ) {
-                isReconnecting = false;
+    ): boolean {
+        return streamFailure.handleStreamFailure(
+            station,
+            state,
+            stopLiveness,
+            startLiveness,
+            () => {
                 initAudio(station, state, stopLiveness, startLiveness);
-            }
-        }, delay);
+            },
+            destroyAudio,
+        );
     }
 
     function applyVolume(state: PlayerState): void {
+        const audio = audioElement.getAudio();
+
         if (!audio) {
             return;
         }
@@ -192,25 +87,11 @@ export function useAudioPlayback() {
         state: PlayerState,
         stopLiveness: () => void,
         startLiveness?: (station: PlayerStation) => void,
-        existingAudio?: HTMLAudioElement,
     ): void {
         // Cancel ongoing retries and load timeouts from previous stream.
-        clearRetry(stopLiveness, true);
+        recovery.clearRetry(stopLiveness, true);
 
-        if (existingAudio) {
-            audio = existingAudio;
-        } else if (audio) {
-            // Reuse existing audio element to preserve user-gesture autoplay privilege in browser
-            try {
-                (audio as any).__beforeUnloadCleanup?.();
-                (audio as any).__playerCleanup?.();
-                audio.pause();
-            } catch {
-                // Ignore cleanup errors
-            }
-        } else {
-            audio = new Audio();
-        }
+        const audio = audioElement.prepareElement();
 
         let streamUrl = station.streamUrl;
 
@@ -257,50 +138,70 @@ export function useAudioPlayback() {
             }
         };
 
-        const startLoadTimeout = (): void => {
-            clearLoadTimeout();
-            loadTimeout = setTimeout(() => {
-                loadTimeout = null;
-
-                if (state.isLoading || !state.isPlaying) {
-                    if (isStreamProxyDebug()) {
-                        console.warn(
-                            `[StreamProxy Log] Stream load timed out after 10s:`,
-                            {
-                                stationId: station.id,
-                                stationName: station.name,
-                                playbackUrl: streamUrl,
-                                diagnostics: getAudioDiagnostics(audio),
-                            },
-                        );
-                    }
-
-                    handleStreamFailure(
-                        station,
-                        state,
-                        stopLiveness,
-                        startLiveness,
+        recovery.startLoadTimeout(() => {
+            if (state.isLoading || !state.isPlaying) {
+                if (isStreamProxyDebug()) {
+                    console.warn(
+                        `[StreamProxy Log] Stream load timed out after 10s:`,
+                        {
+                            stationId: station.id,
+                            stationName: station.name,
+                            playbackUrl: streamUrl,
+                            diagnostics: getAudioDiagnostics(audio),
+                        },
                     );
                 }
-            }, 10000);
-        };
+
+                handleStreamFailure(
+                    station,
+                    state,
+                    stopLiveness,
+                    startLiveness,
+                );
+            }
+        });
 
         let initialPlayLogged = false;
         let lastWaitingTimestamp: number | null = null;
 
         const onPlaying = (): void => {
             clearWaitingTimer();
-            clearLoadTimeout();
+            recovery.clearLoadTimeout();
             state.isPlaying = true;
             state.isLoading = false;
             state.error = null;
-            retryCount = 0;
-            isReconnecting = false;
+            recovery.resetRetryCount();
+            recovery.releaseReconnect();
 
             const stallDurationMs = lastWaitingTimestamp
                 ? Math.round(performance.now() - lastWaitingTimestamp)
                 : null;
             lastWaitingTimestamp = null;
+
+            // Bank the stall that just ended against the station session budget.
+            // A stream that keeps stalling on every burst eventually trips the
+            // cap below instead of re-requesting forever. Episodes that already
+            // ended in a recovery attempt were charged the flat penalty at
+            // failure time — don't double-bank them here.
+            if (stallDurationMs !== null && stallDurationMs > 0) {
+                const penaltyBanked =
+                    stallBudget.consumeEpisodePenalty();
+                const exhausted = penaltyBanked
+                    ? false
+                    : stallBudget.bankStall(stallDurationMs);
+
+                if (exhausted) {
+                    if (isStreamProxyDebug()) {
+                        console.warn(
+                            `[StreamProxy Log] Stall budget exhausted (${stallBudget.getTotalStalledMs()}ms ≥ ${stallBudget.MAX_STALL_MS}ms) — treating stream as unplayable.`,
+                        );
+                    }
+
+                    streamFailure.hardFail(state, stopLiveness, destroyAudio);
+
+                    return;
+                }
+            }
 
             if (isStreamProxyDebug()) {
                 if (!initialPlayLogged) {
@@ -336,6 +237,9 @@ export function useAudioPlayback() {
             state.isLoading = true;
             lastWaitingTimestamp = performance.now();
             clearWaitingTimer();
+            // A new buffering episode begins — the previous one (if any) is over,
+            // so clear the episode-penalty flag before the next playing event.
+            stallBudget.resetEpisodePenalty();
 
             if (isStreamProxyDebug()) {
                 console.warn(
@@ -386,7 +290,7 @@ export function useAudioPlayback() {
         };
 
         const onError = (): void => {
-            clearLoadTimeout();
+            recovery.clearLoadTimeout();
 
             if (isStreamProxyDebug()) {
                 console.error(
@@ -415,30 +319,30 @@ export function useAudioPlayback() {
         audio.addEventListener('suspend', onSuspend);
         audio.addEventListener('error', onError);
 
-        (audio as any).__playerCleanup = (): void => {
-            if (audio) {
-                audio.removeEventListener('playing', onPlaying);
-                audio.removeEventListener('waiting', onWaiting);
-                audio.removeEventListener('stalled', onStalled);
-                audio.removeEventListener('suspend', onSuspend);
-                audio.removeEventListener('error', onError);
-            }
+        const playerCleanup = (): void => {
+            audio.removeEventListener('playing', onPlaying);
+            audio.removeEventListener('waiting', onWaiting);
+            audio.removeEventListener('stalled', onStalled);
+            audio.removeEventListener('suspend', onSuspend);
+            audio.removeEventListener('error', onError);
 
-            clearLoadTimeout();
+            recovery.clearLoadTimeout();
         };
 
-        const onBeforeUnload = (): void => {
-            (audio as any).__playerCleanup?.();
-        };
+        let beforeUnloadCleanup = (): void => {};
 
         if (typeof window !== 'undefined') {
+            const onBeforeUnload = (): void => {
+                playerCleanup();
+            };
+
             window.addEventListener('beforeunload', onBeforeUnload);
-            (audio as any).__beforeUnloadCleanup = (): void => {
+            beforeUnloadCleanup = (): void => {
                 window.removeEventListener('beforeunload', onBeforeUnload);
             };
         }
 
-        startLoadTimeout();
+        audioElement.setCleanupHooks(playerCleanup, beforeUnloadCleanup);
 
         audio.play().catch((err: unknown) => {
             // pause()/destroyAudio() abort a still-pending play() → AbortError.
@@ -454,7 +358,7 @@ export function useAudioPlayback() {
                 );
             }
 
-            clearLoadTimeout();
+            recovery.clearLoadTimeout();
             handleStreamFailure(station, state, stopLiveness, startLiveness);
         });
     }
@@ -463,13 +367,13 @@ export function useAudioPlayback() {
         state: PlayerState,
         stopLiveness?: () => void,
     ): void {
-        clearRetry(stopLiveness);
+        recovery.clearRetry(stopLiveness);
         destroyAudio();
         state.isPlaying = false;
     }
 
     function stopPlayback(state: PlayerState, stopLiveness?: () => void): void {
-        clearRetry(stopLiveness);
+        recovery.clearRetry(stopLiveness);
         destroyAudio();
         state.isPlaying = false;
         state.isLoading = false;
@@ -482,7 +386,9 @@ export function useAudioPlayback() {
         startLiveness?: (station: PlayerStation) => void,
         playStationFallback?: (station: PlayerStation) => void,
     ): void {
-        clearRetry(stopLiveness);
+        recovery.clearRetry(stopLiveness);
+
+        const audio = audioElement.getAudio();
 
         if (audio) {
             state.isLoading = true;
@@ -536,18 +442,8 @@ export function useAudioPlayback() {
 
     /** Stop the stream and release every timer/listener held by this composable. */
     function dispose(): void {
-        clearRetry();
+        recovery.clearRetry();
         destroyAudio();
-    }
-
-    /** Test/debug helper: whether a retry is scheduled. */
-    function getRetryTimer(): boolean {
-        return retryTimer !== null;
-    }
-
-    /** Test/debug helper: whether a load timeout is pending. */
-    function getLoadTimeout(): boolean {
-        return loadTimeout !== null;
     }
 
     return {

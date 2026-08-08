@@ -143,10 +143,11 @@ class RadioServiceProvider extends ServiceProvider
         if ($this->app->bound(MenuRegistry::class)) {
             $menu = $this->app->make(MenuRegistry::class);
 
+            // Render the Radio group first in the sidebar (Banner follows).
             $menu->register('radio', [
                 'title' => 'radio.stations.title',
                 'route' => 'admin.radio.stations.index',
-            ]);
+            ], 1);
 
             $menu->register('radio', [
                 'title' => 'radio.categories.title',

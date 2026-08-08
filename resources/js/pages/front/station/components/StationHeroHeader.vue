@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
@@ -12,10 +11,18 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { resolveStationSeedColor } from '@/lib/andoruColorSystem';
 import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
@@ -31,12 +38,61 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useI18n();
 
 const emit = defineEmits<{
     (e: 'toggle-play'): void;
     (e: 'toggle-follow'): void;
     (e: 'request-click'): void;
 }>();
+
+// TEMP DEBUG: local/dev-only premium text-effect preview switcher so effects
+// can be previewed without editing station settings back & forth. The preview
+// is in-memory only — it never persists and never marks the station premium.
+const isDebugEnv = computed(() => {
+    const env = (page.props as Record<string, unknown>).appEnv;
+
+    return env === 'local' || env === 'dev';
+});
+
+const debugEffectOptions = computed(() => {
+    return [
+        { id: 'none', name: t('common.none') },
+        ...ANDORU_TEXT_EFFECTS.map((fx) => ({
+            id: fx.id,
+            name: `${fx.name} (${fx.category})`,
+        })),
+    ];
+});
+
+const selectedDebugEffect = ref<string>('');
+
+const debugEffectValue = computed<string>({
+    get: () => {
+        return (
+            selectedDebugEffect.value ||
+            props.station.settings_json?.title_effect ||
+            'none'
+        );
+    },
+    set: (val: string) => {
+        applyDebugEffect(val === 'none' ? '' : val);
+    },
+});
+
+function applyDebugEffect(val: string): void {
+    selectedDebugEffect.value = val;
+
+    if (!props.station.settings_json) {
+        props.station.settings_json = {};
+    }
+
+    if (val) {
+        props.station.settings_json.title_effect = val;
+    } else {
+        delete props.station.settings_json.title_effect;
+    }
+}
 
 const isBannerLoaded = ref(false);
 const isLogoLoaded = ref(false);
@@ -66,70 +122,6 @@ function handleLogoError(): void {
     if (props.station) {
         props.station.logo_url = null;
     }
-}
-
-// TEMP DEBUG: local/dev-only premium text-effect switcher so effects can be
-// previewed without editing station settings back & forth.
-const isDebugEnv = computed(() => {
-    const env = (page.props as any).appEnv;
-
-    return env === 'local' || env === 'dev';
-});
-
-const debugEffectOptions = computed(() => {
-    return [
-        { id: '', name: '— none —' },
-        ...ANDORU_TEXT_EFFECTS.map((fx) => ({ id: fx.id, name: fx.name })),
-    ];
-});
-
-const debugStorageKey = computed(() => {
-    return `andoru_debug_title_effect_${props.station?.id ?? 'global'}`;
-});
-
-const selectedDebugEffect = ref<string>('');
-
-function applyDebugEffect(val: string): void {
-    selectedDebugEffect.value = val;
-
-    if (!props.station.settings_json) {
-        props.station.settings_json = {};
-    }
-
-    if (val) {
-        props.station.settings_json.title_effect = val;
-        props.station.is_premium = true;
-
-        try {
-            localStorage.setItem(debugStorageKey.value, val);
-        } catch {}
-    } else {
-        delete props.station.settings_json.title_effect;
-
-        try {
-            localStorage.removeItem(debugStorageKey.value);
-        } catch {}
-    }
-}
-
-onMounted(() => {
-    if (isDebugEnv.value && typeof window !== 'undefined') {
-        try {
-            const saved = localStorage.getItem(debugStorageKey.value);
-
-            if (saved !== null) {
-                applyDebugEffect(saved);
-            } else if (props.station.settings_json?.title_effect) {
-                selectedDebugEffect.value =
-                    props.station.settings_json.title_effect;
-            }
-        } catch {}
-    }
-});
-
-function onDebugEffectChange(e: Event): void {
-    const val = (e.target as HTMLSelectElement).value;
-    applyDebugEffect(val);
 }
 </script>
 
@@ -349,26 +341,25 @@ function onDebugEffectChange(e: Event): void {
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
                         </Button>
-                        <!-- TEMP DEBUG (local/dev only): premium text-effect switcher -->
-                        <select
-                            v-if="isDebugEnv"
-                            :value="
-                                selectedDebugEffect ||
-                                station.settings_json?.title_effect ||
-                                ''
-                            "
-                            title="DEBUG: preview text effect (remove before release)"
-                            class="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground"
-                            @change="onDebugEffectChange"
-                        >
-                            <option
-                                v-for="opt in debugEffectOptions"
-                                :key="opt.id"
-                                :value="opt.id"
-                            >
-                                {{ opt.name }}
-                            </option>
-                        </select>
+                        <!-- TEMP DEBUG (local/dev only): premium text-effect preview switcher -->
+                        <Select v-if="isDebugEnv" v-model="debugEffectValue">
+                            <SelectTrigger class="w-44">
+                                <SelectValue
+                                    :placeholder="
+                                        $t('front.station.debug_title_effect')
+                                    "
+                                />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    v-for="opt in debugEffectOptions"
+                                    :key="opt.id"
+                                    :value="opt.id"
+                                >
+                                    {{ opt.name }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
             </div>

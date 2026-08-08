@@ -63,7 +63,7 @@ class StreamProxyController extends Controller
     {
         $stationProxyEnabled = filter_var($station->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
-        if (! $stationProxyEnabled || $station->provider === 'radiojar' || str_contains(strtolower($station->stream_url), 'radiojar.com')) {
+        if (! $stationProxyEnabled) {
             return $station->stream_url;
         }
 
