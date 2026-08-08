@@ -246,6 +246,26 @@ export function useXLocalPlayer() {
 
     function load(station: PlayerStation): void {
         if (state.station?.id === station.id) {
+            // The same station is already loaded. Re-assert live metadata
+            // tracking so a paused or re-entered player does not stay frozen;
+            // startMetadata is a no-op when tracking is already active.
+            if (!state.isPlaying) {
+                metadata.startMetadata(
+                    normalizeStation(station),
+                    state,
+                    playback.getAudio,
+                    () => {
+                        if (state.station) {
+                            playback.handleStreamFailure(
+                                state.station,
+                                state,
+                                () => liveness.stopLivenessCheck(),
+                            );
+                        }
+                    },
+                );
+            }
+
             return;
         }
 

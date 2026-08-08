@@ -1,17 +1,61 @@
 import { watch } from 'vue';
+import { isAppDebugEnv } from '@/lib/appEnv';
 import { proxyArtwork } from '@/lib/artworkProxy';
 import { lyrics as lyricsRoute } from '@/routes/radio';
-import { connectRadioLiveMetadata } from '../useRadioLiveMetadata';
+import {
+    connectRadioLiveMetadata,
+    hasDirectRealtimeFeed,
+} from '../useRadioLiveMetadata';
 import type { SSEMetadata } from '../useRadioSSE';
 import { toRelativeUrl } from './types';
 import type { PlayerState, PlayerStation } from './types';
 
 const POLL_INTERVAL = 3000;
+const REALTIME_RETRY_DELAY = 30000;
+const DEBUG_TAG = '[radio-metadata]';
+
+function debugLog(...args: unknown[]): void {
+    if (isAppDebugEnv()) {
+        console.info(DEBUG_TAG, ...args);
+    }
+}
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
-let closeSSE: (() => void) | null = null;
+let closeRealtime: (() => void) | null = null;
+let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let mediaSessionHandlersRegistered = false;
 let currentTrackingStationId: number | null = null;
+
+// Vite hot-reload can replace this module while a real-time connection is
+// active. Without cleanup the old WebSocket/SSE/Echo handlers keep pushing
+// metadata into the shared player state forever — which looks exactly like
+// "the now-playing switched to the previous station". Tear everything down
+// when the module is swapped so a reloaded module starts fresh.
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        if (closeRealtime !== null) {
+            try {
+                closeRealtime();
+            } catch {
+                // Ignore real-time close error
+            }
+
+            closeRealtime = null;
+        }
+
+        if (pollTimer !== null) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+
+        if (realtimeRetryTimer !== null) {
+            clearTimeout(realtimeRetryTimer);
+            realtimeRetryTimer = null;
+        }
+
+        currentTrackingStationId = null;
+    });
+}
 
 // Tracks which (title/artist) pair the lyrics currently shown were resolved
 // for. The metadata endpoint embeds lyrics on every poll; without this the
@@ -34,21 +78,29 @@ export function usePlayerMetadata() {
         }
     }
 
+    function stopRealtimeRetry(): void {
+        if (realtimeRetryTimer !== null) {
+            clearTimeout(realtimeRetryTimer);
+            realtimeRetryTimer = null;
+        }
+    }
+
     function stopMetadata(): void {
         currentTrackingStationId = null;
         lyricsResolvedTrack = null;
 
-        if (closeSSE !== null) {
+        if (closeRealtime !== null) {
             try {
-                closeSSE();
+                closeRealtime();
             } catch {
-                // Ignore SSE close error
+                // Ignore real-time close error
             }
 
-            closeSSE = null;
+            closeRealtime = null;
         }
 
         stopPolling();
+        stopRealtimeRetry();
     }
 
     /**
@@ -361,6 +413,115 @@ export function usePlayerMetadata() {
         );
     }
 
+    function connectRealtime(
+        station: PlayerStation,
+        state: PlayerState,
+        getAudio: () => HTMLAudioElement | null,
+        onPlayRequested?: () => void,
+    ): void {
+        const metadataMethod = station.metadataMethod || 'auto';
+        const directFeed = hasDirectRealtimeFeed(
+            station.provider ?? null,
+            station.apiBaseUrl ?? undefined,
+            station.stationIdentifier ?? undefined,
+        );
+
+        // Auto with no direct station feed can only rely on the app Echo
+        // broadcast, which is fed by the backend harvester and can lag by
+        // minutes. Polling is the reliability floor in that case; Echo just
+        // adds instant updates when the backend does broadcast.
+        const pollAsFloor = metadataMethod === 'auto' && !directFeed;
+
+        if (pollAsFloor) {
+            debugLog('auto → no direct feed; Echo + polling floor', {
+                stationId: station.id,
+                stationName: station.name,
+                provider: station.provider ?? null,
+                apiBaseUrl: station.apiBaseUrl ?? null,
+                stationIdentifier: station.stationIdentifier ?? null,
+                pollIntervalMs: POLL_INTERVAL,
+            });
+            startPolling(station.id, state, getAudio, onPlayRequested);
+        } else {
+            debugLog(
+                directFeed
+                    ? 'auto → direct station feed; real-time only'
+                    : 'real-time mode; no polling floor',
+                {
+                    stationId: station.id,
+                    stationName: station.name,
+                    metadataMethod,
+                },
+            );
+        }
+
+        closeRealtime = connectRadioLiveMetadata(
+            station.id,
+            station.apiBaseUrl ?? undefined,
+            station.stationIdentifier ?? undefined,
+            (data: Partial<SSEMetadata>) => {
+                // Only apply updates for the station currently being tracked.
+                // A stale handler from a previously played station (e.g. an
+                // orphaned pre-reload WebSocket) must never overwrite the
+                // current station's now-playing.
+                if (currentTrackingStationId !== station.id) {
+                    return;
+                }
+
+                applyMetadata(data, state, getAudio, onPlayRequested);
+
+                // A live event proves the direct feed works — the fallback
+                // poller (only started after a failed connection) is no longer
+                // needed. The Echo polling floor must keep running: its events
+                // are often triggered by the very poll that synced the backend.
+                if (!pollAsFloor && pollTimer !== null) {
+                    stopPolling();
+                }
+            },
+            () => {
+                // Real-time connection failed/unavailable. Never let
+                // now-playing freeze: fall back to polling and retry the
+                // real-time feed in the background.
+                closeRealtime = null;
+
+                if (pollTimer === null) {
+                    debugLog('real-time failed → polling fallback', {
+                        stationId: station.id,
+                    });
+                    startPolling(station.id, state, getAudio, onPlayRequested);
+                }
+
+                scheduleRealtimeRetry(
+                    station,
+                    state,
+                    getAudio,
+                    onPlayRequested,
+                );
+            },
+            metadataMethod,
+            station.provider ?? undefined,
+        );
+    }
+
+    function scheduleRealtimeRetry(
+        station: PlayerStation,
+        state: PlayerState,
+        getAudio: () => HTMLAudioElement | null,
+        onPlayRequested?: () => void,
+    ): void {
+        stopRealtimeRetry();
+
+        realtimeRetryTimer = setTimeout(() => {
+            realtimeRetryTimer = null;
+
+            if (currentTrackingStationId !== station.id) {
+                return;
+            }
+
+            connectRealtime(station, state, getAudio, onPlayRequested);
+        }, REALTIME_RETRY_DELAY);
+    }
+
     function startMetadata(
         station: PlayerStation,
         state: PlayerState,
@@ -369,14 +530,15 @@ export function usePlayerMetadata() {
     ): void {
         if (
             currentTrackingStationId === station.id &&
-            (closeSSE !== null || pollTimer !== null)
+            (closeRealtime !== null ||
+                pollTimer !== null ||
+                realtimeRetryTimer !== null)
         ) {
             return;
         }
 
         stopMetadata();
         currentTrackingStationId = station.id;
-        fetchMetadata(station.id, state, getAudio, onPlayRequested);
 
         const metadataMethod = station.metadataMethod || 'auto';
 
@@ -386,20 +548,9 @@ export function usePlayerMetadata() {
             return;
         }
 
-        closeSSE = connectRadioLiveMetadata(
-            station.id,
-            station.apiBaseUrl ?? undefined,
-            station.stationIdentifier ?? undefined,
-            (data: Partial<SSEMetadata>) =>
-                applyMetadata(data, state, getAudio, onPlayRequested),
-            () => {
-                // Real-time connection (Echo/SSE) failed — fall back to polling.
-                closeSSE = null;
-                startPolling(station.id, state, getAudio, onPlayRequested);
-            },
-            metadataMethod,
-            station.provider ?? undefined,
-        );
+        // Real-time modes (auto/websocket/sse) connect the station feed
+        // immediately — no continuous polling while the feed is alive.
+        connectRealtime(station, state, getAudio, onPlayRequested);
     }
 
     function watchLyrics(state: PlayerState): void {

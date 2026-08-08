@@ -184,8 +184,7 @@ export function useAudioPlayback() {
             // ended in a recovery attempt were charged the flat penalty at
             // failure time — don't double-bank them here.
             if (stallDurationMs !== null && stallDurationMs > 0) {
-                const penaltyBanked =
-                    stallBudget.consumeEpisodePenalty();
+                const penaltyBanked = stallBudget.consumeEpisodePenalty();
                 const exhausted = penaltyBanked
                     ? false
                     : stallBudget.bankStall(stallDurationMs);

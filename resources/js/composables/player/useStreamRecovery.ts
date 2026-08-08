@@ -70,10 +70,7 @@ export function useStreamRecovery() {
         return retryCount;
     }
 
-    function startLoadTimeout(
-        onTimeout: () => void,
-        timeoutMs = 10000,
-    ): void {
+    function startLoadTimeout(onTimeout: () => void, timeoutMs = 10000): void {
         clearLoadTimeout();
         loadTimeout = setTimeout(() => {
             loadTimeout = null;
@@ -103,10 +100,7 @@ export function useStreamRecovery() {
      * caller's callback runs after the delay; the reconnect guard is released
      * by the caller (releaseReconnect) once it decides to re-init.
      */
-    function scheduleRetry(
-        delayMs: number,
-        onFire: () => void,
-    ): void {
+    function scheduleRetry(delayMs: number, onFire: () => void): void {
         if (retryTimer !== null) {
             clearTimeout(retryTimer);
             retryTimer = null;

@@ -37,7 +37,10 @@ class StationResource extends JsonResource
             'stream_url' => $request->is('admin/*')
                 ? $this->stream_url
                 : StreamProxyController::getCloakedStreamUrl($this->resource),
-            'api_base_url' => $request->is('admin/*') ? $this->api_base_url : null,
+            // Exposed publicly so the player can connect to the station's own
+            // realtime feed (AzuraCast WebSocket/SSE). The now-playing API is
+            // public by design and CORS-enabled on AzuraCast installations.
+            'api_base_url' => $this->api_base_url,
             'station_identifier' => $this->station_identifier,
             'mount_name' => $this->mount_name,
             'codec' => $this->codec,
