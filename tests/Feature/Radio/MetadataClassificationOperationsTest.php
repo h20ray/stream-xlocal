@@ -281,4 +281,38 @@ class MetadataClassificationOperationsTest extends TestCase
             'variant_artist' => 'Tulus',
         ]);
     }
+
+    public function test_admin_can_fetch_global_suggestions_across_all_database_records(): void
+    {
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'resultCount' => 0,
+                'results' => [],
+            ]),
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Unmatched Custom Spot',
+            'artist' => 'Local Sponsor',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson('/admin/radio/analytics/classification-items?type=song&only_suggestions=1');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'title' => 'Unmatched Custom Spot',
+                'suggested_type' => 'ad_spot',
+            ])
+            ->assertJsonStructure([
+                'data',
+                'current_page',
+                'last_page',
+                'total',
+                'total_suggestions_count',
+            ]);
+    }
 }

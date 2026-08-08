@@ -7,10 +7,19 @@ use Modules\Radio\DTO\MetadataInfo;
 class IcyMetadataExtractor
 {
     /**
+     * Hard wall-clock cap for the whole probe. A stalled stream must never pin a
+     * PHP worker past this (the per-read timeout alone can stack: readExact tries
+     * up to 50 reads of 3s each, which would otherwise block for minutes).
+     */
+    private const MAX_PROBE_MS = 3500;
+
+    /**
      * Pull metadata from direct SHOUTcast/Icecast stream headers (ICY protocol).
      */
     public function extractFromIcyStream(string $streamUrl): ?MetadataInfo
     {
+        $deadline = intdiv(hrtime(true), 1_000_000) + self::MAX_PROBE_MS;
+
         $opts = [
             'http' => [
                 'method' => 'GET',
@@ -45,11 +54,15 @@ class IcyMetadataExtractor
         }
 
         // Read stream data up to the metaint block (capped for safety)
-        $this->readExact($stream, min($metaint, 65536));
+        if ($this->readExact($stream, min($metaint, 65536), $deadline) === null) {
+            fclose($stream);
+
+            return null;
+        }
 
         // Read the metadata block length (1 byte)
-        $metaLengthByte = $this->readExact($stream, 1);
-        if (empty($metaLengthByte)) {
+        $metaLengthByte = $this->readExact($stream, 1, $deadline);
+        if ($metaLengthByte === null || $metaLengthByte === '') {
             fclose($stream);
 
             return null;
@@ -63,7 +76,12 @@ class IcyMetadataExtractor
         }
 
         // Read the actual metadata string
-        $metadataString = $this->readExact($stream, $metaLength);
+        $metadataString = $this->readExact($stream, $metaLength, $deadline);
+        if ($metadataString === null) {
+            fclose($stream);
+
+            return null;
+        }
         fclose($stream);
 
         // Parse StreamTitle='Artist - Title';
@@ -111,15 +129,21 @@ class IcyMetadataExtractor
     /**
      * Read exact byte length from stream across TCP chunk boundaries.
      *
+     * Returns null when the read hits the overall probe deadline.
+     *
      * @param  resource  $stream
      */
-    protected function readExact($stream, int $length): string
+    protected function readExact($stream, int $length, int $deadlineMs): ?string
     {
         stream_set_timeout($stream, 3);
         $data = '';
         $attempts = 0;
 
         while (strlen($data) < $length && ! feof($stream) && $attempts < 50) {
+            if (intdiv(hrtime(true), 1_000_000) >= $deadlineMs) {
+                return null;
+            }
+
             $attempts++;
             $chunk = @fread($stream, max(1, $length - strlen($data)));
             if ($chunk === false || $chunk === '') {

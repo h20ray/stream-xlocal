@@ -5,12 +5,12 @@ namespace Modules\Radio\Providers\RadioJar;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\StreamIcyProbe;
 
 class RadioJarProvider implements ProviderContract
 {
@@ -296,55 +296,6 @@ class RadioJarProvider implements ProviderContract
      */
     protected function probeIcyHeaders(string $url): array
     {
-        try {
-            $response = Http::connectTimeout(1)
-                ->timeout(1.5)
-                ->withHeaders(['Icy-MetaData' => '1', 'User-Agent' => 'VLC/3.0.18'])
-                ->withOptions(['stream' => true])
-                ->get($url);
-
-            $headers = array_change_key_case($response->headers(), CASE_LOWER);
-            $result = [];
-
-            if (! empty($headers['icy-name'][0])) {
-                $result['name'] = $headers['icy-name'][0];
-            }
-
-            if (! empty($headers['icy-genre'][0])) {
-                $result['genre'] = $headers['icy-genre'][0];
-            }
-
-            if (! empty($headers['icy-description'][0])) {
-                $result['description'] = $headers['icy-description'][0];
-            }
-
-            if (! empty($headers['icy-url'][0])) {
-                $result['url'] = $headers['icy-url'][0];
-            }
-
-            $contentType = $headers['content-type'][0] ?? '';
-            if (Str::contains($contentType, 'aac')) {
-                $result['codec'] = 'aac';
-            } elseif (Str::contains($contentType, 'ogg')) {
-                $result['codec'] = 'ogg';
-            } elseif (Str::contains($contentType, 'mpeg') || Str::contains($contentType, 'mp3')) {
-                $result['codec'] = 'mp3';
-            }
-
-            $audioInfo = $headers['icy-audio-info'][0] ?? '';
-            if (preg_match('/bitrate=(\d+)/', $audioInfo, $matches)) {
-                $result['bitrate'] = (int) $matches[1];
-            }
-
-            if (! isset($result['bitrate']) && ! empty($headers['icy-br'][0])) {
-                $result['bitrate'] = (int) $headers['icy-br'][0];
-            }
-
-            $response->toPsrResponse()->getBody()->close();
-
-            return $result;
-        } catch (\Throwable) {
-            return [];
-        }
+        return app(StreamIcyProbe::class)->probe($url);
     }
 }

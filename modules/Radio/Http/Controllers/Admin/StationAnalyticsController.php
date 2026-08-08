@@ -15,6 +15,7 @@ use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Models\RadioTrackVariant;
+use Modules\Radio\Services\Analytics\ContentClassifier;
 use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -288,10 +289,39 @@ class StationAnalyticsController extends Controller
         return response()->streamDownload($callback, $fileName, $headers);
     }
 
+    protected function quickSuggestType(string $title, string $artist, string $currentType): ?string
+    {
+        $cleanTitle = trim($title);
+        $cleanArtist = trim($artist);
+
+        if ($currentType === 'song') {
+            $classifier = app(ContentClassifier::class);
+            $classified = $classifier->classify($cleanTitle, $cleanArtist);
+
+            if ($classified !== 'song' && $classified !== 'unknown') {
+                return $classified;
+            }
+
+            return null;
+        }
+
+        $exists = RadioTrack::where('canonical_title', $cleanTitle)->where('canonical_artist', $cleanArtist)->exists()
+            || RadioTrackVariant::where('variant_title', $cleanTitle)->where('variant_artist', $cleanArtist)->exists();
+
+        if ($exists) {
+            return 'song';
+        }
+
+        return null;
+    }
+
     public function getClassificationItems(Request $request): JsonResponse
     {
         $type = $request->query('type', 'song');
         $search = $request->query('search');
+        $onlySuggestions = $request->boolean('only_suggestions');
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 15;
 
         $query = RadioSongHistory::query()
             ->where('content_type', $type)
@@ -307,7 +337,65 @@ class StationAnalyticsController extends Controller
             });
         }
 
-        $items = $query->orderByDesc('play_count')->paginate(15);
+        if ($onlySuggestions) {
+            $allDistinct = $query->orderByDesc('play_count')->get();
+
+            $filteredCollection = [];
+            foreach ($allDistinct as $item) {
+                $suggestedType = $this->quickSuggestType($item->title, $item->artist ?? '', $type);
+
+                if ($suggestedType !== null && $suggestedType !== $type) {
+                    $filteredCollection[] = [
+                        'title' => $item->title,
+                        'artist' => $item->artist,
+                        'content_type' => $item->content_type,
+                        'track_id' => $item->track_id,
+                        'play_count' => (int) $item->play_count,
+                        'last_played' => $item->getAttribute('last_played'),
+                        'catalog_match_found' => false,
+                        'suggested_type' => $suggestedType,
+                        'matched_track_name' => null,
+                    ];
+                }
+            }
+
+            $total = count($filteredCollection);
+            $lastPage = max(1, (int) ceil($total / $perPage));
+            $currentPage = min($page, $lastPage);
+            $offset = ($currentPage - 1) * $perPage;
+            $pageData = array_slice($filteredCollection, $offset, $perPage);
+
+            $pageTracks = array_map(fn ($i) => ['title' => $i['title'], 'artist' => $i['artist']], $pageData);
+            if (! empty($pageTracks)) {
+                $pageResolved = $this->resolveSuggestions($pageTracks, $type);
+                $suggestionsMap = [];
+                foreach ($pageResolved as $sug) {
+                    $key = "{$sug['artist']}|{$sug['title']}";
+                    $suggestionsMap[$key] = $sug;
+                }
+
+                foreach ($pageData as &$item) {
+                    $key = "{$item['artist']}|{$item['title']}";
+                    if (isset($suggestionsMap[$key])) {
+                        $item['catalog_match_found'] = $suggestionsMap[$key]['catalog_match_found'];
+                        $item['suggested_type'] = $suggestionsMap[$key]['suggested_type'] ?? $item['suggested_type'];
+                        $item['matched_track_name'] = $suggestionsMap[$key]['matched_track_name'];
+                    }
+                }
+                unset($item);
+            }
+
+            return response()->json([
+                'data' => $pageData,
+                'current_page' => $currentPage,
+                'last_page' => $lastPage,
+                'total' => $total,
+                'per_page' => $perPage,
+                'total_suggestions_count' => $total,
+            ]);
+        }
+
+        $items = $query->orderByDesc('play_count')->paginate($perPage, ['*'], 'page', $page);
 
         $enhancedCollection = [];
         foreach ($items->items() as $item) {
@@ -384,20 +472,33 @@ class StationAnalyticsController extends Controller
             });
         }
 
-        $items = $query->orderByDesc('play_count')->paginate(15, ['title', 'artist'], 'page', $page);
+        $allDistinct = $query->orderByDesc('play_count')->get();
+        $totalSuggestionsCount = 0;
 
-        $tracks = [];
-        foreach ($items->items() as $item) {
-            $tracks[] = [
+        foreach ($allDistinct as $item) {
+            $sugType = $this->quickSuggestType($item->title, $item->artist ?? '', $type);
+            if ($sugType !== null && $sugType !== $type) {
+                $totalSuggestionsCount++;
+            }
+        }
+
+        $pageOffset = ($page - 1) * 15;
+        $pageSlice = $allDistinct->slice($pageOffset, 15);
+        $pageTracks = [];
+        foreach ($pageSlice as $item) {
+            $pageTracks[] = [
                 'title' => $item->title,
                 'artist' => $item->artist,
             ];
         }
 
+        $pageSuggestions = $this->resolveSuggestions($pageTracks, $type);
+
         return response()->json([
-            'suggestions' => $this->resolveSuggestions($tracks, $type),
-            'current_page' => $items->currentPage(),
-            'last_page' => $items->lastPage(),
+            'suggestions' => $pageSuggestions,
+            'current_page' => $page,
+            'last_page' => max(1, (int) ceil($allDistinct->count() / 15)),
+            'total_suggestions_count' => $totalSuggestionsCount,
         ]);
     }
 

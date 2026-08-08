@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     Dialog,
@@ -46,6 +46,7 @@ let fetchRequestId = 0;
 const currentPage = ref(1);
 const lastPage = ref(1);
 const totalItems = ref(0);
+const totalSuggestionsCount = ref(0);
 
 const selectedItems = ref<Item[]>([]);
 const isMergeModalOpen = ref(false);
@@ -56,19 +57,6 @@ const ignoredSuggestions = ref<Set<string>>(new Set());
 function ignoreSuggestion(item: Item): void {
     ignoredSuggestions.value.add(itemKey(item));
 }
-
-function isSuggestionIgnored(item: Item): boolean {
-    return ignoredSuggestions.value.has(itemKey(item));
-}
-
-const recommendedItems = computed(() => {
-    return items.value.filter(
-        (item) =>
-            item.suggested_type &&
-            item.suggested_type !== item.content_type &&
-            !isSuggestionIgnored(item),
-    );
-});
 
 const contentTypeOptions: Array<{ value: string; label: string }> = [
     { value: 'song', label: 'type_song' },
@@ -107,8 +95,17 @@ watch(
             showRecommendations.value = false;
             ignoredSuggestions.value.clear();
             currentPage.value = 1;
+            totalSuggestionsCount.value = 0;
             fetchItems(1);
         }
+    },
+);
+
+watch(
+    () => showRecommendations.value,
+    () => {
+        currentPage.value = 1;
+        fetchItems(1);
     },
 );
 
@@ -122,6 +119,10 @@ async function fetchItems(page = 1): Promise<void> {
             type: props.contentType,
             page: page.toString(),
         });
+
+        if (showRecommendations.value) {
+            queryParams.set('only_suggestions', '1');
+        }
 
         if (searchQuery.value.trim()) {
             queryParams.set('search', searchQuery.value.trim());
@@ -150,6 +151,10 @@ async function fetchItems(page = 1): Promise<void> {
         currentPage.value = json.current_page || 1;
         lastPage.value = json.last_page || 1;
         totalItems.value = json.total || 0;
+
+        if (typeof json.total_suggestions_count === 'number') {
+            totalSuggestionsCount.value = json.total_suggestions_count;
+        }
 
         fetchSuggestions(page, requestId, queryParams.get('search'));
     } catch (e) {
@@ -196,6 +201,10 @@ async function fetchSuggestions(
         }
 
         const json = await res.json();
+
+        if (typeof json.total_suggestions_count === 'number') {
+            totalSuggestionsCount.value = json.total_suggestions_count;
+        }
 
         if (!Array.isArray(json.suggestions)) {
             return;
@@ -326,7 +335,7 @@ function handleMerged(): void {
         <DialogContent
             class="flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-4xl lg:max-w-5xl"
         >
-            <DialogHeader>
+            <DialogHeader class="shrink-0">
                 <DialogTitle>
                     {{ contentTypeTitle(contentType) }} —
                     {{ $t('radio.analytics.classified_items') }}
@@ -342,15 +351,16 @@ function handleMerged(): void {
                 <ClassificationFilterBar
                     v-model:search-query="searchQuery"
                     v-model:show-recommendations="showRecommendations"
-                    :recommended-count="recommendedItems.length"
+                    :recommended-count="totalSuggestionsCount"
                     :selected-count="selectedItems.length"
                     :content-type="contentType"
+                    class="shrink-0"
                     @search="fetchItems(1)"
                     @open-merge="isMergeModalOpen = true"
                 />
 
                 <ClassificationTable
-                    :items="showRecommendations ? recommendedItems : items"
+                    :items="items"
                     :loading="loading"
                     :suggestions-loading="suggestionsLoading"
                     :selected-items="selectedItems"
@@ -360,6 +370,7 @@ function handleMerged(): void {
                     :last-page="lastPage"
                     :total-items="totalItems"
                     :content-type-options="contentTypeOptions"
+                    class="min-h-0 flex-1"
                     @toggle-select="handleToggleSelect"
                     @toggle-select-all="handleToggleSelectAll"
                     @change-type="handleReclassify"
