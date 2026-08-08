@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue';
 import {
     Card,
     CardContent,
@@ -9,10 +10,28 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
-defineProps<{
+const props = defineProps<{
     form: any;
     collections: any;
 }>();
+
+const isRadioJar = computed(() => {
+    return (
+        props.form.provider === 'radiojar' ||
+        (typeof props.form.stream_url === 'string' &&
+            props.form.stream_url.toLowerCase().includes('radiojar.com'))
+    );
+});
+
+watch(
+    isRadioJar,
+    (disabled) => {
+        if (disabled && props.form.settings_json) {
+            props.form.settings_json.stream_proxy_enabled = false;
+        }
+    },
+    { immediate: true },
+);
 </script>
 
 <template>
@@ -29,30 +48,60 @@ defineProps<{
             </CardHeader>
             <CardContent class="pt-6">
                 <div
-                    class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10"
+                    class="flex items-start gap-3 rounded-lg border p-4 transition-colors"
+                    :class="
+                        isRadioJar
+                            ? 'bg-muted/20 opacity-60'
+                            : 'hover:bg-muted/10'
+                    "
                 >
                     <Checkbox
                         id="stream_proxy_enabled"
-                        :checked="form.settings_json.stream_proxy_enabled"
-                        :key="
+                        :checked="
+                            !isRadioJar &&
                             form.settings_json.stream_proxy_enabled
-                                ? 'enabled'
-                                : 'disabled'
+                        "
+                        :disabled="isRadioJar"
+                        :key="
+                            isRadioJar
+                                ? 'disabled-radiojar'
+                                : form.settings_json.stream_proxy_enabled
+                                  ? 'enabled'
+                                  : 'disabled'
                         "
                         @update:checked="
                             (checked: boolean | 'indeterminate') => {
-                                form.settings_json.stream_proxy_enabled =
-                                    checked === true;
+                                if (!isRadioJar) {
+                                    form.settings_json.stream_proxy_enabled =
+                                        checked === true;
+                                }
                             }
                         "
                     />
                     <div class="space-y-1">
-                        <Label
-                            for="stream_proxy_enabled"
-                            class="cursor-pointer text-sm font-semibold"
-                        >
-                            {{ $t('radio.stations.enable_stream_proxy') }}
-                        </Label>
+                        <div class="flex items-center gap-2">
+                            <Label
+                                for="stream_proxy_enabled"
+                                class="text-sm font-semibold"
+                                :class="
+                                    isRadioJar
+                                        ? 'cursor-not-allowed opacity-70'
+                                        : 'cursor-pointer'
+                                "
+                            >
+                                {{ $t('radio.stations.enable_stream_proxy') }}
+                            </Label>
+                            <span
+                                v-if="isRadioJar"
+                                class="rounded bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400"
+                            >
+                                {{
+                                    $t(
+                                        'radio.stations.stream_proxy_disabled_radiojar',
+                                    )
+                                }}
+                            </span>
+                        </div>
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.enable_stream_proxy_desc') }}
                         </p>

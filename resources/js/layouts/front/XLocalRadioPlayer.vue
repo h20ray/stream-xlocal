@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import { AlignLeft, ListMusic, Maximize2, Minimize2, X } from '@lucide/vue';
 import { onClickOutside } from '@vueuse/core';
-import { computed, ref, watch, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,6 +42,15 @@ const { playedRequest, dismiss: dismissPlayed } =
     useRequestPlayedNotification();
 
 const playerRef = ref<HTMLElement | null>(null);
+
+let unbindNavigate: (() => void) | null = null;
+
+onMounted(() => {
+    unbindNavigate = router.on('navigate', () => {
+        state.isExpanded = false;
+        state.isFullscreen = false;
+    });
+});
 
 onClickOutside(playerRef, (event) => {
     if (!state.isExpanded || state.isFullscreen) {
@@ -211,6 +221,11 @@ onUnmounted(() => {
     if (skeletonTimer) {
         clearTimeout(skeletonTimer);
         skeletonTimer = null;
+    }
+
+    if (unbindNavigate) {
+        unbindNavigate();
+        unbindNavigate = null;
     }
 });
 
