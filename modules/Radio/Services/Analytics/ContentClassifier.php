@@ -10,7 +10,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $adKeywords = [
-        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'SPOTBAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP',
+        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'SPOTBAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP', 'LOKET', 'SCREEN',
     ];
 
     /**
@@ -43,12 +43,12 @@ class ContentClassifier
     ];
 
     /**
-     * Keywords indicating a News Bulletin / Talk Segment.
+     * Keywords indicating a News Bulletin / Talk Segment / Match broadcast.
      *
      * @var list<string>
      */
     protected array $newsKeywords = [
-        'INSERT NEWS', 'BREAKING', 'HEADLINE', 'BERITA', 'NEWS UPDATE', 'NEWS FLASH',
+        'INSERT NEWS', 'BREAKING', 'HEADLINE', 'BERITA', 'NEWS UPDATE', 'NEWS FLASH', 'VS', 'VS.', 'VERSUS', 'MATCH',
     ];
 
     public function __construct(

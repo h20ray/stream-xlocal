@@ -405,14 +405,22 @@ class StationAnalyticsController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string',
-            'artist' => 'required|string',
+            'artist' => 'nullable|string',
             'new_type' => 'required|string|in:song,ad_spot,sweeper,station_id,promo,cue_code,news',
         ]);
 
         $updatedCount = DB::transaction(function () use ($validated) {
-            $count = RadioSongHistory::where('title', $validated['title'])
-                ->where('artist', $validated['artist'])
-                ->update(['content_type' => $validated['new_type']]);
+            $artist = $validated['artist'] ?? '';
+            $query = RadioSongHistory::where('title', $validated['title']);
+            if (empty($artist)) {
+                $query->where(function ($q) {
+                    $q->whereNull('artist')->orWhere('artist', '');
+                });
+            } else {
+                $query->where('artist', $artist);
+            }
+
+            $count = $query->update(['content_type' => $validated['new_type']]);
 
             if (in_array($validated['new_type'], ['song', 'sweeper'], true)) {
                 RadioSanitizationRule::updateOrCreate(
@@ -441,64 +449,81 @@ class StationAnalyticsController extends Controller
     {
         $validated = $request->validate([
             'primary_title' => 'required|string',
-            'primary_artist' => 'required|string',
+            'primary_artist' => 'nullable|string',
             'secondary_items' => 'required|array|min:1',
             'secondary_items.*.title' => 'required|string',
-            'secondary_items.*.artist' => 'required|string',
+            'secondary_items.*.artist' => 'nullable|string',
         ]);
 
         $result = DB::transaction(function () use ($validated) {
-            $slugBase = $validated['primary_artist'].'-'.$validated['primary_title'];
+            $primaryArtist = $validated['primary_artist'] ?? '';
+            $slugBase = $primaryArtist !== '' ? $primaryArtist.'-'.$validated['primary_title'] : $validated['primary_title'];
             $primarySlug = Str::slug($slugBase) ?: 'track-'.md5($slugBase);
 
             $parentTrack = RadioTrack::firstOrCreate(
                 ['slug' => $primarySlug],
                 [
                     'canonical_title' => $validated['primary_title'],
-                    'canonical_artist' => $validated['primary_artist'],
+                    'canonical_artist' => $primaryArtist,
                     'genre' => 'Pop',
                     'play_count' => 0,
                 ]
             );
 
-            RadioSongHistory::where('title', $validated['primary_title'])
-                ->where('artist', $validated['primary_artist'])
-                ->whereNull('track_id')
-                ->update(['track_id' => $parentTrack->id]);
+            $query = RadioSongHistory::where('title', $validated['primary_title'])
+                ->whereNull('track_id');
+            if (empty($primaryArtist)) {
+                $query->where(function ($q) {
+                    $q->whereNull('artist')->orWhere('artist', '');
+                });
+            } else {
+                $query->where('artist', $primaryArtist);
+            }
+            $query->update(['track_id' => $parentTrack->id]);
 
             $mergedCount = 0;
 
             foreach ($validated['secondary_items'] as $item) {
-                $count = RadioSongHistory::where('title', $item['title'])
-                    ->where('artist', $item['artist'])
-                    ->update([
-                        'title' => $validated['primary_title'],
-                        'artist' => $validated['primary_artist'],
-                        'track_id' => $parentTrack->id,
-                    ]);
+                $itemArtist = $item['artist'] ?? '';
+                $itemQuery = RadioSongHistory::where('title', $item['title']);
+                if (empty($itemArtist)) {
+                    $itemQuery->where(function ($q) {
+                        $q->whereNull('artist')->orWhere('artist', '');
+                    });
+                } else {
+                    $itemQuery->where('artist', $itemArtist);
+                }
+
+                $count = $itemQuery->update([
+                    'title' => $validated['primary_title'],
+                    'artist' => $primaryArtist,
+                    'track_id' => $parentTrack->id,
+                ]);
 
                 $mergedCount += $count;
 
                 RadioTrackVariant::firstOrCreate([
                     'track_id' => $parentTrack->id,
                     'variant_title' => $item['title'],
-                    'variant_artist' => $item['artist'],
+                    'variant_artist' => $itemArtist,
                 ], [
                     'version_type' => 'original',
                     'play_count' => $count,
                 ]);
 
-                RadioSanitizationRule::updateOrCreate(
-                    [
-                        'rule_type' => 'artist_variant',
-                        'pattern_from' => mb_strtolower($item['artist']),
-                    ],
-                    [
-                        'replacement_to' => $validated['primary_artist'],
-                        'is_active' => true,
-                        'notes' => "Merged into canonical artist {$validated['primary_artist']}",
-                    ]
-                );
+                if ($itemArtist !== '') {
+                    RadioSanitizationRule::updateOrCreate(
+                        [
+                            'rule_type' => 'artist_variant',
+                            'pattern_from' => mb_strtolower($itemArtist),
+                        ],
+                        [
+                            'replacement_to' => $primaryArtist,
+                            'is_active' => true,
+                            'notes' => "Merged into canonical artist {$primaryArtist}",
+                        ]
+                    );
+                }
             }
 
             $parentTrack->update([

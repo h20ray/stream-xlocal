@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { AlertCircle, BadgeCheck, Gem, Music } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
+import { useStationTitleEffect } from '@/composables/useStationTitleEffect';
 import type { PlayerState } from '@/composables/useXLocalPlayer';
 import {
     applyAndoruInkTokens,
@@ -71,20 +72,11 @@ watch(
     { deep: true },
 );
 
-const titleEffect = computed(() => {
-    if (!isStationPremium.value) {
-        return null;
-    }
-
-    const sj = props.state.station?.settings_json;
-    const fx = sj?.title_effect;
-
-    return fx && fx !== 'none' ? fx : null;
-});
-
-const titleEffectTrigger = computed(() => {
-    return props.state.isPlaying ? 'always' : 'disabled';
-});
+const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
+    () => props.state.station,
+    () => isStationPremium.value,
+    () => props.state.isPlaying,
+);
 </script>
 
 <template>
@@ -145,14 +137,16 @@ const titleEffectTrigger = computed(() => {
 
         <!-- Track info / error -->
         <div
-            class="flex min-w-0 flex-col justify-center gap-0.5 overflow-visible"
+            class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-visible"
         >
-            <div class="flex min-w-0 items-center gap-1.5 overflow-visible">
-                <!-- With text effect: overflow must be visible so glow/shadow isn't clipped -->
+            <div
+                class="flex max-w-full min-w-0 items-center gap-1.5 overflow-visible"
+            >
+                <!-- With text effect: padded container so glow and embers fit unclipped -->
                 <Link
                     v-if="titleEffect"
                     :href="stationUrl"
-                    class="-mx-1.5 max-w-full overflow-visible px-1.5 text-sm font-semibold whitespace-nowrap text-foreground no-underline"
+                    class="-mx-1.5 -my-2 max-w-full min-w-0 overflow-visible px-1.5 py-2 text-sm font-semibold text-foreground no-underline"
                     :title="props.state.station?.name"
                     @click.stop
                 >
@@ -181,7 +175,7 @@ const titleEffectTrigger = computed(() => {
                 <template v-else>
                     <Link
                         :href="stationUrl"
-                        class="-mx-1.5 max-w-full truncate px-1.5 text-sm font-semibold text-foreground no-underline"
+                        class="-mx-1.5 -my-2 max-w-full truncate px-1.5 py-2 text-sm font-semibold text-foreground no-underline"
                         :title="props.state.station?.name"
                         @click.stop
                     >

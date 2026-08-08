@@ -491,7 +491,7 @@ const emit = defineEmits<{
                         {{ $t('radio.stations.title_effect_preview') }}
                     </Label>
                     <div
-                        class="flex h-20 items-center justify-center overflow-hidden rounded-md bg-background/80 p-2 shadow-inner"
+                        class="flex min-h-20 items-center justify-center overflow-visible rounded-md bg-background/80 p-4 shadow-inner"
                     >
                         <AndoruTextEffect
                             :text="form.name || $t('common.radio_station')"

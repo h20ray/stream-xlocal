@@ -300,7 +300,7 @@ onUnmounted(() => {
 <template>
     <span
         ref="stageRef"
-        class="andoru-fx-stage relative inline-flex items-center"
+        class="andoru-fx-stage relative inline-flex max-w-full min-w-0 items-center"
         :class="[triggerClass, customClass, { 'is-active': isActiveState }]"
         @mouseenter="handleMouseEnter"
         @mouseleave="handleMouseLeave"
@@ -317,10 +317,12 @@ onUnmounted(() => {
         </span>
 
         <!-- Grid Stack Container for Rest & Active Layers -->
-        <span class="inline-grid items-center overflow-visible align-middle">
+        <span
+            class="inline-grid max-w-full min-w-0 items-center overflow-visible align-middle"
+        >
             <!-- Native Rest Text Layer (500ms smooth crossfade out) -->
             <span
-                class="andoru-fx-rest-layer col-start-1 row-start-1 whitespace-nowrap transition-opacity duration-500 ease-in-out"
+                class="andoru-fx-rest-layer col-start-1 row-start-1 max-w-full min-w-0 whitespace-nowrap transition-opacity duration-500 ease-in-out"
                 :class="[
                     isActiveState
                         ? 'pointer-events-none opacity-0'
@@ -334,7 +336,7 @@ onUnmounted(() => {
             <span
                 v-if="activeEffectOption"
                 v-show="isActiveState"
-                class="andoru-fx-active-layer col-start-1 row-start-1 inline-flex items-center overflow-visible whitespace-nowrap transition-opacity duration-500 ease-in-out"
+                class="andoru-fx-active-layer col-start-1 row-start-1 inline-flex max-w-full min-w-0 items-center overflow-visible whitespace-nowrap transition-opacity duration-500 ease-in-out"
                 :class="[
                     isActiveState
                         ? 'opacity-100'

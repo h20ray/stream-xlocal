@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface Item {
     title: string;
-    artist: string;
+    artist: string | null;
     content_type: string;
     play_count: number;
     last_played: string | null;
@@ -45,7 +45,7 @@ const emit = defineEmits<{
 }>();
 
 function itemKey(item: Item): string {
-    return `${item.artist}|${item.title}|${item.content_type}`;
+    return `${item.artist || ''}|${item.title}|${item.content_type}`;
 }
 
 function isSelected(item: Item): boolean {

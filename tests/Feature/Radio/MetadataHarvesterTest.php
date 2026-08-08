@@ -11,7 +11,12 @@ use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Jobs\HarvestStationMetadataJob;
 use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\Analytics\MetadataPipeline;
+use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\IcyMetadataExtractor;
+use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\MetadataService;
+use Modules\Radio\Services\ProviderManager;
 use Tests\TestCase;
 
 class MetadataHarvesterTest extends TestCase
@@ -258,6 +263,93 @@ class MetadataHarvesterTest extends TestCase
             ->assertJsonPath('overview.total_harvests', 1)
             ->assertJsonPath('recent_logs.data.0.status', 'success')
             ->assertJsonPath('recent_logs.data.0.title', 'Hits');
+    }
+
+    public function test_opportunistic_harvest_triggers_command_when_due(): void
+    {
+        Queue::fake();
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinutes(10)->toIso8601String());
+
+        $service = $this->opportunisticHarvestService();
+
+        $service->syncIfStale($this->station);
+
+        // The opportunistic trigger runs the harvest command, which dispatches a job.
+        Queue::assertPushed(HarvestStationMetadataJob::class);
+    }
+
+    public function test_opportunistic_harvest_is_globally_throttled_to_once_per_minute(): void
+    {
+        Queue::fake();
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinutes(10)->toIso8601String());
+
+        $service = $this->opportunisticHarvestService();
+
+        // First stale sync dispatches a harvest...
+        $service->syncIfStale($this->station);
+        Queue::assertPushed(HarvestStationMetadataJob::class, 1);
+
+        // ...a second stale sync within the 60s throttle window must not.
+        $service->syncIfStale($this->station);
+        Queue::assertPushed(HarvestStationMetadataJob::class, 1);
+    }
+
+    public function test_opportunistic_harvest_skips_when_harvest_not_due(): void
+    {
+        Queue::fake();
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', json_encode([$this->station->id]));
+        // Harvest ran a minute ago — below the ~115s opportunistic gate.
+        Setting::set('auto_harvester_last_dispatch_at', now()->subMinute()->toIso8601String());
+
+        $service = $this->opportunisticHarvestService();
+
+        $service->syncIfStale($this->station);
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_opportunistic_harvest_skips_when_no_stations_in_scope(): void
+    {
+        Queue::fake();
+
+        Setting::set('auto_probe_plugin_enabled', 'true');
+        Setting::set('auto_probe_scope_ids', '[]');
+
+        $service = $this->opportunisticHarvestService();
+
+        $service->syncIfStale($this->station);
+
+        Queue::assertNothingPushed();
+    }
+
+    /**
+     * A MetadataService whose sync() is stubbed to a no-op so the
+     * opportunistic-harvest trigger can be exercised without real network IO.
+     */
+    protected function opportunisticHarvestService(): MetadataService
+    {
+        $mock = $this->getMockBuilder(MetadataService::class)
+            ->setConstructorArgs([
+                app(ProviderManager::class),
+                app(ArtworkResolverManager::class),
+                app(LyricsService::class),
+                app(IcyMetadataExtractor::class),
+                app(MetadataPipeline::class),
+            ])
+            ->onlyMethods(['sync'])
+            ->getMock();
+
+        $mock->method('sync')->willReturn(null);
+
+        return $mock;
     }
 
     public function test_success_harvester_logs_are_throttled_to_one_per_five_minutes(): void

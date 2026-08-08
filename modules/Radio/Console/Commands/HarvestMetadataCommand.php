@@ -101,7 +101,7 @@ class HarvestMetadataCommand extends Command
                 continue;
             }
 
-            if ($force) {
+            if ($force || config('queue.default') === 'sync') {
                 HarvestStationMetadataJob::dispatchSync($station);
             } else {
                 // Distribute network load across worker queue execution window (0 to 45 seconds jitter)

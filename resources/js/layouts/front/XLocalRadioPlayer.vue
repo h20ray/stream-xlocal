@@ -269,7 +269,7 @@ function handleBarClick(): void {
         <div
             v-if="state.isExpanded"
             :class="[
-                'absolute top-0 right-0 bottom-14 left-0 flex min-h-0 flex-col border-b border-sidebar-border/50 transition-all duration-300',
+                'absolute top-0 right-0 bottom-14 left-0 z-10 flex min-h-0 flex-col overflow-hidden border-b border-sidebar-border/50 bg-background/98 backdrop-blur-md transition-all duration-300',
                 isFullscreen
                     ? 'px-6 pt-6 pb-2 md:px-12 md:pt-8 md:pb-3'
                     : 'px-4 pt-4 pb-2',
@@ -481,8 +481,7 @@ function handleBarClick(): void {
 
         <!-- Main Player Bar (56px h-14) -->
         <div
-            class="absolute right-0 bottom-0 left-0 flex h-14 items-center px-4 sm:px-6"
-            style="overflow: visible"
+            class="absolute right-0 bottom-0 left-0 z-0 flex h-14 items-center px-4 sm:px-6"
         >
             <!-- Progress bar (top edge) -->
             <div

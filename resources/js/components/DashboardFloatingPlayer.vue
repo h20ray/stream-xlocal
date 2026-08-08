@@ -1,12 +1,48 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import { Button } from '@/components/ui/button';
+import { useStationTitleEffect } from '@/composables/useStationTitleEffect';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import {
+    applyAndoruInkTokens,
+    resolveStationSeedColor,
+} from '@/lib/andoruColorSystem';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 
 const { state, pause, resume, stop } = useXLocalPlayer();
+const containerRef = ref<HTMLElement | null>(null);
+
+const isStationPremium = computed(() => {
+    return Boolean(state.station?.isPremium || state.station?.is_premium);
+});
+
+const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
+    () => state.station,
+    () => isStationPremium.value,
+    () => state.isPlaying,
+);
+
+function updateStationColor() {
+    if (state.station && containerRef.value) {
+        const seedColor = resolveStationSeedColor(state.station);
+        applyAndoruInkTokens(containerRef.value, seedColor);
+    }
+}
+
+onMounted(() => {
+    updateStationColor();
+});
+
+watch(
+    () => state.station,
+    () => {
+        updateStationColor();
+    },
+    { deep: true },
+);
 
 function handleTogglePlay() {
     if (state.isPlaying) {
@@ -24,6 +60,7 @@ function handleClose() {
 <template>
     <div
         v-if="state.station"
+        ref="containerRef"
         class="fixed right-6 bottom-6 z-50 flex animate-in items-center gap-3 rounded-2xl border border-border/80 bg-card/95 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 slide-in-from-bottom-5 fade-in hover:border-primary/40"
     >
         <!-- Clickable Station Card -->
@@ -58,22 +95,17 @@ function handleClose() {
             <div
                 class="flex max-w-[220px] min-w-[140px] flex-col justify-center text-left"
             >
-                <div class="flex items-center gap-1.5">
-                    <span class="truncate text-xs font-bold text-foreground">
+                <div class="flex items-center gap-1.5 overflow-visible">
+                    <span
+                        class="-mx-1 -my-2 max-w-full px-1 py-2 text-xs font-bold text-foreground"
+                    >
                         <AndoruTextEffect
-                            v-if="
-                                (state.station.isPremium ||
-                                    state.station.is_premium) &&
-                                state.station.settings_json?.title_effect
-                            "
+                            v-if="titleEffect"
                             :text="state.station.name"
-                            :effect="state.station.settings_json?.title_effect"
-                            :trigger="state.isPlaying ? 'always' : 'disabled'"
-                            :seed-color="
-                                state.station.settings_json?.pwa_theme_color ||
-                                state.station.primaryColor ||
-                                state.station.secondaryColor
-                            "
+                            :effect="titleEffect"
+                            :trigger="titleEffectTrigger"
+                            custom-class="andoru-fx-compact"
+                            :seed-color="resolveStationSeedColor(state.station)"
                         />
                         <template v-else>
                             {{ state.station.name }}

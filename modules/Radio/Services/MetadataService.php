@@ -2,7 +2,10 @@
 
 namespace Modules\Radio\Services;
 
+use App\Models\Setting;
 use Exception;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -45,17 +48,79 @@ class MetadataService
             return $cache;
         }
 
+        $result = $cache;
+
         try {
             $newCache = $this->sync($station);
+
             if ($newCache) {
                 $station->setRelation('metadataCache', $newCache);
-
-                return $newCache;
+                $result = $newCache;
             }
-
-            return $cache;
         } finally {
             $lock->release();
+        }
+
+        // Opportunistically trigger the Harvester when active traffic occurs and
+        // a harvest is due. Runs AFTER the per-station sync lock is released so
+        // a long harvest cannot pin the station's sync lock; the global cache
+        // throttle below limits this to once per minute regardless of how many
+        // stations are being polled.
+        $this->triggerOpportunisticHarvest();
+
+        return $result;
+    }
+
+    /**
+     * Auto-triggers harvester probe when active web traffic occurs,
+     * keeping harvester analytics active even without a system cron job.
+     *
+     * Throttled globally to one invocation per 60 seconds, and only when a
+     * harvest is genuinely due (last actual dispatch older than the interval),
+     * so per-request polling of many stations cannot fan out into a swarm of
+     * synchronous harvest runs.
+     */
+    protected function triggerOpportunisticHarvest(): void
+    {
+        try {
+            $enabled = Setting::get('auto_probe_plugin_enabled', 'true') === 'true';
+            if (! $enabled) {
+                return;
+            }
+
+            $scopeIds = json_decode((string) Setting::get('auto_probe_scope_ids', '[]'), true) ?: [];
+            if ($scopeIds === []) {
+                return;
+            }
+
+            $lock = Cache::lock('radio:opportunistic-harvester-lock', 10);
+            if (! $lock->get()) {
+                return;
+            }
+
+            try {
+                // Global throttle: at most one opportunistic harvest per minute.
+                if (Cache::has('radio:opportunistic-harvest-throttle')) {
+                    return;
+                }
+
+                // Gate on the last actual dispatch, not the scheduler heartbeat.
+                $lastRunStr = Setting::get('auto_harvester_last_dispatch_at');
+                if ($lastRunStr) {
+                    $lastRun = Carbon::parse($lastRunStr);
+                    if ($lastRun->diffInSeconds(now()) < 115) {
+                        return;
+                    }
+                }
+
+                Cache::put('radio:opportunistic-harvest-throttle', true, 60);
+
+                Artisan::call('radio:harvest-metadata');
+            } finally {
+                $lock->release();
+            }
+        } catch (\Throwable) {
+            // fail-silent
         }
     }
 

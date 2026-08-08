@@ -14,7 +14,7 @@ import TrackMergeDialog from './TrackMergeDialog.vue';
 
 interface Item {
     title: string;
-    artist: string;
+    artist: string | null;
     content_type: string;
     play_count: number;
     last_played: string | null;
@@ -81,7 +81,7 @@ const contentTypeOptions: Array<{ value: string; label: string }> = [
 ];
 
 function itemKey(item: Item): string {
-    return `${item.artist}|${item.title}|${item.content_type}`;
+    return `${item.artist || ''}|${item.title}|${item.content_type}`;
 }
 
 const contentTypeTitles: Record<string, string> = {
@@ -295,7 +295,7 @@ async function handleReclassify(item: Item, newType: string): Promise<void> {
             },
             body: JSON.stringify({
                 title: item.title,
-                artist: item.artist,
+                artist: item.artist ?? '',
                 new_type: newType,
             }),
         });

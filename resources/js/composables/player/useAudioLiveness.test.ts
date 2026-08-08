@@ -61,7 +61,11 @@ describe('useAudioLiveness dispose', () => {
 
     it('stops the liveness interval on dispose', () => {
         const onStalled = vi.fn();
-        const audio = { currentTime: 10, paused: false } as HTMLAudioElement;
+        const audio = {
+            currentTime: 10,
+            paused: false,
+            readyState: 4,
+        } as HTMLAudioElement;
 
         liveness.startLivenessCheck(
             { id: 1 } as never,
@@ -70,9 +74,9 @@ describe('useAudioLiveness dispose', () => {
             onStalled,
         );
 
-        vi.advanceTimersByTime(9000);
+        vi.advanceTimersByTime(15000);
 
-        // Two stalls without progress should have fired onStalled.
+        // Four stalls without progress should have fired onStalled.
         expect(onStalled).toHaveBeenCalled();
 
         liveness.dispose();

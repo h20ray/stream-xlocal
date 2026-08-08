@@ -122,16 +122,26 @@ class StreamProxyController extends Controller
         }
 
         // Web Server Offloading (X-Accel-Redirect for Nginx).
-        // Only activated when PHP actually runs behind Nginx — a plain client
-        // cannot be trusted to announce the web server. Requires the nginx
-        // `location /internal-stream-proxy { internal; proxy_pass ...; }` block
-        // to be configured, otherwise the stream response is empty.
+        // Emits X-Accel-Redirect header when enabled in site settings. Works on
+        // Nginx standalone as well as Nginx reverse proxy setups (e.g. Plesk / cPanel).
         $offloadingEnabled = (bool) Setting::get('radio_stream_offloading_enabled', false);
         $serverSoftware = $request->server('SERVER_SOFTWARE', '');
-        if ($offloadingEnabled && is_string($serverSoftware) && str_contains(strtolower($serverSoftware), 'nginx')) {
+        if (! is_string($serverSoftware)) {
+            $serverSoftware = '';
+        }
+        $isNginx = str_contains(strtolower($serverSoftware), 'nginx')
+            || $request->hasHeader('X-Forwarded-Server')
+            || $request->hasHeader('X-Real-IP');
+
+        if ($offloadingEnabled && $isNginx) {
             return response('', 200, [
                 'X-Accel-Redirect' => '/internal-stream-proxy?url='.urlencode($streamUrl),
                 'Content-Type' => $this->detectContentType($streamUrl),
+                'Cache-Control' => 'no-cache, no-store, must-revalidate, private',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-Accel-Buffering' => 'no',
             ]);
         }
 
@@ -167,11 +177,16 @@ class StreamProxyController extends Controller
             }
 
             @ob_implicit_flush(true);
+            if (function_exists('apache_setenv')) {
+                @apache_setenv('no-gzip', '1');
+            }
+            @ini_set('zlib.output_compression', '0');
+
             stream_set_timeout($fp, 15);
-            stream_set_chunk_size($fp, 16384);
+            stream_set_chunk_size($fp, 4096);
 
             while (! feof($fp) && ! connection_aborted()) {
-                $buffer = fread($fp, 16384);
+                $buffer = fread($fp, 4096);
                 if ($buffer === false) {
                     break;
                 }

@@ -38,7 +38,12 @@ export function useAudioLiveness() {
         livenessTimer = setInterval(() => {
             const currentAudio = getAudio();
 
-            if (!currentAudio || !getIsPlaying() || currentAudio.paused) {
+            if (
+                !currentAudio ||
+                !getIsPlaying() ||
+                currentAudio.paused ||
+                currentAudio.readyState < 2
+            ) {
                 return;
             }
 
@@ -47,7 +52,7 @@ export function useAudioLiveness() {
             if (Math.abs(current - lastPlayTime) < 0.05) {
                 stalledCount++;
 
-                if (stalledCount >= 2) {
+                if (stalledCount >= 4) {
                     stopLivenessCheck();
                     onStalled(station);
                 }

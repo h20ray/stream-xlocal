@@ -207,6 +207,34 @@ class MetadataClassificationOperationsTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_recategorize_metadata_with_null_or_empty_artist(): void
+    {
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Station ID Jingle',
+            'artist' => '',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'Station ID Jingle',
+                'artist' => null,
+                'new_type' => 'station_id',
+            ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'updated_records' => 1,
+            ]);
+
+        $this->assertDatabaseHas('radio_song_history', [
+            'title' => 'Station ID Jingle',
+            'content_type' => 'station_id',
+        ]);
+    }
+
     public function test_admin_can_merge_duplicate_tracks(): void
     {
         $primaryHistory = RadioSongHistory::create([

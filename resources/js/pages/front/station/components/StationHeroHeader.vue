@@ -213,7 +213,7 @@ function onDebugEffectChange(e: Event): void {
                                 </div>
                             </div>
                             <h1
-                                class="-mx-2 truncate overflow-visible px-2 py-1 text-xl font-bold text-foreground sm:text-3xl"
+                                class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground sm:text-3xl"
                             >
                                 <AndoruTextEffect
                                     v-if="station.settings_json?.title_effect"
@@ -411,7 +411,7 @@ function onDebugEffectChange(e: Event): void {
                     </div>
                 </div>
                 <h1
-                    class="-mx-2 truncate overflow-visible px-2 py-1 text-xl font-bold text-foreground"
+                    class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground"
                 >
                     <AndoruTextEffect
                         v-if="station.settings_json?.title_effect"
