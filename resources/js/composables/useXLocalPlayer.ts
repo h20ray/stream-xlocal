@@ -39,8 +39,11 @@ liveness.setupNetworkListeners(
     () => {
         if (state.station && (state.error || playback.getIsReconnecting())) {
             playback.clearRetry(() => liveness.stopLivenessCheck());
-            playback.initAudio(state.station, state, () =>
-                liveness.stopLivenessCheck(),
+            playback.initAudio(
+                state.station,
+                state,
+                () => liveness.stopLivenessCheck(),
+                makeStartLivenessCallback(false),
             );
         }
     },
@@ -61,6 +64,34 @@ liveness.setupNetworkListeners(
         }
     },
 );
+
+/**
+ * Builds the liveness-restart callback threaded through initAudio /
+ * handleStreamFailure. When `withMetadata` is true it also (re)starts the
+ * metadata tracker, which is needed after resume (pause stopped it).
+ */
+function makeStartLivenessCallback(withMetadata: boolean) {
+    const startLivenessCallback = (st: PlayerStation): void => {
+        if (withMetadata) {
+            metadata.startMetadata(st, state, playback.getAudio);
+        }
+
+        liveness.startLivenessCheck(
+            st,
+            playback.getAudio,
+            () => state.isPlaying,
+            (failedSt) =>
+                playback.handleStreamFailure(
+                    failedSt,
+                    state,
+                    () => liveness.stopLivenessCheck(),
+                    startLivenessCallback,
+                ),
+        );
+    };
+
+    return startLivenessCallback;
+}
 
 function normalizeStation(station: PlayerStation): PlayerStation {
     return {
@@ -123,26 +154,22 @@ export function useXLocalPlayer() {
 
         watchLyricsScoped();
 
+        const startLivenessCallback = makeStartLivenessCallback(false);
+
         playback.initAudio(
             normalized,
             state,
             () => liveness.stopLivenessCheck(),
-            (st) =>
-                liveness.startLivenessCheck(
-                    st,
-                    playback.getAudio,
-                    () => state.isPlaying,
-                    (failedSt) =>
-                        playback.handleStreamFailure(failedSt, state, () =>
-                            liveness.stopLivenessCheck(),
-                        ),
-                ),
+            startLivenessCallback,
         );
 
         metadata.startMetadata(normalized, state, playback.getAudio, () => {
             if (state.station) {
-                playback.handleStreamFailure(state.station, state, () =>
-                    liveness.stopLivenessCheck(),
+                playback.handleStreamFailure(
+                    state.station,
+                    state,
+                    () => liveness.stopLivenessCheck(),
+                    startLivenessCallback,
                 );
             }
         });
@@ -163,18 +190,7 @@ export function useXLocalPlayer() {
         playback.resumePlayback(
             state,
             () => liveness.stopLivenessCheck(),
-            (st) => {
-                metadata.startMetadata(st, state, playback.getAudio);
-                liveness.startLivenessCheck(
-                    st,
-                    playback.getAudio,
-                    () => state.isPlaying,
-                    (failedSt) =>
-                        playback.handleStreamFailure(failedSt, state, () =>
-                            liveness.stopLivenessCheck(),
-                        ),
-                );
-            },
+            makeStartLivenessCallback(true),
             (st) => play(st),
         );
     }

@@ -9,6 +9,13 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let loadTimeout: ReturnType<typeof setTimeout> | null = null;
 let isReconnecting = false;
 
+/**
+ * Cancels any in-flight hot swap (standby stream). Stops the swap timer,
+ * pauses the standby element and releases its 'playing' listener so a stale
+ * callback can never re-init audio after the user paused or switched stations.
+ */
+let cancelHotSwap: (() => void) | null = null;
+
 function getAudioDiagnostics(el: HTMLAudioElement | null) {
     if (!el) {
         return null;
@@ -74,19 +81,30 @@ export function useAudioPlayback() {
         }
     }
 
-    function clearRetry(stopLiveness?: () => void): void {
+    function clearRetry(
+        stopLiveness?: () => void,
+        preserveRetryCount = false,
+    ): void {
         if (retryTimer !== null) {
             clearTimeout(retryTimer);
             retryTimer = null;
         }
 
-        retryCount = 0;
+        cancelHotSwap?.();
+        cancelHotSwap = null;
+
+        if (!preserveRetryCount) {
+            retryCount = 0;
+        }
+
         isReconnecting = false;
         stopLiveness?.();
     }
 
     function destroyAudio(): void {
         clearLoadTimeout();
+        cancelHotSwap?.();
+        cancelHotSwap = null;
 
         if (audio) {
             try {
@@ -103,10 +121,156 @@ export function useAudioPlayback() {
         }
     }
 
+    function attemptHotSwap(
+        station: PlayerStation,
+        state: PlayerState,
+        stopLiveness: () => void,
+        startLiveness?: (station: PlayerStation) => void,
+    ): boolean {
+        if (!audio || isReconnecting) {
+            return false;
+        }
+
+        isReconnecting = true;
+        state.isLoading = true;
+
+        let streamUrl = station.streamUrl;
+
+        try {
+            const baseOrigin =
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost';
+            const url = new URL(streamUrl, baseOrigin);
+
+            url.searchParams.set('_t', Date.now().toString());
+            streamUrl = url.toString();
+        } catch {
+            // Fallback
+        }
+
+        const standbyAudio = new Audio();
+        let swapTimer: ReturnType<typeof setTimeout> | null = null;
+        let settled = false;
+
+        const cleanupStandby = (): void => {
+            if (swapTimer) {
+                clearTimeout(swapTimer);
+                swapTimer = null;
+            }
+
+            standbyAudio.removeEventListener('playing', onPlaying);
+
+            try {
+                standbyAudio.pause();
+                standbyAudio.src = '';
+                standbyAudio.load();
+            } catch {
+                // Ignore cleanup errors
+            }
+        };
+
+        const finalize = (): void => {
+            settled = true;
+            cancelHotSwap = null;
+            cleanupStandby();
+            isReconnecting = false;
+        };
+
+        // Fall back to a normal reconnect when the standby stream does not
+        // reach 'playing' within 5s. Fires after play() rejects (AbortError)
+        // too, so a genuinely dead standby only ever reconnects once.
+        const reconnectAfterTimeout = (): void => {
+            swapTimer = null;
+            finalize();
+            initAudio(station, state, stopLiveness, startLiveness);
+        };
+
+        const onPlaying = (): void => {
+            if (swapTimer) {
+                clearTimeout(swapTimer);
+                swapTimer = null;
+            }
+
+            if (settled || !state.station || state.station.id !== station.id) {
+                // User paused/switched away while the standby was buffering.
+                // Abandon the swap entirely so nothing reconnects it later.
+                settled = true;
+                isReconnecting = false;
+                cleanupStandby();
+
+                return;
+            }
+
+            const oldAudio = audio;
+            audio = standbyAudio;
+            cancelHotSwap = null;
+
+            if (oldAudio) {
+                try {
+                    (oldAudio as any).__beforeUnloadCleanup?.();
+                    (oldAudio as any).__playerCleanup?.();
+                    oldAudio.pause();
+                    oldAudio.src = '';
+                    oldAudio.load();
+                } catch {
+                    // Ignore cleanup errors
+                }
+            }
+
+            // Re-init in place with the already-playing standby element. This
+            // re-attaches the stream listeners. The standby is already playing
+            // so initAudio's own 'playing' event will not fire again — reset
+            // the retry budget here and restart liveness tracking explicitly.
+            settled = true;
+            retryCount = 0;
+            initAudio(
+                station,
+                state,
+                stopLiveness,
+                startLiveness,
+                standbyAudio,
+            );
+
+            if (startLiveness && state.station?.id === station.id) {
+                startLiveness(station);
+            }
+        };
+
+        standbyAudio.addEventListener('playing', onPlaying, { once: true });
+        standbyAudio.volume = state.isMuted
+            ? 0
+            : state.volume * (state.isDucked ? 0.05 : 1);
+        standbyAudio.src = streamUrl;
+        standbyAudio.load();
+
+        swapTimer = setTimeout(reconnectAfterTimeout, 5000);
+
+        standbyAudio.play().catch(() => {
+            if (!settled) {
+                reconnectAfterTimeout();
+            }
+        });
+
+        // Registered last so it runs before any other timeout/teardown path.
+        // Marks the swap settled so a still-pending play() rejection cannot
+        // reconnect a stream the user already paused or switched away from.
+        cancelHotSwap = (): void => {
+            if (!settled) {
+                settled = true;
+                cleanupStandby();
+                isReconnecting = false;
+            }
+        };
+
+        return true;
+    }
+
     function handleStreamFailure(
         station: PlayerStation,
         state: PlayerState,
         stopLiveness: () => void,
+        startLiveness?: (station: PlayerStation) => void,
     ): void {
         // Guard against a failure fired for a station the user has already
         // switched away from (stale play()/error from the previous stream).
@@ -118,8 +282,10 @@ export function useAudioPlayback() {
             return;
         }
 
-        stopLiveness();
-
+        // Every recovery attempt — hot swap or delayed retry — draws from the
+        // same budget so a permanently-dead stream still surfaces a hard error
+        // instead of hot-swapping forever. A successful 'playing' event resets
+        // the counter (see initAudio.onPlaying).
         if (retryCount >= MAX_RETRIES) {
             state.error = translate('player.error');
             state.isPlaying = false;
@@ -131,11 +297,20 @@ export function useAudioPlayback() {
             return;
         }
 
+        retryCount++;
+
+        if (state.isPlaying && audio) {
+            if (attemptHotSwap(station, state, stopLiveness, startLiveness)) {
+                return;
+            }
+        }
+
+        stopLiveness();
+
         isReconnecting = true;
         state.isLoading = true;
         state.isPlaying = true;
         state.error = translate('player.reconnecting');
-        retryCount++;
 
         const delay = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
 
@@ -152,8 +327,7 @@ export function useAudioPlayback() {
                 state.station.id === station.id &&
                 isReconnecting
             ) {
-                isReconnecting = false;
-                initAudio(station, state, stopLiveness);
+                initAudio(station, state, stopLiveness, startLiveness);
             }
         }, delay);
     }
@@ -173,12 +347,20 @@ export function useAudioPlayback() {
         state: PlayerState,
         stopLiveness: () => void,
         startLiveness?: (station: PlayerStation) => void,
+        existingAudio?: HTMLAudioElement,
     ): void {
-        // Cancel ongoing retries and load timeouts from previous stream
-        clearRetry(stopLiveness);
-        destroyAudio();
+        // Cancel ongoing retries and load timeouts from previous stream.
+        // The retry budget survives a reconnect so a dead stream still reaches
+        // MAX_RETRIES and surfaces a hard error; only a successful 'playing'
+        // event resets the counter.
+        clearRetry(stopLiveness, true);
 
-        audio = new Audio();
+        if (existingAudio) {
+            audio = existingAudio;
+        } else {
+            destroyAudio();
+            audio = new Audio();
+        }
 
         let streamUrl = station.streamUrl;
 
@@ -233,7 +415,12 @@ export function useAudioPlayback() {
                         );
                     }
 
-                    handleStreamFailure(station, state, stopLiveness);
+                    handleStreamFailure(
+                        station,
+                        state,
+                        stopLiveness,
+                        startLiveness,
+                    );
                 }
             }, 10000);
         };
@@ -339,7 +526,7 @@ export function useAudioPlayback() {
                 );
             }
 
-            handleStreamFailure(station, state, stopLiveness);
+            handleStreamFailure(station, state, stopLiveness, startLiveness);
         };
 
         audio.addEventListener('playing', onPlaying);
@@ -388,7 +575,7 @@ export function useAudioPlayback() {
             }
 
             clearLoadTimeout();
-            handleStreamFailure(station, state, stopLiveness);
+            handleStreamFailure(station, state, stopLiveness, startLiveness);
         });
     }
 
@@ -428,7 +615,12 @@ export function useAudioPlayback() {
                 })
                 .catch(() => {
                     if (state.station) {
-                        handleStreamFailure(state.station, state, stopLiveness);
+                        handleStreamFailure(
+                            state.station,
+                            state,
+                            stopLiveness,
+                            startLiveness,
+                        );
                     }
                 });
         } else if (state.station && playStationFallback) {
