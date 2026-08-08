@@ -78,4 +78,3 @@ withDefaults(
         </div>
     </div>
 </template>
-

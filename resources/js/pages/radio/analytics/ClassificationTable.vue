@@ -204,7 +204,7 @@ function formatDate(dateStr: string | null): string {
                             {{ item.play_count }}
                         </td>
                         <td
-                            class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap"
+                            class="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground"
                         >
                             {{ formatDate(item.last_played) }}
                         </td>

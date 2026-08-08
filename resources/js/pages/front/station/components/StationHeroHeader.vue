@@ -17,6 +17,7 @@ import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { resolveStationSeedColor } from '@/lib/andoruColorSystem';
 import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import type { StationProfile } from '../types';
 
@@ -215,10 +216,7 @@ function onDebugEffectChange(e: Event): void {
                                 class="-mx-2 truncate overflow-visible px-2 py-1 text-xl font-bold text-foreground sm:text-3xl"
                             >
                                 <AndoruTextEffect
-                                    v-if="
-                                        station.is_premium &&
-                                        station.settings_json?.title_effect
-                                    "
+                                    v-if="station.settings_json?.title_effect"
                                     :text="station.name"
                                     :effect="
                                         station.settings_json?.title_effect
@@ -228,10 +226,7 @@ function onDebugEffectChange(e: Event): void {
                                             ?.title_effect_trigger || 'always'
                                     "
                                     :seed-color="
-                                        station.settings_json
-                                            ?.pwa_theme_color ||
-                                        station.primary_color ||
-                                        station.secondary_color
+                                        resolveStationSeedColor(station)
                                     "
                                 />
                                 <template v-else>
@@ -415,8 +410,22 @@ function onDebugEffectChange(e: Event): void {
                         <span>{{ $t('front.station.verified') }}</span>
                     </div>
                 </div>
-                <h1 class="truncate text-xl font-bold text-foreground">
-                    {{ station.name }}
+                <h1
+                    class="-mx-2 truncate overflow-visible px-2 py-1 text-xl font-bold text-foreground"
+                >
+                    <AndoruTextEffect
+                        v-if="station.settings_json?.title_effect"
+                        :text="station.name"
+                        :effect="station.settings_json?.title_effect"
+                        :trigger="
+                            station.settings_json?.title_effect_trigger ||
+                            'always'
+                        "
+                        :seed-color="resolveStationSeedColor(station)"
+                    />
+                    <template v-else>
+                        {{ station.name }}
+                    </template>
                 </h1>
                 <p
                     v-if="station.genre"

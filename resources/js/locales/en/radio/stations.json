@@ -187,6 +187,8 @@
     "provider": "Radio Provider",
     "public": "Public",
     "publish_settings": "Publish Settings",
+    "primary_color": "Station Primary Color",
+    "primary_color_tip": "The main brand identity seed color used across the radio player and text effects.",
     "published": "Published",
     "pwa_background_color": "PWA Background Color",
     "pwa_background_color_tip": "Shown on the splash screen while the app is loading. Use a dark color that matches your brand.",

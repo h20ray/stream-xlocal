@@ -253,8 +253,57 @@ const emit = defineEmits<{
                     </div>
                 </div>
 
-                <!-- PWA Theme & Background Colors -->
-                <div class="grid grid-cols-2 gap-4 border-t border-border pt-4">
+                <!-- Station Brand & PWA Colors -->
+                <div
+                    class="grid grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-3"
+                >
+                    <!-- Station Primary Color -->
+                    <div class="grid gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <Label
+                                for="primary_color"
+                                class="text-sm font-medium text-foreground/90"
+                                >{{ $t('radio.stations.primary_color') }}</Label
+                            >
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <Info
+                                        class="size-3.5 cursor-help text-muted-foreground"
+                                    />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {{ $t('radio.stations.primary_color_tip') }}
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
+                        <div class="flex gap-2">
+                            <div
+                                class="relative size-9 shrink-0 overflow-hidden rounded-md border border-input shadow-sm"
+                            >
+                                <input
+                                    type="color"
+                                    v-model="form.primary_color"
+                                    class="absolute inset-0 size-full cursor-pointer opacity-0"
+                                />
+                                <div
+                                    class="size-full"
+                                    :style="{
+                                        backgroundColor:
+                                            form.primary_color || '#7c3aed',
+                                    }"
+                                />
+                            </div>
+                            <Input
+                                id="primary_color"
+                                v-model="form.primary_color"
+                                class="flex-1 font-mono"
+                                placeholder="#7c3aed"
+                                maxlength="7"
+                            />
+                        </div>
+                        <ColorSafetyBadge :color="form.primary_color" />
+                    </div>
+
                     <!-- Theme Color -->
                     <div class="grid gap-2">
                         <div class="flex items-center gap-1.5">
@@ -449,7 +498,10 @@ const emit = defineEmits<{
                             :effect="form.settings_json.title_effect"
                             :trigger="form.settings_json.title_effect_trigger"
                             custom-class="text-xl font-bold"
-                            :seed-color="form.settings_json.pwa_theme_color"
+                            :seed-color="
+                                form.primary_color ||
+                                form.settings_json.pwa_theme_color
+                            "
                         />
                     </div>
                 </div>

@@ -24,7 +24,9 @@ const DARK_BG = '#09090b';
  * themes, and report the adjusted safe render colors (the scheme's primary
  * tones) alongside the raw ratios.
  */
-export function analyzeColorSafety(rawHex: string | null | undefined): ColorSafetyReport {
+export function analyzeColorSafety(
+    rawHex: string | null | undefined,
+): ColorSafetyReport {
     const raw = (rawHex ?? '').trim();
 
     if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) {

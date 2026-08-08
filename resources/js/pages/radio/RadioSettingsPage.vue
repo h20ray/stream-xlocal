@@ -161,9 +161,7 @@ function submit() {
                                     for="radio_stream_protection_enabled"
                                     class="cursor-pointer text-sm font-semibold"
                                 >
-                                    {{
-                                        $t('radio.settings.stream_protection')
-                                    }}
+                                    {{ $t('radio.settings.stream_protection') }}
                                 </Label>
                                 <p class="text-xs text-muted-foreground">
                                     {{
@@ -198,9 +196,7 @@ function submit() {
                                     for="radio_stream_offloading_enabled"
                                     class="cursor-pointer text-sm font-semibold"
                                 >
-                                    {{
-                                        $t('radio.settings.stream_offloading')
-                                    }}
+                                    {{ $t('radio.settings.stream_offloading') }}
                                 </Label>
                                 <p class="text-xs text-muted-foreground">
                                     {{
@@ -278,9 +274,7 @@ function submit() {
                                 "
                             />
                             <p class="text-xs text-muted-foreground">
-                                {{
-                                    $t('radio.settings.genius_api_token_desc')
-                                }}
+                                {{ $t('radio.settings.genius_api_token_desc') }}
                             </p>
                             <InputError
                                 :message="form.errors.genius_api_token"

@@ -10,24 +10,46 @@ function expectRolePairContrast(primary: string, onPrimary: string): void {
 }
 
 describe('generateAndoruScheme', () => {
-    it('produces the real M3 primary #C00100 for seed red #ff0000 (light tone 40)', () => {
+    it('preserves exact seed #4f46e5 in light mode and generates a vivid dark primary passing WCAG AA', () => {
+        const scheme = generateAndoruScheme('#4f46e5');
+
+        // Light mode preserves exact seed hex because contrast against white is 7.44 >= 4.5
+        expect(scheme.light.primary.hex.toLowerCase()).toBe('#4f46e5');
+        expect(
+            contrastRatio(scheme.light.primary.hex, '#ffffff'),
+        ).toBeGreaterThanOrEqual(AA);
+
+        // Dark mode chooses minimal vivid tone passing 4.5:1 contrast (#837bff tone 60) instead of pale white/lavender (#c3c0ff tone 80)
+        expect(
+            contrastRatio(scheme.dark.primary.hex, '#09090b'),
+        ).toBeGreaterThanOrEqual(AA);
+    });
+
+    it('produces tone 40 fallback #c00100 for seed red #ff0000 which fails AA on white', () => {
         const scheme = generateAndoruScheme('#ff0000');
 
-        // M3 tonal palette: seed hue/chroma, tone 40 in light.
         expect(scheme.light.primary.hex.toLowerCase()).toBe('#c00100');
         expect(scheme.light.primary.tone).toBe(40);
-        expect(scheme.dark.primary.tone).toBe(80);
+        expect(
+            contrastRatio(scheme.dark.primary.hex, '#09090b'),
+        ).toBeGreaterThanOrEqual(AA);
     });
 
     it('pairs every on-color with enough contrast against its surface', () => {
-        const scheme = generateAndoruScheme('#ff0000');
+        const scheme = generateAndoruScheme('#4f46e5');
 
-        expectRolePairContrast(scheme.light.primary.hex, scheme.light.onPrimary.hex);
+        expectRolePairContrast(
+            scheme.light.primary.hex,
+            scheme.light.onPrimary.hex,
+        );
         expectRolePairContrast(
             scheme.light.primaryContainer.hex,
             scheme.light.onPrimaryContainer.hex,
         );
-        expectRolePairContrast(scheme.dark.primary.hex, scheme.dark.onPrimary.hex);
+        expectRolePairContrast(
+            scheme.dark.primary.hex,
+            scheme.dark.onPrimary.hex,
+        );
         expectRolePairContrast(
             scheme.dark.primaryContainer.hex,
             scheme.dark.onPrimaryContainer.hex,
@@ -35,7 +57,13 @@ describe('generateAndoruScheme', () => {
     });
 
     it('keeps the primary chromatic on both themes, never pure black or white', () => {
-        for (const seed of ['#ffff00', '#ff0000', '#00ff00', '#0000ff', '#7c3aed']) {
+        for (const seed of [
+            '#ffff00',
+            '#ff0000',
+            '#00ff00',
+            '#0000ff',
+            '#7c3aed',
+        ]) {
             const scheme = generateAndoruScheme(seed);
 
             expect(scheme.light.primary.hex.toLowerCase()).not.toBe('#ffffff');
@@ -45,15 +73,14 @@ describe('generateAndoruScheme', () => {
         }
     });
 
-    it('keeps default brand purple at its perceptual HCT hue on both themes', () => {
+    it('keeps default brand purple #7c3aed exact in light mode and safe in dark mode', () => {
         const scheme = generateAndoruScheme('#7c3aed');
 
-        // #7c3aed resolves to HCT hue ~302° (CAM16 perceptual hue, distinct
-        // from the HSL hue of 262°).
-        expect(scheme.seedHue).toBeGreaterThanOrEqual(295);
-        expect(scheme.seedHue).toBeLessThanOrEqual(310);
-        expect(scheme.light.primary.tone).toBe(40);
-        expect(scheme.dark.primary.tone).toBe(80);
+        // #7c3aed passes 4.5:1 on white, so light primary preserves exact seed
+        expect(scheme.light.primary.hex.toLowerCase()).toBe('#7c3aed');
+        expect(
+            contrastRatio(scheme.dark.primary.hex, '#09090b'),
+        ).toBeGreaterThanOrEqual(AA);
     });
 
     it('handles pure black and white without NaN', () => {
@@ -68,15 +95,15 @@ describe('generateAndoruScheme', () => {
     });
 
     it('derives distinct secondary and tertiary hues', () => {
-        const scheme = generateAndoruScheme('#ff0000');
+        const scheme = generateAndoruScheme('#4f46e5');
 
         expect(scheme.light.secondary.hex).not.toBe(scheme.light.primary.hex);
         expect(scheme.light.tertiary.hex).not.toBe(scheme.light.primary.hex);
         expect(scheme.light.tertiary.hex).not.toBe(scheme.light.secondary.hex);
     });
 
-    it('keeps light and dark primaries distinct (tone 40 vs tone 80)', () => {
-        const scheme = generateAndoruScheme('#ff0000');
+    it('keeps light and dark primaries distinct', () => {
+        const scheme = generateAndoruScheme('#4f46e5');
 
         expect(scheme.light.primary.hex).not.toBe(scheme.dark.primary.hex);
     });

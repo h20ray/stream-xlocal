@@ -71,7 +71,11 @@ const positionedArtworks = computed<PositionedArtwork[]>(() => {
                     :class="{ 'is-paused': !isVisible }"
                 >
                     <Transition name="wheel-fade" mode="out-in">
-                        <div v-if="hasArtworks" key="artworks" class="size-full">
+                        <div
+                            v-if="hasArtworks"
+                            key="artworks"
+                            class="size-full"
+                        >
                             <img
                                 v-for="(item, index) in positionedArtworks"
                                 :key="`${item.url}-${index}`"
@@ -92,7 +96,7 @@ const positionedArtworks = computed<PositionedArtwork[]>(() => {
                             <div
                                 v-for="(item, index) in positionedArtworks"
                                 :key="index"
-                                class="pointer-events-none absolute overflow-hidden rounded-[20px] border border-border/40 bg-muted/90 shadow-md backdrop-blur-md animate-pulse dark:border-white/10 dark:bg-neutral-800/90 dark:shadow-lg"
+                                class="pointer-events-none absolute animate-pulse overflow-hidden rounded-[20px] border border-border/40 bg-muted/90 shadow-md backdrop-blur-md dark:border-white/10 dark:bg-neutral-800/90 dark:shadow-lg"
                                 :style="{
                                     left: `${item.left}px`,
                                     top: `${item.top}px`,

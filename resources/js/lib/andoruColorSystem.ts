@@ -139,7 +139,7 @@ export function parseColorToHsl(
 }
 
 /**
- * Resolves primary seed color prioritizing station PWA Theme Color, primary_color, then site fallback
+ * Resolves primary seed color prioritizing station primary_color, then pwa_theme_color, then site fallback
  */
 export function resolveStationSeedColor(
     station?: any,
@@ -149,20 +149,8 @@ export function resolveStationSeedColor(
         return fallbackThemeColor || null;
     }
 
-    const pwaColor =
-        station.settings_json?.pwa_theme_color ||
-        station.pwa_theme_color ||
-        station.pwaThemeColor;
-
-    if (pwaColor && typeof pwaColor === 'string' && pwaColor.trim() !== '') {
-        return pwaColor.trim();
-    }
-
-    const primaryColor =
-        station.primary_color ||
-        station.primaryColor ||
-        station.secondary_color ||
-        station.secondaryColor;
+    // 1. Explicit station brand primary_color
+    const primaryColor = station.primary_color || station.primaryColor;
 
     if (
         primaryColor &&
@@ -170,6 +158,37 @@ export function resolveStationSeedColor(
         primaryColor.trim() !== ''
     ) {
         return primaryColor.trim();
+    }
+
+    // 2. Settings JSON PWA theme color (handling stringified JSON)
+    let settings = station.settings_json;
+
+    if (typeof settings === 'string') {
+        try {
+            settings = JSON.parse(settings);
+        } catch {
+            settings = {};
+        }
+    }
+
+    const pwaColor =
+        settings?.pwa_theme_color ||
+        station.pwa_theme_color ||
+        station.pwaThemeColor;
+
+    if (pwaColor && typeof pwaColor === 'string' && pwaColor.trim() !== '') {
+        return pwaColor.trim();
+    }
+
+    // 3. Fallback secondary_color
+    const secondaryColor = station.secondary_color || station.secondaryColor;
+
+    if (
+        secondaryColor &&
+        typeof secondaryColor === 'string' &&
+        secondaryColor.trim() !== ''
+    ) {
+        return secondaryColor.trim();
     }
 
     return fallbackThemeColor || null;
@@ -300,11 +319,11 @@ export function generateAndoruInkTokens(
     const ink3 = roles.tertiary.hex;
 
     // Ink 4/5: hue-rotated companions from the seed's own tonal palette at
-    // fixed tones. Keeps the warm-family gradient identities (gold-foil,
+    // matching primary tone. Keeps the warm-family gradient identities (gold-foil,
     // heatmap) while staying in the same HCT family as the primary.
     const ink4Palette = tonalPaletteAtHue(hue + 40, chroma);
     const ink5Palette = tonalPaletteAtHue(hue + 55, chroma);
-    const companionTone = isDarkTheme ? 80 : 40;
+    const companionTone = roles.primary.tone;
 
     const ink4 = hexFromArgb(ink4Palette.tone(companionTone));
     const ink5 = hexFromArgb(ink5Palette.tone(companionTone));
@@ -346,31 +365,19 @@ export function applyAndoruInkTokens(
     targetEl?: HTMLElement | null,
     seedColor?: string | null,
 ): { dark: AndoruColorTokens; light: AndoruColorTokens } {
-    const darkTokens = generateAndoruInkTokens(seedColor, true);
-    const lightTokens = generateAndoruInkTokens(seedColor, false);
+    const effectiveSeed =
+        seedColor && seedColor.trim() !== ''
+            ? seedColor.trim()
+            : FALLBACK_ANDORU_TOKENS.ink;
+
+    const darkTokens = generateAndoruInkTokens(effectiveSeed, true);
+    const lightTokens = generateAndoruInkTokens(effectiveSeed, false);
     const element =
         targetEl ||
         (typeof document !== 'undefined' ? document.documentElement : null);
 
     if (!element) {
         return { dark: darkTokens, light: lightTokens };
-    }
-
-    if (!seedColor || seedColor.trim() === '') {
-        element.style.removeProperty('--andoru-ink-dark');
-        element.style.removeProperty('--andoru-ink-light');
-        element.style.removeProperty('--andoru-ink-2-dark');
-        element.style.removeProperty('--andoru-ink-2-light');
-        element.style.removeProperty('--andoru-ink-3-dark');
-        element.style.removeProperty('--andoru-ink-3-light');
-        element.style.removeProperty('--andoru-ink-4-dark');
-        element.style.removeProperty('--andoru-ink-4-light');
-        element.style.removeProperty('--andoru-ink-5-dark');
-        element.style.removeProperty('--andoru-ink-5-light');
-        element.style.removeProperty('--andoru-ink-glow-dark');
-        element.style.removeProperty('--andoru-ink-glow-light');
-
-        return { dark: FALLBACK_ANDORU_TOKENS, light: FALLBACK_ANDORU_TOKENS };
     }
 
     element.style.setProperty('--andoru-ink-dark', darkTokens.ink);

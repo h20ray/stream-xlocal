@@ -15,7 +15,9 @@ const props = withDefaults(
     },
 );
 
-const report = computed<ColorSafetyReport>(() => analyzeColorSafety(props.color));
+const report = computed<ColorSafetyReport>(() =>
+    analyzeColorSafety(props.color),
+);
 
 const passesLightAA = computed(() => report.value.ratioLight >= 4.5);
 const passesDarkAA = computed(() => report.value.ratioDark >= 4.5);
@@ -28,16 +30,22 @@ function ratioLabel(ratio: number): string {
 <template>
     <div class="mt-2 space-y-1.5 text-xs" data-testid="color-safety-badge">
         <template v-if="report.label === 'invalid'">
-            <div class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+            <div
+                class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400"
+            >
                 <TriangleAlert class="size-3.5 shrink-0" />
                 <span>{{ $t('common.color_safety.invalid') }}</span>
             </div>
         </template>
 
         <template v-else-if="report.label === 'adjusted'">
-            <div class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+            <div
+                class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400"
+            >
                 <TriangleAlert class="size-3.5 shrink-0" />
-                <span class="font-medium">{{ $t('common.color_safety.adjusted') }}</span>
+                <span class="font-medium">{{
+                    $t('common.color_safety.adjusted')
+                }}</span>
             </div>
 
             <div
@@ -110,13 +118,14 @@ function ratioLabel(ratio: number): string {
         </template>
 
         <template v-else>
-            <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+            <div
+                class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"
+            >
                 <ShieldCheck class="size-3.5 shrink-0" />
-                <span class="font-medium">{{ $t('common.color_safety.pass') }}</span>
-                <span
-                    v-if="!compact"
-                    class="text-[10px] text-muted-foreground"
-                >
+                <span class="font-medium">{{
+                    $t('common.color_safety.pass')
+                }}</span>
+                <span v-if="!compact" class="text-[10px] text-muted-foreground">
                     {{ $t('common.color_safety.light') }} AA ·
                     {{ $t('common.color_safety.dark') }} AA
                 </span>

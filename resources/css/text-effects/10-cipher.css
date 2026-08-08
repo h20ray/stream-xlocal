@@ -2,9 +2,8 @@
 .fx-decoder {
     font-family: inherit;
     letter-spacing: inherit;
-    color: var(--andoru-ink-3);
-    text-shadow: 0 0 8px
-        color-mix(in srgb, var(--andoru-ink-3) 50%, transparent);
+    color: var(--andoru-ink);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--andoru-ink) 50%, transparent);
     transition:
         color 300ms ease,
         text-shadow 300ms ease;

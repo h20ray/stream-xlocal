@@ -1,7 +1,13 @@
-import { Hct, hexFromArgb, TonalPalette } from '@material/material-color-utilities';
+import {
+    Hct,
+    hexFromArgb,
+    TonalPalette,
+} from '@material/material-color-utilities';
 
 /** The Material-3 tonal palette stops. */
-export const TONAL_STOPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100] as const;
+export const TONAL_STOPS = [
+    0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100,
+] as const;
 
 export interface HctSeed {
     hue: number;
@@ -65,5 +71,7 @@ export function generateTonalPalette(
     const palette = TonalPalette.fromHueAndChroma(seed.hue, seed.chroma);
     const stops = opts?.stops ?? TONAL_STOPS;
 
-    return Object.fromEntries(stops.map((t) => [t, hexFromArgb(palette.tone(t))]));
+    return Object.fromEntries(
+        stops.map((t) => [t, hexFromArgb(palette.tone(t))]),
+    );
 }

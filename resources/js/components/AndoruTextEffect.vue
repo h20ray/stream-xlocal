@@ -189,19 +189,16 @@ const handleMouseLeave = () => {
     isMouseOver.value = false;
 
     if (props.trigger === 'hover') {
-        if (completedLettersSet.size >= letters.value.length) {
-            isHoverActive.value = false;
-        } else {
-            if (fallbackTimer) {
-                clearTimeout(fallbackTimer);
-            }
-
-            fallbackTimer = setTimeout(() => {
-                if (!isMouseOver.value) {
-                    isHoverActive.value = false;
-                }
-            }, 5000);
+        if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
         }
+
+        // Give keyframe animations time to finish their current iteration cycle cleanly (e.g. 2.5s)
+        fallbackTimer = setTimeout(() => {
+            if (!isMouseOver.value) {
+                isHoverActive.value = false;
+            }
+        }, 2500);
     }
 };
 
@@ -211,7 +208,13 @@ const handleClick = () => {
     }
 };
 
-const handleAnimationIteration = (e: AnimationEvent) => {
+/**
+ * Marks a letter animation frame as completed when the mouse has left and the
+ * effect is hover-triggered. Fired from both animationiteration and
+ * animationend; once every letter finished its cycle, deactivate the hover
+ * state early (otherwise the fallbackTimer in handleMouseLeave handles it).
+ */
+function handleHoverAnimationEvent(e: AnimationEvent): void {
     const target = e.target as HTMLElement;
 
     if (props.trigger === 'hover' && !isMouseOver.value) {
@@ -247,45 +250,10 @@ const handleAnimationIteration = (e: AnimationEvent) => {
             }
         }
     }
-};
+}
 
-const handleAnimationEnd = (e: AnimationEvent) => {
-    const target = e.target as HTMLElement;
-
-    if (props.trigger === 'hover' && !isMouseOver.value) {
-        if (activeEffectOption.value?.renderType === 'letters') {
-            if (
-                target &&
-                target.style &&
-                target.style.getPropertyValue('--i')
-            ) {
-                const letterIdx = parseInt(
-                    target.style.getPropertyValue('--i'),
-                    10,
-                );
-
-                if (!isNaN(letterIdx)) {
-                    completedLettersSet.add(letterIdx);
-                    target.classList.add('is-paused-letter');
-                }
-            }
-
-            if (completedLettersSet.size >= letters.value.length) {
-                isHoverActive.value = false;
-
-                if (fallbackTimer) {
-                    clearTimeout(fallbackTimer);
-                }
-            }
-        } else {
-            isHoverActive.value = false;
-
-            if (fallbackTimer) {
-                clearTimeout(fallbackTimer);
-            }
-        }
-    }
-};
+const handleAnimationIteration = handleHoverAnimationEvent;
+const handleAnimationEnd = handleHoverAnimationEvent;
 
 const isActiveState = computed(() => {
     if (!activeEffectOption.value) {
@@ -321,6 +289,11 @@ watch(
 
 onUnmounted(() => {
     stopDecoderEffect();
+
+    if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+    }
 });
 </script>
 

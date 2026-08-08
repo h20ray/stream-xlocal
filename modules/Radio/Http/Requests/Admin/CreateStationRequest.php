@@ -104,6 +104,7 @@ class CreateStationRequest extends FormRequest
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
             'settings_json' => ['nullable', 'array'],
             'settings_json.artwork_source' => ['nullable', 'string', 'max:255'],

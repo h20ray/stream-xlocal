@@ -1,4 +1,5 @@
 import { hexFromArgb, TonalPalette } from '@material/material-color-utilities';
+import { contrastRatio, wcagForeground } from './colorContrast';
 import { seedToHct } from './tonalPalette';
 import type { HctSeed } from './tonalPalette';
 
@@ -31,6 +32,9 @@ export interface AndoruScheme {
 /** Default brand seed used when the provided color is unparseable. */
 const FALLBACK_SEED = '#7c3aed';
 
+/** Dark app background used for contrast checking. */
+const DARK_BG = '#09090b';
+
 /** Hue offset used to derive the tertiary palette (M3 uses ~60°). */
 const TERTIARY_HUE_OFFSET = 60;
 
@@ -44,17 +48,15 @@ function role(hex: string, tone: number): AndoruSchemeRole {
 /**
  * Build the M3 role set from the seed HCT.
  *
- * - primary: seed hue/chroma at tone 40 (light) / 80 (dark)
- * - onPrimary: opposite extreme tone (100 / 20)
- * - containers: tone 90/30 with on-container at 10/90
- * - secondary: same hue, reduced chroma
- * - tertiary: hue rotated ~60°, full chroma
- *
- * Tone pairing mirrors Material Design 3, so every on-color contrasts its
- * paired surface by construction (no guesswork).
+ * - light primary: exact seed hex if it meets WCAG AA (>= 4.5:1 against white),
+ *   otherwise tone 40 fallback.
+ * - dark primary: exact seed hex if it meets WCAG AA on dark, otherwise the minimal
+ *   tone stop (between 60 and 80) that passes WCAG AA (vivid brand retention).
+ * - onPrimary: contrasting foreground color (white/black) for the primary surface.
+ * - containers: tone 90/30 with on-container at 10/90.
  */
 export function generateAndoruScheme(seedHex: string): AndoruScheme {
-    const seed = seedToHct(seedHex) ?? seedToHct(FALLBACK_SEED) as HctSeed;
+    const seed = seedToHct(seedHex) ?? (seedToHct(FALLBACK_SEED) as HctSeed);
 
     const primaryPalette = TonalPalette.fromHueAndChroma(seed.hue, seed.chroma);
     const secondaryPalette = TonalPalette.fromHueAndChroma(
@@ -66,16 +68,44 @@ export function generateAndoruScheme(seedHex: string): AndoruScheme {
         seed.chroma,
     );
 
-    const tone = (p: TonalPalette, t: number): string =>
-        hexFromArgb(p.tone(t));
+    const tone = (p: TonalPalette, t: number): string => hexFromArgb(p.tone(t));
+
+    // Light primary: use exact seed if it falls within M3 light primary tone range (Tone 35-48) & passes WCAG AA on white, else Tone 40
+    const rawRatioLight = contrastRatio(seedHex, '#ffffff');
+    const lightPrimaryHex =
+        seed.tone >= 35 && seed.tone <= 48 && rawRatioLight >= 4.5
+            ? seedHex
+            : tone(primaryPalette, 40);
+    const lightPrimaryTone =
+        seed.tone >= 35 && seed.tone <= 48 && rawRatioLight >= 4.5
+            ? Math.round(seed.tone)
+            : 40;
+
+    // Dark primary: pick the minimal vivid tone stop (between 55 and 80) that passes WCAG AA (>= 4.5:1)
+    // against dark background (#09090b). Preserves rich, saturated brand colors (e.g. vivid red #ff5449)
+    // instead of washing out to pale Tone 80 salmon pink (#ffb4ab). Defaults to 80 — the lightest stop —
+    // so even very desaturated seeds keep a safe (>= 4.5:1) primary on dark.
+    const candidateTones = [55, 60, 65, 70, 75, 80];
+    let darkPrimaryTone = 80;
+    let darkPrimaryHex = tone(primaryPalette, 80);
+
+    for (const t of candidateTones) {
+        const hex = tone(primaryPalette, t);
+
+        if (contrastRatio(hex, DARK_BG) >= 4.5) {
+            darkPrimaryTone = t;
+            darkPrimaryHex = hex;
+            break;
+        }
+    }
 
     return {
         seedHue: seed.hue,
         seedChroma: seed.chroma,
         seedTone: seed.tone,
         light: {
-            primary: role(tone(primaryPalette, 40), 40),
-            onPrimary: role(tone(primaryPalette, 100), 100),
+            primary: role(lightPrimaryHex, lightPrimaryTone),
+            onPrimary: role(wcagForeground(lightPrimaryHex), 100),
             primaryContainer: role(tone(primaryPalette, 90), 90),
             onPrimaryContainer: role(tone(primaryPalette, 10), 10),
             secondary: role(tone(secondaryPalette, 40), 40),
@@ -86,15 +116,27 @@ export function generateAndoruScheme(seedHex: string): AndoruScheme {
             tertiaryContainer: role(tone(tertiaryPalette, 90), 90),
         },
         dark: {
-            primary: role(tone(primaryPalette, 80), 80),
-            onPrimary: role(tone(primaryPalette, 20), 20),
+            primary: role(darkPrimaryHex, darkPrimaryTone),
+            onPrimary: role(wcagForeground(darkPrimaryHex), 20),
             primaryContainer: role(tone(primaryPalette, 30), 30),
             onPrimaryContainer: role(tone(primaryPalette, 90), 90),
-            secondary: role(tone(secondaryPalette, 80), 80),
-            onSecondary: role(tone(secondaryPalette, 20), 20),
+            secondary: role(
+                tone(secondaryPalette, darkPrimaryTone),
+                darkPrimaryTone,
+            ),
+            onSecondary: role(
+                wcagForeground(tone(secondaryPalette, darkPrimaryTone)),
+                20,
+            ),
             secondaryContainer: role(tone(secondaryPalette, 30), 30),
-            tertiary: role(tone(tertiaryPalette, 80), 80),
-            onTertiary: role(tone(tertiaryPalette, 20), 20),
+            tertiary: role(
+                tone(tertiaryPalette, darkPrimaryTone),
+                darkPrimaryTone,
+            ),
+            onTertiary: role(
+                wcagForeground(tone(tertiaryPalette, darkPrimaryTone)),
+                20,
+            ),
             tertiaryContainer: role(tone(tertiaryPalette, 30), 30),
         },
     };

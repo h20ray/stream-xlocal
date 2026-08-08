@@ -68,6 +68,7 @@ class UpdateStationRequest extends FormRequest
             'description' => $this->input('description') ?: null,
             'seo_title' => $this->input('seo_title') ?: null,
             'seo_description' => $this->input('seo_description') ?: null,
+            'primary_color' => $this->input('primary_color') ?: null,
             'premium_starts_at' => $this->input('premium_starts_at') ?: null,
             'premium_ends_at' => $this->input('premium_ends_at') ?: null,
             'verified_starts_at' => $this->input('verified_starts_at') ?: null,
@@ -143,6 +144,7 @@ class UpdateStationRequest extends FormRequest
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
             'settings_json' => ['nullable', 'array'],
             'settings_json.artwork_source' => ['nullable', 'string', 'max:255'],

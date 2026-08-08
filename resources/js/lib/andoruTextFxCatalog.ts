@@ -439,6 +439,15 @@ export const ANDORU_TEXT_EFFECTS: AndoruTextEffectOption[] = [
     },
 ];
 
-export const ANDORU_TEXT_EFFECTS_BY_ID = new Map(
-    ANDORU_TEXT_EFFECTS.map((fx) => [fx.id, fx]),
-);
+const fxMap = new Map<string, AndoruTextEffectOption>();
+
+for (const fx of ANDORU_TEXT_EFFECTS) {
+    fxMap.set(fx.id, fx);
+    const nameKey = fx.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    if (nameKey && !fxMap.has(nameKey)) {
+        fxMap.set(nameKey, fx);
+    }
+}
+
+export const ANDORU_TEXT_EFFECTS_BY_ID = fxMap;

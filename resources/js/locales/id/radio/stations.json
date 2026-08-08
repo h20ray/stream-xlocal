@@ -187,6 +187,8 @@
     "provider": "Penyedia Radio",
     "public": "Publik",
     "publish_settings": "Pengaturan Publikasi",
+    "primary_color": "Warna Utama Stasiun",
+    "primary_color_tip": "Warna identitas merek utama yang digunakan di pemutar radio dan efek teks.",
     "published": "Diterbitkan",
     "pwa_background_color": "Warna Latar PWA",
     "pwa_background_color_tip": "Ditampilkan pada layar splash saat aplikasi dimuat. Gunakan warna gelap yang sesuai dengan merek Anda.",
