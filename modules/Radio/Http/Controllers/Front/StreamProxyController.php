@@ -133,9 +133,9 @@ class StreamProxyController extends Controller
             || $request->hasHeader('X-Forwarded-Server')
             || $request->hasHeader('X-Real-IP');
 
-        if ($offloadingEnabled && $isNginx) {
+        if ($offloadingEnabled) {
             return response('', 200, [
-                'X-Accel-Redirect' => '/internal-stream-proxy?url='.urlencode($streamUrl),
+                'X-Accel-Redirect' => '/internal-stream-proxy?url='.$streamUrl,
                 'Content-Type' => $this->detectContentType($streamUrl),
                 'Cache-Control' => 'no-cache, no-store, must-revalidate, private',
                 'Pragma' => 'no-cache',
