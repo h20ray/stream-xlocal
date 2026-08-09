@@ -1,0 +1,66 @@
+/* 51 Ink-Trap — editorial serif-like traps pulse as heavy ink floods corners */
+.fx-inktrap {
+    position: relative;
+
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+}
+.fx-inktrap::before,
+.fx-inktrap::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.fx-inktrap::before {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--andoru-ink-3);
+    opacity: 0.65;
+    animation: fx-inktrap-line 2.7s ease-in-out infinite;
+}
+.fx-inktrap::after {
+    color: var(--andoru-ink-2);
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        84% 22%,
+        18% 22%,
+        0 0,
+        0 100%,
+        20% 78%,
+        86% 78%,
+        100% 100%,
+        0 100%
+    );
+    mix-blend-mode: screen;
+    animation: fx-inktrap-fill 2.7s ease-in-out infinite;
+}
+@keyframes fx-inktrap-line {
+    50% {
+        transform: scale(1.05);
+        opacity: 0.95;
+    }
+}
+@keyframes fx-inktrap-fill {
+    0%,
+    100% {
+        opacity: 0.18;
+        transform: scale(0.98);
+    }
+    50% {
+        opacity: 0.72;
+        transform: scale(1.02);
+    }
+}
+
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+    50% {
+        opacity: 0.5;
+        box-shadow: 0 0 0 6px transparent;
+    }
+}

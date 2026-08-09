@@ -49,7 +49,7 @@ const emit = defineEmits<{
         <Button
             variant="default"
             size="icon"
-            class="play-btn-accent rounded-full"
+            class="play-btn-accent ml-3 shrink-0 rounded-full"
             :disabled="props.state.isLoading"
             :aria-label="
                 props.state.isLoading

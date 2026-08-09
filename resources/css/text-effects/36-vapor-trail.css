@@ -1,0 +1,100 @@
+/* 36 Vapor-Trail — soft neon copies trail behind a drifting word */
+.fx-vapor {
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: var(--andoru-ink);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--andoru-ink) 45%, transparent);
+    animation: fx-vapor-main 2.8s ease-in-out infinite;
+}
+
+.fx-vapor::before,
+.fx-vapor::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform, filter;
+}
+
+.fx-vapor::before {
+    color: var(--andoru-ink-2);
+    filter: blur(5px);
+    opacity: 0.75;
+    animation: fx-vapor-a 2.8s ease-in-out infinite;
+}
+
+.fx-vapor::after {
+    color: var(--andoru-ink-3);
+    filter: blur(10px);
+    opacity: 0.65;
+    animation: fx-vapor-b 2.8s ease-in-out infinite;
+}
+
+@keyframes fx-vapor-main {
+    0%,
+    100% {
+        transform: translateX(-3px);
+    }
+    50% {
+        transform: translateX(3px);
+    }
+}
+
+@keyframes fx-vapor-a {
+    0%,
+    100% {
+        transform: translate(-6px, 3px) scaleX(1.04);
+        opacity: 0.22;
+    }
+    50% {
+        transform: translate(-12px, -2px) scaleX(1.12);
+        opacity: 0.58;
+    }
+}
+
+@keyframes fx-vapor-b {
+    0%,
+    100% {
+        transform: translate(6px, -3px) scaleX(1.04);
+        opacity: 0.2;
+    }
+    50% {
+        transform: translate(12px, 3px) scaleX(1.1);
+        opacity: 0.56;
+    }
+}
+
+.andoru-fx-compact .fx-vapor::before {
+    animation: fx-vapor-a-compact 2.8s ease-in-out infinite;
+}
+
+.andoru-fx-compact .fx-vapor::after {
+    animation: fx-vapor-b-compact 2.8s ease-in-out infinite;
+}
+
+@keyframes fx-vapor-a-compact {
+    0%,
+    100% {
+        transform: translate(-3px, 1px) scaleX(1.02);
+        opacity: 0.22;
+    }
+    50% {
+        transform: translate(-6px, -1px) scaleX(1.06);
+        opacity: 0.58;
+    }
+}
+
+@keyframes fx-vapor-b-compact {
+    0%,
+    100% {
+        transform: translate(3px, -1px) scaleX(1.02);
+        opacity: 0.2;
+    }
+    50% {
+        transform: translate(6px, 1px) scaleX(1.05);
+        opacity: 0.56;
+    }
+}

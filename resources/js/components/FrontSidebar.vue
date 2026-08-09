@@ -54,7 +54,10 @@ const isTopChartEnabled = computed(
                 <SidebarGroupLabel>{{ t('menu.platform') }}</SidebarGroupLabel>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.nav.home')"
+                        >
                             <Link href="/">
                                 <Home class="size-4" />
                                 <span>{{ t('front.nav.home') }}</span>
@@ -62,7 +65,10 @@ const isTopChartEnabled = computed(
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.nav.discover')"
+                        >
                             <Link href="/discover">
                                 <Compass class="size-4" />
                                 <span>{{ t('front.nav.discover') }}</span>
@@ -70,7 +76,10 @@ const isTopChartEnabled = computed(
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem v-if="isTopChartEnabled">
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.nav.top_chart')"
+                        >
                             <Link href="/top-chart">
                                 <TrendingUp class="size-4" />
                                 <span>{{ t('front.nav.top_chart') }}</span>
@@ -86,7 +95,10 @@ const isTopChartEnabled = computed(
                 }}</SidebarGroupLabel>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.browse.stations')"
+                        >
                             <Link href="/radio">
                                 <Radio class="size-4" />
                                 <span>{{ t('front.browse.stations') }}</span>

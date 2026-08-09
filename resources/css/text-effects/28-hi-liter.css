@@ -1,0 +1,86 @@
+/* 28 Hi-Liter — a marker pen paints across the word, then lifts off with a 4.0s rest pause */
+.fx-marker {
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    padding: 0 0.15em;
+    color: var(--andoru-ink);
+    border-radius: 2px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-image: linear-gradient(
+        100deg,
+        var(--marker-color, #000000),
+        var(--marker-color, #000000)
+    );
+    background-repeat: no-repeat;
+    background-position: 0 50%;
+    background-size: 0% 90%;
+}
+
+/* Light Mode: Marker pen paint is black (#000000), text inverts to white */
+.light .fx-marker,
+:root:not(.dark) .fx-marker {
+    --marker-color: #000000;
+    animation: fx-marker-paint-light 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Dark Mode: Marker pen paint is white (#ffffff), text inverts to black */
+.dark .fx-marker {
+    --marker-color: #ffffff;
+    animation: fx-marker-paint-dark 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes fx-marker-paint-light {
+    0% {
+        background-size: 0% 90%;
+        background-position: 0 50%;
+        color: var(--andoru-ink);
+    }
+    12%,
+    24% {
+        background-size: 100% 90%;
+        background-position: 0 50%;
+        color: #ffffff;
+    }
+    33.3% {
+        background-size: 0% 90%;
+        background-position: 100% 50%;
+        color: var(--andoru-ink);
+    }
+    /* 33.3% to 100% (2.0s to 6.0s) = EXACTLY 4.0s HOLD PAUSE on clean text */
+    100% {
+        background-size: 0% 90%;
+        background-position: 100% 50%;
+        color: var(--andoru-ink);
+    }
+}
+
+@keyframes fx-marker-paint-dark {
+    0% {
+        background-size: 0% 90%;
+        background-position: 0 50%;
+        color: var(--andoru-ink);
+    }
+    12%,
+    24% {
+        background-size: 100% 90%;
+        background-position: 0 50%;
+        color: #000000;
+    }
+    33.3% {
+        background-size: 0% 90%;
+        background-position: 100% 50%;
+        color: var(--andoru-ink);
+    }
+    /* 33.3% to 100% (2.0s to 6.0s) = EXACTLY 4.0s HOLD PAUSE on clean text */
+    100% {
+        background-size: 0% 90%;
+        background-position: 100% 50%;
+        color: var(--andoru-ink);
+    }
+}

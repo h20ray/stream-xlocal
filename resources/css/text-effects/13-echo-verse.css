@@ -1,0 +1,33 @@
+/* 13 Echo-Verse — ghost copies of the word ripple outward */
+.fx-echo {
+    position: relative;
+
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+}
+.fx-echo::before,
+.fx-echo::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    animation: fx-echo 2s ease-out infinite;
+}
+.fx-echo::before {
+    color: var(--andoru-ink-2);
+}
+.fx-echo::after {
+    color: var(--andoru-ink-3);
+    animation-delay: 1s;
+}
+@keyframes fx-echo {
+    0% {
+        opacity: 0.8;
+        transform: scale(1);
+        filter: blur(0);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.9);
+        filter: blur(3px);
+    }
+}

@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/composables/useAppearance';
@@ -10,6 +11,14 @@ import type { Appearance } from '@/types';
 
 const { t } = useI18n();
 const { appearance, updateAppearance } = useAppearance();
+
+type Props = {
+    hideSidebarToggle?: boolean;
+};
+
+withDefaults(defineProps<Props>(), {
+    hideSidebarToggle: false,
+});
 
 const themeIcon = computed(() => {
     const icons: Record<Appearance, typeof Sun> = {
@@ -52,7 +61,10 @@ function toggleTheme(): void {
         class="flex h-16 shrink-0 items-center gap-2 rounded-t-xl border-b border-sidebar-border/70 bg-background/95 px-6 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
     >
         <div class="flex flex-1 items-center gap-2">
-            <SidebarTrigger class="-ml-1" />
+            <SidebarTrigger v-if="!hideSidebarToggle" class="-ml-1" />
+            <!-- When the sidebar is hidden (premium PWA standalone) the logo
+                 dropdown is the only in-app navigation, so show it in the header. -->
+            <NavLogoDropdown v-else />
         </div>
 
         <Button

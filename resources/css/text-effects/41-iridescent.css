@@ -1,0 +1,47 @@
+/* 41 Iridescent — pearlescent text whose colour shifts with a moving angle */
+.fx-iridescent {
+    position: relative;
+    display: inline-block;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: transparent;
+    background: conic-gradient(
+            from 20deg,
+            color-mix(in srgb, var(--andoru-ink-3) 25%, white),
+            var(--andoru-ink-3),
+            color-mix(in srgb, var(--andoru-ink-5) 70%, white),
+            var(--andoru-ink-2),
+            color-mix(in srgb, var(--andoru-ink-4) 30%, white),
+            color-mix(in srgb, var(--andoru-ink-3) 25%, white)
+        )
+        50% 50% / 220% 220%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+    animation: fx-iridescent 4.5s linear infinite;
+}
+
+/* Light mode high-contrast pearlescent calibration (>= 4.5:1 WCAG AA) */
+.light .fx-iridescent,
+:root:not(.dark) .fx-iridescent {
+    background: conic-gradient(
+            from 20deg,
+            color-mix(in srgb, var(--andoru-ink-3) 90%, #000),
+            var(--andoru-ink-3),
+            color-mix(in srgb, var(--andoru-ink-5) 75%, #000),
+            var(--andoru-ink-2),
+            color-mix(in srgb, var(--andoru-ink-2) 80%, #000),
+            color-mix(in srgb, var(--andoru-ink-3) 90%, #000)
+        )
+        50% 50% / 220% 220%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+@keyframes fx-iridescent {
+    to {
+        filter: hue-rotate(360deg);
+        background-position: 120% 50%;
+    }
+}

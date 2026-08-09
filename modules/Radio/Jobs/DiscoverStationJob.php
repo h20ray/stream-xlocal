@@ -71,11 +71,6 @@ class DiscoverStationJob implements ShouldQueue
 
                 $discoveryData = array_merge($result->toArray(), ['provider' => $providerName]);
 
-                if ($providerName === 'radiojar' || str_contains(strtolower($this->url), 'radiojar.com')) {
-                    $existingSettings = $discoveryData['settings_json'] ?? [];
-                    $discoveryData['settings_json'] = array_merge($existingSettings, ['stream_proxy_enabled' => false]);
-                }
-
                 Cache::put("radio:discovery:{$this->token}", [
                     'status' => 'success',
                     'url' => $this->url,

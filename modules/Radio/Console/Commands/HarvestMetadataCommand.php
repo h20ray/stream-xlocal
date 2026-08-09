@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Modules\Radio\Jobs\HarvestStationMetadataJob;
+use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioStation;
 
 class HarvestMetadataCommand extends Command
@@ -41,6 +42,13 @@ class HarvestMetadataCommand extends Command
     public function handle(): int
     {
         $force = (bool) $this->option('force');
+
+        // Prune probe log history older than 30 days so the table stays bounded.
+        try {
+            RadioHarvesterLog::where('created_at', '<', now()->subDays(30))->delete();
+        } catch (\Throwable $e) {
+            // fail-silent for pruning error
+        }
 
         // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
         // regardless of whether this tick actually harvests (plugin disabled or interval not elapsed yet).
@@ -80,10 +88,28 @@ class HarvestMetadataCommand extends Command
 
             // Health Backoff: skip offline stations that were synced within 15 minutes unless --force
             if (! $force && $station->health_status === 'offline' && $lastSync && $lastSync->diffInMinutes(now()) < 15) {
+                try {
+                    RadioHarvesterLog::create([
+                        'station_id' => $station->id,
+                        'status' => 'skipped',
+                        'message' => 'Skipped harvest probe: offline health backoff (< 15 min since last sync)',
+                    ]);
+                } catch (\Throwable $e) {
+                    // fail-silent
+                }
+
                 continue;
             }
 
-            if ($force) {
+            // `--force` only bypasses the disabled-plugin/interval/health gates —
+            // it must NOT force synchronous dispatch. The manual web trigger
+            // (StationHarvesterController::triggerManualHarvest) calls this
+            // command from an HTTP request; forcing dispatchSync there would run
+            // every station's metadata probe inline and block the admin request
+            // for the whole sweep. Dispatch mode is decided purely by the queue
+            // driver: a real worker gets async delayed jobs, a sync queue (no
+            // worker) runs each job inline.
+            if (config('queue.default') === 'sync') {
                 HarvestStationMetadataJob::dispatchSync($station);
             } else {
                 // Distribute network load across worker queue execution window (0 to 45 seconds jitter)
@@ -123,6 +149,7 @@ class HarvestMetadataCommand extends Command
 
         $lastRun = Carbon::parse($lastRunStr);
 
-        return $lastRun->diffInMinutes(now()) >= $minInterval;
+        // Use exact second calculation with 5s grace margin to avoid minute truncation drift
+        return $lastRun->diffInSeconds(now()) >= (($minInterval * 60) - 5);
     }
 }

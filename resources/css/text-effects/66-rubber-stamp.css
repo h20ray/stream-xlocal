@@ -1,0 +1,39 @@
+/* 66 Rubber-Stamp — the word slams down like an ink stamp, then fades off the page */
+.fx-stamp {
+    letter-spacing: inherit;
+    color: var(--andoru-ink-2);
+    padding: 0.38em 0.5em;
+    border: 3px solid var(--andoru-ink-2);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1.5px
+        color-mix(in srgb, var(--andoru-ink-2) 55%, transparent);
+    animation: fx-stamp 3.2s cubic-bezier(0.22, 1.4, 0.36, 1) infinite;
+}
+@keyframes fx-stamp {
+    0%,
+    6% {
+        transform: rotate(-6deg) scale(2.4);
+        opacity: 0;
+        filter: blur(4px);
+    }
+    14% {
+        transform: rotate(-6deg) scale(0.96);
+        opacity: 1;
+        filter: blur(0);
+    }
+    18% {
+        transform: rotate(-6deg) scale(1.04);
+    }
+    22%,
+    78% {
+        transform: rotate(-6deg) scale(1);
+        opacity: 1;
+        filter: blur(0);
+    }
+    94%,
+    100% {
+        transform: rotate(-6deg) scale(1);
+        opacity: 0;
+        filter: blur(0.6px);
+    }
+}

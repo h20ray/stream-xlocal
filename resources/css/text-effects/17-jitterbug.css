@@ -1,0 +1,87 @@
+/* 17 Jitterbug — nervous analogue jitter with a 2.2s hold pause on complete text */
+.fx-jitter {
+    display: inline-block;
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+    animation: fx-jitter 3.8s steps(1) infinite;
+}
+
+@keyframes fx-jitter {
+    0% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 1;
+        text-shadow: none;
+    }
+    2% {
+        transform: translate(-3px, 1px) skewX(-7deg);
+        text-shadow: -2px 0
+            color-mix(in srgb, var(--andoru-ink-3) 80%, transparent);
+        opacity: 0.9;
+    }
+    4% {
+        transform: translate(2px, -2px) skewX(9deg);
+        text-shadow: 2px 0
+            color-mix(in srgb, var(--andoru-ink-2) 80%, transparent);
+    }
+    6% {
+        transform: translate(-1px, 2px) skewX(-4deg);
+        opacity: 0.25; /* Dropped frame */
+    }
+    8% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 1;
+        text-shadow: none;
+    }
+    14% {
+        transform: translate(4px, -1px) skewX(12deg);
+        text-shadow: -3px 0
+            color-mix(in srgb, var(--andoru-ink-3) 90%, transparent);
+    }
+    16% {
+        transform: translate(-3px, 3px) skewX(-9deg);
+        text-shadow: 3px 0
+            color-mix(in srgb, var(--andoru-ink-2) 90%, transparent);
+    }
+    18% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 0.1; /* Signal dropout frame */
+    }
+    20% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 1;
+        text-shadow: none;
+    }
+    28% {
+        transform: translate(-2px, -3px) skewX(-6deg);
+        text-shadow: -2px 0
+            color-mix(in srgb, var(--andoru-ink-3) 80%, transparent);
+    }
+    30% {
+        transform: translate(3px, 1px) skewX(8deg);
+        text-shadow: 2px 0
+            color-mix(in srgb, var(--andoru-ink-2) 80%, transparent);
+    }
+    32% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 1;
+        text-shadow: none;
+    }
+    38% {
+        transform: translate(-4px, 2px) skewX(-11deg);
+        text-shadow: -3px 0
+            color-mix(in srgb, var(--andoru-ink-3) 85%, transparent);
+        opacity: 0.4; /* Signal glitch */
+    }
+    40% {
+        transform: translate(2px, -1px) skewX(6deg);
+        text-shadow: 2px 0
+            color-mix(in srgb, var(--andoru-ink-2) 85%, transparent);
+    }
+    /* 42% to 100% (1.6s to 3.8s) = 2.2s HOLD PAUSE on complete clean text */
+    42%,
+    100% {
+        transform: translate(0, 0) skewX(0deg);
+        opacity: 1;
+        text-shadow: none;
+    }
+}

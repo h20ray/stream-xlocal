@@ -118,7 +118,9 @@ function handleApplyAutoConfig(config: any) {
                         <Input
                             id="api-base-url"
                             v-model="form.api_base_url"
-                            placeholder="https://stream.xlocal.id"
+                            :placeholder="
+                                $t('radio.stations.api_base_url_placeholder')
+                            "
                         />
                     </div>
                     <div class="space-y-2">
@@ -128,7 +130,9 @@ function handleApplyAutoConfig(config: any) {
                         <Input
                             id="api-station-id"
                             v-model="form.station_identifier"
-                            placeholder="xlocal"
+                            :placeholder="
+                                $t('radio.stations.identifier_placeholder')
+                            "
                         />
                     </div>
                 </div>
@@ -168,13 +172,115 @@ function handleApplyAutoConfig(config: any) {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="auto">{{
-                                        $t('radio.stations.mode_auto')
+                                        $t(
+                                            'radio.stations.metadata_source_auto',
+                                        )
                                     }}</SelectItem>
-                                    <SelectItem value="icy">{{
-                                        $t('radio.stations.mode_icy')
+                                    <SelectItem value="api_base_url">{{
+                                        $t(
+                                            'radio.stations.metadata_source_api_base_url',
+                                        )
                                     }}</SelectItem>
-                                    <SelectItem value="api">{{
-                                        $t('radio.stations.mode_api')
+                                    <SelectItem value="stream_url">{{
+                                        $t(
+                                            'radio.stations.metadata_source_stream_url',
+                                        )
+                                    }}</SelectItem>
+                                    <SelectItem value="custom">{{
+                                        $t(
+                                            'radio.stations.metadata_source_custom',
+                                        )
+                                    }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <!-- Custom Branding Fields if source === 'custom' -->
+                        <div
+                            v-if="
+                                form.settings_json.metadata_source === 'custom'
+                            "
+                            class="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/20 p-4 md:grid-cols-2"
+                        >
+                            <div class="space-y-2">
+                                <Label for="custom-song-title">{{
+                                    $t('radio.stations.custom_title')
+                                }}</Label>
+                                <Input
+                                    id="custom-song-title"
+                                    v-model="form.settings_json.custom_title"
+                                    :placeholder="
+                                        $t(
+                                            'radio.stations.custom_title_placeholder',
+                                        )
+                                    "
+                                />
+                            </div>
+                            <div class="space-y-2">
+                                <Label for="custom-artist-name">{{
+                                    $t('radio.stations.custom_artist')
+                                }}</Label>
+                                <Input
+                                    id="custom-artist-name"
+                                    v-model="form.settings_json.custom_artist"
+                                    :placeholder="
+                                        $t(
+                                            'radio.stations.custom_artist_placeholder',
+                                        )
+                                    "
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Realtime Metadata Method -->
+                    <div class="space-y-4 py-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <label
+                                    class="text-sm font-semibold text-foreground"
+                                    >{{
+                                        $t('radio.stations.realtime_metadata')
+                                    }}</label
+                                >
+                                <p class="text-xs text-muted-foreground">
+                                    {{
+                                        $t(
+                                            'radio.stations.realtime_metadata_desc',
+                                        )
+                                    }}
+                                </p>
+                            </div>
+                            <Select
+                                :model-value="
+                                    form.settings_json.metadata_method || 'auto'
+                                "
+                                @update:model-value="
+                                    (v) =>
+                                        (form.settings_json.metadata_method = v)
+                                "
+                            >
+                                <SelectTrigger class="w-40 shrink-0">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="auto">{{
+                                        $t(
+                                            'radio.stations.metadata_method_auto',
+                                        )
+                                    }}</SelectItem>
+                                    <SelectItem value="websocket">{{
+                                        $t(
+                                            'radio.stations.metadata_method_websocket',
+                                        )
+                                    }}</SelectItem>
+                                    <SelectItem value="sse">{{
+                                        $t('radio.stations.metadata_method_sse')
+                                    }}</SelectItem>
+                                    <SelectItem value="polling">{{
+                                        $t(
+                                            'radio.stations.metadata_method_polling',
+                                        )
                                     }}</SelectItem>
                                 </SelectContent>
                             </Select>

@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
+import FrontHeader from '@/components/FrontHeader.vue';
+import FrontSidebar from '@/components/FrontSidebar.vue';
 
 // The FrontLayout mounts the real useXLocalPlayer, which transitively pulls in
 // Echo/Pusher and wayfinder routes. Mock the player module so this test focuses
@@ -34,7 +36,35 @@ vi.mock('@/composables/useXLocalPlayer', () => {
 });
 
 vi.mock('@inertiajs/vue3', () => ({
-    usePage: () => ({ props: {} }),
+    usePage: () => page,
+}));
+
+const { page } = vi.hoisted(() => ({
+    page: {
+        url: '/',
+        props: {
+            station: null as { is_premium?: boolean } | null,
+            stationPwa: null,
+            pwa: null,
+        },
+    },
+}));
+
+const { pwaInstall } = vi.hoisted(() => ({
+    pwaInstall: { standalone: { value: false } },
+}));
+
+vi.mock('@/composables/usePwaInstall', () => ({
+    usePwaInstall: () => ({
+        isInstallable: { value: false },
+        isIos: { value: false },
+        isStandalone: pwaInstall.standalone,
+        showIosPrompt: { value: false },
+        closeIosPrompt: () => undefined,
+        install: vi.fn(),
+        syncPwaHead: vi.fn(),
+    }),
+    syncPwaHead: vi.fn(),
 }));
 
 import FrontLayout from '../FrontLayout.vue';
@@ -60,5 +90,55 @@ describe('FrontLayout player lifecycle', () => {
         wrapper.unmount();
 
         expect(dispose).not.toHaveBeenCalled();
+    });
+});
+
+describe('FrontLayout premium PWA chrome', () => {
+    function mountFrontLayout() {
+        return mount(FrontLayout, {
+            shallow: true,
+            global: {
+                stubs: {
+                    AppShell: { template: '<div><slot /></div>' },
+                    AppContent: { template: '<div><slot /></div>' },
+                },
+            },
+        });
+    }
+
+    it('hides the sidebar and toggle for a premium station in standalone mode', () => {
+        page.props.station = { is_premium: true };
+        pwaInstall.standalone.value = true;
+
+        const wrapper = mountFrontLayout();
+
+        expect(wrapper.findComponent(FrontSidebar).exists()).toBe(false);
+        expect(
+            wrapper.findComponent(FrontHeader).props('hideSidebarToggle'),
+        ).toBe(true);
+    });
+
+    it('keeps the sidebar for a premium station outside standalone mode', () => {
+        page.props.station = { is_premium: true };
+        pwaInstall.standalone.value = false;
+
+        const wrapper = mountFrontLayout();
+
+        expect(wrapper.findComponent(FrontSidebar).exists()).toBe(true);
+        expect(
+            wrapper.findComponent(FrontHeader).props('hideSidebarToggle'),
+        ).toBe(false);
+    });
+
+    it('keeps the sidebar for a regular station in standalone mode', () => {
+        page.props.station = { is_premium: false };
+        pwaInstall.standalone.value = true;
+
+        const wrapper = mountFrontLayout();
+
+        expect(wrapper.findComponent(FrontSidebar).exists()).toBe(true);
+        expect(
+            wrapper.findComponent(FrontHeader).props('hideSidebarToggle'),
+        ).toBe(false);
     });
 });

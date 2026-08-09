@@ -74,6 +74,7 @@
         "checking_location": "Checking Location",
         "checking_location_desc": "Checking Location Desc",
         "copy_stream": "Copy Stream URL",
+        "debug_title_effect": "Preview title text effect (debug only)",
         "distance_info": "Distance: {distance}m (Allowed: {allowed}m)",
         "follow": "Follow",
         "following": "Following",

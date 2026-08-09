@@ -6,6 +6,7 @@ import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import type { PlayerStation } from '@/composables/useXLocalPlayer';
 import { getPublicStationUrl } from '@/lib/stationUrl';
+import type { StationSettingsJson } from '@/types';
 
 interface Station {
     id: number;
@@ -28,17 +29,9 @@ interface Station {
     supports_requests?: boolean;
     is_premium?: boolean;
     is_verified?: boolean;
+    custom_slug?: string | null;
     route_alias?: string | null;
-    settings_json?: {
-        lyrics_enabled?: boolean;
-        request_location_restriction_enabled?: boolean;
-        latitude?: string | number | null;
-        longitude?: string | number | null;
-        radius_meters?: string | number | null;
-        lyrics_sync_offset?: string | number | null;
-        pwa_icon_url?: string | null;
-        metadata_method?: string | null;
-    };
+    settings_json?: StationSettingsJson;
     metadata: {
         title: string;
         artist: string;
@@ -104,7 +97,11 @@ function toPlayerStation(station: Station): PlayerStation {
                 ? Number(station.settings_json.radius_meters)
                 : null,
         isPremium: station.is_premium,
+        is_premium: station.is_premium,
         isVerified: station.is_verified,
+        settings_json: station.settings_json,
+        route_alias: station.route_alias ?? null,
+        custom_slug: station.custom_slug ?? null,
         lyricsSyncOffset:
             station.settings_json?.lyrics_sync_offset !== undefined &&
             station.settings_json?.lyrics_sync_offset !== null
@@ -222,11 +219,11 @@ const stations = props.featured.concat(props.latest);
                         </p>
                         <BadgeCheck
                             v-if="station.is_verified"
-                            class="size-3.5 shrink-0 text-blue-400"
+                            class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"
                         />
                         <Gem
                             v-else-if="station.is_premium"
-                            class="size-3.5 shrink-0 text-purple-400"
+                            class="size-3.5 shrink-0 text-purple-600 dark:text-purple-400"
                         />
                     </div>
                     <p

@@ -7,7 +7,14 @@ const showIosPrompt = ref(false);
 const isIos = ref(false);
 const isStandalone = ref(false);
 
-if (typeof window !== 'undefined') {
+// Guard against duplicate listener registration when this module is
+// re-evaluated (Vite HMR reloads the file without a full page reload). The
+// handlers update module-level refs, so binding twice would double-fire.
+let listenersBound = false;
+
+if (typeof window !== 'undefined' && !listenersBound) {
+    listenersBound = true;
+
     const userAgent = window.navigator.userAgent.toLowerCase();
     isIos.value =
         /iphone|ipad|ipod/.test(userAgent) && !/crios|fxios/.test(userAgent);
@@ -151,6 +158,7 @@ export function usePwaInstall() {
     return {
         isInstallable: canInstall,
         isIos,
+        isStandalone,
         showIosPrompt,
         closeIosPrompt,
         install,

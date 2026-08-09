@@ -3,6 +3,7 @@
 namespace Tests\Feature\Radio;
 
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 use Modules\Radio\Models\RadioStation;
@@ -13,6 +14,8 @@ class StreamProxyTest extends TestCase
     use RefreshDatabase;
 
     private RadioStation $station;
+
+    private User $admin;
 
     protected function setUp(): void
     {
@@ -25,6 +28,10 @@ class StreamProxyTest extends TestCase
             'status' => 'active',
             'visibility' => 'public',
             'stream_url' => 'https://stream.tujuhcahaya.com/listen/tujuhcahaya_radio/radio.mp3',
+        ]);
+
+        $this->admin = User::factory()->create([
+            'role' => 'admin',
         ]);
     }
 
@@ -55,11 +62,17 @@ class StreamProxyTest extends TestCase
         $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
         $this->assertStringContainsString('/radio/prambors-fm/live-stream?token=', $streamUrl);
         $this->assertStringNotContainsString('stream.tujuhcahaya.com', $streamUrl);
+
+        // Relative URL — must not carry an http:// scheme that breaks HTTPS pages (mixed content).
+        $this->assertStringStartsNotWith('http://', $streamUrl);
+        $this->assertStringStartsNotWith('https://', $streamUrl);
+        $this->assertStringStartsWith('/', $streamUrl);
     }
 
     public function test_admin_can_access_stream_proxy_route_with_valid_token(): void
     {
         Setting::set('radio_stream_protection_enabled', 'true');
+        $this->stubUpstreamStream();
         $token = StreamProxyController::generateToken($this->station->id, 300);
 
         $response = $this->get("/radio/{$this->station->slug}/live-stream?token={$token}");
@@ -82,6 +95,7 @@ class StreamProxyTest extends TestCase
     public function test_stream_proxy_allows_access_without_token_when_protection_disabled(): void
     {
         Setting::set('radio_stream_protection_enabled', 'false');
+        $this->stubUpstreamStream();
 
         $response = $this->get("/radio/{$this->station->slug}/live-stream");
 
@@ -97,6 +111,47 @@ class StreamProxyTest extends TestCase
         $this->assertEquals($this->station->stream_url, $streamUrl);
     }
 
+    public function test_radiojar_stations_use_the_proxy_like_any_other_provider(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'false');
+
+        $this->station->update([
+            'provider' => 'radiojar',
+            'stream_url' => 'https://stream.radiojar.com/4ywdgup3bnzuv',
+        ]);
+
+        $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
+
+        $this->assertStringContainsString('/radio/prambors-fm/live-stream', $streamUrl);
+        $this->assertStringNotContainsString('radiojar.com', $streamUrl);
+    }
+
+    public function test_radiojar_station_update_persists_stream_proxy_enabled_true(): void
+    {
+        $this->station->update([
+            'provider' => 'radiojar',
+            'stream_url' => 'https://stream.radiojar.com/4ywdgup3bnzuv',
+            'settings_json' => [
+                'stream_proxy_enabled' => false,
+            ],
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', ['id' => $this->station->id]), [
+            'provider' => 'radiojar',
+            'name' => $this->station->name,
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://stream.radiojar.com/4ywdgup3bnzuv',
+            'settings_json' => [
+                'stream_proxy_enabled' => true,
+            ],
+        ]);
+
+        $response->assertRedirect();
+
+        $this->assertTrue((bool) $this->station->fresh()->settings_json['stream_proxy_enabled']);
+    }
+
     public function test_stream_proxy_endpoint_rejects_when_proxy_disabled_on_station(): void
     {
         $this->station->settings_json = ['stream_proxy_enabled' => false];
@@ -106,5 +161,27 @@ class StreamProxyTest extends TestCase
 
         $response->assertStatus(403);
         $response->assertJson(['error' => 'Stream proxy is disabled for this station.']);
+    }
+
+    /**
+     * Bind a StreamProxyController partial mock whose openUpstream() returns a
+     * short in-memory stream, so the proxied-bytes path is exercised without
+     * any real network IO against the live stream origin.
+     */
+    private function stubUpstreamStream(): void
+    {
+        $handle = fopen('php://temp', 'r+b');
+        $this->assertNotFalse($handle);
+        fwrite($handle, 'fake-stream-bytes');
+        rewind($handle);
+
+        $mock = $this->getMockBuilder(StreamProxyController::class)
+            ->onlyMethods(['openUpstream'])
+            ->getMock();
+
+        $mock->method('openUpstream')
+            ->willReturn($handle);
+
+        $this->app->instance(StreamProxyController::class, $mock);
     }
 }

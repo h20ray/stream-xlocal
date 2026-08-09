@@ -1,0 +1,21 @@
+/* 70 Carrara — fine marble texture vein */
+.fx-marble {
+    letter-spacing: inherit;
+    background: linear-gradient(
+        135deg,
+        var(--andoru-ink) 0%,
+        var(--andoru-ink-2) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fx-marble-shift 6s ease-in-out infinite alternate;
+}
+@keyframes fx-marble-shift {
+    0% {
+        filter: brightness(1);
+    }
+    100% {
+        filter: brightness(1.15);
+    }
+}

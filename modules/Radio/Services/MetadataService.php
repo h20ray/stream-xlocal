@@ -2,7 +2,10 @@
 
 namespace Modules\Radio\Services;
 
+use App\Models\Setting;
 use Exception;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\ListenersUpdated;
 use Modules\Radio\Events\TrackChanged;
+use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
@@ -44,22 +48,85 @@ class MetadataService
             return $cache;
         }
 
+        $result = $cache;
+
         try {
             $newCache = $this->sync($station);
+
             if ($newCache) {
                 $station->setRelation('metadataCache', $newCache);
-
-                return $newCache;
+                $result = $newCache;
             }
-
-            return $cache;
         } finally {
             $lock->release();
+        }
+
+        // Opportunistically trigger the Harvester when active traffic occurs and
+        // a harvest is due. Runs AFTER the per-station sync lock is released so
+        // a long harvest cannot pin the station's sync lock; the global cache
+        // throttle below limits this to once per minute regardless of how many
+        // stations are being polled.
+        $this->triggerOpportunisticHarvest();
+
+        return $result;
+    }
+
+    /**
+     * Auto-triggers harvester probe when active web traffic occurs,
+     * keeping harvester analytics active even without a system cron job.
+     *
+     * Throttled globally to one invocation per 60 seconds, and only when a
+     * harvest is genuinely due (last actual dispatch older than the interval),
+     * so per-request polling of many stations cannot fan out into a swarm of
+     * synchronous harvest runs.
+     */
+    protected function triggerOpportunisticHarvest(): void
+    {
+        try {
+            $enabled = Setting::get('auto_probe_plugin_enabled', 'true') === 'true';
+            if (! $enabled) {
+                return;
+            }
+
+            $scopeIds = json_decode((string) Setting::get('auto_probe_scope_ids', '[]'), true) ?: [];
+            if ($scopeIds === []) {
+                return;
+            }
+
+            $lock = Cache::lock('radio:opportunistic-harvester-lock', 10);
+            if (! $lock->get()) {
+                return;
+            }
+
+            try {
+                // Global throttle: at most one opportunistic harvest per minute.
+                if (Cache::has('radio:opportunistic-harvest-throttle')) {
+                    return;
+                }
+
+                // Gate on the last actual dispatch, not the scheduler heartbeat.
+                $lastRunStr = Setting::get('auto_harvester_last_dispatch_at');
+                if ($lastRunStr) {
+                    $lastRun = Carbon::parse($lastRunStr);
+                    if ($lastRun->diffInSeconds(now()) < 115) {
+                        return;
+                    }
+                }
+
+                Cache::put('radio:opportunistic-harvest-throttle', true, 60);
+
+                Artisan::call('radio:harvest-metadata');
+            } finally {
+                $lock->release();
+            }
+        } catch (\Throwable) {
+            // fail-silent
         }
     }
 
     public function sync(RadioStation $station): ?RadioMetadataCache
     {
+        $startTime = microtime(true);
         $sourceMode = $station->settings_json['metadata_source'] ?? 'auto';
 
         // 1. Custom Static Branding Mode
@@ -72,7 +139,7 @@ class MetadataService
                 listeners: 0
             );
 
-            return $this->processMetadataUpdate($station, $metadata);
+            return $this->processMetadataUpdate($station, $metadata, (int) ((microtime(true) - $startTime) * 1000));
         }
 
         $metadata = null;
@@ -106,7 +173,20 @@ class MetadataService
             }
         }
 
+        $responseMs = (int) ((microtime(true) - $startTime) * 1000);
+
         if (! $metadata) {
+            try {
+                RadioHarvesterLog::create([
+                    'station_id' => $station->id,
+                    'status' => 'failed',
+                    'message' => 'Metadata probe returned empty or unparseable response',
+                    'response_ms' => $responseMs,
+                ]);
+            } catch (\Throwable $e) {
+                // fail-silent for log writing error
+            }
+
             return null;
         }
 
@@ -156,10 +236,10 @@ class MetadataService
             }
         }
 
-        return $this->processMetadataUpdate($station, $metadata);
+        return $this->processMetadataUpdate($station, $metadata, $responseMs);
     }
 
-    public function processMetadataUpdate(RadioStation $station, MetadataInfo $metadata): RadioMetadataCache
+    public function processMetadataUpdate(RadioStation $station, MetadataInfo $metadata, ?int $responseMs = null): RadioMetadataCache
     {
         $title = $metadata->title ?? 'Offline';
         $artist = $metadata->artist ?? 'Offline';
@@ -183,7 +263,7 @@ class MetadataService
             $artworkUrl = $pipelineResult->artworkUrl;
         }
 
-        return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist) {
+        return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist, $responseMs) {
             // Get or create metadata cache
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
 
@@ -206,9 +286,7 @@ class MetadataService
                 $isGenericArt = empty($artworkUrl) || str_contains($artworkUrl, 'album_art.');
 
                 if ($artworkSource === 'custom') {
-                    $artworkUrl = $station->cover_url
-                        ?? $station->settings_json['default_artwork_url']
-                        ?? null;
+                    $artworkUrl = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
                 } elseif ($artworkSource === 'itunes') {
                     try {
                         $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
@@ -235,7 +313,7 @@ class MetadataService
 
                 // Priority 3: Fallback custom cover URL or default artwork URL if set
                 if (empty($artworkUrl) || str_contains($artworkUrl, 'album_art.')) {
-                    $fallbackCover = $station->cover_url ?? $station->settings_json['default_artwork_url'] ?? null;
+                    $fallbackCover = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
                     if (! empty($fallbackCover)) {
                         $artworkUrl = $fallbackCover;
                     }
@@ -346,8 +424,53 @@ class MetadataService
                 }
             }
 
+            // Record harvester log entry for this probe execution. Success
+            // entries are throttled to one per station per 5 minutes (and always
+            // written on a track change) so high-frequency pollers (SSE/polling
+            // metadata endpoints, API clients) cannot grow the table unbounded.
+            $lastSuccessLog = RadioHarvesterLog::query()
+                ->where('station_id', $station->id)
+                ->where('status', 'success')
+                ->latest('created_at')
+                ->first();
+
+            $logDue = $trackChanged
+                || ! $lastSuccessLog
+                || $lastSuccessLog->created_at->diffInMinutes(now()) >= 5;
+
+            if ($logDue) {
+                try {
+                    RadioHarvesterLog::create([
+                        'station_id' => $station->id,
+                        'status' => 'success',
+                        'message' => $trackChanged
+                            ? "Track changed to {$cleanTitle} — {$cleanArtist}"
+                            : "Synced {$cleanTitle} — {$cleanArtist}",
+                        'title' => $cleanTitle,
+                        'artist' => $cleanArtist,
+                        'listeners' => $listeners,
+                        'response_ms' => $responseMs,
+                    ]);
+                } catch (\Throwable $e) {
+                    // fail-silent for log writing error
+                }
+            }
+
             return $cache;
         });
+    }
+
+    /**
+     * Resolve the station's configured default artwork URL, resolving any saved
+     * storage path to a usable URL via the station's storage resolver.
+     */
+    protected function resolveDefaultArtworkUrl(RadioStation $station): ?string
+    {
+        if (! isset($station->settings_json['default_artwork_url'])) {
+            return null;
+        }
+
+        return $station->resolveStorageUrl((string) $station->settings_json['default_artwork_url']);
     }
 
     /**

@@ -1,0 +1,37 @@
+/* 08 Tidal-Type — letters ride a smooth rolling sine wave */
+.fx-wave {
+    letter-spacing: inherit;
+    color: var(--andoru-ink);
+}
+.fx-wave span {
+    font-weight: inherit;
+    display: inline-block;
+    color: var(--andoru-ink);
+    will-change: transform;
+    transition: color 400ms ease-out;
+    animation: fx-wave 1.8s linear infinite;
+    animation-delay: calc(var(--i) * 0.12s);
+}
+
+.is-active .fx-wave span,
+.andoru-fx-trigger-always.is-active .fx-wave span {
+    color: var(--andoru-ink-3);
+}
+
+@keyframes fx-wave {
+    0% {
+        transform: translateY(0);
+    }
+    25% {
+        transform: translateY(-3.5px);
+    }
+    50% {
+        transform: translateY(0);
+    }
+    75% {
+        transform: translateY(2.5px);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}

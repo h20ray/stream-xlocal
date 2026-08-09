@@ -29,7 +29,7 @@ defineProps<{
             </CardHeader>
             <CardContent class="pt-6">
                 <div
-                    class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10"
+                    class="flex items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/10"
                 >
                     <Checkbox
                         id="stream_proxy_enabled"
@@ -47,12 +47,14 @@ defineProps<{
                         "
                     />
                     <div class="space-y-1">
-                        <Label
-                            for="stream_proxy_enabled"
-                            class="cursor-pointer text-sm font-semibold"
-                        >
-                            {{ $t('radio.stations.enable_stream_proxy') }}
-                        </Label>
+                        <div class="flex items-center gap-2">
+                            <Label
+                                for="stream_proxy_enabled"
+                                class="cursor-pointer text-sm font-semibold"
+                            >
+                                {{ $t('radio.stations.enable_stream_proxy') }}
+                            </Label>
+                        </div>
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.enable_stream_proxy_desc') }}
                         </p>

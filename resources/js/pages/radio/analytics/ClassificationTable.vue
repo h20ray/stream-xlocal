@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface Item {
     title: string;
-    artist: string;
+    artist: string | null;
     content_type: string;
     play_count: number;
     last_played: string | null;
@@ -45,7 +45,7 @@ const emit = defineEmits<{
 }>();
 
 function itemKey(item: Item): string {
-    return `${item.artist}|${item.title}|${item.content_type}`;
+    return `${item.artist || ''}|${item.title}|${item.content_type}`;
 }
 
 function isSelected(item: Item): boolean {
@@ -72,11 +72,13 @@ function formatDate(dateStr: string | null): string {
 </script>
 
 <template>
-    <div class="space-y-3">
-        <div class="overflow-x-auto rounded-lg border border-border bg-card">
+    <div class="flex min-h-0 flex-1 flex-col space-y-3">
+        <div
+            class="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-card"
+        >
             <table class="w-full text-left text-sm">
                 <thead
-                    class="bg-muted/50 text-xs font-semibold text-muted-foreground"
+                    class="sticky top-0 z-10 bg-muted/90 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur-xs"
                 >
                     <tr>
                         <th
@@ -204,7 +206,7 @@ function formatDate(dateStr: string | null): string {
                             {{ item.play_count }}
                         </td>
                         <td
-                            class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap"
+                            class="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground"
                         >
                             {{ formatDate(item.last_played) }}
                         </td>
@@ -239,7 +241,7 @@ function formatDate(dateStr: string | null): string {
         <!-- Pagination -->
         <div
             v-if="lastPage > 1"
-            class="flex items-center justify-between text-xs text-muted-foreground"
+            class="flex shrink-0 items-center justify-between pt-1 text-xs text-muted-foreground"
         >
             <span>
                 {{ $t('common.showing') }} {{ items.length }}

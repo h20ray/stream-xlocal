@@ -1,0 +1,53 @@
+/* 12 Emberglow — letters smoulder under rising fire light */
+.fx-ember {
+    letter-spacing: inherit;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--andoru-ink-4) 45%, white) 0%,
+        var(--andoru-ink-4) 25%,
+        var(--andoru-ink-2) 60%,
+        var(--andoru-ink) 100%
+    );
+    background-size: 100% 220%;
+    background-position: 0% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: fx-ember-smoulder 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes fx-ember-smoulder {
+    0% {
+        background-position: 0% 100%;
+        filter: drop-shadow(
+                0 -2px 4px
+                    color-mix(in srgb, var(--andoru-ink-2) 60%, transparent)
+            )
+            drop-shadow(
+                0 -8px 12px
+                    color-mix(in srgb, var(--andoru-ink-4) 40%, transparent)
+            );
+    }
+    50% {
+        background-position: 0% 40%;
+        filter: drop-shadow(
+                0 -4px 10px
+                    color-mix(in srgb, var(--andoru-ink-4) 80%, transparent)
+            )
+            drop-shadow(
+                0 -12px 20px
+                    color-mix(in srgb, var(--andoru-ink-2) 60%, transparent)
+            );
+    }
+    100% {
+        background-position: 0% 0%;
+        filter: drop-shadow(
+                0 -6px 14px
+                    color-mix(in srgb, var(--andoru-ink-4) 90%, transparent)
+            )
+            drop-shadow(
+                0 -16px 26px
+                    color-mix(in srgb, var(--andoru-ink-2) 75%, transparent)
+            );
+    }
+}
