@@ -231,6 +231,22 @@ export function useArtworkTransition(
         }
     }
 
+    /**
+     * Invalidate the currently displayed layer when its <img> fails to decode
+     * (broken URL that passed the preload gate). Clears the visible layer and
+     * advances requestId so any in-flight load cannot re-show the broken art.
+     */
+    function invalidate(): void {
+        requestId = ++requestId;
+        clearTimers();
+        isLoading.value = false;
+        isTransitioning.value = false;
+        displayUrl.value = null;
+        layerA.value = null;
+        layerB.value = null;
+        activeLayer.value = 'a';
+    }
+
     // ── Watcher ──────────────────────────────────────────────────────────────
 
     watch(
@@ -286,5 +302,6 @@ export function useArtworkTransition(
          * the previous session doesn't cause a backward crossfade.
          */
         reset,
+        invalidate,
     };
 }

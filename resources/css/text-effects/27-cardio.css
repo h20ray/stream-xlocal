@@ -1,0 +1,30 @@
+/* 27 Cardio — a lub-dub heartbeat with a systolic glow */
+.fx-heartbeat {
+    letter-spacing: inherit;
+    color: var(--andoru-ink-2);
+    animation: fx-heartbeat 1.4s ease-in-out infinite;
+}
+@keyframes fx-heartbeat {
+    0%,
+    100% {
+        transform: scale(1);
+        text-shadow: 0 0 0 transparent;
+    }
+    14% {
+        transform: scale(1.14);
+        text-shadow: 0 0 18px
+            color-mix(in srgb, var(--andoru-ink-2) 65%, transparent);
+    }
+    28% {
+        transform: scale(1);
+    }
+    42% {
+        transform: scale(1.18);
+        text-shadow: 0 0 26px
+            color-mix(in srgb, var(--andoru-ink-2) 80%, transparent);
+    }
+    70% {
+        transform: scale(1);
+        text-shadow: 0 0 0 transparent;
+    }
+}

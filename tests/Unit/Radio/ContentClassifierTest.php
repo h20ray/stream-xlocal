@@ -192,8 +192,8 @@ class ContentClassifierTest extends TestCase
         ]);
 
         $type = $this->classifier->classify(
-            'Pot Chelsea vs. Ac Milan vs. Pro',
-            'Pot Chelsea vs. Ac Milan vs. Pro'
+            'Non Song Broadcast Segment',
+            'Non Song Broadcast Segment'
         );
         $this->assertSame('ad_spot', $type);
     }
@@ -258,5 +258,25 @@ class ContentClassifierTest extends TestCase
             'NEWS UPDATE'
         );
         $this->assertSame('news', $type);
+    }
+
+    public function test_classifies_vs_and_screen_titles_as_news_or_ad_spot(): void
+    {
+        Http::fake([
+            'itunes.apple.com/search*' => Http::response([
+                'resultCount' => 0,
+                'results' => [],
+            ]),
+        ]);
+
+        $this->assertSame(
+            'ad_spot',
+            $this->classifier->classify('Adrek Loket Screen vs. General', 'Adrek Loket Screen vs. General')
+        );
+
+        $this->assertSame(
+            'news',
+            $this->classifier->classify('Pot Chelsea vs. Ac Milan vs. Pro', 'Pot Chelsea vs. Ac Milan vs. Pro')
+        );
     }
 }

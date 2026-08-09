@@ -31,12 +31,7 @@ withDefaults(
                     class="pointer-events-none absolute -top-24 -left-24 size-64 rounded-full bg-primary/5 blur-3xl"
                 />
                 <div class="relative flex flex-col gap-3">
-                    <div
-                        class="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
-                    >
-                        <Skeleton shimmer class="size-3.5 rounded-full" />
-                        <Skeleton shimmer class="h-3 w-20 rounded" />
-                    </div>
+                    <Skeleton shimmer class="h-6 w-28 rounded-full" />
                     <Skeleton
                         shimmer
                         class="h-8 w-44 rounded-lg sm:h-10 sm:w-52"
@@ -83,4 +78,3 @@ withDefaults(
         </div>
     </div>
 </template>
-

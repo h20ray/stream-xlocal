@@ -4,7 +4,7 @@ import { cleanPlainLyrics, parseLyricMetadata, parseLyrics } from './lyrics';
 describe('parseLyrics', () => {
     it('parses mm:ss(.mmm) timestamps', () => {
         const result = parseLyrics(
-            '[00:19.476] I\'ll feel the fear for you\n[00:22.314] I\'ll cry your tears for you',
+            "[00:19.476] I'll feel the fear for you\n[00:22.314] I'll cry your tears for you",
         );
 
         expect(result).not.toBeNull();
@@ -20,7 +20,7 @@ describe('parseLyrics', () => {
 
     it('parses hh:mm:ss(.mmm) timestamps', () => {
         const result = parseLyrics(
-            '[00:00:13.185] Hari ini kut\'rima kabarmu\n[00:00:19.568] Kau tanya apakah \'ku baik saja',
+            "[00:00:13.185] Hari ini kut'rima kabarmu\n[00:00:19.568] Kau tanya apakah 'ku baik saja",
         );
 
         expect(result).not.toBeNull();
@@ -35,20 +35,32 @@ describe('parseLyrics', () => {
     });
 
     it('returns null for plain text without timestamps', () => {
-        expect(parseLyrics("I'll feel the fear for you\nI'll cry your tears for you")).toBeNull();
+        expect(
+            parseLyrics(
+                "I'll feel the fear for you\nI'll cry your tears for you",
+            ),
+        ).toBeNull();
     });
 
     it('returns null for metadata tags only', () => {
-        expect(parseLyrics('[ti: Rindu Kamu]\n[ar: Duo Maia]\n[al: Rindu Kamu - Single]')).toBeNull();
+        expect(
+            parseLyrics(
+                '[ti: Rindu Kamu]\n[ar: Duo Maia]\n[al: Rindu Kamu - Single]',
+            ),
+        ).toBeNull();
     });
 
     it('returns null when all timestamps are identical', () => {
-        expect(parseLyrics('[00:0] dummy one\n[00:0] dummy two\n[00:0] dummy three')).toBeNull();
+        expect(
+            parseLyrics(
+                '[00:0] dummy one\n[00:0] dummy two\n[00:0] dummy three',
+            ),
+        ).toBeNull();
     });
 
     it('ignores metadata tags in output but keeps synced lines', () => {
         const result = parseLyrics(
-            '[ti: Rindu Kamu]\n[ar: Duo Maia]\n[00:00:13.185] Hari ini kut\'rima kabarmu',
+            "[ti: Rindu Kamu]\n[ar: Duo Maia]\n[00:00:13.185] Hari ini kut'rima kabarmu",
         );
 
         expect(result).not.toBeNull();
@@ -57,7 +69,9 @@ describe('parseLyrics', () => {
     });
 
     it('strips timestamps from line text', () => {
-        const result = parseLyrics('[00:10.00] Don\'t worry about me\n[00:11.00] Don\'t worry about me');
+        const result = parseLyrics(
+            "[00:10.00] Don't worry about me\n[00:11.00] Don't worry about me",
+        );
 
         expect(result![0].text).toBe("Don't worry about me");
     });
@@ -81,7 +95,9 @@ describe('parseLyricMetadata', () => {
     });
 
     it('handles spaces after the colon', () => {
-        const metadata = parseLyricMetadata("[ti: Don't Worry About Me]\n[ar: Frances]");
+        const metadata = parseLyricMetadata(
+            "[ti: Don't Worry About Me]\n[ar: Frances]",
+        );
 
         expect(metadata.title).toBe("Don't Worry About Me");
         expect(metadata.artist).toBe('Frances');
@@ -95,7 +111,7 @@ describe('parseLyricMetadata', () => {
 describe('cleanPlainLyrics', () => {
     it('strips timestamps and metadata tags', () => {
         const result = cleanPlainLyrics(
-            '[ti: Rindu Kamu]\n[00:00:13.185] Hari ini kut\'rima kabarmu\n[00:00:19.568] Kau tanya apakah \'ku baik saja',
+            "[ti: Rindu Kamu]\n[00:00:13.185] Hari ini kut'rima kabarmu\n[00:00:19.568] Kau tanya apakah 'ku baik saja",
         );
 
         expect(result).toBe(

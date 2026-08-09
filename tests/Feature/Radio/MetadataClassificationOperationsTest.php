@@ -207,6 +207,34 @@ class MetadataClassificationOperationsTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_recategorize_metadata_with_null_or_empty_artist(): void
+    {
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Station ID Jingle',
+            'artist' => '',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'Station ID Jingle',
+                'artist' => null,
+                'new_type' => 'station_id',
+            ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'updated_records' => 1,
+            ]);
+
+        $this->assertDatabaseHas('radio_song_history', [
+            'title' => 'Station ID Jingle',
+            'content_type' => 'station_id',
+        ]);
+    }
+
     public function test_admin_can_merge_duplicate_tracks(): void
     {
         $primaryHistory = RadioSongHistory::create([
@@ -252,5 +280,39 @@ class MetadataClassificationOperationsTest extends TestCase
             'variant_title' => 'Gajah (Remix)',
             'variant_artist' => 'Tulus',
         ]);
+    }
+
+    public function test_admin_can_fetch_global_suggestions_across_all_database_records(): void
+    {
+        Http::fake([
+            'https://itunes.apple.com/search*' => Http::response([
+                'resultCount' => 0,
+                'results' => [],
+            ]),
+        ]);
+
+        RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Unmatched Custom Spot',
+            'artist' => 'Local Sponsor',
+            'content_type' => 'song',
+            'played_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->getJson('/admin/radio/analytics/classification-items?type=song&only_suggestions=1');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'title' => 'Unmatched Custom Spot',
+                'suggested_type' => 'ad_spot',
+            ])
+            ->assertJsonStructure([
+                'data',
+                'current_page',
+                'last_page',
+                'total',
+                'total_suggestions_count',
+            ]);
     }
 }

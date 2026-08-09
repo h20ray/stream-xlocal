@@ -1,0 +1,69 @@
+/* 50 Parallax — coloured shadow layers drift at different speeds per letter */
+.fx-parallax {
+    display: inline-flex;
+    letter-spacing: inherit;
+    font-weight: inherit;
+    color: var(--andoru-ink);
+}
+
+.fx-parallax span {
+    display: inline-block;
+    font-weight: inherit;
+    text-shadow: 0 0 0 transparent;
+    animation: fx-parallax-drift 6.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.11s);
+}
+
+.andoru-fx-compact .fx-parallax span {
+    animation: fx-parallax-drift-compact 6.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.11s);
+}
+
+@keyframes fx-parallax-drift {
+    0% {
+        transform: translate(0, 0);
+        text-shadow: 0 0 0 transparent;
+    }
+    8% {
+        transform: translate(1px, -3px);
+        text-shadow:
+            6px 4px 0 var(--andoru-ink-2),
+            -6px -3px 0 var(--andoru-ink-3);
+    }
+    16% {
+        transform: translate(-1px, 2px);
+        text-shadow:
+            4px 2px 0 var(--andoru-ink-2),
+            -4px -1px 0 var(--andoru-ink-3);
+    }
+    /* 25% to 100% (1.7s to 6.8s) = 5.1s HOLD PAUSE with red/cyan shadow completely gone */
+    25%,
+    100% {
+        transform: translate(0, 0);
+        text-shadow: 0 0 0 transparent;
+    }
+}
+
+@keyframes fx-parallax-drift-compact {
+    0% {
+        transform: translate(0, 0);
+        text-shadow: 0 0 0 transparent;
+    }
+    8% {
+        transform: translate(0.5px, -2px);
+        text-shadow:
+            4px 2.5px 0 var(--andoru-ink-2),
+            -4px -2px 0 var(--andoru-ink-3);
+    }
+    16% {
+        transform: translate(-0.5px, 1px);
+        text-shadow:
+            3px 1.5px 0 var(--andoru-ink-2),
+            -3px -1px 0 var(--andoru-ink-3);
+    }
+    25%,
+    100% {
+        transform: translate(0, 0);
+        text-shadow: 0 0 0 transparent;
+    }
+}

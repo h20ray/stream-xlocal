@@ -10,7 +10,7 @@ class ContentClassifier
      * @var list<string>
      */
     protected array $adKeywords = [
-        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'SPOTBAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP',
+        'SPOT', 'ADLIB', 'COMMERCIAL', 'IKLAN', 'SPONSOR', 'BAPENDA', 'SPOTBAPENDA', 'ADS', 'ADVERT', 'OPTIK', 'SPONSORSHIP', 'LOKET', 'SCREEN',
     ];
 
     /**
@@ -45,10 +45,27 @@ class ContentClassifier
     /**
      * Keywords indicating a News Bulletin / Talk Segment.
      *
+     * Deliberately excludes match-broadcast markers (VS, VERSUS, MATCH, LIVE)
+     * because those appear inside real song titles ("Match My Freak", "Us vs
+     * Them") and even in artist credits ("Anjunadeep vs…"). Match-broadcast
+     * detection is handled by matchLiveKeywords() with a stricter pattern.
+     *
      * @var list<string>
      */
     protected array $newsKeywords = [
         'INSERT NEWS', 'BREAKING', 'HEADLINE', 'BERITA', 'NEWS UPDATE', 'NEWS FLASH',
+    ];
+
+    /**
+     * Match-broadcast markers. Only routed through the iTunes-contested path so
+     * real songs containing "vs"/"versus" ("Us vs Them") are never swept into
+     * news, while genuine live-game labels ("Pot Chelsea vs. Ac Milan") fall
+     * back to news when iTunes has no catalog hit.
+     *
+     * @var list<string>
+     */
+    protected array $matchMarkers = [
+        'VS', 'VS.', 'VERSUS',
     ];
 
     public function __construct(
@@ -95,16 +112,24 @@ class ContentClassifier
         //    "SPOT BAPENDA DKI"); a hit here is decisive. Matching the artist
         //    with word boundaries prevents real songs whose titles contain
         //    keyword substrings (TALKING, RADIOACTIVE, SPOTLIGHT, IDENTITY,
-        //    BED, RADIO) from being swept into non-song buckets.
+        //    BED, RADIO) from being swept into non-song buckets. The match
+        //    markers (VS / VERSUS) are deliberately NOT decisive here — they
+        //    also appear in real song credits ("Anjunadeep vs…").
         $keywordType = $this->matchAutomationKeywords($upperArtist);
 
         // 5. Contested title-only keyword hit. The keyword lives in the title
         //    but not the artist (e.g. title "BED" / artist "NICKI MINAJ", or
         //    title "SWEEPER TAGLINE" / artist "AUTOMATION CUT"). Ask iTunes
         //    whether the pair is a real song before falling back to the keyword
-        //    verdict; the 24h shared pool cache absorbs repeat hits.
+        //    verdict; the 24h shared pool cache absorbs repeat hits. Match
+        //    markers are also contested: "Pot Chelsea vs. Ac Milan" is a live
+        //    game, but "Match My Freak" or "Us vs Them" are real songs.
         if ($keywordType === null) {
             $titleKeywordType = $this->matchAutomationKeywords($upperTitle);
+
+            if ($titleKeywordType === null) {
+                $titleKeywordType = $this->matchMatchMarker($upperTitle);
+            }
 
             if ($titleKeywordType !== null) {
                 if ($this->trackLookup->lookup($cleanTitle, $cleanArtist) !== null) {
@@ -135,6 +160,22 @@ class ContentClassifier
 
         // Default: Music Track
         return 'song';
+    }
+
+    /**
+     * Detect a match-broadcast marker (VS / VERSUS) as a contested 'news' hit.
+     * Used only in the title-contested path where iTunes still gets to prove a
+     * real song first.
+     */
+    protected function matchMatchMarker(string $field): ?string
+    {
+        foreach ($this->matchMarkers as $marker) {
+            if ($this->keywordPresent($field, $marker)) {
+                return 'news';
+            }
+        }
+
+        return null;
     }
 
     /**

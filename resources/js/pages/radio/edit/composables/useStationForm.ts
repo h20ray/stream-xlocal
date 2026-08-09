@@ -54,6 +54,9 @@ export interface StationData {
         title?: string;
         artist?: string;
     };
+    primary_color?: string | null;
+    secondary_color?: string | null;
+    accent_color?: string | null;
     settings_json?: Record<string, any>;
     last_health_check?: string;
     last_metadata_sync?: string;
@@ -97,6 +100,9 @@ export interface EditFormState {
     social_links: Record<string, string>;
     seo_title: string;
     seo_description: string;
+    primary_color: string;
+    secondary_color: string;
+    accent_color: string;
     logo: File | null;
     banner: File | null;
     cover: File | null;
@@ -194,6 +200,10 @@ export function useStationForm(station: { data: StationData }) {
         seo_title: (station.data as any).seo_title || '',
         seo_description: (station.data as any).seo_description || '',
 
+        primary_color: station.data.primary_color || '',
+        secondary_color: station.data.secondary_color || '',
+        accent_color: station.data.accent_color || '',
+
         logo: null as File | null,
         banner: null as File | null,
         cover: null as File | null,
@@ -244,6 +254,9 @@ export function useStationForm(station: { data: StationData }) {
                 station.data.settings_json?.pwa_theme_color || '#4f46e5',
             pwa_background_color:
                 station.data.settings_json?.pwa_background_color || '#0f172a',
+            title_effect: station.data.settings_json?.title_effect || 'aurora',
+            title_effect_trigger:
+                station.data.settings_json?.title_effect_trigger || 'hover',
         },
     });
 

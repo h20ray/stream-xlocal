@@ -381,3 +381,37 @@ The audit also reports:
 - Computed properties that return display text use `t()` (from `useI18n()`) or `$t()`
 - New `t()` / `$t()` keys exist in both `en/` and `id/` namespace files
 - `audit-translations.js` reports **0 missing keys**
+
+# Laravel + Vue Monolith Protocol
+
+## Core System Architecture
+- **The Monolith Rule:** Maintain a strict, single-repository monolithic architecture. Do not split logic into microservices, separate API servers, or detached frontend repositories.
+- **Domain Organization:** Group related domain logic (Models, Controllers, FormRequests, Actions/Services) under `app/`, or inside a domain module under `modules/` (e.g. `Modules\Radio`) following the existing convention. Keep Vue components grouped by feature or page under `resources/js/pages/`, with shared UI atoms in `resources/js/components/`.
+- **Data Flow:** Rely on Laravel's native routing and controllers to serve data. Prefer standard Inertia.js responses or clean internal API endpoints over external middleware.
+
+## Command & Development Reference
+- **Dependencies:** `composer install` / `npm install`
+- **Development Server:** `composer run dev` (runs `php artisan serve`, the queue worker, scheduler, and `npm run dev` concurrently)
+- **Database Migrations:** `php artisan migrate` / `php artisan migrate:fresh --seed`
+- **Testing Suite:** `php artisan test` (Backend) / `npm run test:frontend` (Vitest frontend tests)
+- **Quality Gates:** `composer lint` (Pint) / `npm run lint` (ESLint with autofix) / `composer types:check` (PHPStan) / `npm run types:check` (vue-tsc) / `npm run build` (Vite)
+
+## Code Style & Implementation Guidelines
+
+### Backend (Laravel)
+- **Type Safety:** Always declare parameter and return types. Use `declare(strict_types=1);` in new PHP classes where it fits the surrounding code.
+- **Modern PHP Features:** Prefer constructor property promotion, match expressions, and arrow functions where applicable.
+- **Slim Controllers:** Keep controller methods focused. Move complex business logic into Action classes (`app/Actions/`) or Service classes (`app/Services/`).
+- **Data Validation:** Always isolate validation rules in dedicated Form Request classes (`app/Http/Requests/`). Do not validate inline inside controllers.
+
+### Frontend (Vue 3)
+- **Composition API:** Use `<script setup>` with TypeScript for all Vue components.
+- **State Management:** Keep state local or component-driven where possible. Prefer composables under `resources/js/composables/` for shared logic — this repo does not use Pinia.
+- **Component Architecture:** Break large interfaces down into small, isolated, reusable components inside `resources/js/components/`, co-located in feature subfolders (e.g. `resources/js/pages/radio/edit/tabs/`).
+
+## Verification Protocol
+Before marking a task as complete, you must:
+1. Run `php artisan test` to ensure no backend regressions occur.
+2. Run the frontend gates — `npm run lint:check`, `npm run format:check`, `npm run types:check`, and `npm run build` — to catch TypeScript, Vue, or formatting errors.
+3. Verify that new database fields are safely defined via standard Laravel migrations.
+4. Before merging, run the full CI gate suite documented under "CI Gates" above.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     Dialog,
@@ -14,7 +14,7 @@ import TrackMergeDialog from './TrackMergeDialog.vue';
 
 interface Item {
     title: string;
-    artist: string;
+    artist: string | null;
     content_type: string;
     play_count: number;
     last_played: string | null;
@@ -46,6 +46,7 @@ let fetchRequestId = 0;
 const currentPage = ref(1);
 const lastPage = ref(1);
 const totalItems = ref(0);
+const totalSuggestionsCount = ref(0);
 
 const selectedItems = ref<Item[]>([]);
 const isMergeModalOpen = ref(false);
@@ -56,19 +57,6 @@ const ignoredSuggestions = ref<Set<string>>(new Set());
 function ignoreSuggestion(item: Item): void {
     ignoredSuggestions.value.add(itemKey(item));
 }
-
-function isSuggestionIgnored(item: Item): boolean {
-    return ignoredSuggestions.value.has(itemKey(item));
-}
-
-const recommendedItems = computed(() => {
-    return items.value.filter(
-        (item) =>
-            item.suggested_type &&
-            item.suggested_type !== item.content_type &&
-            !isSuggestionIgnored(item),
-    );
-});
 
 const contentTypeOptions: Array<{ value: string; label: string }> = [
     { value: 'song', label: 'type_song' },
@@ -81,7 +69,7 @@ const contentTypeOptions: Array<{ value: string; label: string }> = [
 ];
 
 function itemKey(item: Item): string {
-    return `${item.artist}|${item.title}|${item.content_type}`;
+    return `${item.artist || ''}|${item.title}|${item.content_type}`;
 }
 
 const contentTypeTitles: Record<string, string> = {
@@ -98,17 +86,38 @@ function contentTypeTitle(value: string): string {
     return contentTypeTitles[value] || value;
 }
 
+// While resetting state on open we force showRecommendations to false. Suppress
+// the toggle watcher for that tick so the reset does not also fire a fetch —
+// otherwise the open-reset and the toggle each issue fetchItems(1) concurrently.
+let isResettingOnOpen = false;
+
 watch(
     () => [props.isOpen, props.contentType],
-    ([open]) => {
+    async ([open]) => {
         if (open) {
             searchQuery.value = '';
             selectedItems.value = [];
             showRecommendations.value = false;
             ignoredSuggestions.value.clear();
             currentPage.value = 1;
+            totalSuggestionsCount.value = 0;
+            isResettingOnOpen = true;
+            await nextTick();
+            isResettingOnOpen = false;
             fetchItems(1);
         }
+    },
+);
+
+watch(
+    () => showRecommendations.value,
+    () => {
+        if (isResettingOnOpen) {
+            return;
+        }
+
+        currentPage.value = 1;
+        fetchItems(1);
     },
 );
 
@@ -122,6 +131,10 @@ async function fetchItems(page = 1): Promise<void> {
             type: props.contentType,
             page: page.toString(),
         });
+
+        if (showRecommendations.value) {
+            queryParams.set('only_suggestions', '1');
+        }
 
         if (searchQuery.value.trim()) {
             queryParams.set('search', searchQuery.value.trim());
@@ -150,6 +163,10 @@ async function fetchItems(page = 1): Promise<void> {
         currentPage.value = json.current_page || 1;
         lastPage.value = json.last_page || 1;
         totalItems.value = json.total || 0;
+
+        if (typeof json.total_suggestions_count === 'number') {
+            totalSuggestionsCount.value = json.total_suggestions_count;
+        }
 
         fetchSuggestions(page, requestId, queryParams.get('search'));
     } catch (e) {
@@ -196,6 +213,16 @@ async function fetchSuggestions(
         }
 
         const json = await res.json();
+
+        // A newer fetch may have started while the body was being read — do not
+        // let this stale response overwrite the count or merge items.
+        if (requestId !== fetchRequestId) {
+            return;
+        }
+
+        if (typeof json.total_suggestions_count === 'number') {
+            totalSuggestionsCount.value = json.total_suggestions_count;
+        }
 
         if (!Array.isArray(json.suggestions)) {
             return;
@@ -295,7 +322,7 @@ async function handleReclassify(item: Item, newType: string): Promise<void> {
             },
             body: JSON.stringify({
                 title: item.title,
-                artist: item.artist,
+                artist: item.artist ?? '',
                 new_type: newType,
             }),
         });
@@ -324,9 +351,9 @@ function handleMerged(): void {
 <template>
     <Dialog :open="isOpen" @update:open="(val) => !val && emit('close')">
         <DialogContent
-            class="flex max-h-[90vh] w-full sm:max-w-4xl lg:max-w-5xl flex-col overflow-hidden"
+            class="flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-4xl lg:max-w-5xl"
         >
-            <DialogHeader>
+            <DialogHeader class="shrink-0">
                 <DialogTitle>
                     {{ contentTypeTitle(contentType) }} —
                     {{ $t('radio.analytics.classified_items') }}
@@ -342,15 +369,16 @@ function handleMerged(): void {
                 <ClassificationFilterBar
                     v-model:search-query="searchQuery"
                     v-model:show-recommendations="showRecommendations"
-                    :recommended-count="recommendedItems.length"
+                    :recommended-count="totalSuggestionsCount"
                     :selected-count="selectedItems.length"
                     :content-type="contentType"
+                    class="shrink-0"
                     @search="fetchItems(1)"
                     @open-merge="isMergeModalOpen = true"
                 />
 
                 <ClassificationTable
-                    :items="showRecommendations ? recommendedItems : items"
+                    :items="items"
                     :loading="loading"
                     :suggestions-loading="suggestionsLoading"
                     :selected-items="selectedItems"
@@ -360,6 +388,7 @@ function handleMerged(): void {
                     :last-page="lastPage"
                     :total-items="totalItems"
                     :content-type-options="contentTypeOptions"
+                    class="min-h-0 flex-1"
                     @toggle-select="handleToggleSelect"
                     @toggle-select-all="handleToggleSelectAll"
                     @change-type="handleReclassify"

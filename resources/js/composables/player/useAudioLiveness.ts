@@ -22,7 +22,7 @@ export function useAudioLiveness() {
         station: PlayerStation | null,
         getAudio: () => HTMLAudioElement | null,
         getIsPlaying: () => boolean,
-        onStalled: (station: PlayerStation) => void,
+        onStalled: (station: PlayerStation) => boolean,
     ): void {
         stopLivenessCheck();
 
@@ -38,7 +38,12 @@ export function useAudioLiveness() {
         livenessTimer = setInterval(() => {
             const currentAudio = getAudio();
 
-            if (!currentAudio || !getIsPlaying() || currentAudio.paused) {
+            if (
+                !currentAudio ||
+                !getIsPlaying() ||
+                currentAudio.paused ||
+                currentAudio.readyState < 2
+            ) {
                 return;
             }
 
@@ -47,9 +52,19 @@ export function useAudioLiveness() {
             if (Math.abs(current - lastPlayTime) < 0.05) {
                 stalledCount++;
 
-                if (stalledCount >= 2) {
-                    stopLivenessCheck();
-                    onStalled(station);
+                if (stalledCount >= 4) {
+                    // Stop the interval only when the caller actually accepted
+                    // the failure (scheduled a recovery). If handleStreamFailure
+                    // declined — stale station or already reconnecting — the
+                    // interval must keep watching, otherwise a frozen
+                    // currentTime stream would never be detected again.
+                    const accepted = onStalled(station);
+
+                    if (accepted) {
+                        stopLivenessCheck();
+                    } else {
+                        stalledCount = 0;
+                    }
                 }
             } else {
                 stalledCount = 0;

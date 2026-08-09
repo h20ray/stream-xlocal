@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
@@ -11,10 +11,21 @@ import {
     Play,
     Users,
 } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { resolveStationSeedColor } from '@/lib/andoruColorSystem';
+import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import type { StationProfile } from '../types';
 
 const props = defineProps<{
@@ -26,21 +37,79 @@ const props = defineProps<{
     editUrl: string | null;
 }>();
 
+const page = usePage();
+const { t } = useI18n();
+
 const emit = defineEmits<{
     (e: 'toggle-play'): void;
     (e: 'toggle-follow'): void;
     (e: 'request-click'): void;
 }>();
 
+// TEMP DEBUG: local/dev-only premium text-effect preview switcher so effects
+// can be previewed without editing station settings back & forth. The preview
+// is in-memory only — it never persists and never marks the station premium.
+const isDebugEnv = computed(() => {
+    const env = (page.props as Record<string, unknown>).appEnv;
+
+    return env === 'local' || env === 'dev';
+});
+
+const debugEffectOptions = computed(() => {
+    return [
+        { id: 'none', name: t('common.none') },
+        ...ANDORU_TEXT_EFFECTS.map((fx) => ({
+            id: fx.id,
+            name: `${fx.name} (${fx.category})`,
+        })),
+    ];
+});
+
+const selectedDebugEffect = ref<string>('');
+
+const debugEffectValue = computed<string>({
+    get: () => {
+        return (
+            selectedDebugEffect.value ||
+            props.station.settings_json?.title_effect ||
+            'none'
+        );
+    },
+    set: (val: string) => {
+        applyDebugEffect(val === 'none' ? '' : val);
+    },
+});
+
+function applyDebugEffect(val: string): void {
+    // Preview is in-memory only — never write into the station prop object.
+    selectedDebugEffect.value = val;
+}
+
+// Effective title effect: debug preview wins, otherwise the station's own.
+const effectiveTitleEffect = computed(
+    () =>
+        selectedDebugEffect.value ||
+        props.station.settings_json?.title_effect ||
+        '',
+);
+
+const effectiveTitleEffectTrigger = computed(
+    () => props.station.settings_json?.title_effect_trigger || 'always',
+);
+
 const isBannerLoaded = ref(false);
 const isLogoLoaded = ref(false);
+const bannerError = ref(false);
+const logoError = ref(false);
 
-// Reset image-load state when navigating between stations (component is reused).
+// Reset image-load/error state when navigating between stations (component is reused).
 watch(
     () => props.station.id,
     () => {
         isBannerLoaded.value = false;
         isLogoLoaded.value = false;
+        bannerError.value = false;
+        logoError.value = false;
     },
     { immediate: true },
 );
@@ -48,10 +117,12 @@ watch(
 function handleBannerError(): void {
     // Avoid a stuck skeleton + invisible image when the banner fails to load.
     isBannerLoaded.value = true;
+    bannerError.value = true;
 }
 
 function handleLogoError(): void {
     isLogoLoaded.value = true;
+    logoError.value = true;
 }
 </script>
 
@@ -65,12 +136,12 @@ function handleLogoError(): void {
             >
                 <!-- Banner image -->
                 <Skeleton
-                    v-if="station.banner_url && !isBannerLoaded"
+                    v-if="station.banner_url && !bannerError && !isBannerLoaded"
                     shimmer
                     class="absolute inset-0 size-full rounded-none"
                 />
                 <img
-                    v-if="station.banner_url"
+                    v-if="station.banner_url && !bannerError"
                     :src="station.banner_url"
                     :alt="station.name"
                     class="size-full object-cover transition-opacity duration-300"
@@ -98,12 +169,16 @@ function handleLogoError(): void {
                             class="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
                         >
                             <Skeleton
-                                v-if="station.logo_url && !isLogoLoaded"
+                                v-if="
+                                    station.logo_url &&
+                                    !logoError &&
+                                    !isLogoLoaded
+                                "
                                 shimmer
                                 class="absolute inset-0 size-full rounded-none"
                             />
                             <img
-                                v-if="station.logo_url"
+                                v-if="station.logo_url && !logoError"
                                 :src="station.logo_url"
                                 :alt="station.name"
                                 class="size-full object-cover transition-opacity duration-300"
@@ -126,7 +201,7 @@ function handleLogoError(): void {
                             <div class="mb-0.5 flex items-center gap-2.5">
                                 <div
                                     v-if="station.is_verified"
-                                    class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
+                                    class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400"
                                 >
                                     <BadgeCheck class="size-3.5" />
                                     <span>{{
@@ -135,9 +210,20 @@ function handleLogoError(): void {
                                 </div>
                             </div>
                             <h1
-                                class="truncate text-xl font-bold text-foreground sm:text-3xl"
+                                class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground sm:text-3xl"
                             >
-                                {{ station.name }}
+                                <AndoruTextEffect
+                                    v-if="effectiveTitleEffect"
+                                    :text="station.name"
+                                    :effect="effectiveTitleEffect"
+                                    :trigger="effectiveTitleEffectTrigger"
+                                    :seed-color="
+                                        resolveStationSeedColor(station)
+                                    "
+                                />
+                                <template v-else>
+                                    {{ station.name }}
+                                </template>
                             </h1>
                             <p
                                 v-if="station.genre"
@@ -197,7 +283,7 @@ function handleLogoError(): void {
                             v-if="station.supports_requests"
                             variant="outline"
                             size="lg"
-                            class="gap-2 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            class="gap-2 border-input bg-background/80 text-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-accent-foreground dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                             @click.stop="emit('request-click')"
                         >
                             <Music class="size-4" />
@@ -209,7 +295,7 @@ function handleLogoError(): void {
                             class="gap-2"
                             :class="
                                 !isFollowed
-                                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                                    ? 'border-input bg-background/80 text-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-accent-foreground dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20'
                                     : ''
                             "
                             @click="emit('toggle-follow')"
@@ -226,23 +312,26 @@ function handleLogoError(): void {
                         </Button>
                         <div
                             v-if="activeListeners > 0"
-                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 text-sm font-medium text-white"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background/80 px-4 text-sm font-medium text-foreground shadow-xs backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-white"
                         >
-                            <Users class="size-4 text-white/80" />
+                            <Users
+                                class="size-4 text-muted-foreground dark:text-white/80"
+                            />
                             <AnimatedNumber
                                 :value="activeListeners"
-                                class="font-bold text-white"
+                                class="font-bold text-foreground dark:text-white"
                             />
-                            <span class="text-white/80">{{
-                                $t('front.station.listeners_unit')
-                            }}</span>
+                            <span
+                                class="text-muted-foreground dark:text-white/80"
+                                >{{ $t('front.station.listeners_unit') }}</span
+                            >
                         </div>
                         <Button
                             v-if="editUrl"
                             as-child
                             variant="secondary"
                             size="lg"
-                            class="ml-auto gap-2 border border-white/10 bg-white/10 text-white hover:bg-white/20"
+                            class="ml-auto gap-2 border border-input bg-background/80 text-foreground backdrop-blur-md hover:bg-accent dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                         >
                             <Link
                                 :href="editUrl"
@@ -252,6 +341,25 @@ function handleLogoError(): void {
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
                         </Button>
+                        <!-- TEMP DEBUG (local/dev only): premium text-effect preview switcher -->
+                        <Select v-if="isDebugEnv" v-model="debugEffectValue">
+                            <SelectTrigger class="w-44">
+                                <SelectValue
+                                    :placeholder="
+                                        $t('front.station.debug_title_effect')
+                                    "
+                                />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    v-for="opt in debugEffectOptions"
+                                    :key="opt.id"
+                                    :value="opt.id"
+                                >
+                                    {{ opt.name }}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
             </div>
@@ -264,12 +372,12 @@ function handleLogoError(): void {
                 class="relative z-10 mx-auto -mt-24 size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg"
             >
                 <Skeleton
-                    v-if="station.logo_url && !isLogoLoaded"
+                    v-if="station.logo_url && !logoError && !isLogoLoaded"
                     shimmer
                     class="absolute inset-0 size-full rounded-none"
                 />
                 <img
-                    v-if="station.logo_url"
+                    v-if="station.logo_url && !logoError"
                     :src="station.logo_url"
                     :alt="station.name"
                     class="size-full object-cover transition-opacity duration-300"
@@ -293,8 +401,19 @@ function handleLogoError(): void {
                         <span>{{ $t('front.station.verified') }}</span>
                     </div>
                 </div>
-                <h1 class="truncate text-xl font-bold text-foreground">
-                    {{ station.name }}
+                <h1
+                    class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground"
+                >
+                    <AndoruTextEffect
+                        v-if="effectiveTitleEffect"
+                        :text="station.name"
+                        :effect="effectiveTitleEffect"
+                        :trigger="effectiveTitleEffectTrigger"
+                        :seed-color="resolveStationSeedColor(station)"
+                    />
+                    <template v-else>
+                        {{ station.name }}
+                    </template>
                 </h1>
                 <p
                     v-if="station.genre"

@@ -22,5 +22,9 @@
     "seo_keywords_desc": "Kata kunci dipisahkan koma untuk metadata SEO.",
     "seo_og_image_desc": "URL ke gambar Open Graph default (disarankan 1200×630).",
     "seo_title_desc": "Judul fallback yang digunakan saat stasiun tidak menentukan miliknya sendiri.",
+    "stream_offloading": "Pengalihan Stream Web Server (X-Accel-Redirect)",
+    "stream_offloading_desc": "Alihkan pengiriman byte stream berkelanjutan dari PHP ke Nginx atau Apache untuk konkurensi tinggi.",
+    "stream_protection": "Proteksi Token Stream",
+    "stream_protection_desc": "Terapkan token bertanda tangan berbatas waktu pada stream terselubung untuk mencegah penyebaran tanpa izin.",
     "title": "Pengaturan Radio"
 }

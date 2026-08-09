@@ -59,9 +59,15 @@ describe('useAudioLiveness dispose', () => {
         expect(originalListeners.get('offline')?.length).toBe(0);
     });
 
-    it('stops the liveness interval on dispose', () => {
-        const onStalled = vi.fn();
-        const audio = { currentTime: 10, paused: false } as HTMLAudioElement;
+    it('stops the liveness interval after an accepted stall', () => {
+        // Real callers pass handleStreamFailure, which returns true when a
+        // recovery was scheduled — that acceptance must tear the interval down.
+        const onStalled = vi.fn().mockReturnValue(true);
+        const audio = {
+            currentTime: 10,
+            paused: false,
+            readyState: 4,
+        } as HTMLAudioElement;
 
         liveness.startLivenessCheck(
             { id: 1 } as never,
@@ -70,9 +76,9 @@ describe('useAudioLiveness dispose', () => {
             onStalled,
         );
 
-        vi.advanceTimersByTime(9000);
+        vi.advanceTimersByTime(15000);
 
-        // Two stalls without progress should have fired onStalled.
+        // Four stalls without progress should have fired onStalled.
         expect(onStalled).toHaveBeenCalled();
 
         liveness.dispose();
@@ -80,6 +86,30 @@ describe('useAudioLiveness dispose', () => {
         vi.advanceTimersByTime(60000);
 
         // The timer is cleared — no further callbacks.
-        expect(onStalled.mock.calls.length).toBeLessThanOrEqual(1);
+        expect(onStalled.mock.calls.length).toBe(1);
+    });
+
+    it('keeps the interval armed when the stall is declined', () => {
+        // When handleStreamFailure declines (stale station / already
+        // reconnecting) the interval must keep watching — otherwise a frozen
+        // currentTime stream is never detected again.
+        const onStalled = vi.fn().mockReturnValue(false);
+        const audio = {
+            currentTime: 10,
+            paused: false,
+            readyState: 4,
+        } as HTMLAudioElement;
+
+        liveness.startLivenessCheck(
+            { id: 1 } as never,
+            () => audio,
+            () => true,
+            onStalled,
+        );
+
+        vi.advanceTimersByTime(30000);
+
+        // Declined → the interval stays armed → a further 4 stalls fire again.
+        expect(onStalled.mock.calls.length).toBeGreaterThan(1);
     });
 });

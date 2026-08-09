@@ -37,12 +37,6 @@ class CreateStationRequest extends FormRequest
             }
         }
 
-        $provider = $this->input('provider');
-        $streamUrl = strtolower($this->input('stream_url', ''));
-        if ($provider === 'radiojar' || str_contains($streamUrl, 'radiojar.com')) {
-            $settings['stream_proxy_enabled'] = false;
-        }
-
         $merged = [
             'settings_json' => $settings,
         ];
@@ -104,6 +98,7 @@ class CreateStationRequest extends FormRequest
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
             'settings_json' => ['nullable', 'array'],
             'settings_json.artwork_source' => ['nullable', 'string', 'max:255'],
@@ -128,6 +123,8 @@ class CreateStationRequest extends FormRequest
             'settings_json.pwa_icon_url' => ['nullable', 'string', 'max:2048'],
             'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'settings_json.title_effect' => ['nullable', 'string', 'max:255'],
+            'settings_json.title_effect_trigger' => ['nullable', 'string', 'in:hover,click,always'],
 
             'social_links' => ['nullable', 'array'],
             'social_links.*.id' => ['required', 'string', 'max:50'],

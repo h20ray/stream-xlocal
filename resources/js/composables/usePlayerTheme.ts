@@ -40,18 +40,48 @@ function readCssVar(name: string): string {
  * Falls back gracefully to null on CORS failure or canvas unavailability.
  */
 export async function notifyArtworkReady(url: string): Promise<void> {
-    const palette = await extractPalette(url);
-    const accent = pickAccent(palette);
-
-    // Guard: ignore stale extractions that arrived after the artwork changed.
-    const isStillCurrent =
-        state.metadata.artworkUrl === url || state.station?.logoUrl === url;
-
-    if (!isStillCurrent) {
+    if (!url) {
         return;
     }
 
-    rawArtworkColor.value = accent;
+    // Skip cross-origin extraction to prevent CORS console errors. Same-origin
+    // storage URLs (the app's own /storage/...) extract cleanly regardless of
+    // which hostname serves them, so compare against the live origin instead of
+    // a hardcoded domain — a hardcoded host broke staging/CDN setups and leaked
+    // into dev builds.
+    if (typeof window !== 'undefined') {
+        try {
+            const parsed = new URL(url, window.location.origin);
+
+            if (parsed.origin !== window.location.origin) {
+                rawArtworkColor.value = null;
+
+                return;
+            }
+        } catch {
+            // Malformed URL — nothing to extract.
+            rawArtworkColor.value = null;
+
+            return;
+        }
+    }
+
+    try {
+        const palette = await extractPalette(url);
+        const accent = pickAccent(palette);
+
+        // Guard: ignore stale extractions that arrived after the artwork changed.
+        const isStillCurrent =
+            state.metadata.artworkUrl === url || state.station?.logoUrl === url;
+
+        if (!isStillCurrent) {
+            return;
+        }
+
+        rawArtworkColor.value = accent;
+    } catch {
+        rawArtworkColor.value = null;
+    }
 }
 
 // Reset colour when the station changes — new station starts neutral

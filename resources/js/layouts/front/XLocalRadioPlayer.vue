@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import { AlignLeft, ListMusic, Maximize2, Minimize2, X } from '@lucide/vue';
 import { onClickOutside } from '@vueuse/core';
-import { computed, ref, watch, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,6 +42,15 @@ const { playedRequest, dismiss: dismissPlayed } =
     useRequestPlayedNotification();
 
 const playerRef = ref<HTMLElement | null>(null);
+
+let unbindNavigate: (() => void) | null = null;
+
+onMounted(() => {
+    unbindNavigate = router.on('navigate', () => {
+        state.isExpanded = false;
+        state.isFullscreen = false;
+    });
+});
 
 onClickOutside(playerRef, (event) => {
     if (!state.isExpanded || state.isFullscreen) {
@@ -212,6 +222,11 @@ onUnmounted(() => {
         clearTimeout(skeletonTimer);
         skeletonTimer = null;
     }
+
+    if (unbindNavigate) {
+        unbindNavigate();
+        unbindNavigate = null;
+    }
 });
 
 watch(
@@ -269,7 +284,7 @@ function handleBarClick(): void {
         <div
             v-if="state.isExpanded"
             :class="[
-                'absolute top-0 right-0 bottom-14 left-0 flex min-h-0 flex-col border-b border-sidebar-border/50 transition-all duration-300',
+                'absolute top-0 right-0 bottom-14 left-0 z-10 flex min-h-0 flex-col overflow-hidden border-b border-sidebar-border/50 bg-background/98 backdrop-blur-md transition-all duration-300',
                 isFullscreen
                     ? 'px-6 pt-6 pb-2 md:px-12 md:pt-8 md:pb-3'
                     : 'px-4 pt-4 pb-2',
@@ -481,7 +496,7 @@ function handleBarClick(): void {
 
         <!-- Main Player Bar (56px h-14) -->
         <div
-            class="absolute right-0 bottom-0 left-0 flex h-14 items-center px-4 sm:px-6"
+            class="absolute right-0 bottom-0 left-0 z-0 flex h-14 items-center px-4 sm:px-6"
         >
             <!-- Progress bar (top edge) -->
             <div
@@ -499,6 +514,7 @@ function handleBarClick(): void {
                 :bar-transition="barTransition"
                 :cross-fade-duration="crossFadeDuration"
                 @click-bar="handleBarClick"
+                @artwork-error="barTransition.invalidate"
             />
 
             <!-- Right: controls -->

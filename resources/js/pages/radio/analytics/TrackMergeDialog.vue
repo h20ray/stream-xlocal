@@ -13,7 +13,7 @@ import {
 
 export interface MergeItem {
     title: string;
-    artist: string;
+    artist: string | null;
     play_count: number;
 }
 
@@ -63,10 +63,10 @@ async function submitMerge(): Promise<void> {
             },
             body: JSON.stringify({
                 primary_title: primary.title,
-                primary_artist: primary.artist,
+                primary_artist: primary.artist ?? '',
                 secondary_items: secondaries.map((s) => ({
                     title: s.title,
-                    artist: s.artist,
+                    artist: s.artist ?? '',
                 })),
             }),
         });

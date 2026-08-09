@@ -1,0 +1,32 @@
+/* 52 Topographic — contour-map lines crawl through the text fill */
+.fx-topographic {
+    letter-spacing: inherit;
+    color: transparent;
+    background:
+        repeating-radial-gradient(
+            ellipse at 30% 55%,
+            var(--andoru-ink) 0 1px,
+            transparent 1px 7px
+        ),
+        repeating-radial-gradient(
+            ellipse at 78% 35%,
+            var(--andoru-ink-3) 0 1px,
+            transparent 1px 8px
+        );
+    background-size:
+        130px 70px,
+        170px 80px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(
+        0 0 8px color-mix(in srgb, var(--andoru-ink-3) 25%, transparent)
+    );
+    animation: fx-topographic 5s linear infinite;
+}
+@keyframes fx-topographic {
+    to {
+        background-position:
+            130px 0,
+            -170px 0;
+    }
+}

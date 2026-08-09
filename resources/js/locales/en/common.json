@@ -12,6 +12,15 @@
         "search": "Search"
     },
     "cancel": "Cancel",
+    "color_safety": {
+        "adjusted": "Adjusted to stay readable",
+        "dark": "Dark",
+        "invalid": "Invalid color",
+        "light": "Light",
+        "pass": "Readable on both themes",
+        "raw": "Brand",
+        "safe": "Safe render"
+    },
     "date_time": {
         "now": "Now",
         "placeholder": "Pick date & time",
@@ -19,7 +28,9 @@
     },
     "error": "Error",
     "next": "Next",
+    "none": "None",
     "of": "of",
+    "radio_station": "Radio Station",
     "page": "Page",
     "pagination": {
         "next": "Next",

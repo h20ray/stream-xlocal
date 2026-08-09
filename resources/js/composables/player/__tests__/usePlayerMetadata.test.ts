@@ -57,26 +57,29 @@ describe('watchLyrics embedded-lyrics guard', () => {
     let fetchSpy: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
-        fetchSpy = vi.fn().mockImplementation((input: string | URL | Request) => {
-            const url = String(input);
+        fetchSpy = vi
+            .fn()
+            .mockImplementation((input: string | URL | Request) => {
+                const url = String(input);
 
-            if (url.includes('/metadata')) {
+                if (url.includes('/metadata')) {
+                    return Promise.resolve({
+                        ok: true,
+                        json: () =>
+                            Promise.resolve({
+                                title: 'Song 2',
+                                artist: 'Artist 2',
+                                lyrics: '[00:10.000] embedded from metadata',
+                            }),
+                    });
+                }
+
                 return Promise.resolve({
                     ok: true,
                     json: () =>
-                        Promise.resolve({
-                            title: 'Song 2',
-                            artist: 'Artist 2',
-                            lyrics: '[00:10.000] embedded from metadata',
-                        }),
+                        Promise.resolve({ lyrics: 'refetched via /lyrics' }),
                 });
-            }
-
-            return Promise.resolve({
-                ok: true,
-                json: () => Promise.resolve({ lyrics: 'refetched via /lyrics' }),
             });
-        });
         vi.stubGlobal('fetch', fetchSpy);
     });
 
@@ -98,7 +101,9 @@ describe('watchLyrics embedded-lyrics guard', () => {
         // triggers the lyrics watcher for that same pair. The guard must skip
         // the wipe + refetch.
         await vi.waitFor(() => {
-            expect(state.metadata.lyrics).toBe('[00:10.000] embedded from metadata');
+            expect(state.metadata.lyrics).toBe(
+                '[00:10.000] embedded from metadata',
+            );
         });
         expect(state.lyricsLoading).toBe(false);
 
@@ -118,7 +123,9 @@ describe('watchLyrics embedded-lyrics guard', () => {
         player.watchLyrics(state);
         player.startMetadata(state.station, state, () => null);
         await vi.waitFor(() => {
-            expect(state.metadata.lyrics).toBe('[00:10.000] embedded from metadata');
+            expect(state.metadata.lyrics).toBe(
+                '[00:10.000] embedded from metadata',
+            );
         });
 
         // A different track must wipe + hit /lyrics (guard only matches the

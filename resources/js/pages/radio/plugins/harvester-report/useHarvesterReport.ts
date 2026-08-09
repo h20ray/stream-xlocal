@@ -24,12 +24,15 @@ export interface LogEntry {
     id: number;
     title: string;
     artist: string;
-    album: string | null;
-    genre: string | null;
+    album?: string | null;
+    genre?: string | null;
     listeners_count: number;
-    artwork_url: string | null;
-    content_type: string;
+    artwork_url?: string | null;
+    content_type?: string;
     played_at: string;
+    status?: string;
+    message?: string | null;
+    response_ms?: number | null;
     station: {
         id: number;
         name: string;

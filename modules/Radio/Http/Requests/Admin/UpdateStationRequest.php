@@ -44,12 +44,6 @@ class UpdateStationRequest extends FormRequest
             }
         }
 
-        $provider = $this->input('provider');
-        $streamUrl = strtolower($this->input('stream_url', ''));
-        if ($provider === 'radiojar' || str_contains($streamUrl, 'radiojar.com')) {
-            $settings['stream_proxy_enabled'] = false;
-        }
-
         // Normalize empty date strings and optional fields to null so validation rules don't fail
         $merged = [
             'settings_json' => $settings,
@@ -68,6 +62,7 @@ class UpdateStationRequest extends FormRequest
             'description' => $this->input('description') ?: null,
             'seo_title' => $this->input('seo_title') ?: null,
             'seo_description' => $this->input('seo_description') ?: null,
+            'primary_color' => $this->input('primary_color') ?: null,
             'premium_starts_at' => $this->input('premium_starts_at') ?: null,
             'premium_ends_at' => $this->input('premium_ends_at') ?: null,
             'verified_starts_at' => $this->input('verified_starts_at') ?: null,
@@ -143,6 +138,7 @@ class UpdateStationRequest extends FormRequest
 
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
 
             'settings_json' => ['nullable', 'array'],
             'settings_json.artwork_source' => ['nullable', 'string', 'max:255'],
@@ -172,6 +168,8 @@ class UpdateStationRequest extends FormRequest
             'settings_json.pwa_icon_url' => ['nullable', 'string', 'max:2048'],
             'settings_json.pwa_theme_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'settings_json.pwa_background_color' => ['nullable', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'settings_json.title_effect' => ['nullable', 'string', 'max:255'],
+            'settings_json.title_effect_trigger' => ['nullable', 'string', 'in:hover,click,always'],
 
             'social_links' => ['nullable'],
         ];

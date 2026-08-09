@@ -279,20 +279,55 @@ class LyricsService
 
     protected function ensureDatabaseEntry(string $title, string $artist, string $lyrics): void
     {
-        // updateOrCreate runs the lookup + upsert atomically in one query.
-        // A manual first()+create() sequence races when two concurrent requests
-        // (e.g. the metadata poll and the lyrics endpoint) both miss and both
-        // try to insert — the second then throws a unique (artist, title)
-        // violation.
-        RadioLyricsCache::updateOrCreate(
-            [
+        // Native SQL upsert (INSERT ... ON DUPLICATE KEY UPDATE) is 100% atomic in MySQL/MariaDB/SQLite.
+        // Eloquent updateOrCreate is NOT atomic and races when concurrent requests (e.g. metadata poll
+        // and player lyrics fetch) miss the initial SELECT simultaneously, causing a MySQL 1062 Duplicate
+        // entry exception that dumps the entire raw LRC payload into laravel.log.
+        try {
+            RadioLyricsCache::upsert(
+                [
+                    [
+                        'artist' => $artist,
+                        'title' => $title,
+                        'lyrics' => $lyrics,
+                        'updated_at' => now(),
+                        'created_at' => now(),
+                    ],
+                ],
+                ['artist', 'title'],
+                ['lyrics', 'updated_at']
+            );
+        } catch (\Throwable $e) {
+            Log::warning('[LyricsService] Native upsert failed, falling back to updateOrCreate', [
                 'artist' => $artist,
                 'title' => $title,
-            ],
-            [
-                'lyrics' => $lyrics,
-            ]
-        );
+                'error' => $e->getMessage(),
+            ]);
+
+            try {
+                RadioLyricsCache::updateOrCreate(
+                    [
+                        'artist' => $artist,
+                        'title' => $title,
+                    ],
+                    [
+                        'lyrics' => $lyrics,
+                    ]
+                );
+            } catch (\Throwable $e) {
+                // Swallow the residual race-condition duplicate key, but surface
+                // anything else (e.g. a locked/missing table) to the logs.
+                if (str_contains($e->getMessage(), 'Duplicate entry')) {
+                    return;
+                }
+
+                Log::error('[LyricsService] Failed to persist lyrics cache entry', [
+                    'artist' => $artist,
+                    'title' => $title,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 
     protected function negativeCacheKey(string $provider, string $titleNorm, string $artistNorm): string
