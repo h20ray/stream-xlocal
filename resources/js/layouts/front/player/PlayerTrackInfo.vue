@@ -26,6 +26,7 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
     (e: 'clickBar'): void;
+    (e: 'artworkError'): void;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -106,7 +107,7 @@ const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
                     willChange: 'opacity',
                 }"
                 aria-hidden="true"
-                @error="props.barTransition.layerA.value = null"
+                @error="emit('artworkError')"
             />
             <!-- Layer B -->
             <img
@@ -121,7 +122,7 @@ const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
                     willChange: 'opacity',
                 }"
                 aria-hidden="true"
-                @error="props.barTransition.layerB.value = null"
+                @error="emit('artworkError')"
             />
             <!-- Placeholder icon -->
             <div

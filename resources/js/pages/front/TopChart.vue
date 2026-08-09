@@ -108,7 +108,7 @@ function selectTrack(track: ChartTrack): void {
 
                         <TrackPreviewDialog
                             v-model:open="dialogOpen"
-                            :track="selectedTrack"
+                            :track="dialogOpen ? selectedTrack : null"
                         />
                     </div>
                 </div>

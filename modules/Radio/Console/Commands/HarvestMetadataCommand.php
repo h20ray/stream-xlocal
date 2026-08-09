@@ -101,7 +101,15 @@ class HarvestMetadataCommand extends Command
                 continue;
             }
 
-            if ($force || config('queue.default') === 'sync') {
+            // `--force` only bypasses the disabled-plugin/interval/health gates —
+            // it must NOT force synchronous dispatch. The manual web trigger
+            // (StationHarvesterController::triggerManualHarvest) calls this
+            // command from an HTTP request; forcing dispatchSync there would run
+            // every station's metadata probe inline and block the admin request
+            // for the whole sweep. Dispatch mode is decided purely by the queue
+            // driver: a real worker gets async delayed jobs, a sync queue (no
+            // worker) runs each job inline.
+            if (config('queue.default') === 'sync') {
                 HarvestStationMetadataJob::dispatchSync($station);
             } else {
                 // Distribute network load across worker queue execution window (0 to 45 seconds jitter)

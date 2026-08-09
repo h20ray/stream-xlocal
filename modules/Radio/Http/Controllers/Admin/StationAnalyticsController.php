@@ -5,6 +5,7 @@ namespace Modules\Radio\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -315,10 +316,57 @@ class StationAnalyticsController extends Controller
         return null;
     }
 
+    /**
+     * Build the annotated row set for a content type, with per-row quick
+     * classification. The classification pass is O(distinct rows) with per-row
+     * DB probes, so the result is cached for a short window and shared by the
+     * suggestions endpoints. Cache is keyed by type + search so a
+     * recategorization is picked up after the TTL elapses.
+     *
+     * Every distinct row of the type is returned (not only rows that need a
+     * suggestion): the suggestions endpoint lists the full set with per-row
+     * catalog resolution, while only the rows whose suggested_type differs from
+     * the current type are actionable suggestions.
+     *
+     * @return list<array{title: string|null, artist: string|null, suggested_type: string|null, play_count: int}>
+     */
+    protected function suggestionRows(string $type, string $search): array
+    {
+        $cacheKey = 'radio:analytics:suggestions:'.md5($type.'|'.$search);
+
+        return Cache::remember($cacheKey, 60, function () use ($type, $search) {
+            $query = RadioSongHistory::query()
+                ->where('content_type', $type)
+                ->select('title', 'artist', 'content_type')
+                ->selectRaw('COUNT(*) as play_count')
+                ->groupBy('title', 'artist', 'content_type');
+
+            if (! empty($search)) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('artist', 'like', "%{$search}%");
+                });
+            }
+
+            $rows = [];
+
+            foreach ($query->orderByDesc('play_count')->get() as $item) {
+                $rows[] = [
+                    'title' => $item->title,
+                    'artist' => $item->artist,
+                    'suggested_type' => $this->quickSuggestType($item->title, $item->artist ?? '', $type),
+                    'play_count' => (int) $item->play_count,
+                ];
+            }
+
+            return $rows;
+        });
+    }
+
     public function getClassificationItems(Request $request): JsonResponse
     {
         $type = $request->query('type', 'song');
-        $search = $request->query('search');
+        $search = $request->string('search')->toString();
         $onlySuggestions = $request->boolean('only_suggestions');
         $page = max(1, (int) $request->query('page', 1));
         $perPage = 15;
@@ -338,48 +386,38 @@ class StationAnalyticsController extends Controller
         }
 
         if ($onlySuggestions) {
-            $allDistinct = $query->orderByDesc('play_count')->get();
+            // Actionable suggestions only: rows whose quick-classification
+            // differs from the current type. The suggestions endpoint, by
+            // contrast, lists every row of the type.
+            $candidates = array_values(array_filter(
+                $this->suggestionRows($type, $search),
+                fn ($row) => $row['suggested_type'] !== null && $row['suggested_type'] !== $type,
+            ));
 
-            $filteredCollection = [];
-            foreach ($allDistinct as $item) {
-                $suggestedType = $this->quickSuggestType($item->title, $item->artist ?? '', $type);
-
-                if ($suggestedType !== null && $suggestedType !== $type) {
-                    $filteredCollection[] = [
-                        'title' => $item->title,
-                        'artist' => $item->artist,
-                        'content_type' => $item->content_type,
-                        'track_id' => $item->track_id,
-                        'play_count' => (int) $item->play_count,
-                        'last_played' => $item->getAttribute('last_played'),
-                        'catalog_match_found' => false,
-                        'suggested_type' => $suggestedType,
-                        'matched_track_name' => null,
-                    ];
-                }
-            }
-
-            $total = count($filteredCollection);
+            $total = count($candidates);
             $lastPage = max(1, (int) ceil($total / $perPage));
             $currentPage = min($page, $lastPage);
             $offset = ($currentPage - 1) * $perPage;
-            $pageData = array_slice($filteredCollection, $offset, $perPage);
+            $pageData = array_slice($candidates, $offset, $perPage);
 
             $pageTracks = array_map(fn ($i) => ['title' => $i['title'], 'artist' => $i['artist']], $pageData);
             if (! empty($pageTracks)) {
+                // Merge iTunes catalog results by INDEX, not by a "artist|title"
+                // string key — identical title/artist pairs (same song played on
+                // multiple stations) share the same key and would overwrite each
+                // other's match data.
                 $pageResolved = $this->resolveSuggestions($pageTracks, $type);
-                $suggestionsMap = [];
-                foreach ($pageResolved as $sug) {
-                    $key = "{$sug['artist']}|{$sug['title']}";
-                    $suggestionsMap[$key] = $sug;
-                }
 
-                foreach ($pageData as &$item) {
-                    $key = "{$item['artist']}|{$item['title']}";
-                    if (isset($suggestionsMap[$key])) {
-                        $item['catalog_match_found'] = $suggestionsMap[$key]['catalog_match_found'];
-                        $item['suggested_type'] = $suggestionsMap[$key]['suggested_type'] ?? $item['suggested_type'];
-                        $item['matched_track_name'] = $suggestionsMap[$key]['matched_track_name'];
+                foreach ($pageData as $index => &$item) {
+                    $sug = $pageResolved[$index] ?? null;
+
+                    if ($sug !== null) {
+                        $item['catalog_match_found'] = $sug['catalog_match_found'];
+                        $item['suggested_type'] = $sug['suggested_type'] ?? $item['suggested_type'];
+                        $item['matched_track_name'] = $sug['matched_track_name'];
+                    } else {
+                        $item['catalog_match_found'] = false;
+                        $item['matched_track_name'] = null;
                     }
                 }
                 unset($item);
@@ -456,48 +494,34 @@ class StationAnalyticsController extends Controller
     public function getClassificationSuggestions(Request $request): JsonResponse
     {
         $type = $request->query('type', 'song');
-        $search = $request->query('search');
+        $search = $request->string('search')->toString();
         $page = max(1, (int) $request->query('page', 1));
+        $perPage = 15;
 
-        $query = RadioSongHistory::query()
-            ->where('content_type', $type)
-            ->select('title', 'artist', 'content_type')
-            ->selectRaw('COUNT(*) as play_count')
-            ->groupBy('title', 'artist', 'content_type');
+        // Same cached row set as the only_suggestions branch of
+        // getClassificationItems, so both endpoints paginate over identical
+        // data. Every row of the type is listed here (with per-row catalog
+        // resolution); totalSuggestionsCount counts only the rows that need
+        // recategorization.
+        $rows = $this->suggestionRows($type, $search);
 
-        if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('artist', 'like', "%{$search}%");
-            });
-        }
+        $totalSuggestionsCount = count(array_filter(
+            $rows,
+            fn ($row) => $row['suggested_type'] !== null && $row['suggested_type'] !== $type,
+        ));
+        $lastPage = max(1, (int) ceil(count($rows) / $perPage));
+        $currentPage = min($page, $lastPage);
+        $offset = ($currentPage - 1) * $perPage;
+        $pageSlice = array_slice($rows, $offset, $perPage);
 
-        $allDistinct = $query->orderByDesc('play_count')->get();
-        $totalSuggestionsCount = 0;
-
-        foreach ($allDistinct as $item) {
-            $sugType = $this->quickSuggestType($item->title, $item->artist ?? '', $type);
-            if ($sugType !== null && $sugType !== $type) {
-                $totalSuggestionsCount++;
-            }
-        }
-
-        $pageOffset = ($page - 1) * 15;
-        $pageSlice = $allDistinct->slice($pageOffset, 15);
-        $pageTracks = [];
-        foreach ($pageSlice as $item) {
-            $pageTracks[] = [
-                'title' => $item->title,
-                'artist' => $item->artist,
-            ];
-        }
+        $pageTracks = array_map(fn ($i) => ['title' => $i['title'], 'artist' => $i['artist']], $pageSlice);
 
         $pageSuggestions = $this->resolveSuggestions($pageTracks, $type);
 
         return response()->json([
             'suggestions' => $pageSuggestions,
-            'current_page' => $page,
-            'last_page' => max(1, (int) ceil($allDistinct->count() / 15)),
+            'current_page' => $currentPage,
+            'last_page' => $lastPage,
             'total_suggestions_count' => $totalSuggestionsCount,
         ]);
     }

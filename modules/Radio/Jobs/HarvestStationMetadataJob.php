@@ -23,8 +23,14 @@ class HarvestStationMetadataJob implements ShouldBeUnique, ShouldQueue
 
     /**
      * The number of seconds the job can run before timing out.
+     *
+     * A single sync makes several external HTTP calls in sequence — provider
+     * API fetch, ICY stream probe, iTunes artwork/lookup, and listener-count
+     * resolution — each with its own 2–3s client timeout. 10s could kill a
+     * legitimate run on a cold cache; 30s absorbs a full worst-case sweep
+     * while still bounding a hung upstream.
      */
-    public int $timeout = 10;
+    public int $timeout = 30;
 
     /**
      * The number of times the job may be attempted.

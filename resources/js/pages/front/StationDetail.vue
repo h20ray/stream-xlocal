@@ -68,11 +68,11 @@ onMounted(() => {
 });
 
 watch(
-    () => [props.station, siteSettings.value?.theme_color],
+    () =>
+        resolveStationSeedColor(props.station, siteSettings.value?.theme_color),
     () => {
         updateStationColor();
     },
-    { deep: true },
 );
 
 const isDescriptionExpanded = ref(false);

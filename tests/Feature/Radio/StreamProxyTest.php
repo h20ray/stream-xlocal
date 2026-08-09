@@ -72,6 +72,7 @@ class StreamProxyTest extends TestCase
     public function test_admin_can_access_stream_proxy_route_with_valid_token(): void
     {
         Setting::set('radio_stream_protection_enabled', 'true');
+        $this->stubUpstreamStream();
         $token = StreamProxyController::generateToken($this->station->id, 300);
 
         $response = $this->get("/radio/{$this->station->slug}/live-stream?token={$token}");
@@ -94,6 +95,7 @@ class StreamProxyTest extends TestCase
     public function test_stream_proxy_allows_access_without_token_when_protection_disabled(): void
     {
         Setting::set('radio_stream_protection_enabled', 'false');
+        $this->stubUpstreamStream();
 
         $response = $this->get("/radio/{$this->station->slug}/live-stream");
 
@@ -159,5 +161,27 @@ class StreamProxyTest extends TestCase
 
         $response->assertStatus(403);
         $response->assertJson(['error' => 'Stream proxy is disabled for this station.']);
+    }
+
+    /**
+     * Bind a StreamProxyController partial mock whose openUpstream() returns a
+     * short in-memory stream, so the proxied-bytes path is exercised without
+     * any real network IO against the live stream origin.
+     */
+    private function stubUpstreamStream(): void
+    {
+        $handle = fopen('php://temp', 'r+b');
+        $this->assertNotFalse($handle);
+        fwrite($handle, 'fake-stream-bytes');
+        rewind($handle);
+
+        $mock = $this->getMockBuilder(StreamProxyController::class)
+            ->onlyMethods(['openUpstream'])
+            ->getMock();
+
+        $mock->method('openUpstream')
+            ->willReturn($handle);
+
+        $this->app->instance(StreamProxyController::class, $mock);
     }
 }

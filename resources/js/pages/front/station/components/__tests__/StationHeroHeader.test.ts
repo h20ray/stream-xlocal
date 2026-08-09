@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { i18n } from '@/lib/i18n';
 import type { StationProfile } from '../../types';
 
@@ -100,6 +100,12 @@ function mountHero(stationProfile: StationProfile) {
 }
 
 describe('StationHeroHeader premium title effect', () => {
+    // Tests mutate the module-level page object (appEnv); restore the default
+    // so debug-visible assertions do not leak into earlier/later tests.
+    beforeEach(() => {
+        page.props.appEnv = 'production';
+    });
+
     it('does not render a text effect when no title_effect is set', () => {
         const wrapper = mountHero(station({ settings_json: {} }));
 
@@ -150,22 +156,21 @@ describe('StationHeroHeader premium title effect', () => {
 
         await wrapper.find('[data-test="debug-select"]').setValue('aurora');
 
-        expect(stationProfile.settings_json?.title_effect).toBe('aurora');
-        expect(stationProfile.is_premium).toBe(false);
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(true);
+        // Preview is in-memory only — it never mutates the station prop.
+        expect(stationProfile.settings_json?.title_effect).toBeUndefined();
+        expect(stationProfile.is_premium).toBe(false);
     });
 
     it('clears the previewed effect when None is selected', async () => {
         page.props.appEnv = 'local';
-        const stationProfile = station();
-        const wrapper = mountHero(stationProfile);
+        const wrapper = mountHero(station());
 
         await wrapper.find('[data-test="debug-select"]').setValue('aurora');
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(true);
 
         await wrapper.find('[data-test="debug-select"]').setValue('none');
 
-        expect(stationProfile.settings_json?.title_effect).toBeUndefined();
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
     });
 });

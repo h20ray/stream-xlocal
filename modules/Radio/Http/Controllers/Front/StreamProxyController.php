@@ -122,8 +122,10 @@ class StreamProxyController extends Controller
         }
 
         // Web Server Offloading (X-Accel-Redirect for Nginx).
-        // Emits X-Accel-Redirect header when enabled in site settings. Works on
-        // Nginx standalone as well as Nginx reverse proxy setups (e.g. Plesk / cPanel).
+        // Emits X-Accel-Redirect header when enabled in site settings and PHP is
+        // actually served behind Nginx (SERVER_SOFTWARE sniff or trusted reverse
+        // proxy headers). Emitting it on Apache/IIS/Caddy/`php artisan serve`
+        // would serve the raw header to the client and break playback.
         $offloadingEnabled = (bool) Setting::get('radio_stream_offloading_enabled', false);
         $serverSoftware = $request->server('SERVER_SOFTWARE', '');
         if (! is_string($serverSoftware)) {
@@ -133,9 +135,12 @@ class StreamProxyController extends Controller
             || $request->hasHeader('X-Forwarded-Server')
             || $request->hasHeader('X-Real-IP');
 
-        if ($offloadingEnabled) {
+        if ($offloadingEnabled && $isNginx) {
+            // urlencode keeps query/fragment delimiters inside the URL argument so
+            // nginx's `$arg_url` captures the full upstream address, and neutralises
+            // any CR/LF so an admin-supplied stream URL cannot inject headers.
             return response('', 200, [
-                'X-Accel-Redirect' => '/internal-stream-proxy?url='.$streamUrl,
+                'X-Accel-Redirect' => '/internal-stream-proxy?url='.urlencode($streamUrl),
                 'Content-Type' => $this->detectContentType($streamUrl),
                 'Cache-Control' => 'no-cache, no-store, must-revalidate, private',
                 'Pragma' => 'no-cache',
@@ -147,33 +152,21 @@ class StreamProxyController extends Controller
 
         $contentType = $this->detectContentType($streamUrl);
 
-        return new StreamedResponse(function () use ($streamUrl) {
+        // Open the upstream stream up-front so a failure is reported as a real
+        // 502 instead of a 200 response that then stalls with an empty body.
+        $fp = $this->openUpstream($streamUrl);
+        if (! $fp) {
+            return response()->json([
+                'error' => 'Audio stream unavailable.',
+            ], 502);
+        }
+
+        return new StreamedResponse(function () use ($fp) {
             set_time_limit(0);
             ignore_user_abort(true);
 
             while (ob_get_level() > 0) {
                 @ob_end_clean();
-            }
-
-            $context = stream_context_create([
-                'http' => [
-                    'method' => 'GET',
-                    'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\nIcy-MetaData: 0\r\nConnection: keep-alive\r\n",
-                    'timeout' => 15,
-                    'follow_location' => 1,
-                    'max_redirects' => 5,
-                ],
-                'ssl' => [
-                    'verify_peer' => false,
-                    'verify_peer_name' => false,
-                ],
-            ]);
-
-            $fp = @fopen($streamUrl, 'rb', false, $context);
-            if (! $fp) {
-                Log::warning("StreamProxyController: Unable to open upstream stream {$streamUrl}");
-
-                return;
             }
 
             @ob_implicit_flush(true);
@@ -191,9 +184,15 @@ class StreamProxyController extends Controller
                     break;
                 }
                 if ($buffer === '') {
-                    usleep(2000);
+                    // Idle read — keep the client alive briefly, then re-check
+                    // whether the upstream or the client connection died.
+                    if (! connection_aborted()) {
+                        usleep(2000);
 
-                    continue;
+                        continue;
+                    }
+
+                    break;
                 }
                 echo $buffer;
 
@@ -214,6 +213,40 @@ class StreamProxyController extends Controller
             'Accept-Ranges' => 'none',
             'Access-Control-Allow-Origin' => '*',
         ]);
+    }
+
+    /**
+     * Open the upstream audio stream for proxying.
+     *
+     * Factored behind a method so tests can stub the network boundary instead
+     * of hitting a live external stream origin.
+     *
+     * @return resource|null
+     */
+    protected function openUpstream(string $streamUrl): mixed
+    {
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\nIcy-MetaData: 0\r\nConnection: keep-alive\r\n",
+                'timeout' => 15,
+                'follow_location' => 1,
+                'max_redirects' => 5,
+            ],
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+            ],
+        ]);
+
+        $fp = @fopen($streamUrl, 'rb', false, $context);
+        if ($fp === false) {
+            Log::warning("StreamProxyController: Unable to open upstream stream {$streamUrl}");
+
+            return null;
+        }
+
+        return $fp;
     }
 
     /**

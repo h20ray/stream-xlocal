@@ -30,8 +30,31 @@ function connectEchoChannel(
         return null;
     }
 
+    const pusher = (echo.connector as any)?.pusher;
+
+    // Track every listener bound so teardown can unbind exactly what this
+    // subscription registered. Bare echo.disconnect() severs the shared socket
+    // (other channels die with it) and leaks the closures — they accumulate
+    // per station switch / retry.
+    let channel: any = null;
+    let handleFailure: (() => void) | null = null;
+    let onUnavailable: (() => void) | null = null;
+    let onFailed: (() => void) | null = null;
+
     const disconnect = (): void => {
         try {
+            if (channel) {
+                channel.unbind('.TrackChanged');
+                channel.unbind('.ListenersUpdated');
+                echo.leaveChannel(channel.name);
+            }
+
+            if (pusher?.connection && handleFailure) {
+                pusher.connection.unbind('unavailable', handleFailure);
+                pusher.connection.unbind('failed', handleFailure);
+                handleFailure = null;
+            }
+
             echo.disconnect();
         } catch {
             // ignore
@@ -39,14 +62,12 @@ function connectEchoChannel(
     };
 
     try {
-        const channel = echo.channel(
-            `stream-xlocal.radio.station.${stationId}`,
-        );
-        const pusher = (echo.connector as any)?.pusher;
+        channel = echo.channel(`stream-xlocal.radio.station.${stationId}`);
 
         if (pusher?.connection) {
             let failureHandled = false;
-            const handleFailure = () => {
+
+            handleFailure = () => {
                 if (failureHandled) {
                     return;
                 }
@@ -56,11 +77,17 @@ function connectEchoChannel(
                 onError?.();
             };
 
-            pusher.connection.bind('unavailable', handleFailure);
-            pusher.connection.bind('failed', handleFailure);
+            // Reverb reports a dead socket as a connection-level `unavailable` /
+            // `failed` event. Bind from the connection object the same way the
+            // channel did so we observe the shared socket's lifecycle.
+            onUnavailable = handleFailure;
+            onFailed = handleFailure;
+
+            pusher.connection.bind('unavailable', onUnavailable);
+            pusher.connection.bind('failed', onFailed);
         }
 
-        channel.listen('.TrackChanged', (e: any) => {
+        const onTrackChanged = (e: any): void => {
             if (onMetadata && e.track) {
                 const data: Partial<SSEMetadata> = {
                     title: e.track.title || '',
@@ -83,9 +110,9 @@ function connectEchoChannel(
 
                 onMetadata(data);
             }
-        });
+        };
 
-        channel.listen('.ListenersUpdated', (e: any) => {
+        const onListenersUpdated = (e: any): void => {
             if (
                 onMetadata &&
                 e.listenersCount !== undefined &&
@@ -94,7 +121,10 @@ function connectEchoChannel(
             ) {
                 onMetadata({ listeners: Number(e.listenersCount) });
             }
-        });
+        };
+
+        channel.listen('.TrackChanged', onTrackChanged);
+        channel.listen('.ListenersUpdated', onListenersUpdated);
 
         return disconnect;
     } catch {

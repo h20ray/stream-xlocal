@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const { page } = vi.hoisted(() => ({
     page: {
@@ -76,6 +76,14 @@ import { i18n } from '@/lib/i18n';
 import FrontSidebar from '../FrontSidebar.vue';
 
 describe('FrontSidebar navigation tooltips', () => {
+    // The page object is module-level shared state; reset it so future tests
+    // added to this file cannot observe mutations from a prior test.
+    beforeEach(() => {
+        page.url = '/';
+        page.props.auth.user = null;
+        page.props.siteSettings = { top_chart_enabled: true };
+    });
+
     it('shows a tooltip on every navigation item', () => {
         const wrapper = mount(FrontSidebar, {
             global: { plugins: [i18n] },

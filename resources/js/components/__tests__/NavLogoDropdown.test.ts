@@ -1,11 +1,15 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const { page } = vi.hoisted(() => ({
     page: {
         url: '/',
         props: {
             auth: { user: null as Record<string, unknown> | null },
+            siteSettings: { top_chart_enabled: false } as Record<
+                string,
+                unknown
+            >,
         },
     },
 }));
@@ -37,6 +41,10 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
         name: 'DropdownMenuItem',
         template: '<div><slot /></div>',
     },
+    DropdownMenuSeparator: {
+        name: 'DropdownMenuSeparator',
+        template: '<div />',
+    },
     DropdownMenuTrigger: {
         name: 'DropdownMenuTrigger',
         template: '<div><slot /></div>',
@@ -62,7 +70,15 @@ function linkLabels(wrapper: ReturnType<typeof mount>): string[] {
 }
 
 describe('NavLogoDropdown', () => {
-    it('shows only Dashboard and Home items for a logged-in visitor on a regular page', () => {
+    // Tests mutate the module-level page object; restore its defaults so the
+    // assertions are not order-dependent.
+    beforeEach(() => {
+        page.url = '/';
+        page.props.auth.user = null;
+        page.props.siteSettings = { top_chart_enabled: false };
+    });
+
+    it('shows Dashboard, Home, and station navigation for a logged-in visitor on a regular page', () => {
         page.url = '/discover';
         page.props.auth.user = loggedInUser();
 
@@ -74,7 +90,8 @@ describe('NavLogoDropdown', () => {
 
         expect(links).toContain('Dashboard');
         expect(links).toContain('Visit Home');
-        expect(links).toHaveLength(2);
+        expect(links).toContain('Discover');
+        expect(links).toContain('Stations');
     });
 
     it('hides the Dashboard item while on the dashboard', () => {
@@ -105,18 +122,38 @@ describe('NavLogoDropdown', () => {
         expect(links).not.toContain('Visit Home');
     });
 
-    it('never renders Discover or Radio station links', () => {
+    it('renders Discover and Stations links for every visitor', () => {
         page.url = '/discover';
-        page.props.auth.user = loggedInUser();
+        page.props.auth.user = null;
 
         const wrapper = mount(NavLogoDropdown, {
             global: { plugins: [i18n] },
         });
 
-        const text = wrapper.text();
+        const links = linkLabels(wrapper);
 
-        expect(text).not.toContain('Discover');
-        expect(text).not.toContain('Stations');
+        expect(links).toContain('Discover');
+        expect(links).toContain('Stations');
+    });
+
+    it('renders the Top Chart link only when the site setting enables it', () => {
+        page.url = '/discover';
+        page.props.auth.user = null;
+        page.props.siteSettings = { top_chart_enabled: true };
+
+        const enabled = mount(NavLogoDropdown, {
+            global: { plugins: [i18n] },
+        });
+
+        expect(linkLabels(enabled)).toContain('Top Chart');
+
+        page.props.siteSettings = { top_chart_enabled: false };
+
+        const disabled = mount(NavLogoDropdown, {
+            global: { plugins: [i18n] },
+        });
+
+        expect(linkLabels(disabled)).not.toContain('Top Chart');
     });
 
     it('hides the Dashboard item for guests', () => {

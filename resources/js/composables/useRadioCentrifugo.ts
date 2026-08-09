@@ -72,11 +72,19 @@ export function handleCentrifugoMessage(
             nextTime = Math.floor(c.time / 1000);
         }
 
-        // Process initial publications
-        const pubs =
+        // Process initial publications. AzuraCast may send `data` as either a
+        // publication array or a single object — guard both so a TypeError
+        // can't drop the initial pubs (and leave nextTime stale, skewing
+        // elapsed-based playedAt timestamps).
+        const rawPubs =
             c.data ??
             c.subs?.[`station:${stationIdentifier}`]?.publications ??
             [];
+        const pubs = Array.isArray(rawPubs)
+            ? rawPubs
+            : rawPubs
+              ? [rawPubs]
+              : [];
 
         for (const pub of pubs) {
             emitFromPayload(pub.data ?? pub, onMetadata, nextTime);

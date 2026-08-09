@@ -81,7 +81,7 @@ const positionedArtworks = computed<PositionedArtwork[]>(() => {
                                 :key="`${item.url}-${index}`"
                                 :src="item.url"
                                 alt=""
-                                loading="eager"
+                                :loading="isVisible ? 'eager' : 'lazy'"
                                 class="pointer-events-none absolute rounded-[20px] object-cover shadow-[0_16px_34px_-16px_rgba(0,0,0,0.45)]"
                                 :style="{
                                     left: `${item.left}px`,

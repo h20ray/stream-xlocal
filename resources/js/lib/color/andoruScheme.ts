@@ -1,7 +1,6 @@
 import { hexFromArgb, TonalPalette } from '@material/material-color-utilities';
 import { contrastRatio, wcagForeground } from './colorContrast';
 import { seedToHct } from './tonalPalette';
-import type { HctSeed } from './tonalPalette';
 
 export interface AndoruSchemeRole {
     hex: string;
@@ -46,6 +45,17 @@ function role(hex: string, tone: number): AndoruSchemeRole {
 }
 
 /**
+ * Build the on-color role for a surface: foreground is always #ffffff or
+ * #000000, and the reported tone must match the actual color (white=100,
+ * black=0) — not a fixed 100/20 hardcode.
+ */
+function onRole(surfaceHex: string): AndoruSchemeRole {
+    const hex = wcagForeground(surfaceHex);
+
+    return role(hex, hex === '#ffffff' ? 100 : 0);
+}
+
+/**
  * Build the M3 role set from the seed HCT.
  *
  * - light primary: exact seed hex if it meets WCAG AA (>= 4.5:1 against white),
@@ -56,7 +66,13 @@ function role(hex: string, tone: number): AndoruSchemeRole {
  * - containers: tone 90/30 with on-container at 10/90.
  */
 export function generateAndoruScheme(seedHex: string): AndoruScheme {
-    const seed = seedToHct(seedHex) ?? (seedToHct(FALLBACK_SEED) as HctSeed);
+    const seed = seedToHct(seedHex) ?? seedToHct(FALLBACK_SEED);
+
+    // FALLBACK_SEED is a valid constant hex, so seedToHct can never return
+    // null here — but narrow the type instead of lying with `as HctSeed`.
+    if (!seed) {
+        throw new Error('Unable to resolve fallback seed color');
+    }
 
     const primaryPalette = TonalPalette.fromHueAndChroma(seed.hue, seed.chroma);
     const secondaryPalette = TonalPalette.fromHueAndChroma(
@@ -105,38 +121,32 @@ export function generateAndoruScheme(seedHex: string): AndoruScheme {
         seedTone: seed.tone,
         light: {
             primary: role(lightPrimaryHex, lightPrimaryTone),
-            onPrimary: role(wcagForeground(lightPrimaryHex), 100),
+            onPrimary: onRole(lightPrimaryHex),
             primaryContainer: role(tone(primaryPalette, 90), 90),
-            onPrimaryContainer: role(tone(primaryPalette, 10), 10),
+            onPrimaryContainer: onRole(tone(primaryPalette, 90)),
             secondary: role(tone(secondaryPalette, 40), 40),
-            onSecondary: role(tone(secondaryPalette, 100), 100),
+            onSecondary: onRole(tone(secondaryPalette, 40)),
             secondaryContainer: role(tone(secondaryPalette, 90), 90),
             tertiary: role(tone(tertiaryPalette, 40), 40),
-            onTertiary: role(tone(tertiaryPalette, 100), 100),
+            onTertiary: onRole(tone(tertiaryPalette, 40)),
             tertiaryContainer: role(tone(tertiaryPalette, 90), 90),
         },
         dark: {
             primary: role(darkPrimaryHex, darkPrimaryTone),
-            onPrimary: role(wcagForeground(darkPrimaryHex), 20),
+            onPrimary: onRole(darkPrimaryHex),
             primaryContainer: role(tone(primaryPalette, 30), 30),
-            onPrimaryContainer: role(tone(primaryPalette, 90), 90),
+            onPrimaryContainer: onRole(tone(primaryPalette, 30)),
             secondary: role(
                 tone(secondaryPalette, darkPrimaryTone),
                 darkPrimaryTone,
             ),
-            onSecondary: role(
-                wcagForeground(tone(secondaryPalette, darkPrimaryTone)),
-                20,
-            ),
+            onSecondary: onRole(tone(secondaryPalette, darkPrimaryTone)),
             secondaryContainer: role(tone(secondaryPalette, 30), 30),
             tertiary: role(
                 tone(tertiaryPalette, darkPrimaryTone),
                 darkPrimaryTone,
             ),
-            onTertiary: role(
-                wcagForeground(tone(tertiaryPalette, darkPrimaryTone)),
-                20,
-            ),
+            onTertiary: onRole(tone(tertiaryPalette, darkPrimaryTone)),
             tertiaryContainer: role(tone(tertiaryPalette, 30), 30),
         },
     };

@@ -3,13 +3,16 @@
     "banner": "Banners",
     "brand_alt": "Site logo",
     "dashboard": "Dashboard",
+    "discover": "Discover",
     "general": "General",
     "language": "Language",
     "platform": "Radio",
     "pwa": "PWA",
     "repository": "Repository",
     "settings": "Settings",
+    "stations": "Stations",
     "theme": "Theme",
+    "top_chart": "Top Chart",
     "users": "Users",
     "visit_home": "Visit Home"
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     Dialog,
@@ -86,9 +86,14 @@ function contentTypeTitle(value: string): string {
     return contentTypeTitles[value] || value;
 }
 
+// While resetting state on open we force showRecommendations to false. Suppress
+// the toggle watcher for that tick so the reset does not also fire a fetch —
+// otherwise the open-reset and the toggle each issue fetchItems(1) concurrently.
+let isResettingOnOpen = false;
+
 watch(
     () => [props.isOpen, props.contentType],
-    ([open]) => {
+    async ([open]) => {
         if (open) {
             searchQuery.value = '';
             selectedItems.value = [];
@@ -96,6 +101,9 @@ watch(
             ignoredSuggestions.value.clear();
             currentPage.value = 1;
             totalSuggestionsCount.value = 0;
+            isResettingOnOpen = true;
+            await nextTick();
+            isResettingOnOpen = false;
             fetchItems(1);
         }
     },
@@ -104,6 +112,10 @@ watch(
 watch(
     () => showRecommendations.value,
     () => {
+        if (isResettingOnOpen) {
+            return;
+        }
+
         currentPage.value = 1;
         fetchItems(1);
     },
@@ -201,6 +213,12 @@ async function fetchSuggestions(
         }
 
         const json = await res.json();
+
+        // A newer fetch may have started while the body was being read — do not
+        // let this stale response overwrite the count or merge items.
+        if (requestId !== fetchRequestId) {
+            return;
+        }
 
         if (typeof json.total_suggestions_count === 'number') {
             totalSuggestionsCount.value = json.total_suggestions_count;

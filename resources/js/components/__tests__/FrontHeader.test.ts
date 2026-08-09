@@ -27,6 +27,10 @@ vi.mock('@/composables/useAppearance', () => ({
     }),
 }));
 
+vi.mock('@/components/NavLogoDropdown.vue', () => ({
+    default: { name: 'NavLogoDropdown', template: '<div />' },
+}));
+
 import { i18n } from '@/lib/i18n';
 import FrontHeader from '../FrontHeader.vue';
 

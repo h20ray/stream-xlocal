@@ -81,28 +81,35 @@ const debugEffectValue = computed<string>({
 });
 
 function applyDebugEffect(val: string): void {
+    // Preview is in-memory only — never write into the station prop object.
     selectedDebugEffect.value = val;
-
-    if (!props.station.settings_json) {
-        props.station.settings_json = {};
-    }
-
-    if (val) {
-        props.station.settings_json.title_effect = val;
-    } else {
-        delete props.station.settings_json.title_effect;
-    }
 }
+
+// Effective title effect: debug preview wins, otherwise the station's own.
+const effectiveTitleEffect = computed(
+    () =>
+        selectedDebugEffect.value ||
+        props.station.settings_json?.title_effect ||
+        '',
+);
+
+const effectiveTitleEffectTrigger = computed(
+    () => props.station.settings_json?.title_effect_trigger || 'always',
+);
 
 const isBannerLoaded = ref(false);
 const isLogoLoaded = ref(false);
+const bannerError = ref(false);
+const logoError = ref(false);
 
-// Reset image-load state when navigating between stations (component is reused).
+// Reset image-load/error state when navigating between stations (component is reused).
 watch(
     () => props.station.id,
     () => {
         isBannerLoaded.value = false;
         isLogoLoaded.value = false;
+        bannerError.value = false;
+        logoError.value = false;
     },
     { immediate: true },
 );
@@ -110,18 +117,12 @@ watch(
 function handleBannerError(): void {
     // Avoid a stuck skeleton + invisible image when the banner fails to load.
     isBannerLoaded.value = true;
-
-    if (props.station) {
-        props.station.banner_url = null;
-    }
+    bannerError.value = true;
 }
 
 function handleLogoError(): void {
     isLogoLoaded.value = true;
-
-    if (props.station) {
-        props.station.logo_url = null;
-    }
+    logoError.value = true;
 }
 </script>
 
@@ -135,12 +136,12 @@ function handleLogoError(): void {
             >
                 <!-- Banner image -->
                 <Skeleton
-                    v-if="station.banner_url && !isBannerLoaded"
+                    v-if="station.banner_url && !bannerError && !isBannerLoaded"
                     shimmer
                     class="absolute inset-0 size-full rounded-none"
                 />
                 <img
-                    v-if="station.banner_url"
+                    v-if="station.banner_url && !bannerError"
                     :src="station.banner_url"
                     :alt="station.name"
                     class="size-full object-cover transition-opacity duration-300"
@@ -168,12 +169,16 @@ function handleLogoError(): void {
                             class="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg sm:size-28"
                         >
                             <Skeleton
-                                v-if="station.logo_url && !isLogoLoaded"
+                                v-if="
+                                    station.logo_url &&
+                                    !logoError &&
+                                    !isLogoLoaded
+                                "
                                 shimmer
                                 class="absolute inset-0 size-full rounded-none"
                             />
                             <img
-                                v-if="station.logo_url"
+                                v-if="station.logo_url && !logoError"
                                 :src="station.logo_url"
                                 :alt="station.name"
                                 class="size-full object-cover transition-opacity duration-300"
@@ -208,15 +213,10 @@ function handleLogoError(): void {
                                 class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground sm:text-3xl"
                             >
                                 <AndoruTextEffect
-                                    v-if="station.settings_json?.title_effect"
+                                    v-if="effectiveTitleEffect"
                                     :text="station.name"
-                                    :effect="
-                                        station.settings_json?.title_effect
-                                    "
-                                    :trigger="
-                                        station.settings_json
-                                            ?.title_effect_trigger || 'always'
-                                    "
+                                    :effect="effectiveTitleEffect"
+                                    :trigger="effectiveTitleEffectTrigger"
                                     :seed-color="
                                         resolveStationSeedColor(station)
                                     "
@@ -372,12 +372,12 @@ function handleLogoError(): void {
                 class="relative z-10 mx-auto -mt-24 size-24 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg"
             >
                 <Skeleton
-                    v-if="station.logo_url && !isLogoLoaded"
+                    v-if="station.logo_url && !logoError && !isLogoLoaded"
                     shimmer
                     class="absolute inset-0 size-full rounded-none"
                 />
                 <img
-                    v-if="station.logo_url"
+                    v-if="station.logo_url && !logoError"
                     :src="station.logo_url"
                     :alt="station.name"
                     class="size-full object-cover transition-opacity duration-300"
@@ -405,13 +405,10 @@ function handleLogoError(): void {
                     class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground"
                 >
                     <AndoruTextEffect
-                        v-if="station.settings_json?.title_effect"
+                        v-if="effectiveTitleEffect"
                         :text="station.name"
-                        :effect="station.settings_json?.title_effect"
-                        :trigger="
-                            station.settings_json?.title_effect_trigger ||
-                            'always'
-                        "
+                        :effect="effectiveTitleEffect"
+                        :trigger="effectiveTitleEffectTrigger"
                         :seed-color="resolveStationSeedColor(station)"
                     />
                     <template v-else>

@@ -31,14 +31,19 @@ class MenuRegistry
      *
      * @param  string  $groupKey  Key identifying the group (e.g., 'radio', 'settings')
      * @param  array<string, mixed>  $item  Config array containing 'title', 'href', 'active_pattern', etc.
-     * @param  int  $order  Sort priority for the group (lower first); captured when the group is first created.
+     * @param  int|null  $order  Explicit sort priority for the group (lower first). When null, the group keeps
+     *                           its registration sequence, so groups registered later render after earlier ones
+     *                           instead of colliding with an explicit order 0.
      */
-    public function register(string $groupKey, array $item, int $order = 0): void
+    public function register(string $groupKey, array $item, ?int $order = null): void
     {
         if (! isset($this->groups[$groupKey])) {
             $this->groups[$groupKey] = [];
-            $this->groupOrder[$groupKey] = $order;
             $this->groupSequence[$groupKey] = count($this->groupSequence);
+
+            // An explicit order wins; otherwise fall back to the registration
+            // sequence so later-registered groups sort after earlier ones.
+            $this->groupOrder[$groupKey] = $order ?? $this->groupSequence[$groupKey] + 1;
         }
 
         $this->groups[$groupKey][] = $item;

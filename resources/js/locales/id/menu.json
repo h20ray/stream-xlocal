@@ -3,13 +3,16 @@
     "banner": "Spanduk",
     "brand_alt": "Logo situs",
     "dashboard": "Dasbor",
+    "discover": "Jelajahi",
     "general": "Umum",
     "language": "Bahasa",
     "platform": "Radio",
     "pwa": "PWA",
     "repository": "Repositori",
     "settings": "Pengaturan",
+    "stations": "Stasiun",
     "theme": "Tema",
+    "top_chart": "Tangga Lagu",
     "users": "Pengguna",
     "visit_home": "Kunjungi Beranda"
 }

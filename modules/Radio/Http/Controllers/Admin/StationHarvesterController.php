@@ -194,7 +194,10 @@ class StationHarvesterController extends Controller
         $scopeIds = $this->harvesterScopeIds();
 
         $totalProbeLogs = RadioHarvesterLog::count();
-        $totalHarvests = $totalProbeLogs > 0 ? $totalProbeLogs : RadioSongHistory::count();
+        // Header total is recomputed after the per-station loop as the sum of
+        // per-station counts, so it matches the rows shown instead of flipping
+        // between log count and song-history count depending on table state.
+        $totalHarvests = 0;
 
         $uniqueTracks = DB::query()
             ->fromSub(
@@ -221,12 +224,14 @@ class StationHarvesterController extends Controller
             ->groupBy('station_id')
             ->pluck('aggregate', 'station_id');
 
-        if ($stationHarvestCounts->isEmpty()) {
-            $stationHarvestCounts = RadioSongHistory::query()
-                ->select('station_id', DB::raw('count(*) as aggregate'))
-                ->groupBy('station_id')
-                ->pluck('aggregate', 'station_id');
-        }
+        // Per-station fallback: a station only reports its song-history count
+        // when it has NO harvester logs of its own yet. The previous global
+        // `isEmpty()` check meant the very first probe log on any single station
+        // flipped every station's count from song history to log count.
+        $stationSongCounts = RadioSongHistory::query()
+            ->select('station_id', DB::raw('count(*) as aggregate'))
+            ->groupBy('station_id')
+            ->pluck('aggregate', 'station_id');
 
         $caches = RadioMetadataCache::query()
             ->whereIn('station_id', $stationsQuery->pluck('id'))
@@ -234,9 +239,16 @@ class StationHarvesterController extends Controller
             ->keyBy('station_id');
 
         $stationDetails = [];
+        $totalHarvests = 0;
         foreach ($stationsQuery as $station) {
             $cache = $caches->get($station->id);
             $isInScope = in_array($station->id, $scopeIds, true);
+
+            $harvestCount = $stationHarvestCounts[$station->id] ?? null;
+            $stationHarvests = $harvestCount !== null
+                ? (int) $harvestCount
+                : (int) ($stationSongCounts[$station->id] ?? 0);
+            $totalHarvests += $stationHarvests;
 
             $stationDetails[] = [
                 'id' => $station->id,
@@ -246,7 +258,7 @@ class StationHarvesterController extends Controller
                 'health_status' => $station->health_status,
                 'last_metadata_sync' => $station->last_metadata_sync?->toIso8601String(),
                 'is_in_scope' => $isInScope,
-                'total_harvests' => (int) ($stationHarvestCounts[$station->id] ?? 0),
+                'total_harvests' => $stationHarvests,
                 'current_song' => [
                     'title' => $cache->title ?? '—',
                     'artist' => $cache->artist ?? '—',

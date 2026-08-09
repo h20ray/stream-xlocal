@@ -118,7 +118,9 @@ function handleApplyAutoConfig(config: any) {
                         <Input
                             id="api-base-url"
                             v-model="form.api_base_url"
-                            placeholder="https://stream.xlocal.id"
+                            :placeholder="
+                                $t('radio.stations.api_base_url_placeholder')
+                            "
                         />
                     </div>
                     <div class="space-y-2">
@@ -128,7 +130,9 @@ function handleApplyAutoConfig(config: any) {
                         <Input
                             id="api-station-id"
                             v-model="form.station_identifier"
-                            placeholder="xlocal"
+                            :placeholder="
+                                $t('radio.stations.identifier_placeholder')
+                            "
                         />
                     </div>
                 </div>
@@ -205,7 +209,11 @@ function handleApplyAutoConfig(config: any) {
                                 <Input
                                     id="custom-song-title"
                                     v-model="form.settings_json.custom_title"
-                                    placeholder="e.g. xLocal Live Stream"
+                                    :placeholder="
+                                        $t(
+                                            'radio.stations.custom_title_placeholder',
+                                        )
+                                    "
                                 />
                             </div>
                             <div class="space-y-2">
@@ -215,7 +223,11 @@ function handleApplyAutoConfig(config: any) {
                                 <Input
                                     id="custom-artist-name"
                                     v-model="form.settings_json.custom_artist"
-                                    placeholder="e.g. Tujuhcahaya FM"
+                                    :placeholder="
+                                        $t(
+                                            'radio.stations.custom_artist_placeholder',
+                                        )
+                                    "
                                 />
                             </div>
                         </div>

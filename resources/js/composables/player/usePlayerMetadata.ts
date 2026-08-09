@@ -25,6 +25,13 @@ let closeRealtime: (() => void) | null = null;
 let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let mediaSessionHandlersRegistered = false;
 let currentTrackingStationId: number | null = null;
+// Authoritative "tracking is alive" flag, set by startMetadata and cleared by
+// stopMetadata. The transport handles (closeRealtime / pollTimer / retryTimer)
+// are unreliable for this: a real-time connection can die silently and its
+// onError path may null closeRealtime before a retry is scheduled, so
+// "everything is null" no longer means "tracking stopped". Using an explicit
+// flag lets startMetadata restart a dead connection for the same station.
+let isTracking = false;
 
 // Vite hot-reload can replace this module while a real-time connection is
 // active. Without cleanup the old WebSocket/SSE/Echo handlers keep pushing
@@ -54,6 +61,7 @@ if (import.meta.hot) {
         }
 
         currentTrackingStationId = null;
+        isTracking = false;
     });
 }
 
@@ -86,8 +94,13 @@ export function usePlayerMetadata() {
     }
 
     function stopMetadata(): void {
+        isTracking = false;
         currentTrackingStationId = null;
         lyricsResolvedTrack = null;
+        // A new session may pass different callbacks; force re-registration so
+        // the media-session handlers never keep a stale closure from the first
+        // station that was ever played.
+        mediaSessionHandlersRegistered = false;
 
         if (closeRealtime !== null) {
             try {
@@ -146,20 +159,36 @@ export function usePlayerMetadata() {
             artworkSrc = new URL(artworkSrc, origin).toString();
         }
 
+        // Derive the MIME type from the URL instead of hardcoding JPEG — the
+        // artwork source can be a PNG, WebP, or an iTunes/AzuraCast CDN URL with
+        // no extension. MediaMetadata artwork type is only a hint; when it is
+        // wrong (or missing) browsers still try to sniff the bytes, but a
+        // correct type avoids decode failures on some lock-screen renderers.
+        let artworkMime = 'image/jpeg';
+        const artworkPath = artworkSrc.split('?')[0].toLowerCase();
+
+        if (artworkPath.endsWith('.png')) {
+            artworkMime = 'image/png';
+        } else if (
+            artworkPath.endsWith('.webp') ||
+            artworkSrc.startsWith('data:image/webp')
+        ) {
+            artworkMime = 'image/webp';
+        }
+
+        const artworkArtwork: MediaImage[] = artworkSrc
+            ? [96, 128, 192, 256, 384, 512].map((size) => ({
+                  src: artworkSrc,
+                  sizes: `${size}x${size}`,
+                  type: artworkMime,
+              }))
+            : [];
+
         navigator.mediaSession.metadata = new MediaMetadata({
             title: meta.title || station.name,
             artist: meta.artist || 'Live',
             album: '',
-            artwork: artworkSrc
-                ? [
-                      { src: artworkSrc, sizes: '96x96', type: 'image/jpeg' },
-                      { src: artworkSrc, sizes: '128x128', type: 'image/jpeg' },
-                      { src: artworkSrc, sizes: '192x192', type: 'image/jpeg' },
-                      { src: artworkSrc, sizes: '256x256', type: 'image/jpeg' },
-                      { src: artworkSrc, sizes: '384x384', type: 'image/jpeg' },
-                      { src: artworkSrc, sizes: '512x512', type: 'image/jpeg' },
-                  ]
-                : [],
+            artwork: artworkArtwork,
         });
 
         if (mediaSessionHandlersRegistered) {
@@ -479,6 +508,16 @@ export function usePlayerMetadata() {
                 }
             },
             () => {
+                // The connection for a station the user has already left can
+                // fire `unavailable` asynchronously, AFTER stopMetadata() has
+                // torn down all tracking. Without this guard the failure would
+                // re-start polling and re-arm the retry timer on a station that
+                // is no longer playing — an orphaned poll timer that runs
+                // forever.
+                if (currentTrackingStationId !== station.id) {
+                    return;
+                }
+
                 // Real-time connection failed/unavailable. Never let
                 // now-playing freeze: fall back to polling and retry the
                 // real-time feed in the background.
@@ -528,16 +567,12 @@ export function usePlayerMetadata() {
         getAudio: () => HTMLAudioElement | null,
         onPlayRequested?: () => void,
     ): void {
-        if (
-            currentTrackingStationId === station.id &&
-            (closeRealtime !== null ||
-                pollTimer !== null ||
-                realtimeRetryTimer !== null)
-        ) {
+        if (isTracking && currentTrackingStationId === station.id) {
             return;
         }
 
         stopMetadata();
+        isTracking = true;
         currentTrackingStationId = station.id;
 
         const metadataMethod = station.metadataMethod || 'auto';

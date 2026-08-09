@@ -1,5 +1,5 @@
 /**
- * Read the backend APP_ENV shared through Inertia (page.props.n) and gate
+ * Read the backend APP_ENV shared through Inertia (page.props.appEnv) and gate
  * debug-only behaviour behind it. The rule: show debug output only when the
  * app runs in local/dev; never in production.
  */
@@ -17,8 +17,8 @@ export function getAppEnv(): string {
             document.getElementById('app')?.getAttribute('data-page');
 
         if (raw) {
-            const parsed = JSON.parse(raw) as { props?: { n?: string } };
-            const env = parsed.props?.n;
+            const parsed = JSON.parse(raw) as { props?: { appEnv?: string } };
+            const env = parsed.props?.appEnv;
 
             if (env && env !== 'production') {
                 return env;

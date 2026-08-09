@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Jobs\HarvestStationMetadataJob;
@@ -354,6 +355,11 @@ class MetadataHarvesterTest extends TestCase
 
     public function test_success_harvester_logs_are_throttled_to_one_per_five_minutes(): void
     {
+        // The auto artwork path (station has no artworkUrl) triggers the iTunes
+        // resolver inside processMetadataUpdate — fake the catalog so the test
+        // performs no real network IO.
+        Http::fake(['itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200)]);
+
         $service = app(MetadataService::class);
 
         $service->processMetadataUpdate($this->station, new MetadataInfo(

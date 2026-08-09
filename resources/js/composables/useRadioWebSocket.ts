@@ -40,7 +40,19 @@ export function connectRadioWebSocket(
     onError?: () => void,
 ): () => void {
     const url = buildCentrifugoUrl(apiBaseUrl, stationIdentifier, 'websocket');
-    const ws = new WebSocket(url);
+
+    let ws: WebSocket;
+
+    try {
+        ws = new WebSocket(url);
+    } catch {
+        // A malformed/DB-sourced apiBaseUrl can produce a non-ws: URL and the
+        // constructor throws synchronously. Report the failure so the caller
+        // falls back to SSE/Echo instead of crashing station play().
+        onError?.();
+
+        return () => {};
+    }
 
     let currentTime: number | null = null;
     let receivedFirstMessage = false;
@@ -102,6 +114,15 @@ export function connectRadioWebSocket(
     };
 
     ws.onerror = () => {
+        fail();
+    };
+
+    // A server may close the socket without ever firing an error event (idle
+    // timeout, server restart, network half-close). The watchdog only covers the
+    // initial connect window, so a mid-stream close must also trip onError or
+    // the dead connection is never detected. `onclose` always fires after
+    // `onerror`, so fail() is idempotent via the `closed` guard.
+    ws.onclose = () => {
         fail();
     };
 

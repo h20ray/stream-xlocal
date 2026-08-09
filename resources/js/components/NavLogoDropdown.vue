@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown, Home, LayoutGrid } from '@lucide/vue';
+import {
+    ChevronsUpDown,
+    Compass,
+    Home,
+    LayoutGrid,
+    Radio,
+    TrendingUp,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
@@ -29,6 +37,12 @@ const isOnDashboard = computed(() => {
         currentUrl.value.startsWith('/partner')
     );
 });
+
+const isTopChartEnabled = computed(
+    () =>
+        !!(page.props.siteSettings as { top_chart_enabled?: boolean })
+            ?.top_chart_enabled,
+);
 </script>
 
 <template>
@@ -56,6 +70,12 @@ const isOnDashboard = computed(() => {
                     <span>{{ $t('menu.dashboard') }}</span>
                 </Link>
             </DropdownMenuItem>
+
+            <!--
+                The dropdown doubles as the only navigation when the sidebar is
+                hidden (premium PWA standalone), so it mirrors the sidebar links.
+            -->
+            <DropdownMenuSeparator />
             <DropdownMenuItem v-if="!isOnHome" as-child>
                 <Link
                     href="/"
@@ -63,6 +83,33 @@ const isOnDashboard = computed(() => {
                 >
                     <Home class="size-4 opacity-75" />
                     <span>{{ $t('menu.visit_home') }}</span>
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link
+                    href="/discover"
+                    class="flex w-full cursor-pointer items-center gap-2"
+                >
+                    <Compass class="size-4 opacity-75" />
+                    <span>{{ $t('menu.discover') }}</span>
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="isTopChartEnabled" as-child>
+                <Link
+                    href="/top-chart"
+                    class="flex w-full cursor-pointer items-center gap-2"
+                >
+                    <TrendingUp class="size-4 opacity-75" />
+                    <span>{{ $t('menu.top_chart') }}</span>
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link
+                    href="/radio"
+                    class="flex w-full cursor-pointer items-center gap-2"
+                >
+                    <Radio class="size-4 opacity-75" />
+                    <span>{{ $t('menu.stations') }}</span>
                 </Link>
             </DropdownMenuItem>
         </DropdownMenuContent>

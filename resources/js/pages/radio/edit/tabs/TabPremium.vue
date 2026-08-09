@@ -111,7 +111,9 @@ const emit = defineEmits<{
                     <Input
                         id="pwa_name"
                         v-model="form.settings_json.pwa_name"
-                        placeholder="e.g. Premium Station FM"
+                        :placeholder="
+                            $t('radio.stations.premium_pwa_name_placeholder')
+                        "
                     />
                     <p class="text-xs text-muted-foreground/80">
                         {{ $t('radio.stations.premium_pwa_name_desc') }}
@@ -130,7 +132,11 @@ const emit = defineEmits<{
                     <Input
                         id="pwa_short_name"
                         v-model="form.settings_json.pwa_short_name"
-                        placeholder="e.g. Premium FM"
+                        :placeholder="
+                            $t(
+                                'radio.stations.premium_pwa_short_name_placeholder',
+                            )
+                        "
                     />
                     <p class="text-xs text-muted-foreground/80">
                         {{ $t('radio.stations.premium_pwa_short_name_desc') }}
@@ -151,7 +157,11 @@ const emit = defineEmits<{
                         v-model="form.settings_json.pwa_description"
                         rows="3"
                         class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="Description of the premium PWA station"
+                        :placeholder="
+                            $t(
+                                'radio.stations.premium_pwa_description_placeholder',
+                            )
+                        "
                     ></textarea>
                     <p class="text-xs text-muted-foreground/80">
                         {{ $t('radio.stations.premium_pwa_description_desc') }}
@@ -585,7 +595,9 @@ const emit = defineEmits<{
                     <Input
                         id="custom-slug"
                         v-model="form.custom_slug"
-                        placeholder="e.g. my-radio"
+                        :placeholder="
+                            $t('radio.stations.custom_slug_placeholder')
+                        "
                     />
                     <InputError :message="form.errors.custom_slug" />
                 </div>

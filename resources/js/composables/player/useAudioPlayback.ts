@@ -236,9 +236,19 @@ export function useAudioPlayback() {
             state.isLoading = true;
             lastWaitingTimestamp = performance.now();
             clearWaitingTimer();
+
             // A new buffering episode begins — the previous one (if any) is over,
             // so clear the episode-penalty flag before the next playing event.
-            stallBudget.resetEpisodePenalty();
+            // EXCEPT when a recovery is in flight: the flat STALL_EPISODE_MS was
+            // just banked by handleStreamFailure and the penalty flag must
+            // survive until `playing` consumes it. An extra `waiting` fired while
+            // the element is still stalled (before the retry re-inits) would
+            // otherwise clear the flag, and the next `playing` would bank the
+            // measured duration ON TOP of the flat penalty — double-charging the
+            // same episode and exhausting the budget prematurely.
+            if (!recovery.getIsReconnecting()) {
+                stallBudget.resetEpisodePenalty();
+            }
 
             if (isStreamProxyDebug()) {
                 console.warn(
@@ -324,6 +334,12 @@ export function useAudioPlayback() {
             audio.removeEventListener('stalled', onStalled);
             audio.removeEventListener('suspend', onSuspend);
             audio.removeEventListener('error', onError);
+
+            // A pending 2.5s waiting timer belongs to the OLD stream. If the
+            // element is reused (station switch / recovery re-init) while it is
+            // still armed, it would fire handleStreamFailure on the re-initialized
+            // stream — a double recovery and a spurious +8s stall charge.
+            clearWaitingTimer();
 
             recovery.clearLoadTimeout();
         };

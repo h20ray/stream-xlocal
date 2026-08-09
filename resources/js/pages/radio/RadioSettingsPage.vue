@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { update as radioSettingsUpdate } from '@/routes/admin/radio/settings';
 
-interface SettingsData {
+export interface SettingsData {
     radio_cache_ttl: number;
     radio_health_interval: number;
     radio_metadata_interval: number;

@@ -333,7 +333,7 @@ class RadioStation extends Model
             $localFilePath = storage_path('app/public/'.ltrim($path, '/'));
 
             // If the file exists on local disk (or fake testing disk), return local asset URL
-            if (file_exists($localFilePath) || Storage::disk('public')->exists($path) || app()->environment('testing')) {
+            if (file_exists($localFilePath) || Storage::disk('public')->exists($path)) {
                 return asset('storage/'.$path);
             }
 

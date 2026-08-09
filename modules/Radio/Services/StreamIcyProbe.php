@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Radio\Services;
 
+use Illuminate\Container\Container;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -47,6 +49,12 @@ class StreamIcyProbe
 
         $ch = curl_init($url);
 
+        if ($ch === false) {
+            $this->warn("StreamIcyProbe: curl_init failed for {$url}");
+
+            return [];
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => false,
             CURLOPT_FOLLOWLOCATION => true,
@@ -78,9 +86,35 @@ class StreamIcyProbe
             curl_setopt($ch, CURLOPT_CAINFO, $cacert);
         }
 
-        curl_exec($ch);
+        $ok = curl_exec($ch);
+
+        if ($ok === false) {
+            $errno = curl_errno($ch);
+            $error = curl_error($ch);
+            $this->warn("StreamIcyProbe: curl error {$errno} ({$error}) for {$url}");
+
+            return [];
+        }
 
         return $this->normalize($raw);
+    }
+
+    /**
+     * Emit a warning through the Laravel logger when a container-backed logger
+     * is available. The probe is exercised by raw PHPUnit unit tests that boot
+     * no application container, so the facade must not be resolved blindly.
+     */
+    private function warn(string $message): void
+    {
+        // The probe is exercised by raw PHPUnit unit tests that boot no
+        // application container (and by parallelized suites where a shared
+        // container may lack the log binding) — never resolve the facade blind.
+        $container = Container::getInstance();
+        if (! $container->bound('log')) {
+            return;
+        }
+
+        Log::warning($message);
     }
 
     /**
@@ -105,7 +139,7 @@ class StreamIcyProbe
             $result['description'] = $raw['icy-description'];
         }
 
-        if (! empty($raw['icy-url'])) {
+        if (! empty($raw['icy-url']) && Str::startsWith($raw['icy-url'], ['http://', 'https://'])) {
             $result['url'] = $raw['icy-url'];
         }
 

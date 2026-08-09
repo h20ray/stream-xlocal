@@ -36,6 +36,8 @@ export function seedToHct(seedHex: string): HctSeed | null {
 
 /**
  * Parse a #rrggbb / #rgb hex into an ARGB int (Material argbFromHex semantics).
+ * Any other length (4/5-char "#rgba"-style strings, garbage) is invalid and
+ * returns NaN so seedToHct's try/catch treats it as unparseable.
  */
 export function parseHexToArgb(hex: string): number {
     const clean = hex.trim().replace(/^#/, '');
@@ -48,9 +50,11 @@ export function parseHexToArgb(hex: string): number {
         return parseInt(`ff${r}${r}${g}${g}${b}${b}`, 16);
     }
 
-    const full = clean.padStart(6, '0');
+    if (clean.length !== 6 || !/^[0-9a-f]{6}$/i.test(clean)) {
+        return Number.NaN;
+    }
 
-    return parseInt(`ff${full}`, 16);
+    return parseInt(`ff${clean}`, 16);
 }
 
 /**

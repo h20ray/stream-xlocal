@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/composables/useAppearance';
@@ -61,6 +62,9 @@ function toggleTheme(): void {
     >
         <div class="flex flex-1 items-center gap-2">
             <SidebarTrigger v-if="!hideSidebarToggle" class="-ml-1" />
+            <!-- When the sidebar is hidden (premium PWA standalone) the logo
+                 dropdown is the only in-app navigation, so show it in the header. -->
+            <NavLogoDropdown v-else />
         </div>
 
         <Button

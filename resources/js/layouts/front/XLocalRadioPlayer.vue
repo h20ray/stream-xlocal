@@ -514,6 +514,7 @@ function handleBarClick(): void {
                 :bar-transition="barTransition"
                 :cross-fade-duration="crossFadeDuration"
                 @click-bar="handleBarClick"
+                @artwork-error="barTransition.invalidate"
             />
 
             <!-- Right: controls -->

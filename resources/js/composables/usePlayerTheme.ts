@@ -44,11 +44,26 @@ export async function notifyArtworkReady(url: string): Promise<void> {
         return;
     }
 
-    // Skip cross-origin extraction on production storage URLs to prevent CORS console errors
-    if (url.includes('radio.xlocal.id/storage')) {
-        rawArtworkColor.value = null;
+    // Skip cross-origin extraction to prevent CORS console errors. Same-origin
+    // storage URLs (the app's own /storage/...) extract cleanly regardless of
+    // which hostname serves them, so compare against the live origin instead of
+    // a hardcoded domain — a hardcoded host broke staging/CDN setups and leaked
+    // into dev builds.
+    if (typeof window !== 'undefined') {
+        try {
+            const parsed = new URL(url, window.location.origin);
 
-        return;
+            if (parsed.origin !== window.location.origin) {
+                rawArtworkColor.value = null;
+
+                return;
+            }
+        } catch {
+            // Malformed URL — nothing to extract.
+            rawArtworkColor.value = null;
+
+            return;
+        }
     }
 
     try {
