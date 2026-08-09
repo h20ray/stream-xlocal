@@ -85,13 +85,22 @@ function applyDebugEffect(val: string): void {
     selectedDebugEffect.value = val;
 }
 
-// Effective title effect: debug preview wins, otherwise the station's own.
-const effectiveTitleEffect = computed(
-    () =>
-        selectedDebugEffect.value ||
-        props.station.settings_json?.title_effect ||
-        '',
-);
+// Effective title effect: the debug preview (local/dev only) wins when set;
+// otherwise the station's own effect applies — and is premium-gated so a
+// station whose premium has lapsed never keeps rendering the effect.
+const effectiveTitleEffect = computed(() => {
+    if (selectedDebugEffect.value) {
+        return selectedDebugEffect.value === 'none' ? '' : selectedDebugEffect.value;
+    }
+
+    if (!props.station.is_premium) {
+        return '';
+    }
+
+    const fx = props.station.settings_json?.title_effect || '';
+
+    return fx === 'none' ? '' : fx;
+});
 
 const effectiveTitleEffectTrigger = computed(
     () => props.station.settings_json?.title_effect_trigger || 'always',
@@ -110,6 +119,7 @@ watch(
         isLogoLoaded.value = false;
         bannerError.value = false;
         logoError.value = false;
+        selectedDebugEffect.value = '';
     },
     { immediate: true },
 );

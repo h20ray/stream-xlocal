@@ -124,6 +124,29 @@ describe('StationHeroHeader premium title effect', () => {
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(true);
     });
 
+    it('does not render a text effect for a non-premium station even when title_effect is set', () => {
+        const wrapper = mountHero(
+            station({
+                is_premium: false,
+                settings_json: { title_effect: 'aurora' },
+            }),
+        );
+
+        expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
+        expect(wrapper.text()).toContain('Test FM');
+    });
+
+    it('does not render a text effect for a premium station with effect none', () => {
+        const wrapper = mountHero(
+            station({
+                is_premium: true,
+                settings_json: { title_effect: 'none' },
+            }),
+        );
+
+        expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
+    });
+
     it('does not render a text effect for a premium station without a title_effect', () => {
         const wrapper = mountHero(station({ is_premium: true }));
 
@@ -170,6 +193,18 @@ describe('StationHeroHeader premium title effect', () => {
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(true);
 
         await wrapper.find('[data-test="debug-select"]').setValue('none');
+
+        expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
+    });
+
+    it('clears the previewed effect when navigating to another station', async () => {
+        page.props.appEnv = 'local';
+        const wrapper = mountHero(station({ id: 1 }));
+
+        await wrapper.find('[data-test="debug-select"]').setValue('aurora');
+        expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(true);
+
+        await wrapper.setProps({ station: station({ id: 2 }) });
 
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
     });

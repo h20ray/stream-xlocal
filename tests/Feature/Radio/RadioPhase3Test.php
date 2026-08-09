@@ -272,6 +272,71 @@ class RadioPhase3Test extends TestCase
         $response->assertStatus(404);
     }
 
+    public function test_lapsed_premium_station_hides_title_effect_from_public_profile(): void
+    {
+        RouteAlias::create([
+            'alias' => 'prambors-live-lapsed',
+            'model_type' => RadioStation::class,
+            'model_id' => $this->station->id,
+        ]);
+
+        $this->station->settings_json = [
+            'title_effect' => 'aurora',
+            'title_effect_trigger' => 'always',
+        ];
+        $this->station->save();
+
+        // Premium lapsed yesterday — the effect must not leak into the profile.
+        RadioStationPromotion::create([
+            'station_id' => $this->station->id,
+            'type' => 'premium',
+            'starts_at' => now()->subDays(10)->startOfDay(),
+            'ends_at' => now()->subDay()->endOfDay(),
+        ]);
+
+        $this->assertFalse($this->station->fresh()->isPremium());
+
+        $response = $this->get('/prambors-live-lapsed');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('front/StationDetail')
+            ->missing('station.settings_json.title_effect')
+            ->missing('station.settings_json.title_effect_trigger')
+        );
+    }
+
+    public function test_active_premium_station_keeps_title_effect_in_public_profile(): void
+    {
+        RouteAlias::create([
+            'alias' => 'prambors-live-active',
+            'model_type' => RadioStation::class,
+            'model_id' => $this->station->id,
+        ]);
+
+        $this->station->settings_json = [
+            'title_effect' => 'aurora',
+            'title_effect_trigger' => 'always',
+        ];
+        $this->station->save();
+
+        RadioStationPromotion::create([
+            'station_id' => $this->station->id,
+            'type' => 'premium',
+            'starts_at' => now()->subDay(),
+        ]);
+
+        $this->assertTrue($this->station->fresh()->isPremium());
+
+        $response = $this->get('/prambors-live-active');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('front/StationDetail')
+            ->where('station.settings_json.title_effect', 'aurora')
+        );
+    }
+
     public function test_admin_can_update_social_links_for_verified_station(): void
     {
         $socialLinks = [
