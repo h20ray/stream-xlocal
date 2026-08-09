@@ -122,20 +122,16 @@ class StreamProxyController extends Controller
         }
 
         // Web Server Offloading (X-Accel-Redirect for Nginx).
-        // Emits X-Accel-Redirect header when enabled in site settings and PHP is
-        // actually served behind Nginx (SERVER_SOFTWARE sniff or trusted reverse
-        // proxy headers). Emitting it on Apache/IIS/Caddy/`php artisan serve`
-        // would serve the raw header to the client and break playback.
+        // Only emits X-Accel-Redirect when the site setting is enabled AND the
+        // front-end nginx explicitly signals via `X-Nginx-Accel: 1` that the
+        // `/internal-stream-proxy` location actually exists. Nginx proxies always
+        // add `X-Real-IP`/`X-Forwarded-Server`, so detecting nginx by those (or by
+        // SERVER_SOFTWARE) would emit X-Accel-Redirect on deployments without the
+        // internal location and break playback with an nginx 500.
         $offloadingEnabled = (bool) Setting::get('radio_stream_offloading_enabled', false);
-        $serverSoftware = $request->server('SERVER_SOFTWARE', '');
-        if (! is_string($serverSoftware)) {
-            $serverSoftware = '';
-        }
-        $isNginx = str_contains(strtolower($serverSoftware), 'nginx')
-            || $request->hasHeader('X-Forwarded-Server')
-            || $request->hasHeader('X-Real-IP');
+        $offloadingConfigured = $request->hasHeader('X-Nginx-Accel');
 
-        if ($offloadingEnabled && $isNginx) {
+        if ($offloadingEnabled && $offloadingConfigured) {
             // urlencode keeps query/fragment delimiters inside the URL argument so
             // nginx's `$arg_url` captures the full upstream address, and neutralises
             // any CR/LF so an admin-supplied stream URL cannot inject headers.
