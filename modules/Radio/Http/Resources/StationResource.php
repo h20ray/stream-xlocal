@@ -15,6 +15,16 @@ class StationResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $settings = $this->settings_json ?? [];
+        $isPremium = $this->isPremium();
+
+        // Title text-effects are premium-only; hide them for non-premium
+        // stations so leftovers from a previous premium period never leak
+        // into the UI.
+        if (! $isPremium) {
+            unset($settings['title_effect'], $settings['title_effect_trigger']);
+        }
+
         return [
             'id' => $this->id,
             'provider' => $this->provider,
@@ -64,7 +74,7 @@ class StationResource extends JsonResource
             'supports_artwork' => $this->supports_artwork,
             'supports_requests' => $this->supports_requests,
 
-            'is_premium' => $this->isPremium(),
+            'is_premium' => $isPremium,
             'premium_starts_at' => $this->relationLoaded('promotions')
                 ? $this->promotions->firstWhere('type', 'premium')?->starts_at?->toIso8601String()
                 : $this->promotions()->where('type', 'premium')->first()?->starts_at?->toIso8601String(),
@@ -86,7 +96,7 @@ class StationResource extends JsonResource
 
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
-            'settings_json' => $this->settings_json ?? (object) [],
+            'settings_json' => $settings ?: (object) [],
 
             'metadata' => [
                 'title' => $this->metadataCache?->title ?? 'Offline',

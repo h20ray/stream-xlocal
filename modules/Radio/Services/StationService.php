@@ -47,6 +47,15 @@ class StationService
 
         unset($data['collections'], $data['is_premium'], $data['is_verified'], $data['premium_starts_at'], $data['premium_ends_at'], $data['verified_starts_at'], $data['verified_ends_at']);
 
+        // Title text-effects are a premium-only feature. Never persist them for
+        // non-premium stations so they cannot leak if the promotion lapses later.
+        if (! $isPremium && isset($data['settings_json']) && is_array($data['settings_json'])) {
+            unset(
+                $data['settings_json']['title_effect'],
+                $data['settings_json']['title_effect_trigger'],
+            );
+        }
+
         $station = RadioStation::create($data);
 
         if ($isPremium) {
@@ -107,6 +116,17 @@ class StationService
         $verifiedEndsAt = array_key_exists('verified_ends_at', $data) ? $data['verified_ends_at'] : null;
         $customSlug = isset($data['custom_slug']) ? $data['custom_slug'] : null;
         unset($data['is_premium'], $data['is_verified'], $data['premium_starts_at'], $data['premium_ends_at'], $data['verified_starts_at'], $data['verified_ends_at'], $data['custom_slug']);
+
+        // Premium-only text-effect settings must not survive on non-premium
+        // stations, otherwise a lapsed premium keeps rendering the effect.
+        if ($isPremium === false) {
+            $settings = $data['settings_json'] ?? ($station->settings_json ?? []);
+
+            if (is_array($settings)) {
+                unset($settings['title_effect'], $settings['title_effect_trigger']);
+                $data['settings_json'] = $settings;
+            }
+        }
 
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
