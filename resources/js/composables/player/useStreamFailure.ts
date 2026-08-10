@@ -60,6 +60,33 @@ export function useStreamFailure() {
             return false;
         }
 
+        const isDeviceOffline =
+            typeof navigator !== 'undefined' && navigator.onLine === false;
+
+        if (isDeviceOffline) {
+            // While offline the stream server is not at fault, so neither the
+            // retry nor the stall budget should drain. Raise the reconnect guard
+            // (a competing failure would double-schedule) and poll with a fixed
+            // cadence until the device comes back online. Once `playing` fires on
+            // a successful reconnect it releases the guard and resets retryCount.
+            recovery.raiseReconnectGuard();
+            state.isLoading = true;
+            state.isPlaying = true;
+            state.error = translate('player.offline');
+
+            recovery.scheduleRetry(5000, () => {
+                if (
+                    state.station &&
+                    state.station.id === station.id &&
+                    recovery.getIsReconnecting()
+                ) {
+                    recover?.();
+                }
+            });
+
+            return true;
+        }
+
         // Every recovery attempt draws from the same budget so a permanently-dead
         // stream still surfaces a hard error instead of retrying forever.
         if (recovery.beginRetry() === null) {

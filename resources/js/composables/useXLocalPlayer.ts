@@ -21,6 +21,16 @@ const metadata = usePlayerMetadata();
 
 let lyricsEffectScope: EffectScope | null = null;
 
+/**
+ * Guards against a burst of fast-reconnect signals (mobile wake fires
+ * `visibilitychange` then `focus`; a reconnection fires `online` then
+ * `connection.change`). Each signal would otherwise trigger a full stream
+ * re-init, firing two competing audio loads within milliseconds. Signals
+ * arriving within a short window of a prior re-init are ignored.
+ */
+const REINIT_DEBOUNCE_MS = 1000;
+let lastReinitAt = 0;
+
 function watchLyricsScoped(): void {
     stopLyricsWatcher();
 
@@ -35,18 +45,63 @@ function stopLyricsWatcher(): void {
     lyricsEffectScope = null;
 }
 
-liveness.setupNetworkListeners(
-    () => {
-        if (state.station && (state.error || playback.getIsReconnecting())) {
-            playback.clearRetry(() => liveness.stopLivenessCheck());
-            playback.initAudio(
+const handleFastReconnectSignal = (): void => {
+    if (!state.station) {
+        return;
+    }
+
+    const now = Date.now();
+
+    // A burst of events (mobile wake fires `visibilitychange` then `focus`; a
+    // reconnection fires `online` then `connection.change`) would each re-init
+    // the stream. Collapse them into a single recovery attempt.
+    if (now - lastReinitAt < REINIT_DEBOUNCE_MS) {
+        return;
+    }
+
+    if (state.error || playback.getIsReconnecting()) {
+        // A retry is already scheduled (pending backoff) — fire it immediately
+        // instead of waiting out the delay.
+        if (playback.triggerInstantRetry()) {
+            lastReinitAt = now;
+
+            return;
+        }
+
+        // No pending retry (it already fired or was cleared) — restart the
+        // stream from scratch. initAudio starts a fresh 10s load timeout, and
+        // clearRetry releases the reconnect guard so `playing` can fire.
+        lastReinitAt = now;
+        playback.clearRetry(() => liveness.stopLivenessCheck());
+        playback.initAudio(
+            state.station,
+            state,
+            () => liveness.stopLivenessCheck(),
+            makeStartLivenessCallback(false),
+        );
+
+        return;
+    }
+
+    // On mobile Chrome / PWA wake up, if audio was silently paused by OS while
+    // state.isPlaying is true, initiate stream recovery immediately.
+    if (state.isPlaying) {
+        const audio = playback.getAudio();
+
+        if (audio && (audio.paused || audio.readyState < 2)) {
+            lastReinitAt = now;
+            playback.handleStreamFailure(
                 state.station,
                 state,
                 () => liveness.stopLivenessCheck(),
                 makeStartLivenessCallback(false),
             );
         }
-    },
+    }
+};
+
+liveness.setupNetworkListeners(
+    handleFastReconnectSignal,
     () => {
         if (state.station && state.isPlaying) {
             state.isLoading = true;
@@ -63,6 +118,7 @@ liveness.setupNetworkListeners(
             }
         }
     },
+    handleFastReconnectSignal,
 );
 
 /**

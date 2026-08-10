@@ -48,6 +48,14 @@ export function useAudioPlayback() {
     }
 
     /**
+     * Interrupts any pending backoff retry timer and immediately fires the scheduled
+     * recovery attempt if the player is currently reconnecting.
+     */
+    function triggerInstantRetry(): boolean {
+        return recovery.triggerInstantRetry();
+    }
+
+    /**
      * Stream failed to keep producing audio. Schedules a recovery attempt via
      * the failure state machine; when it fires, initAudio re-requests the
      * stream with a fresh cache-busting timestamp.
@@ -479,5 +487,6 @@ export function useAudioPlayback() {
         dispose,
         getRetryTimer,
         getLoadTimeout,
+        triggerInstantRetry,
     };
 }
