@@ -100,6 +100,23 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Save Your Tears', $this->sanitizer->extractBaseTitle('Save Your Tears (feat. Ariana Grande)'));
     }
 
+    public function test_normalizes_plus_and_bracketed_plus_artist_separators(): void
+    {
+        $this->assertSame('Raisa & Ahmad Dhani', $this->sanitizer->normalizeArtistSeparators('Raisa [+] Ahmad Dhani'));
+        $this->assertSame('Raisa & Ahmad Dhani', $this->sanitizer->normalizeArtistSeparators('Raisa + Ahmad Dhani'));
+
+        $sanitized = $this->sanitizer->sanitize('Biar Menjadi Kenangan', 'Raisa [+] Ahmad Dhani');
+        $this->assertSame('Raisa & Ahmad Dhani', $sanitized['artist']);
+    }
+
+    public function test_strips_named_remix_suffix_from_base_title(): void
+    {
+        $this->assertSame("Don't Worry About Me", $this->sanitizer->extractBaseTitle("Don't Worry About Me (T. Williams Remix)"));
+        $this->assertSame('Sunny', $this->sanitizer->extractBaseTitle('Sunny [Riva Starr Remix]'));
+        $this->assertSame('Die For You', $this->sanitizer->extractBaseTitle('Die For You (Remix)'));
+        $this->assertSame('Sunny', $this->sanitizer->extractBaseTitle('Sunny (Riva Starr Remix)'));
+    }
+
     public function test_sanitizes_tulus_gajah_correctly(): void
     {
         $sanitized = $this->sanitizer->sanitize('Tulus - Gajah', 'Tulus');

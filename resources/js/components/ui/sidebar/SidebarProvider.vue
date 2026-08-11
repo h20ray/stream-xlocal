@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { router } from "@inertiajs/vue3"
 import type { HTMLAttributes, Ref } from "vue"
 import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vueuse/core"
 import { TooltipProvider } from "reka-ui"
-import { computed, ref } from "vue"
+import { computed, onMounted, onUnmounted, ref } from "vue"
 import { cn } from "@/lib/utils"
 import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT, SIDEBAR_WIDTH, SIDEBAR_WIDTH_ICON } from "./utils"
 
@@ -42,6 +43,18 @@ function setOpenMobile(value: boolean) {
 function toggleSidebar() {
   return isMobile.value ? setOpenMobile(!openMobile.value) : setOpen(!open.value)
 }
+
+// Close the mobile drawer after any Inertia navigation so the menu does not
+// stay open after tapping a nav link on phones.
+let unbindCloseMobile: (() => void) | undefined
+
+onMounted(() => {
+  unbindCloseMobile = router.on("success", () => setOpenMobile(false))
+})
+
+onUnmounted(() => {
+  unbindCloseMobile?.()
+})
 
 useEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {

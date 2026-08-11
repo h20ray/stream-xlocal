@@ -42,7 +42,7 @@ class TrackSanitizer
     public function sanitize(string $title, string $artist): array
     {
         $cleanTitle = $this->stripNoise(trim($title));
-        $cleanArtist = $this->stripNoise(trim($artist));
+        $cleanArtist = $this->normalizeArtistSeparators($this->stripNoise(trim($artist)));
 
         // Apply config-driven & dynamic DB sanitization overrides (e.g. 'tulu' -> 'Tulus')
         $dynamicRules = $this->getDynamicRules();
@@ -87,6 +87,31 @@ class TrackSanitizer
             'title' => $formattedTitle,
             'artist' => $formattedArtist,
         ];
+    }
+
+    /**
+     * Collapse station-specific artist separators into the canonical "&".
+     *
+     * Different stations format the same collaboration differently:
+     * "Raisa [+] Ahmad Dhani" vs "Raisa & Ahmad Dhani". Each variant produces a
+     * distinct history row and a distinct canonical track slug, so the chart
+     * would split one song into two. Normalizing to "&" keeps the same song on
+     * a single slug (Str::slug already maps both to the same separator).
+     */
+    public function normalizeArtistSeparators(string $artist): string
+    {
+        if ($artist === '') {
+            return $artist;
+        }
+
+        // "[+]" is a station-specific collaboration separator
+        $text = (string) preg_replace('/\s*\[\+\]\s*/i', ' & ', $artist);
+        // Standalone "+" between names
+        $text = (string) preg_replace('/\s+\+\s+/', ' & ', $text);
+        // Tighten spacing around the separator
+        $text = (string) preg_replace('/\s*&\s*/', ' & ', $text);
+
+        return trim($text);
     }
 
     /**
@@ -277,11 +302,14 @@ class TrackSanitizer
      * Extract the base canonical title by removing version tags and feature additions.
      * Example: "Die For You (Remix)" -> "Die For You"
      * Example: "Die For You (feat. Ariana Grande)" -> "Die For You"
+     * Example: "Don't Worry About Me (T. Williams Remix)" -> "Don't Worry About Me"
      */
     public function extractBaseTitle(string $title): string
     {
         // Strip parenthetical version tags: (Remix), (Radio Edit), (feat. ...), [Extended Mix]
         $base = (string) preg_replace('/\s*[\(\[](remix|radio edit|acoustic|live|clean|extended|feat\.?|ft\.?).*?[\)\]]/i', '', $title);
+        // Strip named-remix forms: "(T. Williams Remix)", "[Ariana Grande Remix]", "- Remix"
+        $base = (string) preg_replace('/\s*[\(\[]([^\(\]\)\[]+?)\s+remix[\)\]]/i', '', $base);
         // Strip trailing "- Remix" or "- Radio Edit"
         $base = (string) preg_replace('/\s*-\s*(remix|radio edit|acoustic|live|clean|extended).*$/i', '', $base);
 
