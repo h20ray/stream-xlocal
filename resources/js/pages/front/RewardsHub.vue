@@ -95,6 +95,7 @@ function formatDuration(seconds: number): string {
 
 function getActivityLabel(type: string): string {
     const translationKey = `rewards.hub.activity_${type}`;
+
     return te(translationKey) ? t(translationKey) : type;
 }
 </script>
@@ -184,7 +185,7 @@ function getActivityLabel(type: string): string {
                         class="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
                     >
                         <div
-                            class="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 transition-all duration-700 ease-out shadow-xs"
+                            class="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 shadow-xs transition-all duration-700 ease-out"
                             :style="{
                                 width: `${Math.min(100, Math.max(0, props.rewards.progress * 100))}%`,
                             }"
@@ -196,14 +197,19 @@ function getActivityLabel(type: string): string {
             <!-- Points Balance Card -->
             <Card
                 class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                :class="{ 'ring-2 ring-amber-500/50 bg-amber-500/5': isPointsUpdated }"
+                :class="{
+                    'bg-amber-500/5 ring-2 ring-amber-500/50': isPointsUpdated,
+                }"
             >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
                             $t('rewards.hub.points_balance')
                         }}</CardDescription>
-                        <Zap class="size-5 text-amber-500" :class="{ 'animate-bounce': isPointsUpdated }" />
+                        <Zap
+                            class="size-5 text-amber-500"
+                            :class="{ 'animate-bounce': isPointsUpdated }"
+                        />
                     </div>
                     <CardTitle
                         class="text-3xl font-bold text-amber-500 transition-all duration-500"
@@ -220,7 +226,9 @@ function getActivityLabel(type: string): string {
             </Card>
 
             <!-- Total Listening Time Card -->
-            <Card class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+            <Card
+                class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
@@ -229,11 +237,7 @@ function getActivityLabel(type: string): string {
                         <Headphones class="size-5 text-indigo-500" />
                     </div>
                     <CardTitle class="text-3xl font-bold text-foreground">
-                        {{
-                            formatDuration(
-                                props.rewards.totalEligibleSeconds,
-                            )
-                        }}
+                        {{ formatDuration(props.rewards.totalEligibleSeconds) }}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -248,13 +252,15 @@ function getActivityLabel(type: string): string {
             </Card>
 
             <!-- Active Streak Card -->
-            <Card class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+            <Card
+                class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
                             $t('rewards.hub.daily_streak')
                         }}</CardDescription>
-                        <Flame class="size-5 text-rose-500 animate-pulse" />
+                        <Flame class="size-5 animate-pulse text-rose-500" />
                     </div>
                     <CardTitle class="text-3xl font-bold text-rose-500">
                         {{
@@ -277,9 +283,7 @@ function getActivityLabel(type: string): string {
             <CardHeader class="pb-4">
                 <div class="flex items-center gap-2">
                     <History class="size-5 text-muted-foreground" />
-                    <CardTitle>{{
-                        $t('rewards.hub.history_title')
-                    }}</CardTitle>
+                    <CardTitle>{{ $t('rewards.hub.history_title') }}</CardTitle>
                 </div>
                 <CardDescription>
                     {{ $t('rewards.hub.history_desc') }}
@@ -289,10 +293,18 @@ function getActivityLabel(type: string): string {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>{{ $t('rewards.hub.col_date') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_activity') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_earned') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_currency') }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_date')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_activity')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_earned')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_currency')
+                            }}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -305,7 +317,10 @@ function getActivityLabel(type: string): string {
                                 {{ new Date(item.created_at).toLocaleString() }}
                             </TableCell>
                             <TableCell>
-                                <Badge variant="outline" class="transition-all duration-300 hover:border-primary/40">
+                                <Badge
+                                    variant="outline"
+                                    class="transition-all duration-300 hover:border-primary/40"
+                                >
                                     {{ getActivityLabel(item.type) }}
                                 </Badge>
                             </TableCell>
