@@ -115,7 +115,9 @@ function submit(): void {
         <!-- Timers & Anti-Abuse Configuration Card -->
         <Card class="border-border bg-card shadow-xs">
             <CardHeader>
-                <CardTitle>{{ $t('rewards.admin.anti_abuse_title') }}</CardTitle>
+                <CardTitle>{{
+                    $t('rewards.admin.anti_abuse_title')
+                }}</CardTitle>
                 <CardDescription>
                     {{ $t('rewards.admin.anti_abuse_desc') }}
                 </CardDescription>

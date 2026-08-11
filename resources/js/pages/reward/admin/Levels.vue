@@ -104,18 +104,22 @@ function submit(): void {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead class="w-32">{{ $t('rewards.admin.level_label') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.required_xp') }}</TableHead>
+                            <TableHead class="w-32">{{
+                                $t('rewards.admin.level_label')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.required_xp')
+                            }}</TableHead>
                             <TableHead class="w-16 text-right"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow
-                            v-for="(lvl, idx) in form.levels"
-                            :key="idx"
-                        >
+                        <TableRow v-for="(lvl, idx) in form.levels" :key="idx">
                             <TableCell class="font-semibold">
-                                <Badge variant="secondary" class="font-mono text-xs px-2.5 py-1">
+                                <Badge
+                                    variant="secondary"
+                                    class="px-2.5 py-1 font-mono text-xs"
+                                >
                                     Level {{ lvl.level }}
                                 </Badge>
                             </TableCell>
