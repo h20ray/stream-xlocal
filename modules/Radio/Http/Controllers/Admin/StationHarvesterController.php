@@ -86,7 +86,7 @@ class StationHarvesterController extends Controller
     public function togglePlugin(Request $request): RedirectResponse
     {
         $request->validate([
-            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe',
+            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe,reward',
             'enabled' => 'required|boolean',
         ]);
 

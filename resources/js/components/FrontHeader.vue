@@ -1,16 +1,25 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { Home, Monitor, Moon, Sun } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Home, Monitor, Moon, Sun, Zap } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/composables/useAppearance';
 import type { Appearance } from '@/types';
 
+const page = usePage();
 const { t } = useI18n();
 const { appearance, updateAppearance } = useAppearance();
+
+const isLoggedIn = computed(() => !!page.props.auth?.user);
+const isRewardPluginEnabled = computed(
+    () =>
+        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
+            ?.reward_plugin_enabled ?? false,
+);
 
 type Props = {
     hideSidebarToggle?: boolean;
@@ -66,6 +75,20 @@ function toggleTheme(): void {
                  dropdown is the only in-app navigation, so show it in the header. -->
             <NavLogoDropdown v-else />
         </div>
+
+        <template v-if="isLoggedIn && isRewardPluginEnabled">
+            <Link href="/rewards">
+                <Badge
+                    variant="outline"
+                    class="cursor-pointer gap-1 px-3 py-1 transition-colors hover:bg-accent"
+                >
+                    <Zap class="size-3.5 fill-amber-500 text-amber-500" />
+                    <span class="text-xs font-semibold">{{
+                        $t('rewards.nav.my_rewards')
+                    }}</span>
+                </Badge>
+            </Link>
+        </template>
 
         <Button
             variant="ghost"

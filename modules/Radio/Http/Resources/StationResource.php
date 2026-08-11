@@ -96,7 +96,7 @@ class StationResource extends JsonResource
 
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
-            'settings_json' => $settings ?: (object) [],
+            'settings_json' => $settings,
 
             'metadata' => [
                 'title' => $this->metadataCache?->title ?? 'Offline',

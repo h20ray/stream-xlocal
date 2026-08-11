@@ -285,15 +285,13 @@ function handleBarClick(): void {
             v-if="state.isExpanded"
             :class="[
                 'absolute top-0 right-0 bottom-14 left-0 z-10 flex min-h-0 flex-col overflow-hidden border-b border-sidebar-border/50 bg-background/98 backdrop-blur-md transition-all duration-300',
-                isFullscreen
-                    ? 'px-6 pt-6 pb-2 md:px-12 md:pt-8 md:pb-3'
-                    : 'px-4 pt-4 pb-2',
+                isFullscreen ? 'px-6 pb-2 md:px-12 md:pb-3' : 'px-4 pb-2',
             ]"
         >
             <!-- Tabs header Skeleton -->
             <div
                 v-if="showingSkeleton"
-                class="mb-2.5 flex items-center justify-between gap-1.5 border-b pb-2"
+                class="mb-2.5 flex items-center justify-between gap-1.5 border-b py-2.5"
             >
                 <div class="flex items-center gap-1.5">
                     <Skeleton class="h-7 w-16 sm:h-8 sm:w-20" />
@@ -312,7 +310,7 @@ function handleBarClick(): void {
             <!-- Actual Tabs header -->
             <div
                 v-else
-                class="mb-2.5 flex items-center justify-between gap-1.5 border-b pb-2"
+                class="mb-2.5 flex items-center justify-between gap-1.5 border-b py-2.5"
             >
                 <!-- Left: Tab Buttons -->
                 <div class="flex min-w-0 items-center gap-1 sm:gap-2">
