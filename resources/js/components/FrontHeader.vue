@@ -3,7 +3,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Sun, Zap } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -71,9 +70,6 @@ function toggleTheme(): void {
     >
         <div class="flex flex-1 items-center gap-2">
             <SidebarTrigger v-if="!hideSidebarToggle" class="-ml-1" />
-            <!-- When the sidebar is hidden (premium PWA standalone) the logo
-                 dropdown is the only in-app navigation, so show it in the header. -->
-            <NavLogoDropdown v-else />
         </div>
 
         <template v-if="isLoggedIn && isRewardPluginEnabled">

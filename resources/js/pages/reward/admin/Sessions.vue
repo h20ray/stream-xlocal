@@ -96,7 +96,9 @@ function getStatusBadge(status: string): {
         <div class="grid gap-6 sm:grid-cols-3">
             <Card class="border-border bg-card shadow-xs">
                 <CardHeader class="pb-2">
-                    <CardDescription>{{ $t('rewards.admin.active_sessions') }}</CardDescription>
+                    <CardDescription>{{
+                        $t('rewards.admin.active_sessions')
+                    }}</CardDescription>
                     <CardTitle class="text-3xl font-bold text-emerald-500">
                         {{ props.stats.active_count }}
                     </CardTitle>
@@ -105,7 +107,9 @@ function getStatusBadge(status: string): {
 
             <Card class="border-border bg-card shadow-xs">
                 <CardHeader class="pb-2">
-                    <CardDescription>{{ $t('rewards.admin.total_sessions') }}</CardDescription>
+                    <CardDescription>{{
+                        $t('rewards.admin.total_sessions')
+                    }}</CardDescription>
                     <CardTitle class="text-3xl font-bold text-foreground">
                         {{ props.stats.total_count }}
                     </CardTitle>
@@ -114,9 +118,12 @@ function getStatusBadge(status: string): {
 
             <Card class="border-border bg-card shadow-xs">
                 <CardHeader class="pb-2">
-                    <CardDescription>{{ $t('rewards.admin.eligible_hours') }}</CardDescription>
+                    <CardDescription>{{
+                        $t('rewards.admin.eligible_hours')
+                    }}</CardDescription>
                     <CardTitle class="text-3xl font-bold text-foreground">
-                        {{ props.stats.total_eligible_hours }}{{ $t('rewards.admin.h_short') }}
+                        {{ props.stats.total_eligible_hours
+                        }}{{ $t('rewards.admin.h_short') }}
                     </CardTitle>
                 </CardHeader>
             </Card>
@@ -134,13 +141,27 @@ function getStatusBadge(status: string): {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>{{ $t('rewards.admin.col_status') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_user') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_station') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_seq') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_eligible_time') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_rewarded_time') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_last_heartbeat') }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_status')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_user')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_station')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_seq')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_eligible_time')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_rewarded_time')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_last_heartbeat')
+                            }}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -149,7 +170,11 @@ function getStatusBadge(status: string): {
                             :key="sess.id"
                         >
                             <TableCell>
-                                <Badge :variant="getStatusBadge(sess.status).variant">
+                                <Badge
+                                    :variant="
+                                        getStatusBadge(sess.status).variant
+                                    "
+                                >
                                     {{ getStatusBadge(sess.status).label }}
                                 </Badge>
                             </TableCell>
@@ -163,15 +188,23 @@ function getStatusBadge(status: string): {
                                 #{{ sess.sequence_number }}
                             </TableCell>
                             <TableCell class="font-semibold text-foreground">
-                                {{ Math.floor(sess.eligible_seconds / 60) }}{{ $t('rewards.admin.m_short') }}
-                                {{ sess.eligible_seconds % 60 }}{{ $t('rewards.admin.s_short') }}
+                                {{ Math.floor(sess.eligible_seconds / 60)
+                                }}{{ $t('rewards.admin.m_short') }}
+                                {{ sess.eligible_seconds % 60
+                                }}{{ $t('rewards.admin.s_short') }}
                             </TableCell>
                             <TableCell class="text-muted-foreground">
-                                {{ Math.floor(sess.rewarded_seconds / 60) }}{{ $t('rewards.admin.m_short') }}
-                                {{ sess.rewarded_seconds % 60 }}{{ $t('rewards.admin.s_short') }}
+                                {{ Math.floor(sess.rewarded_seconds / 60)
+                                }}{{ $t('rewards.admin.m_short') }}
+                                {{ sess.rewarded_seconds % 60
+                                }}{{ $t('rewards.admin.s_short') }}
                             </TableCell>
                             <TableCell class="text-xs text-muted-foreground">
-                                {{ new Date(sess.last_heartbeat_at).toLocaleTimeString() }}
+                                {{
+                                    new Date(
+                                        sess.last_heartbeat_at,
+                                    ).toLocaleTimeString()
+                                }}
                             </TableCell>
                         </TableRow>
                         <TableRow v-if="props.sessions.data.length === 0">
