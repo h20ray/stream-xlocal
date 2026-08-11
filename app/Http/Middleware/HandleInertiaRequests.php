@@ -59,6 +59,7 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['radius'] = Setting::get('radius', '0.5');
             $siteSettings['lyrics_plugin_enabled'] = Setting::get('lyrics_plugin_enabled', 'false') === 'true';
             $siteSettings['top_chart_enabled'] = TopChartService::isAvailable();
+            $siteSettings['reward_plugin_enabled'] = Setting::get('reward_plugin_enabled', 'true') === 'true';
             $siteSettings['seo_default_title'] = Setting::get('radio_seo_default_title', $siteSettings['site_title']);
             $siteSettings['seo_default_description'] = Setting::get('radio_seo_default_description', 'Listen to live radio stations');
             $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');

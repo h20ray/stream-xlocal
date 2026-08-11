@@ -27,7 +27,7 @@ createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
-            case name.startsWith('admin/'):
+            case name.startsWith('admin/') || name.includes('/admin/'):
                 return AppLayout;
             case name.startsWith('front/'):
                 return FrontLayout;

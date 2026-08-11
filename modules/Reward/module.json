@@ -1,0 +1,9 @@
+{
+    "name": "Reward",
+    "version": "1.0.0",
+    "description": "xLocal Rewards & Loyalty module handling validated radio listening sessions, points/XP ledger, level progression, and anti-abuse safeguards.",
+    "providers": [
+        "Modules\\Reward\\Providers\\RewardServiceProvider"
+    ],
+    "dependencies": []
+}

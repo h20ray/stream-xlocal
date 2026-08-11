@@ -5,6 +5,7 @@ import {
     Home,
     LogIn,
     Radio,
+    Star,
     TrendingUp,
     UserPlus,
     X,
@@ -32,6 +33,11 @@ const { t } = useI18n();
 const { showIosPrompt, closeIosPrompt } = usePwaInstall();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const isRewardPluginEnabled = computed(
+    () =>
+        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
+            ?.reward_plugin_enabled ?? false,
+);
 const isTopChartEnabled = computed(
     () =>
         !!(page.props.siteSettings as { top_chart_enabled?: boolean })
@@ -83,6 +89,17 @@ const isTopChartEnabled = computed(
                             <Link href="/top-chart">
                                 <TrendingUp class="size-4" />
                                 <span>{{ t('front.nav.top_chart') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem v-if="isLoggedIn && isRewardPluginEnabled">
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('rewards.nav.my_rewards')"
+                        >
+                            <Link href="/rewards">
+                                <Star class="size-4" />
+                                <span>{{ t('rewards.nav.my_rewards') }}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

@@ -176,6 +176,49 @@ class StationManagementTest extends TestCase
         $this->assertFalse($station->isVerified());
     }
 
+    public function test_turning_off_premium_clears_title_effect_settings(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Prambors FM',
+            'slug' => 'prambors-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'settings_json' => [
+                'title_effect' => 'aurora',
+                'title_effect_trigger' => 'always',
+            ],
+        ]);
+
+        $station->promotions()->create([
+            'type' => 'premium',
+            'starts_at' => now()->startOfDay(),
+            'ends_at' => now()->addDays(7)->endOfDay(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', ['id' => $station->id]), [
+            'provider' => 'azuracast',
+            'name' => 'Prambors FM',
+            'slug' => 'prambors-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'is_premium' => false,
+            'settings_json' => [
+                'title_effect' => 'aurora',
+                'title_effect_trigger' => 'always',
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $station->refresh();
+
+        $this->assertFalse($station->isPremium());
+        $this->assertArrayNotHasKey('title_effect', $station->settings_json);
+        $this->assertArrayNotHasKey('title_effect_trigger', $station->settings_json);
+    }
+
     public function test_can_delete_station(): void
     {
         Event::fake();

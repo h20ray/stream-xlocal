@@ -54,7 +54,7 @@ class TopChartService
      */
     public function getChart(int $limit = 40): array
     {
-        return Cache::remember("radio.top_chart.v1.{$limit}", now()->addHour(), function () use ($limit) {
+        return Cache::remember("radio.top_chart.v2.{$limit}", now()->addHour(), function () use ($limit) {
             $current = $this->aggregateWindow(now()->subDays(7), null, $limit);
             $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $limit);
 
@@ -123,6 +123,14 @@ class TopChartService
     /**
      * Aggregate the most-played songs within a time window, deduped by song.
      *
+     * Rows are grouped by their canonical radio_tracks.track_id when present so
+     * two spelling variants of the same song (e.g. "Raisa [+] Ahmad Dhani" vs
+     * "Raisa & Ahmad Dhani", or an original vs a named remix) merge into one
+     * chart row exactly as the canonical resolver merged them, and the
+     * canonical title/artist/genre win the display. Songs recorded before
+     * canonical tracking (track_id is null) fall back to grouping by their raw
+     * title and artist text.
+     *
      * @return list<array{title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int}>
      */
     protected function aggregateWindow(\DateTimeInterface $from, ?\DateTimeInterface $to, int $limit): array
@@ -134,9 +142,19 @@ class TopChartService
             $query->where('played_at', '<', $to);
         }
 
+        // Canonical rows group by track_id (canonical text wins the display);
+        // track_id-less legacy rows group by their raw (title, artist) text.
+        // The delimiter prevents "ab|c" vs "a|bc" key collisions.
         $records = $query
-            ->select('title', 'artist', DB::raw('MAX(genre) as genre'), DB::raw('MAX(artwork_url) as artwork_url'), DB::raw('count(*) as play_count'))
-            ->groupBy('title', 'artist')
+            ->leftJoin('radio_tracks', 'radio_tracks.id', '=', 'radio_song_history.track_id')
+            ->select(
+                DB::raw('COALESCE(MAX(radio_tracks.canonical_title), MAX(radio_song_history.title)) as title'),
+                DB::raw('COALESCE(MAX(radio_tracks.canonical_artist), MAX(radio_song_history.artist)) as artist'),
+                DB::raw('COALESCE(MAX(radio_tracks.genre), MAX(radio_song_history.genre)) as genre'),
+                DB::raw('MAX(radio_song_history.artwork_url) as artwork_url'),
+                DB::raw('count(*) as play_count'),
+            )
+            ->groupBy(DB::raw('COALESCE(radio_song_history.track_id, CONCAT_WS(CHAR(31), radio_song_history.title, radio_song_history.artist))'))
             ->orderBy('play_count', 'desc')
             ->orderBy('title')
             ->limit($limit)
