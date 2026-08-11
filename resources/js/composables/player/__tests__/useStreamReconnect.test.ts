@@ -125,9 +125,9 @@ describe('useStreamFailure offline protection', () => {
         // Simulate multiple failure events while offline
         for (let i = 0; i < 5; i++) {
             recovery.releaseReconnect();
-            const scheduled = failure.handleStreamFailure(
-                fakeStation,
+            const scheduled = failure.unreachableFailure(
                 st,
+                fakeStation,
                 emptyCleanup,
             );
 
@@ -153,9 +153,9 @@ describe('useStreamFailure offline protection', () => {
 
         for (let i = 0; i < 30; i++) {
             recovery.releaseReconnect();
-            const scheduled = failure.handleStreamFailure(
-                fakeStation,
+            const scheduled = failure.unreachableFailure(
                 st,
+                fakeStation,
                 emptyCleanup,
             );
 

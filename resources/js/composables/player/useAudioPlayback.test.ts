@@ -23,11 +23,42 @@ function station(): PlayerStation {
 
 const emptyStop = (): void => undefined;
 
+/**
+ * Lets the reachability probe's promise chain (fetch → then → catch → finally →
+ * the classification continuation) settle. Drains several microtask ticks —
+ * each tier in the chain is one tick, so a single await is not enough.
+ */
+async function flushProbe(): Promise<void> {
+    for (let i = 0; i < 10; i++) {
+        await Promise.resolve();
+    }
+}
+
+/** The app origin is reachable — the stream server is at fault. */
+function mockFetchReachable(): void {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ status: 200 } as Response),
+    );
+}
+
+/** The app origin is unreachable — network outage. */
+function mockFetchUnreachable(): void {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn().mockRejectedValue(new TypeError('Network error')),
+    );
+}
+
 describe('useAudioPlayback dispose', () => {
     let playback: ReturnType<typeof useAudioPlayback>;
 
     beforeEach(() => {
         playback = useAudioPlayback();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
     it('clears the load timeout when dispose() is called', () => {
@@ -42,16 +73,19 @@ describe('useAudioPlayback dispose', () => {
         expect(playback.getLoadTimeout()).toBe(false);
     });
 
-    it('clears a scheduled retry when dispose() is called', () => {
+    it('clears a scheduled retry when dispose() is called', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
+        mockFetchReachable();
 
-        // Force a stream failure so a retry timer is scheduled.
+        // Force a stream failure so a retry timer is scheduled once the
+        // reachability probe resolves.
         st.station = fakeStation;
         st.isPlaying = true;
         st.isLoading = false;
 
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(playback.getRetryTimer()).toBe(true);
 
@@ -72,13 +106,15 @@ describe('useAudioPlayback audio teardown on hard failure', () => {
 
     beforeEach(() => {
         playback = useAudioPlayback();
+        mockFetchReachable();
     });
 
     afterEach(() => {
         playback.dispose();
+        vi.unstubAllGlobals();
     });
 
-    it('destroys the audio element when the stall budget is exhausted', () => {
+    it('destroys the audio element when the stall budget is exhausted', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
 
@@ -93,11 +129,13 @@ describe('useAudioPlayback audio teardown on hard failure', () => {
         // Four failures bank 4×8s = 32s ≥ the 30s cap, exhausting the budget.
         for (let i = 1; i <= 3; i++) {
             playback.handleStreamFailure(fakeStation, st, emptyStop);
+            await flushProbe();
             expect(st.error).toBe(translate('player.reconnecting'));
             playback.clearRetry(emptyStop, true);
         }
 
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(st.error).toBe(translate('player.error'));
         // The dead stream must not keep playing silently — the element is gone.
@@ -112,16 +150,17 @@ describe('useAudioPlayback stale retry guard', () => {
     beforeEach(() => {
         playback = useAudioPlayback();
         recovery = useStreamRecovery();
+        mockFetchReachable();
+        vi.useFakeTimers();
     });
 
     afterEach(() => {
         playback.dispose();
         vi.useRealTimers();
+        vi.unstubAllGlobals();
     });
 
-    it('does not re-init the stream when a pending retry fires after the guard was released', () => {
-        vi.useFakeTimers();
-
+    it('does not re-init the stream when a pending retry fires after the guard was released', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
 
@@ -131,6 +170,7 @@ describe('useAudioPlayback stale retry guard', () => {
         st.error = null;
 
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(playback.getRetryTimer()).toBe(true);
         expect(playback.getLoadTimeout()).toBe(false);
@@ -145,9 +185,7 @@ describe('useAudioPlayback stale retry guard', () => {
         expect(playback.getLoadTimeout()).toBe(false);
     });
 
-    it('still re-inits when the guard is held at fire time', () => {
-        vi.useFakeTimers();
-
+    it('still re-inits when the guard is held at fire time', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
 
@@ -157,6 +195,7 @@ describe('useAudioPlayback stale retry guard', () => {
         st.error = null;
 
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(playback.getRetryTimer()).toBe(true);
 
@@ -174,13 +213,15 @@ describe('useAudioPlayback stall budget', () => {
 
     beforeEach(() => {
         playback = useAudioPlayback();
+        mockFetchReachable();
     });
 
     afterEach(() => {
         playback.dispose();
+        vi.unstubAllGlobals();
     });
 
-    it('surfaces a hard error after repeated failures exhaust the stall budget', () => {
+    it('surfaces a hard error after repeated failures exhaust the stall budget', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
 
@@ -196,11 +237,13 @@ describe('useAudioPlayback stall budget', () => {
         // isReconnecting guard between attempts.
         for (let i = 1; i <= 3; i++) {
             playback.handleStreamFailure(fakeStation, st, emptyStop);
+            await flushProbe();
             expect(st.error).toBe(translate('player.reconnecting'));
             playback.clearRetry(emptyStop, true);
         }
 
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(st.error).toBe(translate('player.error'));
         expect(st.isPlaying).toBe(false);
@@ -208,7 +251,7 @@ describe('useAudioPlayback stall budget', () => {
         expect(playback.getRetryTimer()).toBe(false);
     });
 
-    it('does not exhaust the stall budget on isolated failures', () => {
+    it('does not exhaust the stall budget on isolated failures', async () => {
         const st = state as PlayerState;
         const fakeStation = station();
 
@@ -220,8 +263,52 @@ describe('useAudioPlayback stall budget', () => {
         // A single isolated failure stays below the cap and just schedules a
         // retry — normal flakiness must not kill the stream.
         playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
 
         expect(st.error).toBe(translate('player.reconnecting'));
+        expect(playback.getRetryTimer()).toBe(true);
+    });
+});
+
+describe('useAudioPlayback unreachable network', () => {
+    let playback: ReturnType<typeof useAudioPlayback>;
+
+    beforeEach(() => {
+        playback = useAudioPlayback();
+        mockFetchUnreachable();
+    });
+
+    afterEach(() => {
+        playback.dispose();
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the stream alive with a fixed poll and does not drain budgets', async () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+
+        st.station = fakeStation;
+        st.isPlaying = true;
+        st.isLoading = false;
+        st.error = null;
+
+        playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
+
+        expect(st.error).toBe(translate('player.offline'));
+        expect(st.isPlaying).toBe(true);
+        expect(playback.getRetryTimer()).toBe(true);
+
+        // A burst of failures while the network is down must not drain the
+        // retry budget nor surface a hard error.
+        for (let i = 0; i < 5; i++) {
+            playback.clearRetry(emptyStop, true);
+            playback.handleStreamFailure(fakeStation, st, emptyStop);
+            await flushProbe();
+            expect(st.error).toBe(translate('player.offline'));
+        }
+
+        expect(st.isPlaying).toBe(true);
         expect(playback.getRetryTimer()).toBe(true);
     });
 });

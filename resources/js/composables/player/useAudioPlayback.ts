@@ -56,9 +56,46 @@ export function useAudioPlayback() {
     }
 
     /**
+     * Whether the app origin is reachable. Used to tell a dead stream server
+     * (reachable app, dead upstream) apart from a dead network (unreachable
+     * app — tunnel, dead cell). The probe is best-effort and time-boxed; a
+     * failure is treated as unreachable so the stream is not abandoned on a
+     * network blip.
+     */
+    function probeReachability(timeoutMs = 2000): Promise<boolean> {
+        if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+            return Promise.resolve(true);
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+        return fetch(window.location.origin, {
+            method: 'HEAD',
+            cache: 'no-store',
+            signal: controller.signal,
+        })
+            .then((response) => {
+                return response.status >= 200 && response.status < 400;
+            })
+            .catch(() => false)
+            .finally(() => clearTimeout(timer));
+    }
+
+    /**
      * Stream failed to keep producing audio. Schedules a recovery attempt via
      * the failure state machine; when it fires, initAudio re-requests the
      * stream with a fresh cache-busting timestamp.
+     *
+     * Failures are classified by whether the network could still reach the
+     * stream server. `navigator.onLine` alone is unreliable (a connected-but-
+     * dead radio is common in a car/tunnel), so the app origin is probed:
+     * reachable → the server is at fault (drain the budgets, backoff retry);
+     * unreachable → network outage (fixed poll, no budget drain, self-heals).
+     *
+     * Returns true when a recovery was scheduled. The reconnect guard is raised
+     * synchronously so a burst of failure events (waiting timeout + load
+     * timeout + error) cannot double-schedule while the probe is in flight.
      */
     function handleStreamFailure(
         station: PlayerStation,
@@ -66,16 +103,55 @@ export function useAudioPlayback() {
         stopLiveness: () => void,
         startLiveness?: (station: PlayerStation) => void,
     ): boolean {
-        return streamFailure.handleStreamFailure(
-            station,
-            state,
-            stopLiveness,
-            startLiveness,
-            () => {
-                initAudio(station, state, stopLiveness, startLiveness);
-            },
-            destroyAudio,
-        );
+        // Guard against a failure fired for a station the user has already
+        // switched away from, or while a recovery is already in flight.
+        if (
+            !state.station ||
+            state.station.id !== station.id ||
+            recovery.getIsReconnecting()
+        ) {
+            return false;
+        }
+
+        // Raise the guard synchronously — the probe below is async, and a
+        // second failure event must not schedule a competing recovery.
+        recovery.raiseReconnectGuard();
+
+        const recover = (): void => {
+            initAudio(station, state, stopLiveness, startLiveness);
+        };
+
+        // Fast-path: the OS explicitly reports offline — no need to probe.
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            streamFailure.unreachableFailure(state, station, recover);
+
+            return true;
+        }
+
+        probeReachability(1500).then((reachable) => {
+            // Re-verify state: `playing` may have fired (healthy stream) or the
+            // user may have stopped/cleared playback while the probe ran.
+            if (
+                !recovery.getIsReconnecting() ||
+                state.station?.id !== station.id
+            ) {
+                return;
+            }
+
+            if (reachable) {
+                streamFailure.handledFailure(
+                    station,
+                    state,
+                    stopLiveness,
+                    recover,
+                    destroyAudio,
+                );
+            } else {
+                streamFailure.unreachableFailure(state, station, recover);
+            }
+        });
+
+        return true;
     }
 
     function applyVolume(state: PlayerState): void {
