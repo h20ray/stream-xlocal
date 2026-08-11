@@ -61,7 +61,10 @@ const handleFastReconnectSignal = (): void => {
 
     if (state.error || playback.getIsReconnecting()) {
         // A retry is already scheduled (pending backoff) — fire it immediately
-        // instead of waiting out the delay.
+        // instead of waiting out the delay. This also covers the connectivity
+        // poll: an unreachable network schedules a 5s retry, and the first
+        // reconnect signal (unlock / visibilitychange / online) fires it
+        // instantly so the stream re-inits the moment the user returns.
         if (playback.triggerInstantRetry()) {
             lastReinitAt = now;
 

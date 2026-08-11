@@ -6,11 +6,25 @@ import { useStreamRecovery } from './useStreamRecovery';
 
 type Cleanup = () => void;
 
+/** Fixed poll cadence used while the network is unreachable. */
+const UNREACHABLE_RETRY_MS = 5000;
+
 /**
  * Handles a stream that has stopped producing audio (waiting timeout, load
  * timeout, or a hard error). Either schedules a fresh recovery attempt with a
  * new stream node, or — once the retry or stall budget is exhausted — surfaces
  * a hard error and tears the stream down.
+ *
+ * Failures are classified by whether the network could still reach the stream
+ * server:
+ *
+ * - `handledFailure` (network reachable): the stream server itself is
+ *   suspect — drain the retry and stall budgets so a dead stream still
+ *   surfaces a hard error.
+ * - `unreachableFailure` (network down / not reachable — car tunnel, dead
+ *   cell): neither budget drains, the player polls with a fixed cadence and
+ *   self-heals the moment connectivity returns. Surfacing an error while the
+ *   user drives through a tunnel is wrong — the server was never at fault.
  */
 export function useStreamFailure() {
     const recovery = useStreamRecovery();
@@ -37,54 +51,60 @@ export function useStreamFailure() {
     }
 
     /**
-     * Attempts a recovery. Returns true when a retry was scheduled, false when
-     * the failure was ignored (stale station or already reconnecting).
-     * `recover` runs after the retry delay to re-init the stream; it must
-     * release the reconnect guard itself.
+     * Schedules a recovery attempt without consuming the retry or stall budget.
+     * Used while the network is unreachable so a failure that is not the stream
+     * server's fault cannot drain the budgets. `recover` re-inits the stream
+     * after the fixed poll delay; the reconnect guard must already be raised
+     * (or is raised here) so a competing failure cannot double-schedule.
      */
-    function handleStreamFailure(
+    function unreachableFailure(
+        state: PlayerState,
+        station: PlayerStation,
+        recover?: () => void,
+    ): boolean {
+        if (!state.station || state.station.id !== station.id) {
+            return false;
+        }
+
+        // Raise the reconnect guard (a competing failure would double-schedule)
+        // and poll with a fixed cadence until connectivity returns. Once
+        // `playing` fires on a successful reconnect it releases the guard and
+        // resets retryCount.
+        recovery.raiseReconnectGuard();
+        state.isLoading = true;
+        state.isPlaying = true;
+        state.error = translate('player.offline');
+
+        recovery.scheduleRetry(UNREACHABLE_RETRY_MS, () => {
+            if (
+                state.station &&
+                state.station.id === station.id &&
+                recovery.getIsReconnecting()
+            ) {
+                recover?.();
+            }
+        });
+
+        return true;
+    }
+
+    /**
+     * Attempts a recovery against a stream server the network could reach.
+     * Returns true when a retry was scheduled, false when the failure was
+     * ignored (stale station). `recover` runs after the retry delay to re-init
+     * the stream; it must release the reconnect guard itself.
+     */
+    function handledFailure(
         station: PlayerStation,
         state: PlayerState,
         stopLiveness: Cleanup,
-        startLiveness?: (station: PlayerStation) => void,
         recover?: () => void,
         teardown: Cleanup = () => {},
     ): boolean {
         // Guard against a failure fired for a station the user has already
         // switched away from (stale play()/error from the previous stream).
-        if (
-            !state.station ||
-            state.station.id !== station.id ||
-            recovery.getIsReconnecting()
-        ) {
+        if (!state.station || state.station.id !== station.id) {
             return false;
-        }
-
-        const isDeviceOffline =
-            typeof navigator !== 'undefined' && navigator.onLine === false;
-
-        if (isDeviceOffline) {
-            // While offline the stream server is not at fault, so neither the
-            // retry nor the stall budget should drain. Raise the reconnect guard
-            // (a competing failure would double-schedule) and poll with a fixed
-            // cadence until the device comes back online. Once `playing` fires on
-            // a successful reconnect it releases the guard and resets retryCount.
-            recovery.raiseReconnectGuard();
-            state.isLoading = true;
-            state.isPlaying = true;
-            state.error = translate('player.offline');
-
-            recovery.scheduleRetry(5000, () => {
-                if (
-                    state.station &&
-                    state.station.id === station.id &&
-                    recovery.getIsReconnecting()
-                ) {
-                    recover?.();
-                }
-            });
-
-            return true;
         }
 
         // Every recovery attempt draws from the same budget so a permanently-dead
@@ -140,7 +160,8 @@ export function useStreamFailure() {
     }
 
     return {
-        handleStreamFailure,
         hardFail,
+        handledFailure,
+        unreachableFailure,
     };
 }
