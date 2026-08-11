@@ -331,12 +331,16 @@ function handleRequestClick(): void {
                             </Card>
                         </section>
 
-                        <StationGalleryGrid :gallery="gallery" />
+                        <StationGalleryGrid
+                            v-if="gallery.length"
+                            :gallery="gallery"
+                        />
                     </div>
 
                     <!-- Right Sidebar -->
                     <div class="space-y-8">
                         <StationSocialBar
+                            v-if="socialLinks.length"
                             :station="station"
                             :social-links="socialLinks"
                         />

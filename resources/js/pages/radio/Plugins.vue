@@ -11,6 +11,7 @@ import {
     Sliders,
     Sparkles,
     TrendingUp,
+    Zap,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +94,18 @@ const isAutoProbeEnabled = computed({
     },
 });
 
+const isRewardEnabled = computed({
+    get() {
+        return (
+            (page.props.siteSettings as { reward_plugin_enabled?: boolean })
+                ?.reward_plugin_enabled ?? true
+        );
+    },
+    set(value: boolean) {
+        togglePlugin('reward', value);
+    },
+});
+
 const selectedInterval = ref(autoProbeData.value.interval);
 const scopeIds = ref<number[]>(autoProbeData.value.scope_ids);
 const scopeStations = ref<ScopeStation[]>(autoProbeData.value.scope_stations);
@@ -107,7 +120,7 @@ watch(
 );
 
 function togglePlugin(
-    plugin: 'lyrics' | 'top_chart' | 'auto_probe',
+    plugin: 'lyrics' | 'top_chart' | 'auto_probe' | 'reward',
     checked: boolean,
 ): void {
     toggling.value = true;
@@ -204,233 +217,323 @@ function triggerManualProbe(): void {
                 class="flex flex-col justify-between border-border bg-card shadow-xs"
             >
                 <div>
-                    <CardHeader
-                        class="flex flex-row items-start justify-between space-y-0 pb-3"
-                    >
-                        <div class="space-y-1">
-                            <CardTitle
-                                class="flex items-center gap-2.5 text-lg font-semibold"
-                            >
-                                <div
-                                    class="rounded-lg bg-primary/10 p-1.5 text-primary"
+                        <CardHeader
+                            class="flex flex-row items-start justify-between space-y-0 pb-3"
+                        >
+                            <div class="space-y-1">
+                                <CardTitle
+                                    class="flex items-center gap-2.5 text-lg font-semibold"
                                 >
-                                    <Radio class="size-5" />
-                                </div>
-                                {{ $t('radio.plugins.auto_probe.title') }}
-                            </CardTitle>
-                        </div>
-                        <Checkbox
-                            :key="isAutoProbeEnabled ? 'enabled' : 'disabled'"
-                            v-model:checked="isAutoProbeEnabled"
-                            :disabled="toggling"
-                            class="size-5"
-                        />
-                    </CardHeader>
-                    <CardContent class="space-y-4 pb-6">
-                        <p
-                            class="text-xs leading-relaxed text-muted-foreground"
-                        >
-                            {{ $t('radio.plugins.auto_probe.desc') }}
-                        </p>
-
-                        <!-- Cron Scheduler Server Health Indicator -->
-                        <div
-                            v-if="isAutoProbeEnabled"
-                            class="flex items-center gap-2 pt-1 text-[11px]"
-                        >
-                            <span class="font-medium text-muted-foreground">
-                                {{
-                                    $t('radio.plugins.auto_probe.cron_status')
-                                }}:
-                            </span>
-                            <Badge
-                                v-if="autoProbeData.cron_status === 'healthy'"
-                                variant="outline"
-                                class="gap-1 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-500"
-                            >
-                                <CheckCircle2 class="size-3" />
-                                {{
-                                    $t(
-                                        'radio.plugins.auto_probe.cron_healthy',
-                                        {
-                                            time: autoProbeData.last_run_at
-                                                ? new Date(
-                                                      autoProbeData.last_run_at,
-                                                  ).toLocaleTimeString()
-                                                : 'Recent',
-                                        },
-                                    )
-                                }}
-                            </Badge>
-                            <Badge
-                                v-else-if="
-                                    autoProbeData.cron_status === 'warning'
+                                    <div
+                                        class="rounded-lg bg-primary/10 p-1.5 text-primary"
+                                    >
+                                        <Radio class="size-5" />
+                                    </div>
+                                    {{ $t('radio.plugins.auto_probe.title') }}
+                                </CardTitle>
+                            </div>
+                            <Checkbox
+                                :key="
+                                    isAutoProbeEnabled ? 'enabled' : 'disabled'
                                 "
-                                variant="outline"
-                                class="gap-1 border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-500"
+                                v-model:checked="isAutoProbeEnabled"
+                                :disabled="toggling"
+                                class="size-5"
+                            />
+                        </CardHeader>
+                        <CardContent class="space-y-4 pb-6">
+                            <p
+                                class="text-xs leading-relaxed text-muted-foreground"
                             >
-                                <AlertTriangle class="size-3" />
-                                {{
-                                    $t('radio.plugins.auto_probe.cron_warning')
-                                }}
-                            </Badge>
-                            <Badge
-                                v-else
-                                variant="outline"
-                                class="gap-1 border-muted bg-muted/20 text-[10px] text-muted-foreground"
+                                {{ $t('radio.plugins.auto_probe.desc') }}
+                            </p>
+
+                            <!-- Cron Scheduler Server Health Indicator -->
+                            <div
+                                v-if="isAutoProbeEnabled"
+                                class="flex items-center gap-2 pt-1 text-[11px]"
                             >
-                                <Clock class="size-3" />
-                                {{ $t('radio.plugins.auto_probe.cron_never') }}
-                            </Badge>
-                        </div>
-
-                        <div
-                            v-if="isAutoProbeEnabled"
-                            class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2"
-                        >
-                            <div class="space-y-1.5">
-                                <label
-                                    class="text-[11px] font-medium text-foreground"
-                                >
+                                <span class="font-medium text-muted-foreground">
                                     {{
                                         $t(
-                                            'radio.plugins.auto_probe.interval_label',
+                                            'radio.plugins.auto_probe.cron_status',
                                         )
-                                    }}
-                                </label>
-                                <Select
-                                    :model-value="selectedInterval"
-                                    @update:model-value="onIntervalChange"
+                                    }}:
+                                </span>
+                                <Badge
+                                    v-if="
+                                        autoProbeData.cron_status === 'healthy'
+                                    "
+                                    variant="outline"
+                                    class="gap-1 border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-500"
                                 >
-                                    <SelectTrigger class="w-full text-xs">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1m">
-                                            {{
-                                                $t(
-                                                    'radio.plugins.auto_probe.interval_1m',
-                                                )
-                                            }}
-                                        </SelectItem>
-                                        <SelectItem value="2m">
-                                            {{
-                                                $t(
-                                                    'radio.plugins.auto_probe.interval_2m',
-                                                )
-                                            }}
-                                        </SelectItem>
-                                        <SelectItem value="5m">
-                                            {{
-                                                $t(
-                                                    'radio.plugins.auto_probe.interval_5m',
-                                                )
-                                            }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div class="space-y-1.5 sm:col-span-2">
-                                <label
-                                    class="text-[11px] font-medium text-foreground"
-                                >
+                                    <CheckCircle2 class="size-3" />
                                     {{
                                         $t(
-                                            'radio.plugins.auto_probe.scope_label',
+                                            'radio.plugins.auto_probe.cron_healthy',
+                                            {
+                                                time: autoProbeData.last_run_at
+                                                    ? new Date(
+                                                          autoProbeData.last_run_at,
+                                                      ).toLocaleTimeString()
+                                                    : 'Recent',
+                                            },
                                         )
                                     }}
-                                </label>
-                                <StationTagInput
-                                    v-model="scopeIds"
-                                    :stations="scopeStations"
-                                    :disabled="savingSettings"
-                                    @update:model-value="saveAutoProbeSettings"
-                                />
-                                <p
-                                    v-if="scopeIds.length === 0"
-                                    class="text-[10px] leading-relaxed text-amber-500"
+                                </Badge>
+                                <Badge
+                                    v-else-if="
+                                        autoProbeData.cron_status === 'warning'
+                                    "
+                                    variant="outline"
+                                    class="gap-1 border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-500"
                                 >
+                                    <AlertTriangle class="size-3" />
                                     {{
                                         $t(
-                                            'radio.plugins.auto_probe.scope_empty',
+                                            'radio.plugins.auto_probe.cron_warning',
                                         )
                                     }}
-                                </p>
-                                <p
+                                </Badge>
+                                <Badge
                                     v-else
-                                    class="text-[10px] leading-relaxed text-muted-foreground"
+                                    variant="outline"
+                                    class="gap-1 border-muted bg-muted/20 text-[10px] text-muted-foreground"
                                 >
+                                    <Clock class="size-3" />
                                     {{
                                         $t(
-                                            'radio.plugins.auto_probe.scope_hint',
+                                            'radio.plugins.auto_probe.cron_never',
                                         )
                                     }}
-                                </p>
+                                </Badge>
                             </div>
+
+                            <div
+                                v-if="isAutoProbeEnabled"
+                                class="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2"
+                            >
+                                <div class="space-y-1.5">
+                                    <label
+                                        class="text-[11px] font-medium text-foreground"
+                                    >
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.interval_label',
+                                            )
+                                        }}
+                                    </label>
+                                    <Select
+                                        :model-value="selectedInterval"
+                                        @update:model-value="onIntervalChange"
+                                    >
+                                        <SelectTrigger class="w-full text-xs">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="1m">
+                                                {{
+                                                    $t(
+                                                        'radio.plugins.auto_probe.interval_1m',
+                                                    )
+                                                }}
+                                            </SelectItem>
+                                            <SelectItem value="2m">
+                                                {{
+                                                    $t(
+                                                        'radio.plugins.auto_probe.interval_2m',
+                                                    )
+                                                }}
+                                            </SelectItem>
+                                            <SelectItem value="5m">
+                                                {{
+                                                    $t(
+                                                        'radio.plugins.auto_probe.interval_5m',
+                                                    )
+                                                }}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <label
+                                        class="text-[11px] font-medium text-foreground"
+                                    >
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.scope_label',
+                                            )
+                                        }}
+                                    </label>
+                                    <StationTagInput
+                                        v-model="scopeIds"
+                                        :stations="scopeStations"
+                                        :disabled="savingSettings"
+                                        @update:model-value="
+                                            saveAutoProbeSettings
+                                        "
+                                    />
+                                    <p
+                                        v-if="scopeIds.length === 0"
+                                        class="text-[10px] leading-relaxed text-amber-500"
+                                    >
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.scope_empty',
+                                            )
+                                        }}
+                                    </p>
+                                    <p
+                                        v-else
+                                        class="text-[10px] leading-relaxed text-muted-foreground"
+                                    >
+                                        {{
+                                            $t(
+                                                'radio.plugins.auto_probe.scope_hint',
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </div>
+                    <CardContent
+                        class="flex items-center justify-between rounded-b-xl border-t border-border/40 bg-muted/5 p-4"
+                    >
+                        <span
+                            class="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                        >
+                            {{ $t('radio.plugins.status') }}:
+                            <span
+                                :class="
+                                    isAutoProbeEnabled
+                                        ? 'text-emerald-500'
+                                        : 'text-muted-foreground'
+                                "
+                                >{{
+                                    isAutoProbeEnabled
+                                        ? $t('radio.plugins.active')
+                                        : $t('radio.plugins.inactive')
+                                }}</span
+                            >
+                        </span>
+
+                        <div class="flex items-center gap-2">
+                            <Button
+                                v-if="isAutoProbeEnabled"
+                                size="sm"
+                                variant="outline"
+                                class="h-7 gap-1.5 text-xs"
+                                @click="showReportModal = true"
+                            >
+                                <BarChart3 class="size-3" />
+                                {{ $t('radio.plugins.auto_probe.view_report') }}
+                            </Button>
+
+                            <Button
+                                v-if="isAutoProbeEnabled"
+                                size="sm"
+                                variant="secondary"
+                                class="h-7 gap-1.5 text-xs"
+                                :disabled="probing"
+                                @click="triggerManualProbe"
+                            >
+                                <RefreshCw
+                                    class="size-3"
+                                    :class="probing ? 'animate-spin' : ''"
+                                />
+                                {{
+                                    probing
+                                        ? $t(
+                                              'radio.plugins.auto_probe.harvesting',
+                                          )
+                                        : $t(
+                                              'radio.plugins.auto_probe.harvest_now',
+                                          )
+                                }}
+                            </Button>
                         </div>
                     </CardContent>
-                </div>
-                <CardContent
-                    class="flex items-center justify-between rounded-b-xl border-t border-border/40 bg-muted/5 p-4"
+                </Card>
+
+                <!-- xLocal Rewards Plugin Card -->
+                <Card
+                    class="flex flex-col justify-between border-border bg-card shadow-xs"
                 >
-                    <span
-                        class="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
-                    >
-                        {{ $t('radio.plugins.status') }}:
-                        <span
-                            :class="
-                                isAutoProbeEnabled
-                                    ? 'text-emerald-500'
-                                    : 'text-muted-foreground'
-                            "
-                            >{{
-                                isAutoProbeEnabled
-                                    ? $t('radio.plugins.active')
-                                    : $t('radio.plugins.inactive')
-                            }}</span
+                    <div>
+                        <CardHeader
+                            class="flex flex-row items-start justify-between space-y-0 pb-3"
                         >
-                    </span>
-
-                    <div class="flex items-center gap-2">
-                        <Button
-                            v-if="isAutoProbeEnabled"
-                            size="sm"
-                            variant="outline"
-                            class="h-7 gap-1.5 text-xs"
-                            @click="showReportModal = true"
-                        >
-                            <BarChart3 class="size-3" />
-                            {{ $t('radio.plugins.auto_probe.view_report') }}
-                        </Button>
-
-                        <Button
-                            v-if="isAutoProbeEnabled"
-                            size="sm"
-                            variant="secondary"
-                            class="h-7 gap-1.5 text-xs"
-                            :disabled="probing"
-                            @click="triggerManualProbe"
-                        >
-                            <RefreshCw
-                                class="size-3"
-                                :class="probing ? 'animate-spin' : ''"
+                            <div class="space-y-1">
+                                <CardTitle
+                                    class="flex items-center gap-2.5 text-lg font-semibold"
+                                >
+                                    <div
+                                        class="rounded-lg bg-primary/10 p-1.5 text-primary"
+                                    >
+                                        <Zap class="size-5 text-amber-500" />
+                                    </div>
+                                    {{ $t('rewards.admin.settings_title') }}
+                                </CardTitle>
+                            </div>
+                            <Checkbox
+                                :key="isRewardEnabled ? 'enabled' : 'disabled'"
+                                :checked="isRewardEnabled"
+                                :disabled="toggling"
+                                @update:checked="
+                                    (val) => (isRewardEnabled = Boolean(val))
+                                "
                             />
-                            {{
-                                probing
-                                    ? $t('radio.plugins.auto_probe.harvesting')
-                                    : $t('radio.plugins.auto_probe.harvest_now')
-                            }}
-                        </Button>
+                        </CardHeader>
+                        <CardContent class="space-y-3">
+                            <p
+                                class="text-xs leading-relaxed text-muted-foreground"
+                            >
+                                {{ $t('rewards.admin.settings_desc') }}
+                            </p>
+                        </CardContent>
                     </div>
-                </CardContent>
-            </Card>
 
-            <!-- Lyrics Plugin Card -->
-            <Card
-                class="flex flex-col justify-between border-border bg-card shadow-xs"
-            >
-                <div>
+                    <CardContent
+                        class="flex items-center justify-between border-t border-border/60 pt-3 pb-3"
+                    >
+                        <span class="text-xs font-medium text-muted-foreground">
+                            {{ $t('radio.plugins.status') }}:
+                            <span
+                                :class="
+                                    isRewardEnabled
+                                        ? 'text-emerald-500'
+                                        : 'text-muted-foreground'
+                                "
+                                >{{
+                                    isRewardEnabled
+                                        ? $t('radio.plugins.active')
+                                        : $t('radio.plugins.inactive')
+                                }}</span
+                            >
+                        </span>
+
+                        <div class="flex items-center gap-2">
+                            <Button
+                                v-if="isRewardEnabled"
+                                as-child
+                                size="sm"
+                                variant="outline"
+                                class="h-7 gap-1.5 text-xs"
+                            >
+                                <Link href="/admin/reward/settings">
+                                    <Sliders class="size-3" />
+                                    {{ $t('rewards.admin.settings_title') }}
+                                </Link>
+                            </Button>
+                </Card>
+
+                <!-- Lyrics Plugin Card -->
+                <Card
+                    class="flex flex-col justify-between border-border bg-card shadow-xs"
+                >
+                    <div>
                     <CardHeader
                         class="flex flex-row items-start justify-between space-y-0 pb-3"
                     >

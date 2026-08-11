@@ -4,6 +4,7 @@ const MAX_RETRIES = 20;
 
 let retryCount = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingRetryCallback: (() => void) | null = null;
 let loadTimeout: ReturnType<typeof setTimeout> | null = null;
 let isReconnecting = false;
 
@@ -31,6 +32,8 @@ export function useStreamRecovery() {
             retryTimer = null;
         }
 
+        pendingRetryCallback = null;
+
         if (!preserveRetryCount) {
             retryCount = 0;
             // Fresh station session (or manual stop) — start with a clean stall budget.
@@ -43,6 +46,16 @@ export function useStreamRecovery() {
 
     function releaseReconnect(): void {
         isReconnecting = false;
+    }
+
+    /**
+     * Raises the reconnect guard without consuming the retry budget. Used by the
+     * failure handler while the device is offline so a subsequent failure cannot
+     * schedule a competing retry, without draining retries on a fault that is
+     * not the stream server's.
+     */
+    function raiseReconnectGuard(): void {
+        isReconnecting = true;
     }
 
     /**
@@ -106,10 +119,33 @@ export function useStreamRecovery() {
             retryTimer = null;
         }
 
+        pendingRetryCallback = onFire;
         retryTimer = setTimeout(() => {
             retryTimer = null;
-            onFire();
+            const cb = pendingRetryCallback;
+            pendingRetryCallback = null;
+            cb?.();
         }, delayMs);
+    }
+
+    /**
+     * Interrupts any pending backoff timer and immediately fires the scheduled
+     * recovery callback. Returns true if a pending retry was triggered instantly.
+     */
+    function triggerInstantRetry(): boolean {
+        if (retryTimer !== null && pendingRetryCallback !== null) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+
+            const cb = pendingRetryCallback;
+            pendingRetryCallback = null;
+
+            cb();
+
+            return true;
+        }
+
+        return false;
     }
 
     return {
@@ -117,6 +153,7 @@ export function useStreamRecovery() {
         clearLoadTimeout,
         clearRetry,
         releaseReconnect,
+        raiseReconnectGuard,
         getRetryTimer,
         getLoadTimeout,
         getIsReconnecting,
@@ -124,6 +161,7 @@ export function useStreamRecovery() {
         startLoadTimeout,
         beginRetry,
         scheduleRetry,
+        triggerInstantRetry,
         resetRetryCount,
     };
 }

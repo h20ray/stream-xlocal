@@ -163,6 +163,34 @@ class StreamProxyTest extends TestCase
         $response->assertJson(['error' => 'Stream proxy is disabled for this station.']);
     }
 
+    public function test_stream_proxy_offloads_only_when_nginx_explicitly_signals_accel_location(): void
+    {
+        Setting::set('radio_stream_offloading_enabled', 'true');
+        $token = StreamProxyController::generateToken($this->station->id, 300);
+        $uri = "/radio/{$this->station->slug}/live-stream?token={$token}";
+        $this->stubUpstreamStream();
+
+        // Standard nginx reverse-proxy headers alone must NOT trigger X-Accel-Redirect:
+        // production nginx always sends these, but the internal location may not exist,
+        // and emitting the header there would break playback with an nginx 500.
+        $response = $this->get($uri, [
+            'X-Real-IP' => '1.2.3.4',
+            'X-Forwarded-Server' => 'radio.xlocal.id',
+        ]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertFalse($response->headers->has('X-Accel-Redirect'));
+
+        // Only the explicit opt-in header proves `/internal-stream-proxy` exists.
+        $response = $this->get($uri, [
+            'X-Nginx-Accel' => '1',
+        ]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertTrue($response->headers->has('X-Accel-Redirect'));
+        $this->assertStringStartsWith('/internal-stream-proxy?url=', $response->headers->get('X-Accel-Redirect'));
+    }
+
     /**
      * Bind a StreamProxyController partial mock whose openUpstream() returns a
      * short in-memory stream, so the proxied-bytes path is exercised without

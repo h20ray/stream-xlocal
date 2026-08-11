@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { LogOut, Settings, Star } from '@lucide/vue';
+import { computed } from 'vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -15,6 +16,14 @@ import type { User } from '@/types';
 type Props = {
     user: User;
 };
+
+const page = usePage();
+
+const isRewardPluginEnabled = computed(
+    () =>
+        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
+            ?.reward_plugin_enabled ?? false,
+);
 
 const handleLogout = () => {
     router.flushAll();
@@ -31,8 +40,22 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem v-if="isRewardPluginEnabled" :as-child="true">
+            <Link
+                class="block flex w-full cursor-pointer items-center"
+                href="/rewards"
+                prefetch
+            >
+                <Star class="mr-2 h-4 w-4 text-amber-500" />
+                {{ $t('rewards.nav.my_rewards') }}
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
+            <Link
+                class="block flex w-full cursor-pointer items-center"
+                :href="edit()"
+                prefetch
+            >
                 <Settings class="mr-2 h-4 w-4" />
                 Settings
             </Link>

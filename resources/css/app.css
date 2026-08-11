@@ -170,6 +170,19 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* Hide Chrome, Safari, Edge, Opera number input spinners */
+    input[type='number']::-webkit-outer-spin-button,
+    input[type='number']::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    /* Hide Firefox number input spinners */
+    input[type='number'] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
 }
 
 /* Solid fill for play/pause icons inside buttons */
