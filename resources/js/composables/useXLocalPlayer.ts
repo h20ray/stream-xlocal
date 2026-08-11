@@ -9,6 +9,7 @@ import type {
 import { useAudioLiveness } from './player/useAudioLiveness';
 import { useAudioPlayback } from './player/useAudioPlayback';
 import { useCrossTabSync } from './player/useCrossTabSync';
+import { useListeningSession } from './player/useListeningSession';
 import { usePlayerMetadata } from './player/usePlayerMetadata';
 
 export { state, toRelativeUrl };
@@ -18,6 +19,7 @@ const playback = useAudioPlayback();
 const liveness = useAudioLiveness();
 const crossTab = useCrossTabSync();
 const metadata = usePlayerMetadata();
+const listeningSession = useListeningSession();
 
 let lyricsEffectScope: EffectScope | null = null;
 
@@ -59,7 +61,11 @@ const handleFastReconnectSignal = (): void => {
         return;
     }
 
-    if (state.error || playback.getIsReconnecting()) {
+    // Only re-init while the stream is meant to be playing. A hard fail or a
+    // pause leaves `state.error` set with `state.isPlaying` false; without this
+    // gate, any focus/visibilitychange/online event would silently restart a
+    // stream the budgets already gave up on (or the user explicitly paused).
+    if (state.isPlaying && (state.error || playback.getIsReconnecting())) {
         // A retry is already scheduled (pending backoff) — fire it immediately
         // instead of waiting out the delay. This also covers the connectivity
         // poll: an unreachable network schedules a 5s retry, and the first
@@ -213,6 +219,8 @@ export function useXLocalPlayer() {
 
         watchLyricsScoped();
 
+        listeningSession.startSession(normalized.id);
+
         const startLivenessCallback = makeStartLivenessCallback(false);
 
         playback.initAudio(
@@ -235,6 +243,7 @@ export function useXLocalPlayer() {
     }
 
     function pause(): void {
+        listeningSession.pauseSession();
         playback.pausePlayback(state, () => liveness.stopLivenessCheck());
         metadata.stopMetadata();
     }
@@ -245,6 +254,7 @@ export function useXLocalPlayer() {
         }
 
         crossTab.postStopPlayback();
+        listeningSession.startSession(state.station.id);
 
         playback.resumePlayback(
             state,
@@ -255,6 +265,7 @@ export function useXLocalPlayer() {
     }
 
     function stop(): void {
+        listeningSession.stopSession();
         liveness.stopLivenessCheck();
         metadata.stopMetadata();
         stopLyricsWatcher();

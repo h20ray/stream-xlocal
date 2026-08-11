@@ -90,7 +90,9 @@ function applyDebugEffect(val: string): void {
 // station whose premium has lapsed never keeps rendering the effect.
 const effectiveTitleEffect = computed(() => {
     if (selectedDebugEffect.value) {
-        return selectedDebugEffect.value === 'none' ? '' : selectedDebugEffect.value;
+        return selectedDebugEffect.value === 'none'
+            ? ''
+            : selectedDebugEffect.value;
     }
 
     if (!props.station.is_premium) {

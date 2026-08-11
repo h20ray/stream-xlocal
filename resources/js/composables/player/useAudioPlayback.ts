@@ -6,6 +6,15 @@ import { useStreamFailure } from './useStreamFailure';
 import { useStreamRecovery } from './useStreamRecovery';
 
 /**
+ * Monotonic id of the most recent stream failure. A reachability probe started
+ * by an earlier failure must not schedule a recovery once a newer failure has
+ * taken over (e.g. the guard was released by a self-heal `playing`, then a new
+ * waiting-timeout re-raised it) — otherwise both probes fire, double-charging
+ * the retry/stall budgets. Each probe only acts if it still owns the latest id.
+ */
+let failureAttemptId = 0;
+
+/**
  * Orchestrates a single HTML5 audio element for the radio player. Wires the
  * element's media events to recovery/retry, stall-budgeting, and liveness
  * callbacks, and exposes the control surface used by useXLocalPlayer.
@@ -117,6 +126,10 @@ export function useAudioPlayback() {
         // second failure event must not schedule a competing recovery.
         recovery.raiseReconnectGuard();
 
+        // Stamp this attempt so a stale in-flight probe cannot schedule a
+        // recovery after a newer failure (or a self-heal) has taken over.
+        const attemptId = ++failureAttemptId;
+
         const recover = (): void => {
             initAudio(station, state, stopLiveness, startLiveness);
         };
@@ -129,9 +142,11 @@ export function useAudioPlayback() {
         }
 
         probeReachability(1500).then((reachable) => {
-            // Re-verify state: `playing` may have fired (healthy stream) or the
-            // user may have stopped/cleared playback while the probe ran.
+            // Re-verify state: `playing` may have fired (healthy stream), the
+            // user may have stopped/cleared playback while the probe ran, or a
+            // newer failure attempt has superseded this one.
             if (
+                attemptId !== failureAttemptId ||
                 !recovery.getIsReconnecting() ||
                 state.station?.id !== station.id
             ) {

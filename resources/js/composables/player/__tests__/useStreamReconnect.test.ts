@@ -219,5 +219,4 @@ describe('useAudioLiveness network & visibility listeners', () => {
         expect(registeredEvents.get('offline')?.length).toBe(0);
         expect(registeredEvents.get('focus')?.length).toBe(0);
     });
-
 });
