@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Services\Analytics\ItunesTrackLookup;
 use Modules\Radio\Services\Analytics\TopChartService;
 use Modules\Radio\Services\Artwork\ItunesArtworkResolver;
@@ -68,6 +69,129 @@ class TopChartTest extends TestCase
             'listeners_count' => 10,
             'played_at' => $playedAt,
         ]);
+    }
+
+    public function test_top_chart_merges_canonical_tracks_with_different_artists_spelling(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // Same song, artist separator spelled differently by different stations.
+        // The canonical resolver maps both to the same radio_tracks row.
+        $parent = RadioTrack::create([
+            'canonical_title' => 'Biar Menjadi Kenangan',
+            'canonical_artist' => 'Raisa & Ahmad Dhani',
+            'slug' => 'raisa-ahmad-dhani-biar-menjadi-kenangan',
+        ]);
+
+        $this->logPlay($station, 'Biar Menjadi Kenangan', 'Raisa [+] Ahmad Dhani', now()->subDays(1));
+        RadioSongHistory::where('title', 'Biar Menjadi Kenangan')->update(['track_id' => $parent->id]);
+        $this->logPlay($station, 'Biar Menjadi Kenangan', 'Raisa & Ahmad Dhani', now()->subDays(2));
+        RadioSongHistory::where('title', 'Biar Menjadi Kenangan')
+            ->where('artist', 'Raisa & Ahmad Dhani')
+            ->update(['track_id' => $parent->id]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', 'Biar Menjadi Kenangan')
+                    ->where('tracks.0.artist', 'Raisa & Ahmad Dhani')
+                    ->where('tracks.0.play_count', 2)
+                )
+            );
+    }
+
+    public function test_top_chart_merges_original_and_named_remix_into_one_track(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // Original and "Name Remix" both resolve to the same canonical parent.
+        $parent = RadioTrack::create([
+            'canonical_title' => "Don't Worry About Me",
+            'canonical_artist' => 'Frances',
+            'slug' => 'frances-don-t-worry-about-me',
+        ]);
+
+        $this->logPlay($station, "Don't Worry About Me", 'Frances', now()->subDays(1));
+        RadioSongHistory::where('title', "Don't Worry About Me")->update(['track_id' => $parent->id]);
+        $this->logPlay($station, "Don't Worry About Me (T. Williams Remix)", 'Frances', now()->subDays(2));
+        RadioSongHistory::where('title', "Don't Worry About Me (T. Williams Remix)")->update(['track_id' => $parent->id]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', "Don't Worry About Me")
+                    ->where('tracks.0.artist', 'Frances')
+                    ->where('tracks.0.play_count', 2)
+                )
+            );
+    }
+
+    public function test_top_chart_groups_legacy_rows_without_track_id_by_text(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // Legacy rows (pre-canonical) have no track_id and must still dedup.
+        $this->logPlay($station, 'Legacy Song', 'Old Artist', now()->subDays(1));
+        $this->logPlay($station, 'Legacy Song', 'Old Artist', now()->subDays(2));
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', 'Legacy Song')
+                    ->where('tracks.0.play_count', 2)
+                )
+            );
+    }
+
+    public function test_top_chart_keeps_legacy_same_title_different_artists_separate(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        // Legacy rows (no track_id) sharing a title but with different artists
+        // are different songs and must stay separate chart rows.
+        $this->logPlay($station, 'Halo', 'Artist A', now()->subDays(1));
+        $this->logPlay($station, 'Halo', 'Artist A', now()->subDays(2));
+        $this->logPlay($station, 'Halo', 'Artist B', now()->subDays(1));
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.title', 'Halo')
+                    ->where('tracks.0.artist', 'Artist A')
+                    ->where('tracks.0.play_count', 2)
+                    ->where('tracks.1.title', 'Halo')
+                    ->where('tracks.1.artist', 'Artist B')
+                    ->where('tracks.1.play_count', 1)
+                )
+            );
     }
 
     public function test_top_chart_returns_404_when_plugin_disabled(): void

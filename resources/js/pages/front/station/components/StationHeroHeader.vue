@@ -412,7 +412,7 @@ function handleLogoError(): void {
                     </div>
                 </div>
                 <h1
-                    class="-mx-3 -my-3 max-w-full overflow-visible px-3 py-3 text-xl font-bold text-foreground"
+                    class="-mx-3 -my-3 overflow-visible px-3 py-3 text-xl font-bold text-foreground"
                 >
                     <AndoruTextEffect
                         v-if="effectiveTitleEffect"
