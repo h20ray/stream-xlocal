@@ -139,7 +139,7 @@ class StationService
                     ['alias' => $customSlug]
                 );
             } else {
-                $station->routeAlias()?->delete();
+                $station->routeAlias()->delete();
             }
         }
 

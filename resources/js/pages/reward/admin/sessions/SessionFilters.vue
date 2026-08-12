@@ -56,7 +56,10 @@ function onStatusChange(value: unknown) {
                 $t('rewards.admin.status_filter_label')
             }}</Label>
             <Select :model-value="status" @update:model-value="onStatusChange">
-                <SelectTrigger id="reward-session-status" class="w-[140px] text-xs">
+                <SelectTrigger
+                    id="reward-session-status"
+                    class="w-[140px] text-xs"
+                >
                     <SelectValue
                         :placeholder="$t('rewards.admin.filter_status_all')"
                     />

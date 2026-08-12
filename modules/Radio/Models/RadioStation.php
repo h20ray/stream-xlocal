@@ -164,6 +164,8 @@ class RadioStation extends Model
 
     /**
      * Get the metadata cache for the station.
+     *
+     * @return HasOne<RadioMetadataCache, $this>
      */
     public function metadataCache(): HasOne
     {
@@ -255,6 +257,8 @@ class RadioStation extends Model
 
     /**
      * Get the route alias for the station.
+     *
+     * @return MorphOne<RouteAlias, $this>
      */
     public function routeAlias(): MorphOne
     {

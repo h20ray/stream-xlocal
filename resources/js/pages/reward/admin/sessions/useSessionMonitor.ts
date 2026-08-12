@@ -80,15 +80,11 @@ export function useSessionMonitor(props: {
         requestSequence += 1;
         isModalOpen.value = false;
 
-        router.get(
-            sessionsIndex.url(),
-            filterQuery(),
-            {
-                preserveState: true,
-                preserveScroll: true,
-                only: ['selectedUser', 'selectedUserSessions', 'filters'],
-            },
-        );
+        router.get(sessionsIndex.url(), filterQuery(), {
+            preserveState: true,
+            preserveScroll: true,
+            only: ['selectedUser', 'selectedUserSessions', 'filters'],
+        });
     }
 
     return {

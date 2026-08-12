@@ -3,15 +3,18 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Sun, Zap } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/composables/useAppearance';
+import { useProfile } from '@/composables/useProfile';
 import type { Appearance } from '@/types';
 
 const page = usePage();
 const { t } = useI18n();
 const { appearance, updateAppearance } = useAppearance();
+const { profile } = useProfile();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 const isRewardPluginEnabled = computed(
@@ -82,6 +85,36 @@ function toggleTheme(): void {
                     <span class="text-xs font-semibold">{{
                         $t('rewards.nav.my_rewards')
                     }}</span>
+                </Badge>
+            </Link>
+        </template>
+
+        <template v-if="isLoggedIn && profile">
+            <Link
+                :href="profile.profile_url"
+                :title="$t('profile.nav.my_profile')"
+            >
+                <Badge
+                    variant="outline"
+                    class="cursor-pointer gap-1.5 px-2.5 py-1 transition-colors hover:bg-accent"
+                >
+                    <Avatar class="size-5 overflow-hidden rounded-full">
+                        <AvatarImage
+                            v-if="profile.avatar_url"
+                            :src="profile.avatar_url"
+                            :alt="$t('profile.nav.my_profile')"
+                        />
+                        <AvatarFallback class="text-[10px]">
+                            {{ profile.level }}
+                        </AvatarFallback>
+                    </Avatar>
+                    <span class="text-xs font-semibold">
+                        {{
+                            $t('profile.header.level_label', {
+                                level: profile.level,
+                            })
+                        }}
+                    </span>
                 </Badge>
             </Link>
         </template>
