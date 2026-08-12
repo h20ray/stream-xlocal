@@ -19,7 +19,7 @@
     "description": "Manage user accounts, assign security roles, and monitor status.",
     "edit_user": "Edit User",
     "email": "Email Address",
-    "email_placeholder": "user@example.com",
+    "email_placeholder": "user{'@'}example.com",
     "email_verified": "Email Verified",
     "email_verified_desc": "Mark this email address as verified immediately.",
     "form_description": "Configure the user profile, credentials, and access roles.",

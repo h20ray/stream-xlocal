@@ -12,10 +12,6 @@
         "member_since": "Bergabung sejak {date}",
         "private_badge": "Pribadi"
     },
-    "history": {
-        "desc": "Aktivitas poin dan XP terbaru Anda.",
-        "title": "Riwayat Reward"
-    },
     "nav": {
         "my_profile": "Profil Saya"
     },
@@ -26,7 +22,7 @@
         "title": "Baru Saja Diputar"
     },
     "seo": {
-        "description": "{name} (@{username}) di X-Local Radio"
+        "description": "{name} ({'@'}{username}) di X-Local Radio"
     },
     "stats": {
         "level": "Level",

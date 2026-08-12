@@ -9,7 +9,6 @@ use Modules\Profile\Models\XLocalUserProfile;
 use Modules\Profile\Services\XLocalProfileAggregatorService;
 use Modules\Radio\Models\RadioStation;
 use Modules\Reward\Models\XLocalListeningSession;
-use Modules\Reward\Models\XLocalRewardEvent;
 use Modules\Reward\Models\XLocalUserListeningStat;
 use Modules\Reward\Models\XLocalUserRewardBalance;
 use Tests\TestCase;
@@ -39,7 +38,7 @@ class ProfileAggregatorTest extends TestCase
         ]);
     }
 
-    public function test_payload_contains_profile_rewards_stats_and_history(): void
+    public function test_payload_contains_profile_rewards_and_stats(): void
     {
         $user = User::factory()->create(['name' => 'Andoru']);
         $profile = XLocalUserProfile::create([
@@ -65,23 +64,13 @@ class ProfileAggregatorTest extends TestCase
             'last_qualifying_date' => now(),
         ]);
 
-        XLocalRewardEvent::create([
-            'user_id' => $user->id,
-            'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
-            'amount' => 10,
-            'currency' => XLocalRewardEvent::CURRENCY_POINTS,
-            'source' => 'listening_session',
-            'reference_id' => 'ref-1',
-            'created_at' => now(),
-        ]);
-
         $payload = app(XLocalProfileAggregatorService::class)->payload($profile, $user);
 
         $this->assertSame('andoru', $payload['profile']['username']);
         $this->assertTrue($payload['profile']['is_owner']);
         $this->assertSame(120, $payload['rewards']['points']);
         $this->assertSame(1800, $payload['stats']['totalEligibleSeconds']);
-        $this->assertCount(1, $payload['history']);
+        $this->assertArrayNotHasKey('history', $payload);
     }
 
     public function test_payload_includes_followed_and_recently_listened_stations(): void

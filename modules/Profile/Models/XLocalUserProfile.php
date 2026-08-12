@@ -60,12 +60,40 @@ class XLocalUserProfile extends Model
 
     public function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;
+        return $this->resolveStorageUrl($this->avatar_path);
     }
 
     public function getBannerUrlAttribute(): ?string
     {
-        return $this->banner_path ? Storage::disk('public')->url($this->banner_path) : null;
+        return $this->resolveStorageUrl($this->banner_path);
+    }
+
+    /**
+     * Resolve a stored public-disk path into a URL that points at the host
+     * actually serving the request (mirrors RadioStation::resolveStorageUrl).
+     *
+     * Storage::disk('public')->url() builds an absolute URL from APP_URL, which
+     * breaks local dev whenever the app is served on a different host/port
+     * (e.g. 127.0.0.1:8000 while APP_URL=http://localhost). asset() derives the
+     * root from the incoming request, so images resolve on any origin.
+     */
+    public function resolveStorageUrl(?string $path): ?string
+    {
+        if (empty($path)) {
+            return null;
+        }
+
+        $path = ltrim($path, '/');
+
+        $localFilePath = storage_path('app/public/'.$path);
+
+        if (file_exists($localFilePath) || Storage::disk('public')->exists($path)) {
+            return asset('storage/'.$path);
+        }
+
+        // File missing on disk — return null so the UI renders its placeholder
+        // instead of a broken image request.
+        return null;
     }
 
     public function isPublic(): bool

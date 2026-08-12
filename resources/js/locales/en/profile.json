@@ -12,10 +12,6 @@
         "member_since": "Member since {date}",
         "private_badge": "Private"
     },
-    "history": {
-        "desc": "Your latest points and XP activity.",
-        "title": "Reward History"
-    },
     "nav": {
         "my_profile": "My Profile"
     },
@@ -26,7 +22,7 @@
         "title": "Recently Played"
     },
     "seo": {
-        "description": "{name} (@{username}) on X-Local Radio"
+        "description": "{name} ({'@'}{username}) on X-Local Radio"
     },
     "stats": {
         "level": "Level",
