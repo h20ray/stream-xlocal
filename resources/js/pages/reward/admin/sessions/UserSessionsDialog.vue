@@ -90,7 +90,7 @@ function formatDuration(seconds: number): string {
 <template>
     <Dialog :open="props.open" @update:open="onOpenChange">
         <DialogContent
-            class="flex h-[85vh] max-h-[90vh] w-full flex-col overflow-hidden p-0 gap-0 sm:max-w-5xl md:max-w-6xl"
+            class="flex h-[85vh] max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl md:max-w-6xl"
         >
             <div
                 class="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-border bg-background/95 px-6 py-4 backdrop-blur-xs"
@@ -198,14 +198,8 @@ function formatDuration(seconds: number): string {
                             <TableCell class="text-muted-foreground">
                                 {{ formatDuration(session.rewarded_seconds) }}
                             </TableCell>
-                            <TableCell
-                                class="text-xs text-muted-foreground"
-                            >
-                                {{
-                                    formatDateTime(
-                                        session.last_heartbeat_at,
-                                    )
-                                }}
+                            <TableCell class="text-xs text-muted-foreground">
+                                {{ formatDateTime(session.last_heartbeat_at) }}
                             </TableCell>
                         </TableRow>
 

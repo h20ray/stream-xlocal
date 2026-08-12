@@ -10,6 +10,16 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type ProfileSummary = {
+    username: string;
+    avatar_url: string | null;
+    level: number;
+    xp: number;
+    points: number;
+    current_streak_days: number;
+    profile_url: string;
+};
+
 export type RadioPermissions = {
     view: boolean;
     create: boolean;
@@ -20,6 +30,7 @@ export type RadioPermissions = {
 
 export type Auth = {
     user: User;
+    profile: ProfileSummary | null;
     can: {
         radio: RadioPermissions;
     } | null;

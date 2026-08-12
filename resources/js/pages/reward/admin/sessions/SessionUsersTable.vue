@@ -70,7 +70,7 @@ function formatDuration(seconds: number): string {
                 >
                     <TableCell>
                         <div>
-                            <p class="font-medium text-foreground text-sm">
+                            <p class="text-sm font-medium text-foreground">
                                 {{ user.name }}
                             </p>
                             <p class="text-xs text-muted-foreground">
@@ -145,10 +145,17 @@ function formatDuration(seconds: number): string {
             class="flex items-center justify-between border-t px-6 py-4"
         >
             <p class="text-xs text-muted-foreground">
-                {{ t('rewards.admin.listeners_count', { count: props.users.total }) }}
+                {{
+                    t('rewards.admin.listeners_count', {
+                        count: props.users.total,
+                    })
+                }}
             </p>
             <div class="flex items-center gap-1">
-                <template v-for="(link, index) in props.users.links" :key="index">
+                <template
+                    v-for="(link, index) in props.users.links"
+                    :key="index"
+                >
                     <Button
                         v-if="link.url"
                         as-child

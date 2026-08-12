@@ -1,0 +1,155 @@
+<?php
+
+namespace Modules\Profile\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Stores profile avatar/banner images as resized WebP on the public disk.
+ *
+ * @author Andoru
+ */
+class XLocalAvatarStorageService
+{
+    private const DISK = 'public';
+
+    /**
+     * Store a new avatar, returning its storage path. The caller is
+     * responsible for deleting the replaced file after the row is saved.
+     */
+    public function storeAvatar(UploadedFile $file): string
+    {
+        return $this->store($file, 'avatar');
+    }
+
+    /**
+     * Store a new banner, returning its storage path. The caller is
+     * responsible for deleting the replaced file after the row is saved.
+     */
+    public function storeBanner(UploadedFile $file): string
+    {
+        return $this->store($file, 'banner');
+    }
+
+    /**
+     * Delete an image from public storage given its relative path.
+     */
+    public function deleteImage(?string $path): void
+    {
+        if ($path && Storage::disk(self::DISK)->exists($path)) {
+            Storage::disk(self::DISK)->delete($path);
+        }
+    }
+
+    protected function store(UploadedFile $file, string $type): string
+    {
+        $config = config("xlocal_profile.{$type}", []);
+        $directory = (string) ($config['directory'] ?? "profiles/{$type}s");
+        $maxWidth = (int) ($config['max_width'] ?? 512);
+        $maxHeight = (int) ($config['max_height'] ?? 512);
+        $quality = (int) ($config['quality'] ?? 85);
+
+        $webpContent = $this->convertToWebp($file, $maxWidth, $maxHeight, $quality);
+        $filename = md5(uniqid((string) microtime(true), true)).'.webp';
+        $storagePath = "{$directory}/{$filename}";
+
+        Storage::disk(self::DISK)->put($storagePath, $webpContent);
+
+        return $storagePath;
+    }
+
+    /**
+     * Convert an uploaded image into resized WebP data, falling back to the raw
+     * file bytes when GD is unavailable or conversion fails.
+     */
+    protected function convertToWebp(UploadedFile $file, int $maxWidth, int $maxHeight, int $quality = 85): string
+    {
+        $realPath = $file->getRealPath();
+        if (! $realPath || ! file_exists($realPath)) {
+            return (string) file_get_contents($file->getPathname());
+        }
+
+        $fileContent = (string) file_get_contents($realPath);
+
+        if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
+            Log::warning('[XLocalAvatarStorageService] GD unavailable, storing raw image bytes');
+
+            return $fileContent;
+        }
+
+        $sourceImage = null;
+        $targetImage = null;
+
+        try {
+            $sourceImage = @imagecreatefromstring($fileContent);
+            if ($sourceImage === false) {
+                return $fileContent;
+            }
+
+            $width = imagesx($sourceImage);
+            $height = imagesy($sourceImage);
+
+            $targetWidth = $width;
+            $targetHeight = $height;
+
+            if ($width > $maxWidth || $height > $maxHeight) {
+                $ratio = min($maxWidth / $width, $maxHeight / $height);
+                $targetWidth = max(1, (int) round($width * $ratio));
+                $targetHeight = max(1, (int) round($height * $ratio));
+            }
+
+            $targetImage = imagecreatetruecolor($targetWidth, $targetHeight);
+            if ($targetImage === false) {
+                return $fileContent;
+            }
+
+            imagealphablending($targetImage, false);
+            imagesavealpha($targetImage, true);
+            $transparent = imagecolorallocatealpha($targetImage, 255, 255, 255, 127);
+            if ($transparent !== false) {
+                imagefilledrectangle($targetImage, 0, 0, $targetWidth, $targetHeight, $transparent);
+            }
+
+            imagecopyresampled(
+                $targetImage,
+                $sourceImage,
+                0,
+                0,
+                0,
+                0,
+                $targetWidth,
+                $targetHeight,
+                $width,
+                $height
+            );
+
+            // The buffer must always be closed even if imagewebp throws, so the
+            // catch below never leaves an orphaned output buffer behind.
+            ob_start();
+            try {
+                $webpWritten = imagewebp($targetImage, null, $quality);
+            } catch (\Throwable) {
+                $webpWritten = false;
+            } finally {
+                $webpData = ob_get_clean();
+            }
+
+            if ($webpWritten && strlen((string) $webpData) > 0) {
+                return (string) $webpData;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[XLocalAvatarStorageService] WebP conversion failed, storing raw image bytes', ['error' => $e->getMessage()]);
+        } finally {
+            if ($sourceImage) {
+                imagedestroy($sourceImage);
+            }
+            if ($targetImage) {
+                imagedestroy($targetImage);
+            }
+        }
+
+        return $fileContent;
+    }
+}

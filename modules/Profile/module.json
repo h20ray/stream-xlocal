@@ -1,0 +1,9 @@
+{
+    "name": "Profile",
+    "version": "1.0.0",
+    "description": "xLocal unified user profile module — identity (handle, avatar, banner, bio), profile visibility, and cross-module profile aggregation.",
+    "providers": [
+        "Modules\\Profile\\Providers\\ProfileServiceProvider"
+    ],
+    "dependencies": []
+}
