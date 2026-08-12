@@ -140,8 +140,7 @@ export function useStreamFailure() {
         state.isPlaying = true;
         state.error = translate('player.reconnecting');
 
-        const retryCount = recovery.getRetryCount();
-        const delay = Math.min(Math.pow(2, retryCount - 1) * 1000, 30000);
+        const delay = recovery.getNextBackoffDelayMs();
 
         recovery.scheduleRetry(delay, () => {
             // Re-check the reconnect guard: `playing` (or a manual clearRetry)

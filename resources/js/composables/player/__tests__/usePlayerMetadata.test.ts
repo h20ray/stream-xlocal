@@ -139,3 +139,78 @@ describe('watchLyrics embedded-lyrics guard', () => {
         player.stopMetadata();
     });
 });
+
+describe('usePlayerMetadata MediaSession synchronization', () => {
+    let player: ReturnType<typeof usePlayerMetadata>;
+
+    beforeEach(() => {
+        player = usePlayerMetadata();
+        player.stopMetadata();
+
+        const actionHandlers = new Map<string, () => void>();
+        const mockMediaSession = {
+            metadata: null as any,
+            playbackState: 'none',
+            setActionHandler: vi.fn(
+                (action: string, handler: (() => void) | null) => {
+                    if (handler) {
+                        actionHandlers.set(action, handler);
+                    } else {
+                        actionHandlers.delete(action);
+                    }
+                },
+            ),
+            _actionHandlers: actionHandlers,
+        };
+
+        vi.stubGlobal('navigator', { mediaSession: mockMediaSession });
+        vi.stubGlobal(
+            'MediaMetadata',
+            class MediaMetadataMock {
+                constructor(public init: any) {}
+            },
+        );
+    });
+
+    afterEach(() => {
+        player.stopMetadata();
+        vi.unstubAllGlobals();
+    });
+
+    it('updates navigator.mediaSession.playbackState based on state.isPlaying', () => {
+        const state = makeState();
+        state.station = makeStation();
+        state.isPlaying = true;
+
+        const player = usePlayerMetadata();
+        player.updateMediaSession(state, () => null);
+
+        expect(navigator.mediaSession.playbackState).toBe('playing');
+
+        state.isPlaying = false;
+        player.updateMediaSession(state, () => null);
+
+        expect(navigator.mediaSession.playbackState).toBe('paused');
+    });
+
+    it('invokes onPlayRequested when lockscreen play action handler fires', () => {
+        const state = makeState();
+        state.station = makeStation();
+        state.isPlaying = false;
+
+        const onPlayRequested = vi.fn();
+        const player = usePlayerMetadata();
+
+        player.updateMediaSession(state, () => null, onPlayRequested);
+
+        const mockSession = navigator.mediaSession as any;
+        const playHandler = mockSession._actionHandlers.get('play');
+
+        expect(playHandler).toBeDefined();
+
+        playHandler();
+
+        expect(onPlayRequested).toHaveBeenCalledTimes(1);
+        expect(state.isLoading).toBe(true);
+    });
+});

@@ -143,8 +143,9 @@ class TopChartService
         }
 
         // Canonical rows group by track_id (canonical text wins the display);
-        // track_id-less legacy rows group by their raw (title, artist) text.
-        // The delimiter prevents "ab|c" vs "a|bc" key collisions.
+        // track_id-less legacy rows group by their raw (title, artist) pair.
+        // Grouping by the COALESCE tuple keeps the key collision-free without
+        // CONCAT_WS, which MySQL supports but SQLite (the test driver) does not.
         $records = $query
             ->leftJoin('radio_tracks', 'radio_tracks.id', '=', 'radio_song_history.track_id')
             ->select(
@@ -154,7 +155,7 @@ class TopChartService
                 DB::raw('MAX(radio_song_history.artwork_url) as artwork_url'),
                 DB::raw('count(*) as play_count'),
             )
-            ->groupBy(DB::raw('COALESCE(radio_song_history.track_id, CONCAT_WS(CHAR(31), radio_song_history.title, radio_song_history.artist))'))
+            ->groupBy(DB::raw('COALESCE(radio_song_history.track_id, radio_song_history.title), COALESCE(radio_song_history.track_id, radio_song_history.artist)'))
             ->orderBy('play_count', 'desc')
             ->orderBy('title')
             ->limit($limit)
