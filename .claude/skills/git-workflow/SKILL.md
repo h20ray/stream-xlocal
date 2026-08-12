@@ -14,6 +14,21 @@ metadata:
 - Never add "Generated with Claude Code" or similar watermarks to PR descriptions.
 - Commits and PRs are authored by the developer — attribution lines pollute the git log.
 
+## PR Titles, Descriptions & Merge Messages
+
+Every PR must carry a meaningful title and description so the history stays
+trackable. The title is what the merge commit ends up named.
+
+- **Give every PR a descriptive title** summarizing the change (conventional
+  style, e.g. `fix(player): ...`, `feat(radio): ...`). Avoid generic titles.
+- **Write a concise PR body** listing what changed and why (bullet list of
+  user-visible behavior, key fixes, tests).
+- **When merging a PR into `main`, never keep GitHub's auto-generated merge
+  title `Merge pull request #N from h20ray/ongoing`** — that format is
+  untrackable. Replace it with the PR's descriptive title before confirming
+  the merge. In the GitHub UI: edit the merge title box. If merging via CLI,
+  pass the title explicitly (`gh pr merge <n> --merge --subject "<title>"`).
+
 ## Branch Strategy
 
 This repo uses a two-branch model. **Do not create feature branches for new work.**
