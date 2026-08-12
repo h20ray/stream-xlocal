@@ -24,6 +24,9 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 let closeRealtime: (() => void) | null = null;
 let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let mediaSessionHandlersRegistered = false;
+// Stops the playbackState watcher when tracking is torn down. Without it the
+// watcher (and the state it captured) would outlive a station switch.
+let stopMediaSessionSync: (() => void) | null = null;
 let currentTrackingStationId: number | null = null;
 // Authoritative "tracking is alive" flag, set by startMetadata and cleared by
 // stopMetadata. The transport handles (closeRealtime / pollTimer / retryTimer)
@@ -97,10 +100,32 @@ export function usePlayerMetadata() {
         isTracking = false;
         currentTrackingStationId = null;
         lyricsResolvedTrack = null;
+
         // A new session may pass different callbacks; force re-registration so
         // the media-session handlers never keep a stale closure from the first
-        // station that was ever played.
-        mediaSessionHandlersRegistered = false;
+        // station that was ever played. Unregister the browser action handlers
+        // and stop the playbackState watcher so a torn-down session leaks
+        // neither listeners nor the captured reactive state.
+        if (mediaSessionHandlersRegistered) {
+            mediaSessionHandlersRegistered = false;
+
+            if (
+                typeof navigator !== 'undefined' &&
+                'mediaSession' in navigator
+            ) {
+                try {
+                    navigator.mediaSession.setActionHandler('play', null);
+                    navigator.mediaSession.setActionHandler('pause', null);
+                } catch {
+                    // Ignore — some platforms reject null handlers.
+                }
+            }
+        }
+
+        if (stopMediaSessionSync !== null) {
+            stopMediaSessionSync();
+            stopMediaSessionSync = null;
+        }
 
         if (closeRealtime !== null) {
             try {
@@ -191,6 +216,31 @@ export function usePlayerMetadata() {
             artwork: artworkArtwork,
         });
 
+        navigator.mediaSession.playbackState = state.isPlaying
+            ? 'playing'
+            : 'paused';
+
+        // Keep the lock-screen state in sync with playback transitions (pause,
+        // resume, recovery, hard failure) — not just metadata updates. The
+        // watcher is registered once per tracking session and torn down by
+        // stopMetadata().
+        if (stopMediaSessionSync === null) {
+            stopMediaSessionSync = watch(
+                () => state.isPlaying,
+                (isPlaying) => {
+                    if (
+                        typeof navigator !== 'undefined' &&
+                        'mediaSession' in navigator
+                    ) {
+                        navigator.mediaSession.playbackState = isPlaying
+                            ? 'playing'
+                            : 'paused';
+                    }
+                },
+                { immediate: true },
+            );
+        }
+
         if (mediaSessionHandlersRegistered) {
             return;
         }
@@ -198,16 +248,35 @@ export function usePlayerMetadata() {
         mediaSessionHandlersRegistered = true;
 
         navigator.mediaSession.setActionHandler('play', () => {
-            const audio = getAudio();
+            // The OS only surfaces the play button while playbackState is
+            // 'paused', so a play action while already playing is a stale
+            // signal — and routing it through onPlayRequested would run
+            // handleStreamFailure on a healthy stream, draining a retry.
+            if (!state.station || state.isPlaying) {
+                return;
+            }
 
-            if (audio && state.station && !state.isPlaying) {
+            // Lock-screen play must actually start audio. The metadata tracker
+            // normally supplies onPlayRequested (routed into the guarded
+            // failure/recovery path); when it is absent, play the element
+            // directly. Only flag loading when an operation actually starts.
+            if (onPlayRequested) {
                 state.isLoading = true;
-                audio.play().catch(() => {
-                    onPlayRequested?.();
-                });
+                onPlayRequested();
+            } else {
+                const audio = getAudio();
+
+                if (audio) {
+                    state.isLoading = true;
+                    audio.play().catch(() => {
+                        state.isLoading = false;
+                    });
+                }
             }
         });
 
+        // Lock-screen pause must stop audio without tearing the session down.
+        // The element stays alive so play (or the UI resume) can restart it.
         navigator.mediaSession.setActionHandler('pause', () => {
             const audio = getAudio();
 

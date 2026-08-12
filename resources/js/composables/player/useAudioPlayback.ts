@@ -398,7 +398,26 @@ export function useAudioPlayback() {
         };
 
         const onError = (): void => {
+            // MEDIA_ERR codes: 1 aborted, 2 network, 3 decode, 4 src-not-supported.
+            // Code 4 means the browser can never play this source — retrying the
+            // same URL just wastes the retry budget, so hard-fail instead. Code 1
+            // is almost always our own load()/src swap during re-init (listeners
+            // are detached before user-initiated teardown), so it is not a stream
+            // failure — the 10s load timeout still guards a genuinely dead source.
+            const errorCode = audio?.error?.code;
+            const isAborted = errorCode === 1;
+
+            if (isAborted) {
+                // The abort belongs to the freshly-initialized load that armed
+                // its own load timeout in initAudio. Return before clearing it —
+                // otherwise a dead source would hang in `isLoading` with no
+                // timeout to trip recovery.
+                return;
+            }
+
             recovery.clearLoadTimeout();
+
+            const isNetworkError = errorCode === 2 || errorCode == null;
 
             if (isStreamProxyDebug()) {
                 console.error(
@@ -414,8 +433,15 @@ export function useAudioPlayback() {
                                   message: audio.error.message,
                               }
                             : 'Unknown HTML5 Audio Error',
+                        isNetworkError,
                     },
                 );
+            }
+
+            if (!isNetworkError) {
+                streamFailure.hardFail(state, stopLiveness, destroyAudio);
+
+                return;
             }
 
             handleStreamFailure(station, state, stopLiveness, startLiveness);
@@ -443,25 +469,39 @@ export function useAudioPlayback() {
             recovery.clearLoadTimeout();
         };
 
-        let beforeUnloadCleanup = (): void => {};
+        let windowNetworkCleanup = (): void => {};
 
         if (typeof window !== 'undefined') {
+            // Network (online/offline) recovery is owned by the liveness
+            // coordinator in useXLocalPlayer. Registering a second pair of window
+            // listeners per initAudio here would double-schedule re-inits and
+            // fight the guarded triggerInstantRetry path. Only the beforeunload
+            // cleanup hook belongs on this element.
             const onBeforeUnload = (): void => {
                 playerCleanup();
             };
 
             window.addEventListener('beforeunload', onBeforeUnload);
-            beforeUnloadCleanup = (): void => {
+
+            windowNetworkCleanup = (): void => {
                 window.removeEventListener('beforeunload', onBeforeUnload);
             };
         }
 
-        audioElement.setCleanupHooks(playerCleanup, beforeUnloadCleanup);
+        audioElement.setCleanupHooks(playerCleanup, windowNetworkCleanup);
 
         audio.play().catch((err: unknown) => {
             // pause()/destroyAudio() abort a still-pending play() → AbortError.
             // That is an intentional stop, not a stream failure; ignore it.
             if (err instanceof DOMException && err.name === 'AbortError') {
+                return;
+            }
+
+            // A hard failure (e.g. MEDIA_ERR_SRC_NOT_SUPPORTED) already tore the
+            // stream down and surfaced the error; its error event also rejects
+            // this play() promise. Don't schedule a recovery on top of it — that
+            // would restart a source the browser already refused.
+            if (state.error && !state.isPlaying) {
                 return;
             }
 

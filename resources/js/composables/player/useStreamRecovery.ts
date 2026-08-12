@@ -1,6 +1,8 @@
 import { useStallBudget } from './useStallBudget';
 
-const MAX_RETRIES = 20;
+const MAX_RETRIES = 3;
+const INITIAL_RETRY_DELAY_MS = 2000;
+const MAX_RETRY_DELAY_MS = 30000;
 
 let retryCount = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -11,7 +13,7 @@ let isReconnecting = false;
 /**
  * Owns the retry / load-timeout scheduling state for stream recovery. Keeps
  * timers, the reconnect guard, and the retry budget in one place so the
- * failure handler can drain them without touching media-element internals.
+ * failure handler can drain them cleanly without touching media-element internals.
  */
 export function useStreamRecovery() {
     const stallBudget = useStallBudget();
@@ -51,17 +53,14 @@ export function useStreamRecovery() {
     /**
      * Raises the reconnect guard without consuming the retry budget. Used by the
      * failure handler while the device is offline so a subsequent failure cannot
-     * schedule a competing retry, without draining retries on a fault that is
-     * not the stream server's.
+     * schedule a competing retry.
      */
     function raiseReconnectGuard(): void {
         isReconnecting = true;
     }
 
     /**
-     * Resets the retry counter after a successful 'playing' event. The stall
-     * budget is deliberately left untouched — it is a per-session wall-clock
-     * budget that 'playing' must not drain away.
+     * Resets the retry counter after a successful 'playing' event.
      */
     function resetRetryCount(): void {
         retryCount = 0;
@@ -83,6 +82,18 @@ export function useStreamRecovery() {
         return retryCount;
     }
 
+    /**
+     * Returns the exponential backoff delay in ms based on current retry count.
+     */
+    function getNextBackoffDelayMs(): number {
+        const attempt = Math.max(1, retryCount);
+
+        return Math.min(
+            INITIAL_RETRY_DELAY_MS * Math.pow(2, attempt - 1),
+            MAX_RETRY_DELAY_MS,
+        );
+    }
+
     function startLoadTimeout(onTimeout: () => void, timeoutMs = 10000): void {
         clearLoadTimeout();
         loadTimeout = setTimeout(() => {
@@ -93,9 +104,7 @@ export function useStreamRecovery() {
 
     /**
      * Begins a recovery attempt. Returns the new retry count when the budget
-     * permits, or null once MAX_RETRIES has been reached (caller should hard
-     * fail). Also raises the reconnect guard so a subsequent failure from the
-     * same stream cannot schedule a second, competing retry.
+     * permits, or null once MAX_RETRIES has been reached (caller should hard fail).
      */
     function beginRetry(): number | null {
         if (retryCount >= MAX_RETRIES) {
@@ -109,9 +118,7 @@ export function useStreamRecovery() {
     }
 
     /**
-     * Clears any pending retry and schedules a new one after `delayMs`. The
-     * caller's callback runs after the delay; the reconnect guard is released
-     * by the caller (releaseReconnect) once it decides to re-init.
+     * Clears any pending retry and schedules a new one after `delayMs`.
      */
     function scheduleRetry(delayMs: number, onFire: () => void): void {
         if (retryTimer !== null) {
@@ -150,6 +157,8 @@ export function useStreamRecovery() {
 
     return {
         MAX_RETRIES,
+        INITIAL_RETRY_DELAY_MS,
+        MAX_RETRY_DELAY_MS,
         clearLoadTimeout,
         clearRetry,
         releaseReconnect,
@@ -158,6 +167,7 @@ export function useStreamRecovery() {
         getLoadTimeout,
         getIsReconnecting,
         getRetryCount,
+        getNextBackoffDelayMs,
         startLoadTimeout,
         beginRetry,
         scheduleRetry,
