@@ -308,6 +308,11 @@ This repo uses a two-branch model. Do not create feature branches for new work.
 
 **Never** create additional feature branches. **Never** open a PR from any branch other than `ongoing`. **Never** merge a PR unless explicitly asked — "do PR" means open it, not merge it.
 
+## PR Titles, Descriptions & Merge Messages
+
+- Every PR needs a descriptive title (conventional style, e.g. `fix(player): ...`) and a concise body listing what changed and why — never generic titles.
+- **When merging a PR into `main`, do not keep GitHub's default merge title `Merge pull request #N from h20ray/ongoing`** — it is untrackable. Replace it with the PR's descriptive title before confirming the merge (edit the merge-title box in the UI, or `gh pr merge <n> --merge --subject "<title>"`).
+
 === i18n ===
 
 # i18n: No Hardcoded User-Facing Strings
