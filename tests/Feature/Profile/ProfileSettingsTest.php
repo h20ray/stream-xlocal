@@ -4,6 +4,7 @@ namespace Tests\Feature\Profile;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Profile\Models\XLocalUserProfile;
@@ -207,5 +208,40 @@ class ProfileSettingsTest extends TestCase
 
         $this->assertNotNull($profile);
         $this->assertSame('private', $profile->visibility);
+    }
+
+    public function test_avatar_url_resolves_to_request_host_not_app_url(): void
+    {
+        Storage::disk('public')->put('profiles/avatars/host-probe.webp', 'probe');
+
+        $this->profile->forceFill([
+            'avatar_path' => 'profiles/avatars/host-probe.webp',
+        ])->save();
+
+        // Bind a request with a host that differs from APP_URL (http://localhost)
+        // and assert the accessor follows the request host, not the configured URL.
+        $this->app->handle(
+            Request::create('http://127.0.0.1:8000/probe', 'GET')
+        );
+
+        $this->assertSame(
+            'http://127.0.0.1:8000/storage/profiles/avatars/host-probe.webp',
+            $this->profile->avatar_url
+        );
+    }
+
+    public function test_missing_avatar_file_resolves_to_null(): void
+    {
+        $this->profile->forceFill([
+            'avatar_path' => 'profiles/avatars/does-not-exist.webp',
+        ])->save();
+
+        $this->actingAs($this->user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where(
+                'profileIdentity.avatar_url',
+                null
+            ));
     }
 }

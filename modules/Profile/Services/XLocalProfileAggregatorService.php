@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Profile\Models\XLocalUserProfile;
 use Modules\Radio\Models\RadioStation;
 use Modules\Reward\Models\XLocalListeningSession;
-use Modules\Reward\Models\XLocalRewardEvent;
 use Modules\Reward\Models\XLocalUserListeningStat;
 use Modules\Reward\Models\XLocalUserRewardBalance;
 use Modules\Reward\Services\XLocalLevelProgressionService;
@@ -116,7 +115,6 @@ class XLocalProfileAggregatorService
             ],
             'recentStations' => $this->recentStations($user),
             'favoriteStations' => $this->favoriteStations($user),
-            'history' => $this->rewardHistory($user),
         ];
     }
 
@@ -154,28 +152,6 @@ class XLocalProfileAggregatorService
             ->limit(12)
             ->get()
             ->map(fn (RadioStation $station) => $this->stationCard($station, null))
-            ->values()
-            ->toArray();
-    }
-
-    /**
-     * Latest reward ledger events for the user.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    protected function rewardHistory(User $user): array
-    {
-        return XLocalRewardEvent::where('user_id', $user->id)
-            ->latest('created_at')
-            ->limit(10)
-            ->get()
-            ->map(fn (XLocalRewardEvent $event) => [
-                'id' => $event->id,
-                'type' => $event->type,
-                'amount' => $event->amount,
-                'currency' => $event->currency,
-                'created_at' => $event->created_at->toIso8601String(),
-            ])
             ->values()
             ->toArray();
     }

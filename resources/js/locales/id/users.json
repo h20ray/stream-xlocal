@@ -19,7 +19,7 @@
     "description": "Kelola akun pengguna, tetapkan peran keamanan, dan pantau status.",
     "edit_user": "Edit Pengguna",
     "email": "Alamat Email",
-    "email_placeholder": "pengguna@example.com",
+    "email_placeholder": "pengguna{'@'}example.com",
     "email_verified": "Email Terverifikasi",
     "email_verified_desc": "Tandai alamat email ini sebagai terverifikasi sekarang.",
     "form_description": "Konfigurasi profil pengguna, kredensial, dan peran akses.",

@@ -6,9 +6,7 @@ import FavoriteStationsGrid from './profile/FavoriteStationsGrid.vue';
 import ProfileHero from './profile/ProfileHero.vue';
 import ProfileStatsGrid from './profile/ProfileStatsGrid.vue';
 import RecentStationsList from './profile/RecentStationsList.vue';
-import RewardHistoryCard from './profile/RewardHistoryCard.vue';
 import type {
-    HistoryItem,
     ProfileInfo,
     Rewards,
     StationCard,
@@ -21,7 +19,6 @@ const props = defineProps<{
     stats: Stats;
     recentStations: StationCard[];
     favoriteStations: StationCard[];
-    history: HistoryItem[];
 }>();
 
 const { t } = useI18n();
@@ -64,7 +61,5 @@ const profileDescription = computed(
             <RecentStationsList :stations="recentStations" />
             <FavoriteStationsGrid :stations="favoriteStations" />
         </div>
-
-        <RewardHistoryCard :history="history" />
     </div>
 </template>

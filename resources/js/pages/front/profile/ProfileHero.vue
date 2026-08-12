@@ -17,7 +17,7 @@ const { getInitials } = useInitials();
 
 <template>
     <div
-        class="relative overflow-hidden rounded-2xl border border-primary/20 bg-card shadow-sm"
+        class="relative overflow-hidden rounded-2xl bg-card shadow-xl"
     >
         <!-- Banner -->
         <div class="relative h-40 sm:h-52">

@@ -40,11 +40,3 @@ export type StationCard = {
     listeners?: number;
     last_listened_at?: string | null;
 };
-
-export type HistoryItem = {
-    id: string;
-    type: string;
-    amount: number;
-    currency: string;
-    created_at: string;
-};
