@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(event.request.url);
 
-    // Skip streaming audio endpoints, live event streams, analytics/API requests, hot-reload servers, and admin paths
+    // Skip streaming audio endpoints, live event streams, analytics/API requests, hot-reload servers, admin paths, and dynamic game/currency actions
     if (
         url.pathname.includes('/api/') ||
         url.pathname.includes('/live/') ||
@@ -54,7 +54,9 @@ self.addEventListener('fetch', (event) => {
         url.pathname.includes('hot-update') ||
         url.port === '5173' || // Vite dev server
         url.pathname.startsWith('/admin/') ||
-        url.pathname.startsWith('/partner/')
+        url.pathname.startsWith('/partner/') ||
+        url.pathname.includes('/packs/open') ||
+        url.pathname.includes('/currency/')
     ) {
         return;
     }

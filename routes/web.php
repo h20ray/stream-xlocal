@@ -46,4 +46,8 @@ Route::get('pwa-station-{station}-icon-{size}.png', [PwaController::class, 'stat
 Route::get('pwa-station-{station}-maskable-icon-{size}.png', [PwaController::class, 'stationIconMaskable'])->name('pwa.station-icon-maskable')->where(['station' => '[0-9]+', 'size' => '[0-9]+']);
 Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
+// PTCG convenience redirect routes
+Route::redirect('packs', '/ptcg/packs');
+Route::redirect('binder', '/ptcg/binder');
+
 Route::fallback(RouteAliasController::class);
