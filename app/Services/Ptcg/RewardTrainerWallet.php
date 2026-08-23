@@ -66,14 +66,6 @@ class RewardTrainerWallet implements TrainerWallet
     {
         $userId = $this->userId($trainerId);
 
-        $status = $this->currency->dailyStatus($userId);
-
-        if (! $status['can_claim']) {
-            throw new DailyClaimAlreadyClaimedException(
-                "Daily claim already awarded; next claim in {$status['seconds_until_claim']}s."
-            );
-        }
-
         $result = $this->currency->claimDaily(
             $userId,
             $amount,
