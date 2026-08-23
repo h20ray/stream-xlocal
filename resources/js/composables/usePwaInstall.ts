@@ -23,7 +23,8 @@ if (typeof window !== 'undefined' && !listenersBound) {
         (window.navigator as any).standalone === true;
 
     window.addEventListener('beforeinstallprompt', (e) => {
-        // Prevent Chrome 67 and earlier from automatically showing the prompt
+        // Prevent Chrome from showing the automatic bottom mini-infobar so our custom
+        // install button/modal can trigger installPromptEvent.prompt() on user click.
         e.preventDefault();
         // Stash the event so it can be triggered later.
         installPromptEvent.value = e;
