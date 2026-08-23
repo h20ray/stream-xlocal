@@ -27,6 +27,10 @@
         "time": "Waktu"
     },
     "error": "Gagal",
+    "maintenance": {
+        "message": "Kami akan segera kembali.",
+        "title": "Sedang Perawatan"
+    },
     "next": "Berikutnya",
     "none": "Tidak Ada",
     "of": "dari",

@@ -27,6 +27,10 @@
         "time": "Time"
     },
     "error": "Error",
+    "maintenance": {
+        "message": "We'll be back shortly.",
+        "title": "Down for Maintenance"
+    },
     "next": "Next",
     "none": "None",
     "of": "of",
