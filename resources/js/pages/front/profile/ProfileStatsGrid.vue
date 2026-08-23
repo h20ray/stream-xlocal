@@ -8,6 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { formatDuration } from '@/lib/duration';
 import LevelProgressCard from './LevelProgressCard.vue';
 import type { Rewards, Stats } from './types';
 
@@ -17,17 +18,6 @@ defineProps<{
 }>();
 
 const { t } = useI18n();
-
-function formatDuration(seconds: number): string {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-
-    if (hrs > 0) {
-        return `${hrs}${t('rewards.hub.h_short')} ${mins}${t('rewards.hub.m_short')}`;
-    }
-
-    return `${mins}${t('rewards.hub.m_short')}`;
-}
 </script>
 
 <template>
@@ -62,7 +52,12 @@ function formatDuration(seconds: number): string {
                     <Headphones class="size-5 text-indigo-500" />
                 </div>
                 <CardTitle class="text-3xl font-bold text-foreground">
-                    {{ formatDuration(stats.totalEligibleSeconds) }}
+                    {{
+                        formatDuration(stats.totalEligibleSeconds, t, {
+                            hShort: 'rewards.hub.h_short',
+                            mShort: 'rewards.hub.m_short',
+                        })
+                    }}
                 </CardTitle>
             </CardHeader>
             <CardContent>

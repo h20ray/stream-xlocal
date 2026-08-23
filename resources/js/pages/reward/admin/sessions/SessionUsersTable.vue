@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useDateFormatter } from '@/composables/useDateFormatter';
+import { formatDuration } from '@/lib/duration';
 import type { UserItem, UsersPaginator } from './types';
 
 const props = defineProps<{
@@ -26,17 +27,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { formatDateTime } = useDateFormatter();
-
-function formatDuration(seconds: number): string {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-
-    if (hrs > 0) {
-        return `${hrs}${t('rewards.admin.h_short')} ${mins}${t('rewards.admin.m_short')}`;
-    }
-
-    return `${mins}${t('rewards.admin.m_short')}`;
-}
 </script>
 
 <template>
@@ -101,7 +91,12 @@ function formatDuration(seconds: number): string {
                     </TableCell>
 
                     <TableCell class="font-medium text-foreground">
-                        {{ formatDuration(user.total_eligible_seconds) }}
+                        {{
+                            formatDuration(user.total_eligible_seconds, t, {
+                                hShort: 'rewards.admin.h_short',
+                                mShort: 'rewards.admin.m_short',
+                            })
+                        }}
                     </TableCell>
 
                     <TableCell class="text-xs text-muted-foreground">

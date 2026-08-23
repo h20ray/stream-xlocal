@@ -186,7 +186,8 @@ class StreamIcyProbe
 
             return null;
         } finally {
-            curl_close($ch);
+            // curl_close() is a no-op since PHP 8.0 and deprecated since 8.5;
+            // the handle is released when $ch goes out of scope.
         }
     }
 
