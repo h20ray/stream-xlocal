@@ -6,12 +6,7 @@ import FavoriteStationsGrid from './profile/FavoriteStationsGrid.vue';
 import ProfileHero from './profile/ProfileHero.vue';
 import ProfileStatsGrid from './profile/ProfileStatsGrid.vue';
 import RecentStationsList from './profile/RecentStationsList.vue';
-import type {
-    ProfileInfo,
-    Rewards,
-    StationCard,
-    Stats,
-} from './profile/types';
+import type { ProfileInfo, Rewards, StationCard, Stats } from './profile/types';
 
 const props = defineProps<{
     profile: ProfileInfo;

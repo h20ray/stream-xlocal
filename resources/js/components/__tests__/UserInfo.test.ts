@@ -50,12 +50,8 @@ describe('UserInfo', () => {
             global: { plugins: [i18n] },
         });
 
-        expect(wrapper.find('[data-test="avatar-image"]').exists()).toBe(
-            false,
-        );
-        expect(wrapper.find('[data-test="avatar-fallback"]').text()).toBe(
-            'AR',
-        );
+        expect(wrapper.find('[data-test="avatar-image"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="avatar-fallback"]').text()).toBe('AR');
     });
 
     it('falls back to the legacy user avatar when no profile exists', () => {
