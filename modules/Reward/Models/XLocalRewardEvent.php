@@ -34,9 +34,15 @@ class XLocalRewardEvent extends Model
 
     public const TYPE_ADMIN_ADJUSTMENT = 'admin_adjustment';
 
+    public const TYPE_PACK_PURCHASE = 'pack_purchase';
+
+    public const TYPE_DAILY_CLAIM = 'daily_claim';
+
     public const CURRENCY_POINTS = 'points';
 
     public const CURRENCY_XP = 'xp';
+
+    public const CURRENCY_COINS = 'coins';
 
     protected $table = 'xlocal_reward_events';
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "29183edd3f11a53e9697bd7251b911a6",
+    "content-hash": "cd16cc826512e9d70b06df7239b6fabf",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -8470,6 +8470,51 @@
                 "source": "https://github.com/webmozarts/assert/tree/2.4.1"
             },
             "time": "2026-06-15T15:31:57+00:00"
+        },
+        {
+            "name": "xlocal/ptcg-xlocal",
+            "version": "v0.1.2",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:h20ray/ptcg-xlocal-package.git",
+                "reference": "91e533ce0d7b0555a212c1a06806e7973b899a64"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/h20ray/ptcg-xlocal-package/zipball/91e533ce0d7b0555a212c1a06806e7973b899a64",
+                "reference": "91e533ce0d7b0555a212c1a06806e7973b899a64",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/database": "^11.0|^12.0|^13.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "inertiajs/inertia-laravel": "^1.0|^2.0|^3.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "XLocal\\Ptcg\\XLocalPtcgServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "XLocal\\Ptcg\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Andoru Ray",
+                    "homepage": "https://xlocal.id"
+                }
+            ],
+            "description": "xLocal Proprietary Pokémon TCG Pocket Simulation Engine",
+            "time": "2026-08-20T18:46:27+00:00"
         }
     ],
     "packages-dev": [
@@ -13449,5 +13494,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }

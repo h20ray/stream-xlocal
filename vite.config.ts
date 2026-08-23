@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
+import { fileURLToPath, URL } from 'node:url';
 import { existsSync } from 'fs';
 
 // Helper to locate PHP binary on shared hosting / Plesk servers
@@ -65,4 +66,11 @@ export default defineConfig({
             command: `${findPhpBinary()} artisan wayfinder:generate`,
         }),
     ],
+    resolve: {
+        alias: {
+            '@ptcg': fileURLToPath(
+                new URL('./vendor/xlocal/ptcg-xlocal/resources/js', import.meta.url),
+            ),
+        },
+    },
 });
