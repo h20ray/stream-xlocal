@@ -24,6 +24,10 @@ const isPremiumPwa = computed(() => {
     return Boolean(station?.is_premium) && isStandalone.value;
 });
 
+const isPtcgPage = computed(() => {
+    return page.url.startsWith('/ptcg');
+});
+
 watchEffect(() => {
     const props = page.props as any;
     const pwaData = props.stationPwa || props.pwa;
@@ -42,7 +46,10 @@ watchEffect(() => {
             <OfflineBanner />
             <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
-            <div class="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+            <div
+                class="flex flex-1 flex-col overflow-y-auto"
+                :class="isPtcgPage ? 'min-h-0' : 'gap-6 p-6'"
+            >
                 <slot />
             </div>
 
