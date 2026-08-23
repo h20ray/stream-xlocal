@@ -49,7 +49,8 @@ defineProps<{
         />
 
         <Form
-            v-bind="ProfileController.update()"
+            :action="ProfileController.update().url"
+            method="patch"
             class="space-y-6"
             v-slot="{ errors, processing }"
         >

@@ -45,7 +45,8 @@ const passwordInput = useTemplateRef('passwordInput');
                 </DialogTrigger>
                 <DialogContent>
                     <Form
-                        v-bind="ProfileController.destroy()"
+                        :action="ProfileController.destroy().url"
+                        method="delete"
                         reset-on-success
                         @error="() => passwordInput?.focus()"
                         :options="{
