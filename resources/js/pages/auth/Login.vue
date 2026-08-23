@@ -39,7 +39,8 @@ defineProps<{
     <PasskeyVerify />
 
     <Form
-        v-bind="store()"
+        :action="store().url"
+        method="post"
         :reset-on-success="['password']"
         v-slot="{ errors, processing }"
         class="flex flex-col gap-6"
