@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useDateFormatter } from '@/composables/useDateFormatter';
+import { formatDuration } from '@/lib/duration';
 import type { SelectedUser, SessionsPaginator } from './types';
 
 const props = defineProps<{
@@ -73,17 +74,6 @@ function getStatusBadge(status: string): {
         default:
             return { variant: 'outline', label: status.toUpperCase() };
     }
-}
-
-function formatDuration(seconds: number): string {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-
-    if (hrs > 0) {
-        return `${hrs}${t('rewards.admin.h_short')} ${mins}${t('rewards.admin.m_short')}`;
-    }
-
-    return `${mins}${t('rewards.admin.m_short')}`;
 }
 </script>
 
@@ -193,10 +183,28 @@ function formatDuration(seconds: number): string {
                                 #{{ session.sequence_number }}
                             </TableCell>
                             <TableCell class="font-semibold text-foreground">
-                                {{ formatDuration(session.eligible_seconds) }}
+                                {{
+                                    formatDuration(
+                                        session.eligible_seconds,
+                                        t,
+                                        {
+                                            hShort: 'rewards.admin.h_short',
+                                            mShort: 'rewards.admin.m_short',
+                                        },
+                                    )
+                                }}
                             </TableCell>
                             <TableCell class="text-muted-foreground">
-                                {{ formatDuration(session.rewarded_seconds) }}
+                                {{
+                                    formatDuration(
+                                        session.rewarded_seconds,
+                                        t,
+                                        {
+                                            hShort: 'rewards.admin.h_short',
+                                            mShort: 'rewards.admin.m_short',
+                                        },
+                                    )
+                                }}
                             </TableCell>
                             <TableCell class="text-xs text-muted-foreground">
                                 {{ formatDateTime(session.last_heartbeat_at) }}

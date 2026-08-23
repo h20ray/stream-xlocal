@@ -88,28 +88,18 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Reverse the migration.
      *
-     * Best-effort and effectively irreversible once Jakarta rows coexist with
-     * shifted historical rows. Runs on an empty test DB, so any divergence here
-     * never affects real data.
+     * Intentionally a no-op: after `up()` runs, the table holds a mix of
+     * pre-shift rows (UTC wall-clock +7h) and rows written post-deploy already
+     * in Jakarta wall-clock. Subtracting 7h from every row would double-shift
+     * the post-deploy rows, corrupting them by a full timezone hop. There is no
+     * row-level marker to distinguish the two, so `down()` cannot safely re-run;
+     * the migration is effectively one-way. Test DBs are rebuilt with
+     * `migrate:fresh` so the empty-table case needs no reversal.
      */
     public function down(): void
     {
-        DB::transaction(function (): void {
-            $driver = DB::connection()->getDriverName();
-
-            foreach ($this->columns as $table => $columns) {
-                foreach ($columns as $column) {
-                    $expression = $driver === 'sqlite'
-                        ? "datetime(\"{$column}\", '-7 hours')"
-                        : "DATE_SUB(\"{$column}\", INTERVAL 7 HOUR)";
-
-                    DB::statement(
-                        "UPDATE \"{$table}\" SET \"{$column}\" = {$expression} WHERE \"{$column}\" IS NOT NULL"
-                    );
-                }
-            }
-        });
+        // Irreversible one-time data shift — see docblock.
     }
 };

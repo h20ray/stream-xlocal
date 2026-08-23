@@ -55,7 +55,17 @@ class XLocalAvatarStorageService
         $filename = md5(uniqid((string) microtime(true), true)).'.webp';
         $storagePath = "{$directory}/{$filename}";
 
-        Storage::disk(self::DISK)->put($storagePath, $webpContent);
+        // `put()` runs inside the caller's DB transaction, but the write is not
+        // rolled back if it throws mid-write or the transaction aborts. Clean up
+        // the partial file here so a failed upload never leaves an orphan on the
+        // public disk (the caller only learns the path after we return).
+        try {
+            Storage::disk(self::DISK)->put($storagePath, $webpContent);
+        } catch (\Throwable $e) {
+            Storage::disk(self::DISK)->delete($storagePath);
+
+            throw $e;
+        }
 
         return $storagePath;
     }

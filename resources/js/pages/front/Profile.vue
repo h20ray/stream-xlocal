@@ -18,7 +18,13 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const page = usePage();
-const siteSettings = computed(() => (page.props.siteSettings as any) || {});
+const siteSettings = computed(
+    () =>
+        (page.props.siteSettings as {
+            seo_default_description?: string;
+            seo_default_og_image?: string;
+        }) || {},
+);
 const profileDescription = computed(
     () =>
         props.profile.bio ||
@@ -33,7 +39,7 @@ const profileDescription = computed(
     <Head :title="profile.name">
         <meta
             name="description"
-            :content="profile.bio || siteSettings.seo_default_description"
+            :content="profile.bio || siteSettings.seo_default_description || ''"
         />
         <meta property="og:title" :content="profile.name" />
         <meta property="og:description" :content="profileDescription" />
@@ -42,7 +48,8 @@ const profileDescription = computed(
             :content="
                 profile.banner_url ||
                 profile.avatar_url ||
-                siteSettings.seo_default_og_image
+                siteSettings.seo_default_og_image ||
+                ''
             "
         />
     </Head>

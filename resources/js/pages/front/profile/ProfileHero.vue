@@ -117,7 +117,10 @@ const { getInitials } = useInitials();
                         {{ profile.website }}
                     </a>
                 </span>
-                <span class="inline-flex items-center gap-1.5">
+                <span
+                    v-if="profile.member_since"
+                    class="inline-flex items-center gap-1.5"
+                >
                     <Calendar class="size-4" />
                     {{
                         $t('profile.hero.member_since', {

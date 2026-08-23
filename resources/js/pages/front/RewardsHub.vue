@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, usePoll } from '@inertiajs/vue3';
 import { Flame, Headphones, History, Star, Zap } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -19,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { formatDuration } from '@/lib/duration';
 
 type HistoryItem = {
     id: string;
@@ -52,14 +53,22 @@ const { t, te } = useI18n();
 
 const isPointsUpdated = ref(false);
 const isXpUpdated = ref(false);
+let pointsResetTimer: ReturnType<typeof setTimeout> | null = null;
+let xpResetTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(
     () => props.rewards.points,
     (newVal, oldVal) => {
         if (oldVal !== undefined && newVal > oldVal) {
             isPointsUpdated.value = true;
-            setTimeout(() => {
+
+            if (pointsResetTimer) {
+                clearTimeout(pointsResetTimer);
+            }
+
+            pointsResetTimer = setTimeout(() => {
                 isPointsUpdated.value = false;
+                pointsResetTimer = null;
             }, 1200);
         }
     },
@@ -70,28 +79,33 @@ watch(
     (newVal, oldVal) => {
         if (oldVal !== undefined && newVal > oldVal) {
             isXpUpdated.value = true;
-            setTimeout(() => {
+
+            if (xpResetTimer) {
+                clearTimeout(xpResetTimer);
+            }
+
+            xpResetTimer = setTimeout(() => {
                 isXpUpdated.value = false;
+                xpResetTimer = null;
             }, 1200);
         }
     },
 );
 
+onUnmounted(() => {
+    if (pointsResetTimer) {
+        clearTimeout(pointsResetTimer);
+    }
+
+    if (xpResetTimer) {
+        clearTimeout(xpResetTimer);
+    }
+});
+
 // Inertia v3 native polling: automatically pauses when tab is hidden, cancels on unmount, and avoids request piling
 usePoll(15000, {
     only: ['rewards', 'history'],
 });
-
-function formatDuration(seconds: number): string {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-
-    if (hrs > 0) {
-        return `${hrs}${t('rewards.hub.h_short')} ${mins}${t('rewards.hub.m_short')}`;
-    }
-
-    return `${mins}${t('rewards.hub.m_short')}`;
-}
 
 function getActivityLabel(type: string): string {
     const translationKey = `rewards.hub.activity_${type}`;
@@ -237,7 +251,16 @@ function getActivityLabel(type: string): string {
                         <Headphones class="size-5 text-indigo-500" />
                     </div>
                     <CardTitle class="text-3xl font-bold text-foreground">
-                        {{ formatDuration(props.rewards.totalEligibleSeconds) }}
+                        {{
+                            formatDuration(
+                                props.rewards.totalEligibleSeconds,
+                                t,
+                                {
+                                    hShort: 'rewards.hub.h_short',
+                                    mShort: 'rewards.hub.m_short',
+                                },
+                            )
+                        }}
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
