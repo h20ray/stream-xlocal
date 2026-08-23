@@ -4,8 +4,10 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Profile\Services\XLocalProfileAggregatorService;
 use Modules\Radio\Services\Analytics\TopChartService;
 
 class HandleInertiaRequests extends Middleware
@@ -38,6 +40,8 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         $siteSettings = [
             'site_title' => config('app.name'),
             'site_icon' => null,
@@ -60,12 +64,29 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['lyrics_plugin_enabled'] = Setting::get('lyrics_plugin_enabled', 'false') === 'true';
             $siteSettings['top_chart_enabled'] = TopChartService::isAvailable();
             $siteSettings['reward_plugin_enabled'] = Setting::get('reward_plugin_enabled', 'true') === 'true';
+            $siteSettings['ptcg_plugin_enabled'] = Setting::get('ptcg_plugin_enabled', 'true') === 'true';
             $siteSettings['seo_default_title'] = Setting::get('radio_seo_default_title', $siteSettings['site_title']);
             $siteSettings['seo_default_description'] = Setting::get('radio_seo_default_description', 'Listen to live radio stations');
             $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');
             $siteSettings['seo_meta_keywords'] = Setting::get('radio_seo_meta_keywords', 'radio, streaming, live');
         } catch (\Throwable) {
             // settings table not yet migrated
+        }
+
+        // Lightweight identity summary shared across the app shell (sidebar,
+        // header, user menu). Returns null until a profile row exists; the row
+        // is created lazily on first profile access or identity edit.
+        $profileSummary = null;
+        if ($user) {
+            try {
+                $profileSummary = app(XLocalProfileAggregatorService::class)->summary($user);
+            } catch (\Throwable $e) {
+                Log::warning('Unable to build profile summary', [
+                    'user' => $user->getAuthIdentifier(),
+                    'error' => $e->getMessage(),
+                ]);
+                $profileSummary = null;
+            }
         }
 
         return [
@@ -77,14 +98,15 @@ class HandleInertiaRequests extends Middleware
             'appEnv' => app()->environment(),
             'menu' => app(MenuRegistry::class)->getGroups(),
             'auth' => [
-                'user' => $request->user(),
-                'can' => $request->user() ? [
+                'user' => $user,
+                'profile' => $profileSummary,
+                'can' => $user ? [
                     'radio' => [
-                        'view' => $request->user()->can('radio.view'),
-                        'create' => $request->user()->can('radio.create'),
-                        'update' => $request->user()->can('radio.update'),
-                        'delete' => $request->user()->can('radio.delete'),
-                        'monitor' => $request->user()->can('radio.monitor'),
+                        'view' => $user->can('radio.view'),
+                        'create' => $user->can('radio.create'),
+                        'update' => $user->can('radio.update'),
+                        'delete' => $user->can('radio.delete'),
+                        'monitor' => $user->can('radio.monitor'),
                     ],
                 ] : null,
             ],

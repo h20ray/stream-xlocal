@@ -5,12 +5,15 @@ namespace Modules\Reward\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $user_id
  * @property int $points
  * @property int $xp
  * @property int $level
+ * @property int $coins
+ * @property Carbon|null $last_daily_claim_at
  * @property-read User|null $user
  */
 class XLocalUserRewardBalance extends Model
@@ -26,6 +29,8 @@ class XLocalUserRewardBalance extends Model
         'points',
         'xp',
         'level',
+        'coins',
+        'last_daily_claim_at',
     ];
 
     protected function casts(): array
@@ -34,6 +39,8 @@ class XLocalUserRewardBalance extends Model
             'points' => 'integer',
             'xp' => 'integer',
             'level' => 'integer',
+            'coins' => 'integer',
+            'last_daily_claim_at' => 'datetime',
         ];
     }
 

@@ -212,6 +212,47 @@ function collectLeafKeys(obj, prefix = '') {
     return keys;
 }
 
+/**
+ * Walk all leaf entries (path + value) inside a locale JSON object.
+ *
+ * @param {Record<string, unknown>} obj
+ * @param {string} prefix
+ * @returns {[string, unknown][]}
+ */
+function collectLeafEntries(obj, prefix = '') {
+    /** @type {[string, unknown][]} */
+    const entries = [];
+
+    for (const [k, v] of Object.entries(obj)) {
+        const full = prefix ? `${prefix}.${k}` : k;
+        if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+            entries.push(...collectLeafEntries(v, full));
+        } else {
+            entries.push([full, v]);
+        }
+    }
+
+    return entries;
+}
+
+/**
+ * vue-i18n treats a bare `@` as the start of linked-message syntax and throws
+ * "Invalid linked format" at runtime when a message contains one (e.g. an email
+ * placeholder). The literal `@` must be written as `{'@'}`. This check flags any
+ * message that still contains an unescaped `@` so the CI gate catches the
+ * mistake before it reaches the browser.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function containsUnescapedAt(value) {
+    if (typeof value !== 'string') {
+        return false;
+    }
+
+    return value.replaceAll("{'@'}", '').includes('@');
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -304,6 +345,26 @@ for (const locale of LOCALES) {
     }
 }
 
+// 6. Flag messages that would crash vue-i18n at runtime (unescaped `@`)
+/** @type {{ locale: string, key: string, value: string }[]} */
+const unescapedAtMessages = [];
+
+for (const locale of LOCALES) {
+    for (const [namespace, nsData] of Object.entries(
+        localeData[locale] || {},
+    )) {
+        for (const [leaf, value] of collectLeafEntries(nsData)) {
+            if (containsUnescapedAt(value)) {
+                unescapedAtMessages.push({
+                    locale,
+                    key: `${namespace}.${leaf}`,
+                    value: String(value),
+                });
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
@@ -352,20 +413,35 @@ if (deadKeys.length > 0) {
     console.log('');
 }
 
+// Unescaped `@` (compile hazard)
+if (unescapedAtMessages.length > 0) {
+    hasErrors = true;
+    console.log(
+        '❌ Messages with unescaped "@" (vue-i18n treats it as linked-message',
+    );
+    console.log(
+        '   syntax and throws "Invalid linked format" at runtime — write `{\'@\'}`):',
+    );
+    for (const { locale, key, value } of unescapedAtMessages) {
+        console.log(`  - [${locale}] "${key}" = ${JSON.stringify(value)}`);
+    }
+    console.log('');
+}
+
 // Summary
 const totalMissing = missingKeys.length + namespaceErrors.length;
 
 console.log('──────────────────────────────────────────');
 console.log(`  Total: ${totalMissing} unique missing keys`);
 
-if (totalMissing === 0) {
+if (totalMissing === 0 && unescapedAtMessages.length === 0) {
     console.log('  ✅ All good!');
 } else {
-    console.log('  ❌ Fix the missing keys before committing.');
+    console.log('  ❌ Fix the issues above before committing.');
 }
 
 console.log(`  Dynamic keys to review: ${allDynamicRefs.length}`);
 console.log(`  Dead keys (advisory): ${deadKeys.length}`);
 console.log('──────────────────────────────────────────');
 
-process.exit(totalMissing > 0 ? 1 : 0);
+process.exit(totalMissing > 0 || unescapedAtMessages.length > 0 ? 1 : 0);

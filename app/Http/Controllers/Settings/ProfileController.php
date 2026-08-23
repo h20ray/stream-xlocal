@@ -10,8 +10,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Profile\Services\XLocalUsernameService;
 
 class ProfileController extends Controller
 {
@@ -20,9 +22,26 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $profile = app(XLocalUsernameService::class)->ensureFor($request->user());
+
+        // The middleware already cached the (null) summary for this request;
+        // drop it so the shell picks up the freshly created profile next page.
+        if ($profile->wasRecentlyCreated) {
+            Cache::forget('profile.summary.'.$request->user()->getAuthIdentifier());
+        }
+
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'profileIdentity' => [
+                'username' => $profile->username,
+                'bio' => $profile->bio,
+                'location' => $profile->location,
+                'website' => $profile->website,
+                'avatar_url' => $profile->avatar_url,
+                'banner_url' => $profile->banner_url,
+                'visibility' => $profile->visibility,
+            ],
         ]);
     }
 

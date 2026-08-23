@@ -8,6 +8,12 @@
         "framework"
     ],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/h20ray/ptcg-xlocal-package.git"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "inertiajs/inertia-laravel": "^3.0",
@@ -17,7 +23,8 @@
         "laravel/reverb": "^1.11",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "league/commonmark": "^2.9.0"
+        "league/commonmark": "^2.9.0",
+        "xlocal/ptcg-xlocal": "^0.1.0"
     },
     "require-dev": {
         "brianium/paratest": "^7.0",

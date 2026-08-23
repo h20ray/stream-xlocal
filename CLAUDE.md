@@ -308,6 +308,11 @@ This repo uses a two-branch model. Do not create feature branches for new work.
 
 **Never** create additional feature branches. **Never** open a PR from any branch other than `ongoing`. **Never** merge a PR unless explicitly asked — "do PR" means open it, not merge it.
 
+## PR Titles, Descriptions & Merge Messages
+
+- Every PR needs a descriptive title (conventional style, e.g. `fix(player): ...`) and a concise body listing what changed and why — never generic titles.
+- **When merging a PR into `main`, do not keep GitHub's default merge title `Merge pull request #N from h20ray/ongoing`** — it is untrackable. Replace it with the PR's descriptive title before confirming the merge (edit the merge-title box in the UI, or `gh pr merge <n> --merge --subject "<title>"`).
+
 === i18n ===
 
 # i18n: No Hardcoded User-Facing Strings
@@ -408,6 +413,16 @@ The audit also reports:
 - **Composition API:** Use `<script setup>` with TypeScript for all Vue components.
 - **State Management:** Keep state local or component-driven where possible. Prefer composables under `resources/js/composables/` for shared logic — this repo does not use Pinia.
 - **Component Architecture:** Break large interfaces down into small, isolated, reusable components inside `resources/js/components/`, co-located in feature subfolders (e.g. `resources/js/pages/radio/edit/tabs/`).
+
+## Custom Slash Commands
+
+Project-local commands in `.claude/commands/` (run with `/<name>`):
+
+- **`/pre-pr`** — Review-only pre-PR report on all uncommitted changes. Identifies bugs, leaks, race conditions, missing guards, i18n gaps, monoliths, DRY violations, CI risks. Per-finding: file, line, severity, fix. Does **not** edit files or run checks.
+- **`/pr`** — Full pre-PR pass: review all uncommitted changes, **fix all valid and actionable issues**, then run the complete CI-equivalent validation (`npm run build`, `npm run types:check`, `npm run lint:check`, `npm run format:check`, `audit-translations.js`, `composer validate`, `composer audit`, `composer types:check`, `vendor/bin/pint`, `php artisan test`), re-review the final diff, and produce a report with recommended PR title/description. Does not commit/push/open the PR.
+- **`/commit`** — Review all open PRs — per-file/line findings (memory leaks, timer accumulation, race conditions, missing guards, error handling, i18n, DRY, legacy Vuex, types, security) — then, only after findings are resolved and CI passes locally, merge verified PRs into `main`. Never merges with unresolved HIGH/MED findings or failing CI.
+
+For commit/PR hygiene in this repo: work on `ongoing` (never create feature branches), open PRs via `gh pr create --base main --head ongoing`, never merge a PR yourself unless asked, and when merging always use a descriptive merge title (never `Merge pull request #N from h20ray/ongoing`). See `.claude/skills/git-workflow/SKILL.md` and `.claude/skills/ci-gates/SKILL.md` for the authoritative workflow and gates.
 
 ## Verification Protocol
 Before marking a task as complete, you must:

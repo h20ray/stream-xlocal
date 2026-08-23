@@ -27,6 +27,7 @@ class PwaTest extends TestCase
         $this->assertEquals('/', $json['start_url']);
         $this->assertEquals('/', $json['id']);
         $this->assertEquals('/', $json['scope']);
+        $this->assertEquals(['music', 'entertainment'], $json['categories']);
         $this->assertCount(5, $json['icons']);
     }
 
@@ -113,6 +114,7 @@ class PwaTest extends TestCase
         $this->assertStringContainsString('premium-station-fm', $json['start_url']);
         $this->assertEquals($json['start_url'], $json['id']);
         $this->assertEquals($json['start_url'], $json['scope']);
+        $this->assertEquals(['music', 'entertainment'], $json['categories']);
         $this->assertEquals('https://example.com/logo.png', $json['icons'][0]['src']);
     }
 
