@@ -5,6 +5,7 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../../vendor/xlocal/ptcg-xlocal/resources/js/**/*.{vue,ts,js}';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -87,6 +88,36 @@
             'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
             'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
             'Noto Color Emoji';
+    }
+
+    /* Hide scrollbar for Chrome, Safari and Opera */
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+    /* Hide scrollbar for IE, Edge and Firefox */
+    .scrollbar-none {
+        -ms-overflow-style: none; /* IE and Edge */
+        scrollbar-width: none; /* Firefox */
+    }
+
+    /* Mobile safe area helpers */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 1rem);
+    }
+    .pt-safe {
+        padding-top: env(safe-area-inset-top, 0.5rem);
+    }
+
+    /* Momentum Touch Scrolling */
+    .touch-scroll {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Prevent text/image drag on touch games */
+    .touch-game-container {
+        touch-action: pan-y pinch-zoom;
+        user-select: none;
+        -webkit-user-select: none;
     }
 }
 
