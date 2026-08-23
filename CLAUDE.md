@@ -414,6 +414,16 @@ The audit also reports:
 - **State Management:** Keep state local or component-driven where possible. Prefer composables under `resources/js/composables/` for shared logic — this repo does not use Pinia.
 - **Component Architecture:** Break large interfaces down into small, isolated, reusable components inside `resources/js/components/`, co-located in feature subfolders (e.g. `resources/js/pages/radio/edit/tabs/`).
 
+## Custom Slash Commands
+
+Project-local commands in `.claude/commands/` (run with `/<name>`):
+
+- **`/pre-pr`** — Review-only pre-PR report on all uncommitted changes. Identifies bugs, leaks, race conditions, missing guards, i18n gaps, monoliths, DRY violations, CI risks. Per-finding: file, line, severity, fix. Does **not** edit files or run checks.
+- **`/pr`** — Full pre-PR pass: review all uncommitted changes, **fix all valid and actionable issues**, then run the complete CI-equivalent validation (`npm run build`, `npm run types:check`, `npm run lint:check`, `npm run format:check`, `audit-translations.js`, `composer validate`, `composer audit`, `composer types:check`, `vendor/bin/pint`, `php artisan test`), re-review the final diff, and produce a report with recommended PR title/description. Does not commit/push/open the PR.
+- **`/commit`** — Review all open PRs — per-file/line findings (memory leaks, timer accumulation, race conditions, missing guards, error handling, i18n, DRY, legacy Vuex, types, security) — then, only after findings are resolved and CI passes locally, merge verified PRs into `main`. Never merges with unresolved HIGH/MED findings or failing CI.
+
+For commit/PR hygiene in this repo: work on `ongoing` (never create feature branches), open PRs via `gh pr create --base main --head ongoing`, never merge a PR yourself unless asked, and when merging always use a descriptive merge title (never `Merge pull request #N from h20ray/ongoing`). See `.claude/skills/git-workflow/SKILL.md` and `.claude/skills/ci-gates/SKILL.md` for the authoritative workflow and gates.
+
 ## Verification Protocol
 Before marking a task as complete, you must:
 1. Run `php artisan test` to ensure no backend regressions occur.
