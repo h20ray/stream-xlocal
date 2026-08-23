@@ -199,9 +199,9 @@ describe('useAudioPlayback stale retry guard', () => {
 
         expect(playback.getRetryTimer()).toBe(true);
 
-        // Fire only the retry timer (1s). Advancing past the 10s load timeout
+        // Fire only the retry timer (2000ms). Advancing past the 10s load timeout
         // would re-enter handleStreamFailure and cancel what we're asserting.
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(2000);
 
         // Guard still up → recover ran → initAudio started a load timeout.
         expect(playback.getLoadTimeout()).toBe(true);

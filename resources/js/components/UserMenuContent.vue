@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { LogOut, Settings, Star } from '@lucide/vue';
+import { LogOut, Settings, Star, UserRound } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenuGroup,
@@ -9,6 +9,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { useProfile } from '@/composables/useProfile';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -25,6 +26,8 @@ const isRewardPluginEnabled = computed(
             ?.reward_plugin_enabled ?? false,
 );
 
+const { profile, profileUrl } = useProfile();
+
 const handleLogout = () => {
     router.flushAll();
 };
@@ -40,6 +43,16 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem :as-child="true">
+            <Link
+                class="block flex w-full cursor-pointer items-center"
+                :href="profileUrl"
+                :prefetch="profile ? true : false"
+            >
+                <UserRound class="mr-2 h-4 w-4" />
+                {{ $t('profile.nav.my_profile') }}
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem v-if="isRewardPluginEnabled" :as-child="true">
             <Link
                 class="block flex w-full cursor-pointer items-center"

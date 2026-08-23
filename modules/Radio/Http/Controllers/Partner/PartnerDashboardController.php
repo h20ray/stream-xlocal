@@ -127,7 +127,7 @@ class PartnerDashboardController extends Controller
                 ['alias' => $validated['custom_slug']]
             );
         } else {
-            $station->routeAlias()?->delete();
+            $station->routeAlias()->delete();
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('SEO settings updated successfully.')]);

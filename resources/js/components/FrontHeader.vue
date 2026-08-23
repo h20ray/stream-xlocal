@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Home, Monitor, Moon, Sun, Zap } from '@lucide/vue';
+import { Home, Monitor, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useAppearance } from '@/composables/useAppearance';
+import { useProfile } from '@/composables/useProfile';
 import type { Appearance } from '@/types';
 
 const page = usePage();
 const { t } = useI18n();
 const { appearance, updateAppearance } = useAppearance();
+const { profile } = useProfile();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
-const isRewardPluginEnabled = computed(
-    () =>
-        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
-            ?.reward_plugin_enabled ?? false,
-);
 
 type Props = {
     hideSidebarToggle?: boolean;
@@ -71,21 +68,34 @@ function toggleTheme(): void {
     >
         <div class="flex flex-1 items-center gap-2">
             <SidebarTrigger v-if="!hideSidebarToggle" class="-ml-1" />
-            <!-- When the sidebar is hidden (premium PWA standalone) the logo
-                 dropdown is the only in-app navigation, so show it in the header. -->
-            <NavLogoDropdown v-else />
         </div>
 
-        <template v-if="isLoggedIn && isRewardPluginEnabled">
-            <Link href="/rewards">
+        <template v-if="isLoggedIn && profile">
+            <Link
+                :href="profile.profile_url"
+                :title="$t('profile.nav.my_profile')"
+            >
                 <Badge
                     variant="outline"
-                    class="cursor-pointer gap-1 px-3 py-1 transition-colors hover:bg-accent"
+                    class="cursor-pointer gap-1.5 border-primary/30 bg-background/50 py-1 pr-3 pl-1 backdrop-blur-md transition-colors hover:bg-accent"
                 >
-                    <Zap class="size-3.5 fill-amber-500 text-amber-500" />
-                    <span class="text-xs font-semibold">{{
-                        $t('rewards.nav.my_rewards')
-                    }}</span>
+                    <Avatar class="size-6 overflow-hidden rounded-full">
+                        <AvatarImage
+                            v-if="profile.avatar_url"
+                            :src="profile.avatar_url"
+                            :alt="$t('profile.nav.my_profile')"
+                        />
+                        <AvatarFallback class="text-[10px]">
+                            {{ profile.level }}
+                        </AvatarFallback>
+                    </Avatar>
+                    <span class="text-xs font-semibold">
+                        {{
+                            $t('profile.header.level_label', {
+                                level: profile.level,
+                            })
+                        }}
+                    </span>
                 </Badge>
             </Link>
         </template>

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/composables/useInitials';
+import { useProfile } from '@/composables/useProfile';
 import type { User } from '@/types';
 
 type Props = {
@@ -14,16 +15,20 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { getInitials } = useInitials();
+const { profile } = useProfile();
 
-// Compute whether we should show the avatar image
-const showAvatar = computed(
-    () => props.user.avatar && props.user.avatar !== '',
+// Profile avatar is the canonical source; fall back to the legacy user photo
+// for accounts that never created a profile row yet.
+const avatarUrl = computed<string | null>(
+    () => profile.value?.avatar_url || props.user.avatar || null,
 );
+
+const showAvatar = computed(() => !!avatarUrl.value);
 </script>
 
 <template>
     <Avatar class="h-8 w-8 overflow-hidden rounded-lg">
-        <AvatarImage v-if="showAvatar" :src="user.avatar!" :alt="user.name" />
+        <AvatarImage v-if="showAvatar" :src="avatarUrl!" :alt="user.name" />
         <AvatarFallback class="rounded-lg text-black dark:text-white">
             {{ getInitials(user.name) }}
         </AvatarFallback>

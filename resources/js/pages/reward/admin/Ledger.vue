@@ -106,7 +106,9 @@ function submitAdjustment(): void {
 
         <Card class="border-border bg-card shadow-xs">
             <CardHeader class="pb-4">
-                <CardTitle>{{ $t('rewards.admin.system_transactions') }}</CardTitle>
+                <CardTitle>{{
+                    $t('rewards.admin.system_transactions')
+                }}</CardTitle>
                 <CardDescription>
                     {{ $t('rewards.admin.ledger_audit_desc') }}
                 </CardDescription>
@@ -115,12 +117,24 @@ function submitAdjustment(): void {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>{{ $t('rewards.admin.col_timestamp') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_user') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_type') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_amount') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_currency') }}</TableHead>
-                            <TableHead>{{ $t('rewards.admin.col_reference') }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_timestamp')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_user')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_type')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_amount')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_currency')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.admin.col_reference')
+                            }}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -144,22 +158,34 @@ function submitAdjustment(): void {
                             </TableCell>
                             <TableCell
                                 class="font-semibold"
-                                :class="evt.amount >= 0 ? 'text-emerald-500' : 'text-rose-500'"
+                                :class="
+                                    evt.amount >= 0
+                                        ? 'text-emerald-500'
+                                        : 'text-rose-500'
+                                "
                             >
                                 {{
                                     evt.amount >= 0
-                                        ? $t('rewards.hub.earned_amount', { amount: evt.amount })
+                                        ? $t('rewards.hub.earned_amount', {
+                                              amount: evt.amount,
+                                          })
                                         : evt.amount
                                 }}
                             </TableCell>
                             <TableCell>
                                 <Badge
-                                    :variant="evt.currency === 'points' ? 'default' : 'secondary'"
+                                    :variant="
+                                        evt.currency === 'points'
+                                            ? 'default'
+                                            : 'secondary'
+                                    "
                                 >
                                     {{ evt.currency.toUpperCase() }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="font-mono text-xs text-muted-foreground">
+                            <TableCell
+                                class="font-mono text-xs text-muted-foreground"
+                            >
                                 {{ evt.reference_id }}
                             </TableCell>
                         </TableRow>
@@ -192,7 +218,9 @@ function submitAdjustment(): void {
                     <Label>{{ $t('rewards.admin.adjust_user') }}</Label>
                     <Select v-model="adjustForm.user_id">
                         <SelectTrigger>
-                            <SelectValue :placeholder="$t('rewards.admin.adjust_user')" />
+                            <SelectValue
+                                :placeholder="$t('rewards.admin.adjust_user')"
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -210,11 +238,19 @@ function submitAdjustment(): void {
                     <Label>{{ $t('rewards.admin.adjust_currency') }}</Label>
                     <Select v-model="adjustForm.currency">
                         <SelectTrigger>
-                            <SelectValue :placeholder="$t('rewards.admin.select_currency')" />
+                            <SelectValue
+                                :placeholder="
+                                    $t('rewards.admin.select_currency')
+                                "
+                            />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="points">{{ $t('rewards.admin.currency_points') }}</SelectItem>
-                            <SelectItem value="xp">{{ $t('rewards.admin.currency_xp') }}</SelectItem>
+                            <SelectItem value="points">{{
+                                $t('rewards.admin.currency_points')
+                            }}</SelectItem>
+                            <SelectItem value="xp">{{
+                                $t('rewards.admin.currency_xp')
+                            }}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -224,7 +260,9 @@ function submitAdjustment(): void {
                     <Input
                         v-model.number="adjustForm.amount"
                         type="number"
-                        :placeholder="$t('rewards.admin.adjust_amount_placeholder')"
+                        :placeholder="
+                            $t('rewards.admin.adjust_amount_placeholder')
+                        "
                     />
                 </div>
 
@@ -232,7 +270,9 @@ function submitAdjustment(): void {
                     <Label>{{ $t('rewards.admin.adjust_reason') }}</Label>
                     <Input
                         v-model="adjustForm.reason"
-                        :placeholder="$t('rewards.admin.adjust_reason_placeholder')"
+                        :placeholder="
+                            $t('rewards.admin.adjust_reason_placeholder')
+                        "
                     />
                 </div>
             </div>

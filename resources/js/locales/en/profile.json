@@ -1,0 +1,35 @@
+{
+    "favorites": {
+        "desc": "Stations you follow with the heart button.",
+        "empty": "No favorite stations yet — tap the heart on a station to save it.",
+        "title": "Favorite Stations"
+    },
+    "header": {
+        "level_label": "Lv {level}"
+    },
+    "hero": {
+        "edit_profile": "Edit Profile",
+        "member_since": "Member since {date}",
+        "private_badge": "Private"
+    },
+    "nav": {
+        "my_profile": "My Profile"
+    },
+    "recent": {
+        "desc": "The stations you tuned into most recently.",
+        "empty": "No listening history yet — start playing a station!",
+        "last_listened": "Last played {date}",
+        "title": "Recently Played"
+    },
+    "seo": {
+        "description": "{name} ({'@'}{username}) on X-Local Radio"
+    },
+    "stats": {
+        "level": "Level",
+        "listening_time": "Listening Time",
+        "points": "Points",
+        "points_hint": "Earned by listening",
+        "streak": "Day Streak",
+        "streak_hint": "Listen 10 minutes a day to keep it alive"
+    }
+}

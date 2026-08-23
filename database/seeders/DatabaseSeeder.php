@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Andoru Ray',
                 'password' => bcrypt('admin'),
                 'role' => UserRole::SuperAdmin,
+                'email_verified_at' => now(),
                 'password_changed_at' => now(),
             ]
         );

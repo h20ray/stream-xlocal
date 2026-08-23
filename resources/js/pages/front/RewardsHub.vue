@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, usePoll } from '@inertiajs/vue3';
 import { Flame, Headphones, History, Star, Zap } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -19,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { formatDuration } from '@/lib/duration';
 
 type HistoryItem = {
     id: string;
@@ -52,14 +53,22 @@ const { t, te } = useI18n();
 
 const isPointsUpdated = ref(false);
 const isXpUpdated = ref(false);
+let pointsResetTimer: ReturnType<typeof setTimeout> | null = null;
+let xpResetTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(
     () => props.rewards.points,
     (newVal, oldVal) => {
         if (oldVal !== undefined && newVal > oldVal) {
             isPointsUpdated.value = true;
-            setTimeout(() => {
+
+            if (pointsResetTimer) {
+                clearTimeout(pointsResetTimer);
+            }
+
+            pointsResetTimer = setTimeout(() => {
                 isPointsUpdated.value = false;
+                pointsResetTimer = null;
             }, 1200);
         }
     },
@@ -70,31 +79,37 @@ watch(
     (newVal, oldVal) => {
         if (oldVal !== undefined && newVal > oldVal) {
             isXpUpdated.value = true;
-            setTimeout(() => {
+
+            if (xpResetTimer) {
+                clearTimeout(xpResetTimer);
+            }
+
+            xpResetTimer = setTimeout(() => {
                 isXpUpdated.value = false;
+                xpResetTimer = null;
             }, 1200);
         }
     },
 );
+
+onUnmounted(() => {
+    if (pointsResetTimer) {
+        clearTimeout(pointsResetTimer);
+    }
+
+    if (xpResetTimer) {
+        clearTimeout(xpResetTimer);
+    }
+});
 
 // Inertia v3 native polling: automatically pauses when tab is hidden, cancels on unmount, and avoids request piling
 usePoll(15000, {
     only: ['rewards', 'history'],
 });
 
-function formatDuration(seconds: number): string {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-
-    if (hrs > 0) {
-        return `${hrs}${t('rewards.hub.h_short')} ${mins}${t('rewards.hub.m_short')}`;
-    }
-
-    return `${mins}${t('rewards.hub.m_short')}`;
-}
-
 function getActivityLabel(type: string): string {
     const translationKey = `rewards.hub.activity_${type}`;
+
     return te(translationKey) ? t(translationKey) : type;
 }
 </script>
@@ -184,7 +199,7 @@ function getActivityLabel(type: string): string {
                         class="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
                     >
                         <div
-                            class="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 transition-all duration-700 ease-out shadow-xs"
+                            class="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 shadow-xs transition-all duration-700 ease-out"
                             :style="{
                                 width: `${Math.min(100, Math.max(0, props.rewards.progress * 100))}%`,
                             }"
@@ -196,14 +211,19 @@ function getActivityLabel(type: string): string {
             <!-- Points Balance Card -->
             <Card
                 class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                :class="{ 'ring-2 ring-amber-500/50 bg-amber-500/5': isPointsUpdated }"
+                :class="{
+                    'bg-amber-500/5 ring-2 ring-amber-500/50': isPointsUpdated,
+                }"
             >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
                             $t('rewards.hub.points_balance')
                         }}</CardDescription>
-                        <Zap class="size-5 text-amber-500" :class="{ 'animate-bounce': isPointsUpdated }" />
+                        <Zap
+                            class="size-5 text-amber-500"
+                            :class="{ 'animate-bounce': isPointsUpdated }"
+                        />
                     </div>
                     <CardTitle
                         class="text-3xl font-bold text-amber-500 transition-all duration-500"
@@ -220,7 +240,9 @@ function getActivityLabel(type: string): string {
             </Card>
 
             <!-- Total Listening Time Card -->
-            <Card class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+            <Card
+                class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
@@ -232,6 +254,11 @@ function getActivityLabel(type: string): string {
                         {{
                             formatDuration(
                                 props.rewards.totalEligibleSeconds,
+                                t,
+                                {
+                                    hShort: 'rewards.hub.h_short',
+                                    mShort: 'rewards.hub.m_short',
+                                },
                             )
                         }}
                     </CardTitle>
@@ -248,13 +275,15 @@ function getActivityLabel(type: string): string {
             </Card>
 
             <!-- Active Streak Card -->
-            <Card class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+            <Card
+                class="border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
                 <CardHeader class="pb-2">
                     <div class="flex items-center justify-between">
                         <CardDescription>{{
                             $t('rewards.hub.daily_streak')
                         }}</CardDescription>
-                        <Flame class="size-5 text-rose-500 animate-pulse" />
+                        <Flame class="size-5 animate-pulse text-rose-500" />
                     </div>
                     <CardTitle class="text-3xl font-bold text-rose-500">
                         {{
@@ -277,9 +306,7 @@ function getActivityLabel(type: string): string {
             <CardHeader class="pb-4">
                 <div class="flex items-center gap-2">
                     <History class="size-5 text-muted-foreground" />
-                    <CardTitle>{{
-                        $t('rewards.hub.history_title')
-                    }}</CardTitle>
+                    <CardTitle>{{ $t('rewards.hub.history_title') }}</CardTitle>
                 </div>
                 <CardDescription>
                     {{ $t('rewards.hub.history_desc') }}
@@ -289,10 +316,18 @@ function getActivityLabel(type: string): string {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>{{ $t('rewards.hub.col_date') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_activity') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_earned') }}</TableHead>
-                            <TableHead>{{ $t('rewards.hub.col_currency') }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_date')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_activity')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_earned')
+                            }}</TableHead>
+                            <TableHead>{{
+                                $t('rewards.hub.col_currency')
+                            }}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -305,7 +340,10 @@ function getActivityLabel(type: string): string {
                                 {{ new Date(item.created_at).toLocaleString() }}
                             </TableCell>
                             <TableCell>
-                                <Badge variant="outline" class="transition-all duration-300 hover:border-primary/40">
+                                <Badge
+                                    variant="outline"
+                                    class="transition-all duration-300 hover:border-primary/40"
+                                >
                                     {{ getActivityLabel(item.type) }}
                                 </Badge>
                             </TableCell>

@@ -4,10 +4,12 @@ import {
     Compass,
     Home,
     LogIn,
+    PackageOpen,
     Radio,
     Star,
     TrendingUp,
     UserPlus,
+    UserRound,
     X,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -26,11 +28,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useProfile } from '@/composables/useProfile';
 import { usePwaInstall } from '@/composables/usePwaInstall';
 
 const page = usePage();
 const { t } = useI18n();
 const { showIosPrompt, closeIosPrompt } = usePwaInstall();
+const { profileUrl } = useProfile();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 const isRewardPluginEnabled = computed(
@@ -42,6 +46,19 @@ const isTopChartEnabled = computed(
     () =>
         !!(page.props.siteSettings as { top_chart_enabled?: boolean })
             ?.top_chart_enabled,
+);
+const isPtcgPluginEnabled = computed(
+    () =>
+        !!(page.props.siteSettings as { ptcg_plugin_enabled?: boolean })
+            ?.ptcg_plugin_enabled,
+);
+const ptcgNavItems = computed(() =>
+    isPtcgPluginEnabled.value
+        ? [
+              { href: '/ptcg/binder', key: 'ptcg.nav.binder' },
+              { href: '/ptcg/packs', key: 'ptcg.nav.pack_shop' },
+          ]
+        : [],
 );
 </script>
 
@@ -103,6 +120,27 @@ const isTopChartEnabled = computed(
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem v-if="isLoggedIn">
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('profile.nav.my_profile')"
+                        >
+                            <Link :href="profileUrl">
+                                <UserRound class="size-4" />
+                                <span>{{ t('profile.nav.my_profile') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <template v-for="item in ptcgNavItems" :key="item.href">
+                        <SidebarMenuItem v-if="isLoggedIn">
+                            <SidebarMenuButton as-child :tooltip="t(item.key)">
+                                <Link :href="item.href">
+                                    <PackageOpen class="size-4" />
+                                    <span>{{ t(item.key) }}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </template>
                 </SidebarMenu>
             </SidebarGroup>
 

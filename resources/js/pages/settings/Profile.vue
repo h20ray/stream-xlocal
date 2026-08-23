@@ -9,6 +9,8 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import ProfileIdentityForm from '@/pages/settings/profile/ProfileIdentityForm.vue';
+import type { ProfileIdentityData } from '@/pages/settings/profile/types';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -28,6 +30,10 @@ const user = computed(() => page.props.auth.user);
 const isSuperAdmin = computed(
     () => (page.props.auth.user as { role?: string })?.role === 'super_admin',
 );
+
+defineProps<{
+    profileIdentity: ProfileIdentityData;
+}>();
 </script>
 
 <template>
@@ -43,7 +49,8 @@ const isSuperAdmin = computed(
         />
 
         <Form
-            v-bind="ProfileController.update()"
+            :action="ProfileController.update().url"
+            method="patch"
             class="space-y-6"
             v-slot="{ errors, processing }"
         >
@@ -109,6 +116,8 @@ const isSuperAdmin = computed(
             </div>
         </Form>
     </div>
+
+    <ProfileIdentityForm :identity="profileIdentity" />
 
     <DeleteUser v-if="!isSuperAdmin" />
 </template>

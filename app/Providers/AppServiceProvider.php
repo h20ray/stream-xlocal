@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Setting;
+use App\Services\Ptcg\RewardTrainerWallet;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use XLocal\Ptcg\Contracts\TrainerWallet;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
         if (! file_exists(storage_path('installed'))) {
             config(['session.driver' => 'file']);
         }
+
+        // Decouple the ptcg engine from the Reward module: the engine consumes
+        // the TrainerWallet contract; this host bridges it to the coin ledger.
+        $this->app->bind(TrainerWallet::class, RewardTrainerWallet::class);
     }
 
     /**

@@ -1,0 +1,35 @@
+{
+    "favorites": {
+        "desc": "Stasiun yang Anda ikuti dengan tombol hati.",
+        "empty": "Belum ada stasiun favorit — ketuk ikon hati di stasiun untuk menyimpannya.",
+        "title": "Stasiun Favorit"
+    },
+    "header": {
+        "level_label": "Lv {level}"
+    },
+    "hero": {
+        "edit_profile": "Edit Profil",
+        "member_since": "Bergabung sejak {date}",
+        "private_badge": "Pribadi"
+    },
+    "nav": {
+        "my_profile": "Profil Saya"
+    },
+    "recent": {
+        "desc": "Stasiun yang baru-baru ini Anda dengarkan.",
+        "empty": "Belum ada riwayat mendengarkan — mulai putar stasiun!",
+        "last_listened": "Terakhir diputar {date}",
+        "title": "Baru Saja Diputar"
+    },
+    "seo": {
+        "description": "{name} ({'@'}{username}) di X-Local Radio"
+    },
+    "stats": {
+        "level": "Level",
+        "listening_time": "Waktu Mendengar",
+        "points": "Poin",
+        "points_hint": "Didapat dari mendengarkan",
+        "streak": "Streak Harian",
+        "streak_hint": "Dengarkan 10 menit sehari untuk mempertahankannya"
+    }
+}

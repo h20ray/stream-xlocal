@@ -44,7 +44,8 @@ defineOptions({
         />
 
         <Form
-            v-bind="SecurityController.update()"
+            :action="SecurityController.update().url"
+            method="put"
             :options="{
                 preserveScroll: true,
             }"
