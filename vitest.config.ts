@@ -7,6 +7,12 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+            '@ptcg': fileURLToPath(
+                new URL(
+                    './vendor/xlocal/ptcg-xlocal/resources/js',
+                    import.meta.url,
+                ),
+            ),
         },
     },
     test: {
