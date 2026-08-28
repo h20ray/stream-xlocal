@@ -2,25 +2,30 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { Save } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import CardCardEconomy from '@/pages/reward/admin/settings/CardCardEconomy.vue';
+import CardCoinRewards from '@/pages/reward/admin/settings/CardCoinRewards.vue';
+import CardHappyHour from '@/pages/reward/admin/settings/CardHappyHour.vue';
+import CardMultipliers from '@/pages/reward/admin/settings/CardMultipliers.vue';
+import CardTimers from '@/pages/reward/admin/settings/CardTimers.vue';
 
 type SettingsProps = {
     settings: {
         points_per_minute: number;
         xp_per_minute: number;
+        coins_per_chunk: number;
+        max_daily_listening_coins: number;
+        happy_hour_enabled: boolean;
+        happy_hour_start: string;
+        happy_hour_end: string;
+        happy_hour_multiplier: number;
         reward_interval_seconds: number;
         heartbeat_interval_seconds: number;
+        max_heartbeat_delta_seconds: number;
         session_expiration_seconds: number;
         min_streak_qualifying_seconds: number;
         max_daily_eligible_seconds: number;
+        ptcg_daily_claim_bonus: number;
+        ptcg_pack_cost: number;
     };
 };
 
@@ -29,11 +34,20 @@ const props = defineProps<SettingsProps>();
 const form = useForm({
     points_per_minute: props.settings.points_per_minute,
     xp_per_minute: props.settings.xp_per_minute,
+    coins_per_chunk: props.settings.coins_per_chunk,
+    max_daily_listening_coins: props.settings.max_daily_listening_coins,
+    happy_hour_enabled: props.settings.happy_hour_enabled,
+    happy_hour_start: props.settings.happy_hour_start,
+    happy_hour_end: props.settings.happy_hour_end,
+    happy_hour_multiplier: props.settings.happy_hour_multiplier,
     reward_interval_seconds: props.settings.reward_interval_seconds,
     heartbeat_interval_seconds: props.settings.heartbeat_interval_seconds,
+    max_heartbeat_delta_seconds: props.settings.max_heartbeat_delta_seconds,
     session_expiration_seconds: props.settings.session_expiration_seconds,
     min_streak_qualifying_seconds: props.settings.min_streak_qualifying_seconds,
     max_daily_eligible_seconds: props.settings.max_daily_eligible_seconds,
+    ptcg_daily_claim_bonus: props.settings.ptcg_daily_claim_bonus,
+    ptcg_pack_cost: props.settings.ptcg_pack_cost,
 });
 
 function submit(): void {
@@ -63,167 +77,10 @@ function submit(): void {
             </Button>
         </div>
 
-        <!-- Reward Multipliers Card -->
-        <Card class="border-border bg-card shadow-xs">
-            <CardHeader>
-                <CardTitle>{{ $t('rewards.admin.settings_title') }}</CardTitle>
-                <CardDescription>
-                    {{ $t('rewards.admin.settings_multipliers_desc') }}
-                </CardDescription>
-            </CardHeader>
-            <CardContent class="grid gap-6 sm:grid-cols-2">
-                <div class="space-y-2">
-                    <Label for="points_per_minute">{{
-                        $t('rewards.admin.points_per_minute')
-                    }}</Label>
-                    <Input
-                        id="points_per_minute"
-                        v-model.number="form.points_per_minute"
-                        type="number"
-                        min="0"
-                        max="1000"
-                    />
-                    <p
-                        v-if="form.errors.points_per_minute"
-                        class="text-xs text-destructive"
-                    >
-                        {{ form.errors.points_per_minute }}
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="xp_per_minute">{{
-                        $t('rewards.admin.xp_per_minute')
-                    }}</Label>
-                    <Input
-                        id="xp_per_minute"
-                        v-model.number="form.xp_per_minute"
-                        type="number"
-                        min="0"
-                        max="1000"
-                    />
-                    <p
-                        v-if="form.errors.xp_per_minute"
-                        class="text-xs text-destructive"
-                    >
-                        {{ form.errors.xp_per_minute }}
-                    </p>
-                </div>
-            </CardContent>
-        </Card>
-
-        <!-- Timers & Anti-Abuse Configuration Card -->
-        <Card class="border-border bg-card shadow-xs">
-            <CardHeader>
-                <CardTitle>{{
-                    $t('rewards.admin.anti_abuse_title')
-                }}</CardTitle>
-                <CardDescription>
-                    {{ $t('rewards.admin.anti_abuse_desc') }}
-                </CardDescription>
-            </CardHeader>
-            <CardContent class="grid gap-6 sm:grid-cols-2">
-                <div class="space-y-2">
-                    <Label for="reward_interval_seconds">{{
-                        $t('rewards.admin.reward_interval')
-                    }}</Label>
-                    <Input
-                        id="reward_interval_seconds"
-                        v-model.number="form.reward_interval_seconds"
-                        type="number"
-                        min="60"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        {{
-                            $t('rewards.admin.reward_interval_hint', {
-                                seconds: form.reward_interval_seconds,
-                                minutes: Math.round(
-                                    form.reward_interval_seconds / 60,
-                                ),
-                            })
-                        }}
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="heartbeat_interval_seconds">{{
-                        $t('rewards.admin.heartbeat_interval')
-                    }}</Label>
-                    <Input
-                        id="heartbeat_interval_seconds"
-                        v-model.number="form.heartbeat_interval_seconds"
-                        type="number"
-                        min="5"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        {{
-                            $t('rewards.admin.heartbeat_interval_hint', {
-                                seconds: form.heartbeat_interval_seconds,
-                            })
-                        }}
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="session_expiration_seconds">{{
-                        $t('rewards.admin.session_expiration')
-                    }}</Label>
-                    <Input
-                        id="session_expiration_seconds"
-                        v-model.number="form.session_expiration_seconds"
-                        type="number"
-                        min="30"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        {{
-                            $t('rewards.admin.session_expiration_hint', {
-                                seconds: form.session_expiration_seconds,
-                            })
-                        }}
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="min_streak_qualifying_seconds">{{
-                        $t('rewards.admin.streak_threshold')
-                    }}</Label>
-                    <Input
-                        id="min_streak_qualifying_seconds"
-                        v-model.number="form.min_streak_qualifying_seconds"
-                        type="number"
-                        min="60"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        {{
-                            $t('rewards.admin.streak_threshold_hint', {
-                                seconds: form.min_streak_qualifying_seconds,
-                                minutes: Math.round(
-                                    form.min_streak_qualifying_seconds / 60,
-                                ),
-                            })
-                        }}
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <Label for="max_daily_eligible_seconds">{{
-                        $t('rewards.admin.max_daily')
-                    }}</Label>
-                    <Input
-                        id="max_daily_eligible_seconds"
-                        v-model.number="form.max_daily_eligible_seconds"
-                        type="number"
-                        min="600"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        {{
-                            $t('rewards.admin.max_daily_hint', {
-                                seconds: form.max_daily_eligible_seconds,
-                            })
-                        }}
-                    </p>
-                </div>
-            </CardContent>
-        </Card>
+        <CardMultipliers :form="form" />
+        <CardCoinRewards :form="form" />
+        <CardHappyHour :form="form" />
+        <CardTimers :form="form" />
+        <CardCardEconomy :form="form" />
     </form>
 </template>

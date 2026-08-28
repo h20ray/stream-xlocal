@@ -3,6 +3,8 @@
 namespace Modules\Reward\Services;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,11 +25,10 @@ class XLocalListeningRewardService
      *
      * Runs inside a transaction that locks the session and balance rows so two
      * concurrent evaluations cannot both read the same projection and lose an
-     * update. Payouts are also capped by a daily ceiling (see
-     * `max_daily_eligible_seconds`) so scripted 24/7 heartbeats cannot farm more
-     * than a day's worth of eligible time.
+     * update. Payouts are also capped by daily ceilings (points/XP via
+     * `max_daily_eligible_seconds` and coins via `max_daily_listening_coins`).
      *
-     * @return array{rewarded_chunks: int, points_awarded: int, xp_awarded: int, new_level: int|null}
+     * @return array{rewarded_chunks: int, points_awarded: int, xp_awarded: int, coins_awarded: int, new_level: int|null}
      */
     public function evaluateAndAward(XLocalListeningSession $session): array
     {
@@ -43,13 +44,25 @@ class XLocalListeningRewardService
             'xp_per_minute',
             config('xlocal_reward.xp_per_minute', 1)
         );
-        $maxDailyEligibleSeconds = (int) config('xlocal_reward.max_daily_eligible_seconds', 28800);
+        $coinsPerChunk = (int) $this->settings->get(
+            'coins_per_chunk',
+            config('xlocal_reward.coins_per_chunk', 1)
+        );
+        $maxDailyEligibleSeconds = (int) $this->settings->get(
+            'max_daily_eligible_seconds',
+            config('xlocal_reward.max_daily_eligible_seconds', 28800)
+        );
+        $maxDailyListeningCoins = (int) $this->settings->get(
+            'max_daily_listening_coins',
+            config('xlocal_reward.max_daily_listening_coins', 20)
+        );
 
         if ($session->eligible_seconds - $session->rewarded_seconds < $intervalSeconds) {
             return [
                 'rewarded_chunks' => 0,
                 'points_awarded' => 0,
                 'xp_awarded' => 0,
+                'coins_awarded' => 0,
                 'new_level' => null,
             ];
         }
@@ -63,13 +76,20 @@ class XLocalListeningRewardService
                 'rewarded_chunks' => 0,
                 'points_awarded' => 0,
                 'xp_awarded' => 0,
+                'coins_awarded' => 0,
                 'new_level' => null,
             ];
         }
 
+        $happyHourMultiplier = (int) $this->settings->get(
+            'happy_hour_multiplier',
+            config('xlocal_reward.happy_hour_multiplier', 2)
+        );
+
         $chunksCount = 0;
         $pointsToAward = 0;
         $xpToAward = 0;
+        $coinsToAward = 0;
         $newLevelResult = null;
 
         DB::transaction(function () use (
@@ -79,10 +99,14 @@ class XLocalListeningRewardService
             $minutesPerChunk,
             $pointsPerMinute,
             $xpPerMinute,
+            $coinsPerChunk,
             $maxDailyEligibleSeconds,
+            $maxDailyListeningCoins,
+            $happyHourMultiplier,
             &$chunksCount,
             &$pointsToAward,
             &$xpToAward,
+            &$coinsToAward,
             &$newLevelResult
         ) {
             // Lock the session row so two concurrent evaluations cannot both
@@ -92,10 +116,15 @@ class XLocalListeningRewardService
                 ->lockForUpdate()
                 ->first() ?? $session;
 
-            // Enforce the daily accrual ceiling, derived from today's already-paid
-            // points so it survives across sessions. Chunks that would exceed the
-            // cap are simply not paid (they are not recorded, so they never
-            // double-pay either).
+            // Lock (or create) the user's balance row *before* computing today's
+            // accrual ceilings. This serializes every evaluation for a user across
+            // all of their sessions: two concurrent evaluations for different
+            // sessions would otherwise both read todayEarned=0 and each award up to
+            // the cap, letting spendable coins exceed the daily limit. The balance
+            // row's user_id primary key is the single stable lock to contend on.
+            $balance = $this->lockingBalance($user->id);
+
+            // Enforce the daily accrual ceiling for Points/XP
             $today = Carbon::today();
             $todayPaidPoints = (int) DB::table('xlocal_reward_events')
                 ->where('user_id', $user->id)
@@ -107,6 +136,15 @@ class XLocalListeningRewardService
                 ? (int) round($todayPaidPoints / $pointsPerMinute) * 60
                 : 0;
             $remainingToday = max(0, $maxDailyEligibleSeconds - $secondsPaidToday);
+
+            // Enforce the daily coin accrual ceiling
+            $todayEarnedCoins = (int) DB::table('xlocal_reward_events')
+                ->where('user_id', $user->id)
+                ->where('type', XLocalRewardEvent::TYPE_LISTENING_REWARD)
+                ->where('currency', XLocalRewardEvent::CURRENCY_COINS)
+                ->whereBetween('created_at', [$today->copy()->startOfDay(), $today->copy()->endOfDay()])
+                ->sum('amount');
+            $remainingCoinsToday = max(0, $maxDailyListeningCoins - $todayEarnedCoins);
 
             $unrewardedSeconds = $locked->eligible_seconds - $locked->rewarded_seconds;
             $chunksCount = (int) floor($unrewardedSeconds / $intervalSeconds);
@@ -120,6 +158,7 @@ class XLocalListeningRewardService
             $xpToAward = $chunksCount * $minutesPerChunk * $xpPerMinute;
 
             $startChunkIndex = (int) floor($locked->rewarded_seconds / $intervalSeconds);
+            $startAt = $locked->started_at->addSeconds($locked->rewarded_seconds);
 
             for ($i = 0; $i < $chunksCount; $i++) {
                 $chunkIndex = $startChunkIndex + $i;
@@ -150,23 +189,48 @@ class XLocalListeningRewardService
                     'metadata' => json_encode(['session_id' => $locked->id, 'station_id' => $locked->station_id]),
                     'created_at' => now(),
                 ]);
+
+                // 3. Coins Ledger Event (Idempotent insertOrIgnore if daily limit allows)
+                // Compute the multiplier per-chunk so a batch that straddles a
+                // happy-hour boundary (e.g. 21:59 - 22:01) awards each chunk at the
+                // multiplier active for that chunk's time.
+                $isHappy = $this->isHappyHour($startAt->addSeconds($intervalSeconds * $i));
+                $effectiveCoinsPerChunk = max(0, $coinsPerChunk * ($isHappy ? max(1, $happyHourMultiplier) : 1));
+
+                $coinsForChunk = min($effectiveCoinsPerChunk, $remainingCoinsToday);
+                if ($coinsForChunk > 0) {
+                    $remainingCoinsToday -= $coinsForChunk;
+                    $coinsToAward += $coinsForChunk;
+
+                    DB::table('xlocal_reward_events')->insertOrIgnore([
+                        'id' => (string) Str::uuid(),
+                        'user_id' => $user->id,
+                        'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
+                        'amount' => $coinsForChunk,
+                        'currency' => XLocalRewardEvent::CURRENCY_COINS,
+                        'source' => 'listening_session',
+                        'reference_id' => $referenceId,
+                        'metadata' => json_encode([
+                            'session_id' => $locked->id,
+                            'station_id' => $locked->station_id,
+                            'happy_hour' => $isHappy,
+                            'multiplier' => $isHappy ? $happyHourMultiplier : 1,
+                        ]),
+                        'created_at' => now(),
+                    ]);
+                }
             }
 
             // Update session rewarded_seconds
             $locked->increment('rewarded_seconds', $chunksCount * $intervalSeconds);
 
-            // Update user balance projection (locked so concurrent evaluations
-            // serialize their read-modify-write instead of losing an update).
-            $balance = XLocalUserRewardBalance::where('user_id', $user->id)
-                ->lockForUpdate()
-                ->firstOrCreate(
-                    ['user_id' => $user->id],
-                    ['points' => 0, 'xp' => 0, 'level' => 1]
-                );
-
+            // $balance was locked for update at the top of the transaction, so the
+            // read-modify-write below is already serialized against concurrent
+            // evaluations (see the lock comment above).
             $oldLevel = $balance->level;
             $newPoints = $balance->points + $pointsToAward;
             $newXP = $balance->xp + $xpToAward;
+            $newCoins = $balance->coins + $coinsToAward;
 
             $progression = $this->progressionService->calculateProgression($newXP);
             $newLevel = $progression['level'];
@@ -175,6 +239,7 @@ class XLocalListeningRewardService
                 'points' => $newPoints,
                 'xp' => $newXP,
                 'level' => $newLevel,
+                'coins' => $newCoins,
             ]);
 
             if ($newLevel > $oldLevel) {
@@ -200,8 +265,68 @@ class XLocalListeningRewardService
             'rewarded_chunks' => $chunksCount,
             'points_awarded' => $pointsToAward,
             'xp_awarded' => $xpToAward,
+            'coins_awarded' => $coinsToAward,
             'new_level' => $newLevelResult,
         ];
+    }
+
+    /**
+     * Check if peak listening time (Happy Hour) is currently active.
+     *
+     * Accepts any CarbonInterface so both the mutable Carbon default and the
+     * CarbonImmutable returned by the model's `datetime` cast work here.
+     */
+    public function isHappyHour(?CarbonInterface $time = null): bool
+    {
+        $enabled = filter_var(
+            $this->settings->get('happy_hour_enabled', config('xlocal_reward.happy_hour_enabled', true)),
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        if (! $enabled) {
+            return false;
+        }
+
+        $time ??= Carbon::now();
+        $startStr = (string) $this->settings->get('happy_hour_start', config('xlocal_reward.happy_hour_start', '19:00'));
+        $endStr = (string) $this->settings->get('happy_hour_end', config('xlocal_reward.happy_hour_end', '22:00'));
+
+        $currentTimeStr = $time->format('H:i');
+
+        if ($startStr <= $endStr) {
+            return $currentTimeStr >= $startStr && $currentTimeStr <= $endStr;
+        }
+
+        // Overnight range (e.g. 22:00 - 04:00)
+        return $currentTimeStr >= $startStr || $currentTimeStr <= $endStr;
+    }
+
+    /**
+     * Lock (or create) the user's balance row for an update.
+     *
+     * `lockForUpdate()->firstOrCreate()` on a user with no balance row yet can
+     * race: two concurrent requests both SELECT a miss, both try to INSERT, and
+     * one hits the `user_id` primary-key duplicate. Catch that and re-fetch the
+     * row the other request just created.
+     */
+    protected function lockingBalance(int $userId): XLocalUserRewardBalance
+    {
+        try {
+            return XLocalUserRewardBalance::where('user_id', $userId)
+                ->lockForUpdate()
+                ->firstOrCreate(
+                    ['user_id' => $userId],
+                    ['points' => 0, 'xp' => 0, 'level' => 1, 'coins' => 0]
+                );
+        } catch (QueryException $e) {
+            if ($e->getCode() !== '23000') {
+                throw $e;
+            }
+
+            return XLocalUserRewardBalance::where('user_id', $userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+        }
     }
 
     /**
