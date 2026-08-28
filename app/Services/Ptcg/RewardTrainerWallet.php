@@ -2,6 +2,7 @@
 
 namespace App\Services\Ptcg;
 
+use App\Models\Setting;
 use Modules\Reward\Exceptions\InsufficientCoinsException;
 use Modules\Reward\Models\XLocalRewardEvent;
 use Modules\Reward\Services\XLocalRewardCurrencyService;
@@ -65,10 +66,12 @@ class RewardTrainerWallet implements TrainerWallet
     public function claimDaily(string $trainerId, int $amount, string $referenceId, array $metadata = []): array
     {
         $userId = $this->userId($trainerId);
+        $configuredAmount = (int) Setting::get('xlocal_reward_ptcg_daily_claim_bonus', (string) $amount);
+        $effectiveAmount = $configuredAmount > 0 ? $configuredAmount : $amount;
 
         $result = $this->currency->claimDaily(
             $userId,
-            $amount,
+            $effectiveAmount,
             'daily_ptcg',
             $referenceId,
             $metadata

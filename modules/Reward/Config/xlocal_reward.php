@@ -13,6 +13,18 @@ return [
 
     'points_per_minute' => 1,
     'xp_per_minute' => 1,
+    'coins_per_chunk' => 1,
+    'max_daily_listening_coins' => 20,
+
+    // Peak listening time (Happy Hour) multiplier settings
+    'happy_hour_enabled' => true,
+    'happy_hour_start' => '19:00',
+    'happy_hour_end' => '22:00',
+    'happy_hour_multiplier' => 2,
+
+    // Pokémon TCG card economy settings
+    'ptcg_daily_claim_bonus' => 500,
+    'ptcg_pack_cost' => 120,
 
     // Rewards are calculated and processed in chunks of eligible listening time
     'reward_interval_seconds' => 600, // 10 minutes

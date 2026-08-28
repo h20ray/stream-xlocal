@@ -77,7 +77,7 @@ function toggleTheme(): void {
 
         <template v-if="isPtcgPage && isLoggedIn && auth?.user">
             <div
-                class="flex select-none items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-extrabold text-amber-300 shadow-sm sm:gap-1.5 sm:px-3 sm:py-1.5"
+                class="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-extrabold text-amber-300 shadow-sm select-none sm:gap-1.5 sm:px-3 sm:py-1.5"
             >
                 <PokeCoinIcon size="xs" />
                 <span>{{ auth?.user?.coins ?? 0 }}</span>
@@ -85,13 +85,12 @@ function toggleTheme(): void {
 
             <button
                 v-if="auth?.user?.can_claim_daily"
-                class="inline-flex animate-pulse items-center gap-1 rounded-full border border-yellow-200 bg-gradient-to-r from-amber-500 to-yellow-400 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-amber-950 shadow-[0_0_12px_rgba(245,158,11,0.5)] transition-transform hover:from-amber-400 hover:to-yellow-300 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+                class="inline-flex animate-pulse items-center gap-1 rounded-full border border-yellow-200 bg-gradient-to-r from-amber-500 to-yellow-400 px-2.5 py-1 text-[11px] font-black tracking-wider text-amber-950 uppercase shadow-[0_0_12px_rgba(245,158,11,0.5)] transition-transform hover:from-amber-400 hover:to-yellow-300 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
                 :disabled="isClaiming"
                 @click="claimDailyCoins"
             >
                 <PokeCoinIcon size="xs" />
-                <span class="hidden min-[380px]:inline">+500</span>
-                <span>Daily</span>
+                <span>{{ $t('rewards.hub.daily_claim_button') }}</span>
             </button>
             <div
                 v-if="claimSuccessMessage"

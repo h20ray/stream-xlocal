@@ -94,6 +94,7 @@ class XLocalListeningSessionController extends Controller
                 'rewarded_chunks' => $rewardResult['rewarded_chunks'],
                 'points_awarded' => $rewardResult['points_awarded'],
                 'xp_awarded' => $rewardResult['xp_awarded'],
+                'coins_awarded' => $rewardResult['coins_awarded'],
                 'new_level' => $rewardResult['new_level'],
             ],
         ]);
