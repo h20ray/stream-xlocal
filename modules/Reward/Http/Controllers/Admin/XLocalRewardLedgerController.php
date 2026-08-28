@@ -85,7 +85,7 @@ class XLocalRewardLedgerController extends Controller
 
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
-            'currency' => ['required', 'string', 'in:points,xp'],
+            'currency' => ['required', 'string', 'in:points,xp,coins'],
             'amount' => ['required', 'integer', 'not_in:0'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
@@ -113,12 +113,15 @@ class XLocalRewardLedgerController extends Controller
 
             $balance = XLocalUserRewardBalance::firstOrCreate(
                 ['user_id' => $userId],
-                ['points' => 0, 'xp' => 0, 'level' => 1]
+                ['points' => 0, 'xp' => 0, 'level' => 1, 'coins' => 0]
             );
 
             if ($currency === XLocalRewardEvent::CURRENCY_POINTS) {
                 $newPoints = max(0, $balance->points + $amount);
                 $balance->update(['points' => $newPoints]);
+            } elseif ($currency === XLocalRewardEvent::CURRENCY_COINS) {
+                $newCoins = max(0, $balance->coins + $amount);
+                $balance->update(['coins' => $newCoins]);
             } else {
                 $newXP = max(0, $balance->xp + $amount);
                 $progression = $this->progressionService->calculateProgression($newXP);

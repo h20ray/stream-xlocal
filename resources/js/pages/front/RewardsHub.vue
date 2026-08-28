@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, usePoll } from '@inertiajs/vue3';
-import { Flame, Headphones, History, Star, Zap } from '@lucide/vue';
+import { Flame, Headphones, History, Sparkles, Star, Zap } from '@lucide/vue';
 import { onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { formatDuration } from '@/lib/duration';
+import CardCoins from '@/pages/front/rewards/CardCoins.vue';
 
 type HistoryItem = {
     id: string;
@@ -34,6 +35,11 @@ type RewardsHubProps = {
     rewards: {
         points: number;
         xp: number;
+        coins: number;
+        todayListeningCoins: number;
+        maxDailyListeningCoins: number;
+        isHappyHour: boolean;
+        happyHourMultiplier: number;
         level: number;
         currentLevelXP: number;
         nextLevelXP: number;
@@ -53,8 +59,10 @@ const { t, te } = useI18n();
 
 const isPointsUpdated = ref(false);
 const isXpUpdated = ref(false);
+const isCoinsUpdated = ref(false);
 let pointsResetTimer: ReturnType<typeof setTimeout> | null = null;
 let xpResetTimer: ReturnType<typeof setTimeout> | null = null;
+let coinsResetTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(
     () => props.rewards.points,
@@ -92,6 +100,24 @@ watch(
     },
 );
 
+watch(
+    () => props.rewards.coins,
+    (newVal, oldVal) => {
+        if (oldVal !== undefined && newVal > oldVal) {
+            isCoinsUpdated.value = true;
+
+            if (coinsResetTimer) {
+                clearTimeout(coinsResetTimer);
+            }
+
+            coinsResetTimer = setTimeout(() => {
+                isCoinsUpdated.value = false;
+                coinsResetTimer = null;
+            }, 1200);
+        }
+    },
+);
+
 onUnmounted(() => {
     if (pointsResetTimer) {
         clearTimeout(pointsResetTimer);
@@ -99,6 +125,10 @@ onUnmounted(() => {
 
     if (xpResetTimer) {
         clearTimeout(xpResetTimer);
+    }
+
+    if (coinsResetTimer) {
+        clearTimeout(coinsResetTimer);
     }
 });
 
@@ -139,7 +169,20 @@ function getActivityLabel(type: string): string {
                     </p>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <Badge
+                        v-if="props.rewards.isHappyHour"
+                        variant="outline"
+                        class="animate-pulse border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-500 backdrop-blur-md"
+                    >
+                        <Sparkles class="mr-1.5 size-3.5" />
+                        {{
+                            $t('rewards.hub.happy_hour_active', {
+                                multiplier: props.rewards.happyHourMultiplier,
+                            })
+                        }}
+                    </Badge>
+
                     <Badge
                         variant="outline"
                         class="border-primary/30 bg-background/50 px-4 py-2 text-sm font-semibold backdrop-blur-md transition-all duration-300 hover:scale-105"
@@ -158,7 +201,7 @@ function getActivityLabel(type: string): string {
         </div>
 
         <!-- Stats Overview Grid -->
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <!-- Level Progress Card -->
             <Card
                 class="relative overflow-hidden border-primary/20 bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
@@ -238,6 +281,16 @@ function getActivityLabel(type: string): string {
                     </p>
                 </CardContent>
             </Card>
+
+            <!-- Coins & Daily Listening Cap Card -->
+            <CardCoins
+                :coins="props.rewards.coins"
+                :today-listening-coins="props.rewards.todayListeningCoins"
+                :max-daily-listening-coins="
+                    props.rewards.maxDailyListeningCoins
+                "
+                :is-coins-updated="isCoinsUpdated"
+            />
 
             <!-- Total Listening Time Card -->
             <Card
@@ -347,15 +400,31 @@ function getActivityLabel(type: string): string {
                                     {{ getActivityLabel(item.type) }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="font-semibold text-emerald-500">
+                            <TableCell
+                                :class="
+                                    item.amount >= 0
+                                        ? 'font-semibold text-emerald-500'
+                                        : 'font-semibold text-rose-500'
+                                "
+                            >
                                 {{
-                                    $t('rewards.hub.earned_amount', {
-                                        amount: item.amount,
-                                    })
+                                    item.amount >= 0
+                                        ? $t('rewards.hub.earned_amount', {
+                                              amount: item.amount,
+                                          })
+                                        : item.amount
                                 }}
                             </TableCell>
                             <TableCell>
                                 <Badge
+                                    v-if="item.currency === 'coins'"
+                                    variant="outline"
+                                    class="border-yellow-500/30 bg-yellow-500/10 font-semibold text-yellow-600 dark:text-yellow-400"
+                                >
+                                    {{ $t('rewards.admin.currency_coins') }}
+                                </Badge>
+                                <Badge
+                                    v-else
                                     :variant="
                                         item.currency === 'points'
                                             ? 'default'

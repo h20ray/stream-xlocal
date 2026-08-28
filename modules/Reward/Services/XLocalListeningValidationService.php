@@ -83,7 +83,10 @@ class XLocalListeningValidationService
                 'session_expiration_seconds',
                 config('xlocal_reward.session_expiration_seconds', 90)
             );
-            $maxDeltaSeconds = (int) config('xlocal_reward.max_heartbeat_delta_seconds', 45);
+            $maxDeltaSeconds = (int) $this->settings->get(
+                'max_heartbeat_delta_seconds',
+                config('xlocal_reward.max_heartbeat_delta_seconds', 45)
+            );
 
             // Check if session has expired due to missed heartbeats
             $timeSinceLastHeartbeat = abs($now->diffInSeconds($session->last_heartbeat_at));
