@@ -47,7 +47,9 @@ jobs:
           node-version: '22'
 
       - name: Configure Composer Auth
-        run: echo "$COMPOSER_AUTH" > "$HOME/.config/composer/auth.json"
+        run: |
+          mkdir -p "$HOME/.config/composer"
+          echo "$COMPOSER_AUTH" > "$HOME/.config/composer/auth.json"
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
