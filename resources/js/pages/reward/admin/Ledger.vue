@@ -251,6 +251,9 @@ function submitAdjustment(): void {
                             <SelectItem value="xp">{{
                                 $t('rewards.admin.currency_xp')
                             }}</SelectItem>
+                            <SelectItem value="coins">{{
+                                $t('rewards.admin.currency_coins')
+                            }}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
