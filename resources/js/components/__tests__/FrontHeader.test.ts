@@ -8,6 +8,7 @@ vi.mock('@inertiajs/vue3', () => ({
         template: '<a :href="href"><slot /></a>',
     },
     usePage: () => ({
+        url: '/',
         props: {
             siteSettings: { reward_plugin_enabled: false },
         },

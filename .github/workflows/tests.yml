@@ -46,6 +46,13 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Configure Composer Auth
+        run: |
+          mkdir -p "$HOME/.config/composer"
+          echo "$COMPOSER_AUTH" > "$HOME/.config/composer/auth.json"
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+
       - name: Install Node Dependencies
         run: npm i
 
