@@ -219,40 +219,100 @@ Vue components must have a single root element.
 
 === token optimization ===
 
-# Token Optimization: RTK (Rust Token Killer)
+# RTK (Rust Token Killer)
 
-Always prefix shell commands with `rtk` to compress and filter output before it reaches the LLM context. This minimizes token consumption by 60-90% on common CLI operations.
+Prefix shell commands with `rtk` to compress output 60-90% before it hits context. `rtk proxy <cmd>` runs raw; `rtk gain` shows savings. Examples: `rtk git status`, `rtk git diff`, `rtk php artisan test`, `rtk npm run lint`, `rtk ls -la`.
 
-Examples:
-- `rtk git status`
-- `rtk git diff`
-- `rtk php artisan test`
-- `rtk npm run lint`
-- `rtk ls -la`
+=== architecture ===
 
-Meta Commands:
-- `rtk gain` — Show token savings.
-- `rtk gain --history` — Command history with savings.
-- `rtk discover` — Find missed RTK opportunities.
-- `rtk proxy <cmd>` — Run raw (no filtering, for debugging).
+# Architecture: Monolith First
 
-=== modularity rules ===
+This is a **modular monolithic application**. Keep functionality inside the Laravel monolith unless a concrete, demonstrated reason exists to introduce another service or deployment unit. The default architecture:
 
-# Modular Architecture & Anti-Monolith Guidelines
+```text
+Laravel
+├── HTTP / Inertia
+├── Application logic
+├── Domain logic
+├── Eloquent / Database
+├── Queues / Jobs
+└── Scheduled tasks
+```
 
-- **No Monolithic Files**: Never create or allow single-file monoliths. Vue components, composables, layouts, and PHP classes should be modular and single-responsibility (~300-400 lines max).
-- **Tab Panel Componentization**: Views with tabbed UI (such as station editing or dashboard settings) MUST split each tab panel into a dedicated Vue sub-component file under a subfolder (e.g. `resources/js/pages/radio/edit/tabs/TabGeneral.vue`). The parent view must remain a lightweight orchestrator (~100-150 lines).
-- **Single-Domain Controllers**: Avoid "God Controllers". Split multi-domain controllers into focused sub-controllers (e.g., `StationCategoryController`, `StationLyricsController`, `StationMonitoringController`).
-- **Composable Decomposition**: Large composables/stores (e.g., audio player store) must be split into dedicated sub-composables (`useAudioPlayback`, `useAudioEqualizer`, `useLyricsDrawer`).
-- **Modular Component Directory Structure**: Co-locate sub-components in subfolders named after the feature (e.g., `resources/js/pages/radio/edit/tabs/`, `resources/js/layouts/front/player/`, `resources/js/pages/radio/create/steps/`).
+Do not introduce microservices, separate backend services, standalone APIs, separate frontend applications, message brokers, event-driven infrastructure, distributed systems, or additional databases unless the product requires them. A simple monolith is the default.
+
+**Server-first.** Prefer server-side application behavior when the framework already provides a good solution. Do not create an API layer merely because an API "might be useful later." Do not move logic to the frontend because it is easier there. Use Inertia to connect the Laravel server and Vue frontend.
+
+**Boundaries.** Keep logical boundaries inside the monolith using namespaces, modules/directories, domain concepts, policies, actions/services where genuinely useful, events/jobs where they provide real value. A logical boundary is not a separate service.
+
+**Extract only when necessary.** Pull code into a service, action, composable, component, module, or abstraction when at least one holds: it is reused; it has a clear independent responsibility; it significantly improves readability; it isolates meaningful complexity; it represents a real domain concept; it needs independent testing. Never extract merely to make a file smaller.
+
+## DRY, Reuse & Abstraction
+
+Follow DRY — but DRY ≠ "everything must be abstracted."
+
+**Reuse before rebuilding.** Before creating anything new, search for an existing component, composable, helper, action, service, query, validation rule, policy, Eloquent relationship, UI primitive, design token, translation key, or utility.
+
+**Avoid premature abstraction.** Do not create an abstraction for hypothetical future reuse. Prefer a small amount of obvious duplication over a complicated abstraction whose requirements are not yet understood.
+
+```text
+One use       -> keep it local
+Two uses      -> evaluate duplication
+Three+ uses   -> strongly consider extraction
+Clear domain  -> extract when the concept is meaningful
+```
+
+**Single source of truth.** Do not duplicate authoritative business rules across controllers, models, services, Vue components, composables, validation, or database constraints. Frontend validation may improve UX, but **server-side validation remains authoritative**. Do not duplicate data — prefer derived values from the authoritative source.
+
+**Don't repeat logic.** If the same business behavior appears in multiple places, centralize it in an authoritative policy or domain method. Equal guards spread across controllers/components are duplication, not DRY.
+
+**No abstraction layers without value.** Do not build `Controller -> Service -> Repository -> Manager -> Provider -> Helper -> Model` when the operation is expressed clearly with Laravel and Eloquent. Every abstraction must earn its existence.
+
+## YAGNI
+
+Build what the product currently requires. Do not build functionality because it might be needed later, another application might use it, the product could become a platform, an API might be useful someday, or the architecture "should be scalable." Do not build speculative infrastructure. When future extensibility is cheap and adds no complexity, keep the implementation naturally extensible.
+
+=== modularity (project) ===
+
+# Modular Architecture (Project-Specific)
+
+- **No monolith files.** Vue components, composables, layouts, PHP classes: single-responsibility, ~300-400 lines max.
+- **Tab panels -> sub-components.** Views with tabbed UI MUST split each tab panel into a dedicated Vue sub-component file under a subfolder (e.g. `resources/js/pages/radio/edit/tabs/TabGeneral.vue`). The parent view stays a lightweight orchestrator (~100-150 lines).
+- **No god controllers.** Split multi-domain controllers into focused sub-controllers (`StationCategoryController`, `StationLyricsController`, `StationMonitoringController`).
+- **Composable decomposition.** Large composables/stores (e.g. audio player store) split into dedicated sub-composables (`useAudioPlayback`, `useAudioEqualizer`, `useLyricsDrawer`).
+- **Co-locate sub-components** in feature-named subfolders (`resources/js/pages/radio/edit/tabs/`, `resources/js/layouts/front/player/`, `resources/js/pages/radio/create/steps/`).
+
+=== i18n ===
+
+# i18n: No Hardcoded User-Facing Strings
+
+All user-visible text must use `t("key")` / `$t("key")` — no raw strings in templates, placeholders, labels, alt text, or computed returns. This includes buttons, headings, hints, descriptions, alerts, toasts. Exceptions: debug-only text, API/backend-provided values, interpolation variables.
+
+Translations live under `resources/js/locales/` split per namespace — never one monolithic JSON. The `radio` namespace is split per domain inside `locales/{locale}/radio/`.
+
+```text
+resources/js/locales/
+  en/  auth.json banner.json common.json dashboard.json front.json menu.json partner.json player.json settings.json users.json
+       radio/{admin,analytics,categories,imports,integrations,monitoring,plugins,settings,stations}.json
+  id/  same set of files, matching keys
+```
+
+Key format: **`$t('namespace.key')`**. First segment = filename (`menu.home` -> `en/menu.json`) or root subfolder (`radio.plugins.top_chart.desc` -> `en/radio/plugins.json`), rest is the JSON path. Keys within each file are **alphabetically sorted**.
+
+**Adding a key:** identify the right namespace, add to BOTH `en/{namespace}.json` and `id/{namespace}.json` sorted, use `$t('namespace.new_key')`.
+
+**Audit gate (must be 0):**
+```bash
+node resources/js/build/audit-translations.js
+```
+
+**Checklist:** no bare Indonesian words (`Batal`, `Simpan`, `Pilih`, `Tutup`, `Baru`); no bare English UI labels unless from API data; no hardcoded input placeholders; computed returns use `t()`/`$t()`; new keys in both locales; audit = 0 missing.
 
 === ci gates ===
 
 # CI Gates
 
-Before merging `ongoing` → `main`, run every check from `.github/workflows/tests.yml` **and** `.github/workflows/lint.yml` and confirm zero failures. The CI on `main` must be green — if it's already red from a prior merge, fix it before merging anything new.
-
-## `tests.yml` — `ci` job (matrix: PHP 8.4 + 8.5)
+Before merging `ongoing` -> `main`, run every check from `.github/workflows/tests.yml` **and** `.github/workflows/lint.yml`. Zero failures. If `main` CI is already red, fix it before merging anything new.
 
 | # | Command | Pass criteria |
 |---|---|---|
@@ -261,172 +321,58 @@ Before merging `ongoing` → `main`, run every check from `.github/workflows/tes
 | 3 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 4 | `composer validate` | Exit 0 |
 | 5 | `composer audit` | 0 vulnerabilities |
-| 6 | `composer types:check` | Exit 0 (`phpstan analyse` / larastan — **0 errors**) |
+| 6 | `composer types:check` | Exit 0 (PHPStan/larastan — **0 errors**) |
 | 7 | `php artisan test` | All passed, 0 failures, 0 errors |
-
-## `lint.yml` — `quality` job
-
-| # | Command | Pass criteria |
-|---|---|---|
 | 8 | `composer lint` | `PASS` (Pint) — any file you changed MUST be clean |
 | 9 | `npm run format` | Prettier reports no changes to files you touched |
 | 10 | `npm run lint` | Exit 0, no errors (warnings are OK) |
 
-For a local pre-flight, `vendor/bin/pint --test` mirrors gate 8 and `php artisan test --parallel` mirrors gate 7. **Do not forget `composer types:check` (PHPStan/larastan)** — it is a hard CI gate and a frequent source of red builds (e.g. `Collection::map()->all()` infers `array<int,...>`, not `list<...>`; build the array with a `foreach` when a `list` return type is declared).
+Local pre-flight mirrors: `vendor/bin/pint --test` = gate 8, `php artisan test --parallel` = gate 7. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
 
-**Strong requirement:** Do not run a subset. Do not dismiss failures as pre-existing unless the file is confirmed untouched by the PR and the CI was already failing on that exact check before your changes. When in doubt, fix it.
+**Do not run a subset. Do not dismiss failures as pre-existing** unless the file is confirmed untouched by the PR and that check was already failing before your changes. When in doubt, fix it.
 
 === commits and prs ===
 
-# Commits and PRs: No Claude Attribution
+# Git Workflow
 
-- Never add `Co-Authored-By: Claude` or similar AI attribution to commit messages.
-- Never add "Generated with Claude Code" or similar watermarks to PR descriptions.
-- Commits and PRs are authored by the developer — attribution lines pollute the git log.
+- **No AI attribution.** Never add `Co-Authored-By: Claude` to commits or "Generated with Claude Code" to PR descriptions. The developer authors them.
+- **Two-branch model.** Do not create feature branches. `main` = production (only PRs merge in); `ongoing` = all active work.
+- **Commit on `ongoing`.** Push and open a PR: `git push origin ongoing && gh pr create --base main --head ongoing --title "..." --body "..."`. **Do NOT merge** — "do PR" means create it only. Stay on `ongoing`; the user merges.
+- **After the user merges:** rebase `ongoing` onto main: `git checkout ongoing && git fetch origin main && git rebase origin/main && git push origin ongoing --force-with-lease`.
+- **Every PR needs a descriptive title** (conventional, e.g. `fix(player): ...`) and a concise body. **Merge title must be the PR title**, never `Merge pull request #N from h20ray/ongoing` (use `gh pr merge <n> --merge --subject "<title>"`).
 
-## Branch Strategy: Single Working Branch
+=== skills ===
 
-This repo uses a two-branch model. Do not create feature branches for new work.
+# Skills
 
-| Branch | Purpose |
-|---|---|
-| `main` | Production. Only merge PRs into it. |
-| `ongoing` | All active work. Every PR originates from this branch. |
+Do not duplicate `CLAUDE.md` inside a skill. `CLAUDE.md` = what the agent must obey; `SKILL.md` = how to perform a specific type of work.
 
-**Workflow:**
-1. Commit all work on `ongoing`.
-2. Push `ongoing` and open a PR against `main`:
-   ```bash
-   git push origin ongoing && gh pr create --base main --head ongoing --title "..." --body "..."
-   ```
-3. **Do NOT merge the PR.** "Do PR" / "open a PR" means create the pull request only. Stay on `ongoing`. The user merges when ready.
-4. After the PR is merged (by the user), rebase `ongoing` onto the updated `main`:
-   ```bash
-   git checkout ongoing && git fetch origin main && git rebase origin/main && git push origin ongoing --force-with-lease
-   ```
-5. Continue working on `ongoing` for the next PR.
+- `ci-gates` — run the CI gate suite before merge/PR.
+- `git-workflow` — two-branch workflow, commit/PR conventions.
+- `i18n` — no-hardcoded-strings rule, locales/ structure.
+- `architecture-development` — monolith, DRY, YAGNI, abstraction decisions.
+- Boost-provided: `laravel-best-practices`, `inertia-vue-development`, `fortify-development`, `wayfinder-development`, `tailwindcss-development`.
 
-**Never** create additional feature branches. **Never** open a PR from any branch other than `ongoing`. **Never** merge a PR unless explicitly asked — "do PR" means open it, not merge it.
+Activate the skill when a task matches its trigger — don't wait until stuck.
 
-## PR Titles, Descriptions & Merge Messages
+=== commands ===
 
-- Every PR needs a descriptive title (conventional style, e.g. `fix(player): ...`) and a concise body listing what changed and why — never generic titles.
-- **When merging a PR into `main`, do not keep GitHub's default merge title `Merge pull request #N from h20ray/ongoing`** — it is untrackable. Replace it with the PR's descriptive title before confirming the merge (edit the merge-title box in the UI, or `gh pr merge <n> --merge --subject "<title>"`).
+# Slash Commands
 
-=== i18n ===
+Project-local commands in `.claude/commands/`:
 
-# i18n: No Hardcoded User-Facing Strings
+- **`/pre-pr`** — Report only. Bugs, leaks, races, i18n gaps, CI risks on uncommitted changes. Never edits.
+- **`/pr`** — Full pass. Inspect, fix valid issues, run complete CI-equivalent validation, re-review the diff, propose PR title/body. No commit/push/PR.
+- **`/commit`** — Review open PRs; after findings resolved + local CI passes, merge verified PRs into `main`. Never merges with unresolved HIGH/MED or failing CI.
 
-All user-visible text must use `t("key")` or `$t("key")` — no raw strings in templates, placeholders, labels, alt text, or computed returns. This includes button labels, headings, hints, descriptions, alerts, and toasts. The only exceptions are: debug-only text, values that come from the API/backend (product names, branch names, user-entered data), and interpolation variables.
+=== verification ===
 
-## File Structure (Namespaced, Two Locales)
+# Verification Protocol
 
-Translations are split into per-namespace files under `resources/js/locales/` (loaded by [resources/js/lib/i18n.ts](resources/js/lib/i18n.ts) via `import.meta.glob(['../locales/*/*.json', '../locales/*/*/*.json'])`). Do **not** collapse them into a single monolithic JSON. The `radio` namespace is split into per-domain files inside `locales/{locale}/radio/` and merged back under `messages[locale].radio`.
+Before declaring any task complete:
+1. Run `php artisan test` — no backend regressions.
+2. Run frontend gates: `npm run lint:check`, `npm run format:check`, `npm run types:check`, `npm run build`.
+3. New database fields via standard Laravel migrations.
+4. Before merging: the full CI gate suite above.
 
-```
-resources/js/locales/
-  en/                   ← English (source / fallback)
-    auth.json
-    banner.json
-    common.json
-    dashboard.json
-    front.json
-    menu.json
-    partner.json
-    player.json
-    radio/              ← radio/ subfolder namespace
-      admin.json        ← maps to radio.admin.*
-      analytics.json    ← maps to radio.analytics.*
-      categories.json   ← maps to radio.categories.*
-      imports.json      ← maps to radio.imports.*
-      integrations.json ← maps to radio.integrations.*
-      monitoring.json   ← maps to radio.monitoring.*
-      plugins.json      ← maps to radio.plugins.*
-      settings.json     ← maps to radio.settings.*
-      stations.json     ← maps to radio.stations.*
-    settings.json
-    users.json
-  id/                   ← Indonesian
-    auth.json           ← same set of files, matching keys
-    ...
-```
-
-Key format: **`$t('namespace.key')`**. The first segment before `.` is either the filename (`{namespace}.json`) or root subfolder (`radio/{domain}.json` -> `radio.{domain}.*`), the rest is the JSON path. Examples:
-
-| `$t()` call | File resolved | JSON path |
-|---|---|---|
-| `$t('menu.home')` | `en/menu.json` | `.home` |
-| `$t('front.chart.title')` | `en/front.json` | `.chart.title` |
-| `$t('radio.plugins.top_chart.desc')` | `en/radio/plugins.json` | `.top_chart.desc` |
-
-## Adding a New Key
-
-1. Identify the correct namespace file (e.g., `front.json` for public-facing site text, `radio/stations.json` for radio stations in admin CMS, `common.json` for shared labels/actions, `menu.json` for navigation).
-2. Add the key to **both** `en/{namespace}.json` and `id/{namespace}.json` in the same change.
-3. Keys within each file are **alphabetically sorted**. Insert the new key at the correct position.
-4. Use the key with the namespace prefix: `$t('namespace.new_key')`.
-
-## Verification Gate — Audit Before Marking Done
-
-```bash
-node resources/js/build/audit-translations.js
-```
-
-**Expected output:** `Total: 0 unique missing keys`. If the audit reports missing keys, fix them before marking the task complete. This catches keys used in code but absent from the locale files.
-
-The audit also reports:
-- **Dynamic keys** — flagged for manual review (patterns like `$t('menu.' + item.language)` can't be statically verified).
-- **Dead keys** — keys in locale files never referenced in code. Advisory only; many are accessed dynamically via configs or database records.
-
-## Checklist Before Marking a Component Done
-
-- No bare Indonesian words in templates (`Batal`, `Simpan`, `Pilih`, `Tutup`, `Baru`, etc.)
-- No bare English UI labels in templates (`Manage Stock`, `Save`, `Search`, etc.) unless they come from API data
-- No hardcoded placeholder strings on inputs
-- Computed properties that return display text use `t()` (from `useI18n()`) or `$t()`
-- New `t()` / `$t()` keys exist in both `en/` and `id/` namespace files
-- `audit-translations.js` reports **0 missing keys**
-
-# Laravel + Vue Monolith Protocol
-
-## Core System Architecture
-- **The Monolith Rule:** Maintain a strict, single-repository monolithic architecture. Do not split logic into microservices, separate API servers, or detached frontend repositories.
-- **Domain Organization:** Group related domain logic (Models, Controllers, FormRequests, Actions/Services) under `app/`, or inside a domain module under `modules/` (e.g. `Modules\Radio`) following the existing convention. Keep Vue components grouped by feature or page under `resources/js/pages/`, with shared UI atoms in `resources/js/components/`.
-- **Data Flow:** Rely on Laravel's native routing and controllers to serve data. Prefer standard Inertia.js responses or clean internal API endpoints over external middleware.
-
-## Command & Development Reference
-- **Dependencies:** `composer install` / `npm install`
-- **Development Server:** `composer run dev` (runs `php artisan serve`, the queue worker, scheduler, and `npm run dev` concurrently)
-- **Database Migrations:** `php artisan migrate` / `php artisan migrate:fresh --seed`
-- **Testing Suite:** `php artisan test` (Backend) / `npm run test:frontend` (Vitest frontend tests)
-- **Quality Gates:** `composer lint` (Pint) / `npm run lint` (ESLint with autofix) / `composer types:check` (PHPStan) / `npm run types:check` (vue-tsc) / `npm run build` (Vite)
-
-## Code Style & Implementation Guidelines
-
-### Backend (Laravel)
-- **Type Safety:** Always declare parameter and return types. Use `declare(strict_types=1);` in new PHP classes where it fits the surrounding code.
-- **Modern PHP Features:** Prefer constructor property promotion, match expressions, and arrow functions where applicable.
-- **Slim Controllers:** Keep controller methods focused. Move complex business logic into Action classes (`app/Actions/`) or Service classes (`app/Services/`).
-- **Data Validation:** Always isolate validation rules in dedicated Form Request classes (`app/Http/Requests/`). Do not validate inline inside controllers.
-
-### Frontend (Vue 3)
-- **Composition API:** Use `<script setup>` with TypeScript for all Vue components.
-- **State Management:** Keep state local or component-driven where possible. Prefer composables under `resources/js/composables/` for shared logic — this repo does not use Pinia.
-- **Component Architecture:** Break large interfaces down into small, isolated, reusable components inside `resources/js/components/`, co-located in feature subfolders (e.g. `resources/js/pages/radio/edit/tabs/`).
-
-## Custom Slash Commands
-
-Project-local commands in `.claude/commands/` (run with `/<name>`):
-
-- **`/pre-pr`** — Review-only pre-PR report on all uncommitted changes. Identifies bugs, leaks, race conditions, missing guards, i18n gaps, monoliths, DRY violations, CI risks. Per-finding: file, line, severity, fix. Does **not** edit files or run checks.
-- **`/pr`** — Full pre-PR pass: review all uncommitted changes, **fix all valid and actionable issues**, then run the complete CI-equivalent validation (`npm run build`, `npm run types:check`, `npm run lint:check`, `npm run format:check`, `audit-translations.js`, `composer validate`, `composer audit`, `composer types:check`, `vendor/bin/pint`, `php artisan test`), re-review the final diff, and produce a report with recommended PR title/description. Does not commit/push/open the PR.
-- **`/commit`** — Review all open PRs — per-file/line findings (memory leaks, timer accumulation, race conditions, missing guards, error handling, i18n, DRY, legacy Vuex, types, security) — then, only after findings are resolved and CI passes locally, merge verified PRs into `main`. Never merges with unresolved HIGH/MED findings or failing CI.
-
-For commit/PR hygiene in this repo: work on `ongoing` (never create feature branches), open PRs via `gh pr create --base main --head ongoing`, never merge a PR yourself unless asked, and when merging always use a descriptive merge title (never `Merge pull request #N from h20ray/ongoing`). See `.claude/skills/git-workflow/SKILL.md` and `.claude/skills/ci-gates/SKILL.md` for the authoritative workflow and gates.
-
-## Verification Protocol
-Before marking a task as complete, you must:
-1. Run `php artisan test` to ensure no backend regressions occur.
-2. Run the frontend gates — `npm run lint:check`, `npm run format:check`, `npm run types:check`, and `npm run build` — to catch TypeScript, Vue, or formatting errors.
-3. Verify that new database fields are safely defined via standard Laravel migrations.
-4. Before merging, run the full CI gate suite documented under "CI Gates" above.
+Report: what changed, key implementation decisions, tests/checks run and results, known limitations. Never claim a check passed unless it was actually verified.
