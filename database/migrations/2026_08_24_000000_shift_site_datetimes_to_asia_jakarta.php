@@ -71,16 +71,21 @@ return new class extends Migration
     {
         DB::transaction(function (): void {
             $driver = DB::connection()->getDriverName();
+            $grammar = DB::connection()->getQueryGrammar();
 
             foreach ($this->columns as $table => $columns) {
+                $wrappedTable = $grammar->wrap($table);
+
                 foreach ($columns as $column) {
+                    $wrappedColumn = $grammar->wrap($column);
+
                     // SQLite (test DB) has no DATE_ADD; branch on the driver.
                     $expression = $driver === 'sqlite'
-                        ? "datetime(\"{$column}\", '+7 hours')"
-                        : "DATE_ADD(\"{$column}\", INTERVAL 7 HOUR)";
+                        ? "datetime({$wrappedColumn}, '+7 hours')"
+                        : "DATE_ADD({$wrappedColumn}, INTERVAL 7 HOUR)";
 
                     DB::statement(
-                        "UPDATE \"{$table}\" SET \"{$column}\" = {$expression} WHERE \"{$column}\" IS NOT NULL"
+                        "UPDATE {$wrappedTable} SET {$wrappedColumn} = {$expression} WHERE {$wrappedColumn} IS NOT NULL"
                     );
                 }
             }
