@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { BoosterPackData } from '@ptcg/components/pokemon/BoosterPack.vue';
-import PackOpenerSection from '@ptcg/components/ptcg/PackOpenerSection.vue';
+import type { BoosterPackData } from '@/components/pokemon/BoosterPack.vue';
+import PackOpenerSection from '@/components/ptcg/PackOpenerSection.vue';
 
 interface ExpansionData {
     id: string;

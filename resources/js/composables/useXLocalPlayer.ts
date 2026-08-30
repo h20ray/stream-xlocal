@@ -28,10 +28,16 @@ let lyricsEffectScope: EffectScope | null = null;
  * `visibilitychange` then `focus`; a reconnection fires `online` then
  * `connection.change`). Each signal would otherwise trigger a full stream
  * re-init, firing two competing audio loads within milliseconds. Signals
- * arriving within a short window of a prior re-init are ignored.
+ * arriving within a short window of a prior re-init are collapsed into a
+ * single delayed re-init instead of being dropped outright — a second signal
+ * that arrives after the first re-init already failed must still be able to
+ * trigger recovery.
  */
 const REINIT_DEBOUNCE_MS = 1000;
-let lastReinitAt = 0;
+// Negative infinity so the first ever reconnect signal is never treated as a
+// burst (a real `Date.now()` will always be far greater than -Infinity).
+let lastReinitAt = Number.NEGATIVE_INFINITY;
+let coalescedReinitTimer: ReturnType<typeof setTimeout> | null = null;
 
 function watchLyricsScoped(): void {
     stopLyricsWatcher();
@@ -47,17 +53,21 @@ function stopLyricsWatcher(): void {
     lyricsEffectScope = null;
 }
 
-const handleFastReconnectSignal = (): void => {
-    if (!state.station) {
-        return;
+function clearCoalescedReinit(): void {
+    if (coalescedReinitTimer !== null) {
+        clearTimeout(coalescedReinitTimer);
+        coalescedReinitTimer = null;
     }
+}
 
-    const now = Date.now();
-
-    // A burst of events (mobile wake fires `visibilitychange` then `focus`; a
-    // reconnection fires `online` then `connection.change`) would each re-init
-    // the stream. Collapse them into a single recovery attempt.
-    if (now - lastReinitAt < REINIT_DEBOUNCE_MS) {
+/**
+ * Performs one full stream re-init in response to a reconnect signal. Mirrors
+ * the original fast-reconnect logic: a pending backoff retry is fired
+ * instantly; otherwise the stream is restarted from scratch (fresh load
+ * timeout, reconnect guard released so `playing` can fire).
+ */
+function reinitStream(): void {
+    if (!state.station) {
         return;
     }
 
@@ -72,7 +82,7 @@ const handleFastReconnectSignal = (): void => {
         // reconnect signal (unlock / visibilitychange / online) fires it
         // instantly so the stream re-inits the moment the user returns.
         if (playback.triggerInstantRetry()) {
-            lastReinitAt = now;
+            lastReinitAt = Date.now();
 
             return;
         }
@@ -80,7 +90,7 @@ const handleFastReconnectSignal = (): void => {
         // No pending retry (it already fired or was cleared) — restart the
         // stream from scratch. initAudio starts a fresh 10s load timeout, and
         // clearRetry releases the reconnect guard so `playing` can fire.
-        lastReinitAt = now;
+        lastReinitAt = Date.now();
         playback.clearRetry(() => liveness.stopLivenessCheck());
         playback.initAudio(
             state.station,
@@ -98,7 +108,7 @@ const handleFastReconnectSignal = (): void => {
         const audio = playback.getAudio();
 
         if (audio && (audio.paused || audio.readyState < 2)) {
-            lastReinitAt = now;
+            lastReinitAt = Date.now();
             playback.handleStreamFailure(
                 state.station,
                 state,
@@ -107,6 +117,57 @@ const handleFastReconnectSignal = (): void => {
             );
         }
     }
+}
+
+/**
+ * Collapses a burst of reconnect signals into a single delayed re-init. A
+ * signal that arrives within the debounce window is not dropped when the first
+ * recovery already completed or failed (no pending retry, guard released) —
+ * instead it is coalesced onto one short-delay timer, so the last signal of a
+ * burst still triggers recovery without firing multiple competing audio loads.
+ */
+function scheduleCoalescedReinit(): void {
+    if (coalescedReinitTimer !== null) {
+        return;
+    }
+
+    coalescedReinitTimer = setTimeout(() => {
+        coalescedReinitTimer = null;
+        reinitStream();
+    }, REINIT_DEBOUNCE_MS);
+}
+
+const handleFastReconnectSignal = (): void => {
+    if (!state.station) {
+        return;
+    }
+
+    const now = Date.now();
+
+    // A burst of events (mobile wake fires `visibilitychange` then `focus`; a
+    // reconnection fires `online` then `connection.change`) would each re-init
+    // the stream. Collapse them into a single recovery attempt.
+    if (now - lastReinitAt < REINIT_DEBOUNCE_MS) {
+        // A recovery is already in flight (pending retry / reconnect guard /
+        // stream still loading) — the burst is handled by that attempt, nothing
+        // to add. Otherwise the first re-init already completed (or failed
+        // without producing `playing`, which would clear isLoading); coalesce
+        // this late signal onto one timer instead of dropping it, so recovery
+        // is retried when the previous attempt did not heal the stream.
+        if (
+            playback.getIsReconnecting() ||
+            playback.getRetryTimer() ||
+            state.isLoading
+        ) {
+            return;
+        }
+
+        scheduleCoalescedReinit();
+
+        return;
+    }
+
+    reinitStream();
 };
 
 liveness.setupNetworkListeners(
@@ -269,6 +330,11 @@ export function useXLocalPlayer() {
         liveness.stopLivenessCheck();
         metadata.stopMetadata();
         stopLyricsWatcher();
+        clearCoalescedReinit();
+        // A user-initiated stop ends the burst window — the next play starts a
+        // fresh session, so the first reconnect signal must not be treated as
+        // a burst of a prior re-init.
+        lastReinitAt = Number.NEGATIVE_INFINITY;
         playback.stopPlayback(state, () => liveness.stopLivenessCheck());
 
         state.isDucked = false;

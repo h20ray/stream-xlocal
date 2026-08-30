@@ -4,7 +4,6 @@ namespace Modules\Reward\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Reward\Exceptions\InsufficientCoinsException;
@@ -166,7 +165,13 @@ class XLocalRewardCurrencyService
     }
 
     /**
-     * Claim the daily coin bonus. Idempotent per UTC day; returns claim status.
+     * Claim the daily coin bonus. Idempotent per UTC day with a rolling 24-hour
+     * cooldown; returns claim status.
+     *
+     * The ledger row is the authoritative idempotency source (keyed on the
+     * UTC-day reference), so it is checked before the 24-hour cooldown. The
+     * cooldown is anchored to `last_daily_claim_at`, which is only ever written
+     * on a successful claim, so the two guards cannot disagree.
      *
      * @param  array<string, mixed>  $metadata
      * @return array{balance:int, awarded:int, can_claim:bool, seconds_until_claim:int}
@@ -177,10 +182,14 @@ class XLocalRewardCurrencyService
 
         $newBalance = 0;
         $awarded = 0;
+        $claimedAt = null;
 
-        DB::transaction(function () use (&$newBalance, &$awarded, $userId, $amount, $source, $referenceId, $metadata): void {
+        DB::transaction(function () use (&$newBalance, &$awarded, &$claimedAt, $userId, $amount, $source, $referenceId, $metadata): void {
             $balance = $this->lockingBalance($userId);
 
+            // Idempotency guard: if this exact ledger row already exists, the
+            // claim already happened; surface it as a no-op so the caller can
+            // 422 instead of double-crediting.
             $existing = DB::table('xlocal_reward_events')
                 ->where('user_id', $userId)
                 ->where('reference_id', $referenceId)
@@ -189,6 +198,16 @@ class XLocalRewardCurrencyService
 
             if ($existing) {
                 $newBalance = (int) $balance->coins;
+                $claimedAt = $balance->last_daily_claim_at;
+
+                return;
+            }
+
+            // Rolling 24-hour cooldown. `last_daily_claim_at` is only set on a
+            // successful claim, so this never blocks a legitimately new claim.
+            if ($balance->last_daily_claim_at !== null && $balance->last_daily_claim_at->copy()->addHours(24)->isFuture()) {
+                $newBalance = (int) $balance->coins;
+                $claimedAt = $balance->last_daily_claim_at;
 
                 return;
             }
@@ -207,19 +226,22 @@ class XLocalRewardCurrencyService
 
             $newBalance = $balance->coins + $amount;
             $awarded = $amount;
-            $balance->update(['coins' => $newBalance, 'last_daily_claim_at' => now()]);
+            $claimedAt = now();
+            $balance->update(['coins' => $newBalance, 'last_daily_claim_at' => $claimedAt]);
         });
 
         return [
             'balance' => $newBalance,
             'awarded' => $awarded,
-            ...$this->dailyStatusAfter($userId, $newBalance),
+            ...$this->statusFrom($claimedAt),
         ];
     }
 
     /**
      * Daily-claim eligibility. `can_claim` is true when there is no claim yet
-     * today; otherwise `seconds_until_claim` counts down to the next UTC day.
+     * or at least 24 hours have elapsed since the last claim; otherwise
+     * `seconds_until_claim` counts down the remaining seconds of the 24-hour
+     * cooldown.
      *
      * @return array{can_claim:bool, seconds_until_claim:int}
      */
@@ -235,27 +257,21 @@ class XLocalRewardCurrencyService
      */
     protected function statusFrom(?CarbonInterface $lastClaim): array
     {
-        $todayStart = Carbon::today();
-
-        // No claim yet, or the last claim predates today's start.
-        if ($lastClaim === null || $lastClaim->lt($todayStart)) {
+        if ($lastClaim === null) {
             return ['can_claim' => true, 'seconds_until_claim' => 0];
         }
 
-        $nextDay = $todayStart->copy()->addDay();
+        $nextClaimTime = $lastClaim->copy()->addHours(24);
+        $secondsRemaining = $nextClaimTime->getTimestamp() - now()->getTimestamp();
+
+        if ($secondsRemaining <= 0) {
+            return ['can_claim' => true, 'seconds_until_claim' => 0];
+        }
 
         return [
             'can_claim' => false,
-            'seconds_until_claim' => max(0, $nextDay->getTimestamp() - now()->getTimestamp()),
+            'seconds_until_claim' => $secondsRemaining,
         ];
-    }
-
-    /**
-     * @return array{can_claim:bool, seconds_until_claim:int}
-     */
-    protected function dailyStatusAfter(int $userId, int $newBalance): array
-    {
-        return $this->statusFrom(XLocalUserRewardBalance::where('user_id', $userId)->value('last_daily_claim_at'));
     }
 
     protected function assertPositive(int $amount): void

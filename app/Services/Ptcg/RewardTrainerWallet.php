@@ -3,12 +3,12 @@
 namespace App\Services\Ptcg;
 
 use App\Models\Setting;
+use Modules\Ptcg\Contracts\TrainerWallet;
+use Modules\Ptcg\Exceptions\DailyClaimAlreadyClaimedException;
+use Modules\Ptcg\Exceptions\InsufficientFundsException;
 use Modules\Reward\Exceptions\InsufficientCoinsException;
 use Modules\Reward\Models\XLocalRewardEvent;
 use Modules\Reward\Services\XLocalRewardCurrencyService;
-use XLocal\Ptcg\Contracts\TrainerWallet;
-use XLocal\Ptcg\Exceptions\DailyClaimAlreadyClaimedException;
-use XLocal\Ptcg\Exceptions\InsufficientFundsException;
 
 /**
  * Bridges the ptcg engine's TrainerWallet contract onto the host Reward

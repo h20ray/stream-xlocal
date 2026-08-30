@@ -6,6 +6,7 @@ type ListeningSessionState = {
     stationId: number | null;
     sequence: number;
     isActive: boolean;
+    autoRestart: boolean;
     eligibleSeconds: number;
     points: number;
     xp: number;
@@ -17,6 +18,7 @@ const sessionState = reactive<ListeningSessionState>({
     stationId: null,
     sequence: 0,
     isActive: false,
+    autoRestart: false,
     eligibleSeconds: 0,
     points: 0,
     xp: 0,
@@ -62,6 +64,10 @@ export function useListeningSession() {
 
         // Stop any existing session timer
         clearTimer();
+
+        // A fresh start is always an intent to keep listening (play / resume);
+        // if the server later expires this session, restart it automatically.
+        sessionState.autoRestart = true;
 
         const requestId = ++sessionRequestId;
 
@@ -156,9 +162,15 @@ export function useListeningSession() {
 
             if (!res.ok) {
                 if (res.status === 400 || res.status === 404) {
-                    // Session expired or invalid -> stop timer
+                    // Session expired or invalid on the server. Stop the timer,
+                    // then — when the user is still actively listening — start a
+                    // fresh session so rewards resume instead of silently dying.
                     clearTimer();
                     sessionState.isActive = false;
+
+                    if (sessionState.autoRestart && isAuthenticated()) {
+                        await startSession(sessionState.stationId as number);
+                    }
                 }
 
                 return;
@@ -195,6 +207,7 @@ export function useListeningSession() {
 
         const sid = sessionState.sessionId;
         sessionState.isActive = false;
+        sessionState.autoRestart = false;
 
         try {
             const csrfToken =
@@ -226,6 +239,7 @@ export function useListeningSession() {
             sessionState.sessionId = null;
             sessionState.stationId = null;
             sessionState.isActive = false;
+            sessionState.autoRestart = false;
 
             return;
         }
@@ -234,6 +248,7 @@ export function useListeningSession() {
         sessionState.sessionId = null;
         sessionState.stationId = null;
         sessionState.isActive = false;
+        sessionState.autoRestart = false;
 
         try {
             const csrfToken =
