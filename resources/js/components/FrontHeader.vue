@@ -3,15 +3,16 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PokeCoinIcon from '@/components/pokemon/PokeCoinIcon.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useClaimDailyCoins } from '@/composables/ptcg/useClaimDailyCoins';
 import { useAppearance } from '@/composables/useAppearance';
 import { useProfile } from '@/composables/useProfile';
+import { ptcgRoutePrefix } from '@/lib/ptcg/routes';
 import type { Appearance } from '@/types';
-import PokeCoinIcon from '@ptcg/components/pokemon/PokeCoinIcon.vue';
-import { useClaimDailyCoins } from '@ptcg/composables/useClaimDailyCoins';
 
 const page = usePage();
 const { t } = useI18n();
@@ -21,7 +22,8 @@ const { auth, isClaiming, claimSuccessMessage, claimDailyCoins } =
     useClaimDailyCoins();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
-const isPtcgPage = computed(() => page.url.startsWith('/ptcg'));
+// Use the host-shared route prefix instead of hardcoding /ptcg
+const isPtcgPage = computed(() => page.url.startsWith(`/${ptcgRoutePrefix()}`));
 
 type Props = {
     hideSidebarToggle?: boolean;

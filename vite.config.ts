@@ -5,7 +5,6 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
-import { fileURLToPath, URL } from 'node:url';
 import { existsSync } from 'fs';
 
 // Helper to locate PHP binary on shared hosting / Plesk servers
@@ -13,13 +12,14 @@ function findPhpBinary(): string {
     if (process.env.PHP_BINARY) {
         return process.env.PHP_BINARY;
     }
-    const pleskPaths = [
+    const candidatePaths = [
+        '/opt/homebrew/bin/php',
         '/opt/plesk/php/8.5/bin/php',
         '/opt/plesk/php/8.4/bin/php',
         '/opt/plesk/php/8.3/bin/php',
         '/opt/plesk/php/8.2/bin/php',
     ];
-    for (const path of pleskPaths) {
+    for (const path of candidatePaths) {
         if (existsSync(path)) {
             return path;
         }
@@ -66,11 +66,4 @@ export default defineConfig({
             command: `${findPhpBinary()} artisan wayfinder:generate`,
         }),
     ],
-    resolve: {
-        alias: {
-            '@ptcg': fileURLToPath(
-                new URL('./vendor/xlocal/ptcg-xlocal/resources/js', import.meta.url),
-            ),
-        },
-    },
 });

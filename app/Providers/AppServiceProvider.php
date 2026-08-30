@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
-use XLocal\Ptcg\Contracts\TrainerWallet;
+use Modules\Ptcg\Contracts\TrainerWallet;
 
 class AppServiceProvider extends ServiceProvider
 {

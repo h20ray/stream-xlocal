@@ -13,3 +13,11 @@ parameters:
         - routes/
 
     level: 7
+
+    # Module config files live in modules/*/Config/ — register them alongside
+    # the root config/ directory so `env()` calls there are recognized as
+    # legitimately inside config (noEnvCallsOutsideOfConfig rule).
+    configDirectories:
+        - config
+        - modules/Ptcg/Config
+        - modules/Radio/Config
