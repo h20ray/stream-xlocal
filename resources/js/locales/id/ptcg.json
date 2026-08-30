@@ -1,6 +1,8 @@
 {
+    "claim_daily": "Klaim Harian",
     "nav": {
         "binder": "Binder Kartu",
         "pack_shop": "Kios Paket"
-    }
+    },
+    "next_daily_claim": "Klaim berikutnya dalam"
 }

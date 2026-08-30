@@ -77,6 +77,9 @@ jobs:
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
+      - name: Apply Vendor Patch
+        run: ./scripts/apply-ptcg-patch.sh
+
       - name: Copy Environment File
         run: cp .env.example .env
 
