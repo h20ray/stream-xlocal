@@ -6,6 +6,7 @@ use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use XLocal\Ptcg\Models\Expansion;
 
 class PtcgRoutesTest extends TestCase
 {
@@ -41,5 +42,50 @@ class PtcgRoutesTest extends TestCase
         $this->actingAs($user);
 
         $this->get('/ptcg/packs')->assertOk();
+    }
+
+    public function test_authenticated_user_can_view_pack_shop_with_expansion_and_pack_seeded(): void
+    {
+        // Seed a real expansion + packs. This is the condition that previously
+        // 500'd under Model::shouldBeStrict(): isPromoPack() reads
+        // $pack->expansion?->name, which lazy-loads the relation when only
+        // `packs` was eager-loaded.
+        //
+        // At least TWO packs are required: Laravel's Builder::hydrate() only
+        // sets the per-instance preventsLazyLoading flag when more than one
+        // row is hydrated (see Builder::hydrate()), so a single seeded pack
+        // would silently bypass the lazy-loading guard and the test would not
+        // catch the regression.
+        $expansion = Expansion::create([
+            'id' => 'a1',
+            'name' => 'Genetic Apex',
+            'release_date' => '2024-10-30',
+            'total_cards' => 286,
+        ]);
+
+        $expansion->packs()->createMany([
+            [
+                'id' => 'a1-charizard',
+                'name' => 'Charizard',
+                'image' => '/images/webp/packs/a1-charizard.webp',
+            ],
+            [
+                'id' => 'a1-mewtwo',
+                'name' => 'Mewtwo',
+                'image' => '/images/webp/packs/a1-mewtwo.webp',
+            ],
+        ]);
+
+        $user = User::factory()->create(['role' => UserRole::User]);
+        $this->actingAs($user);
+
+        $this->get('/ptcg/packs')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/ptcg/PackOpener')
+                ->has('expansions', 1)
+                ->where('expansions.0.id', 'a1')
+                ->has('expansions.0.packs', 2)
+                ->where('expansions.0.packs.0.id', 'a1-charizard'));
     }
 }
