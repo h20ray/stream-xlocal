@@ -5,8 +5,8 @@ namespace Tests\Feature\Ptcg;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Ptcg\Models\Expansion;
 use Tests\TestCase;
-use XLocal\Ptcg\Models\Expansion;
 
 class PtcgRoutesTest extends TestCase
 {
