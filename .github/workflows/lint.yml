@@ -73,6 +73,9 @@ jobs:
           composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
           npm ci
 
+      - name: Apply Vendor Patch
+        run: ./scripts/apply-ptcg-patch.sh
+
       - name: Run Pint
         run: composer lint
 
