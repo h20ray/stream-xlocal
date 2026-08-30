@@ -1,0 +1,7 @@
+diff --git a/resources/js/components/pokemon/BoosterPack.vue b/resources/js/components/pokemon/BoosterPack.vue
+--- a/resources/js/components/pokemon/BoosterPack.vue
++++ b/resources/js/components/pokemon/BoosterPack.vue
+@@ -95,2 +95,2 @@
+-                class="pointer-events-none h-full max-h-[350px] w-auto max-w-full select-none object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.6)] transition-all duration-300 group-hover:drop-shadow-[0_16px_30px_rgba(0,0,0,0.75),0_0_22px_rgba(245,158,11,0.4)] sm:max-h-[430px] md:max-h-[490px]"
++                class="pointer-events-none h-full max-h-[310px] w-auto max-w-full select-none object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.6)] transition-all duration-300 group-hover:drop-shadow-[0_16px_30px_rgba(0,0,0,0.75),0_0_22px_rgba(245,158,11,0.4)] sm:max-h-[360px] md:max-h-[400px]"
+                 @error="handleImageError"

@@ -1,0 +1,13 @@
+diff --git a/src/Http/Controllers/PackController.php b/src/Http/Controllers/PackController.php
+index da67540dea9dfbb70e999c25be09901329f8da5a..fb6b9b2e8da0445f67d1c022422bf6c3f8ef6fae 100644
+--- a/src/Http/Controllers/PackController.php
++++ b/src/Http/Controllers/PackController.php
+@@ -38,7 +38,7 @@
+         $userOwnedMap = array_flip($userOwnedCardIds);
+
+         // Fetch expansions with packs (excluding event promo sets: Promo-A, Promo-B, ...)
+-        $expansions = Expansion::with('packs')
++        $expansions = Expansion::with('packs.expansion')
+             ->where(fn ($q) => $q
+                 ->where('id', 'not like', 'pa%')
+                 ->where('id', 'not like', 'pb%')
