@@ -82,6 +82,7 @@ export default defineConfigWithVueTs(
             'tailwind.config.js',
             'vite.config.ts',
             'vitest.config.ts',
+            'modules/**',
             'resources/js/actions/**',
             'resources/js/build/**',
             'resources/js/components/ui/*',

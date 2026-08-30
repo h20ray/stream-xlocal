@@ -331,12 +331,6 @@ parameters:
 			path: modules/Radio/Actions/UpdateStationAction.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 13
-			path: modules/Radio/Config/radio.php
-
-		-
 			message: '#^Method Modules\\Radio\\Contracts\\ProviderContract\:\:fetchRequestableSongs\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

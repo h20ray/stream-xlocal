@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { PokemonCardData } from '@ptcg/components/pokemon/CardHolo.vue';
-import BinderSection from '@ptcg/components/ptcg/BinderSection.vue';
+import type { PokemonCardData } from '@/components/pokemon/CardHolo.vue';
+import BinderSection from '@/components/ptcg/BinderSection.vue';
 
 interface ExpansionInfo {
     id: string;

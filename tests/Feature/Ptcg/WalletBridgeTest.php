@@ -6,12 +6,12 @@ use App\Models\User;
 use App\Services\Ptcg\RewardTrainerWallet;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Ptcg\Contracts\TrainerWallet;
+use Modules\Ptcg\Exceptions\DailyClaimAlreadyClaimedException;
+use Modules\Ptcg\Exceptions\InsufficientFundsException;
 use Modules\Reward\Models\XLocalUserRewardBalance;
 use Modules\Reward\Services\XLocalRewardCurrencyService;
 use Tests\TestCase;
-use XLocal\Ptcg\Contracts\TrainerWallet;
-use XLocal\Ptcg\Exceptions\DailyClaimAlreadyClaimedException;
-use XLocal\Ptcg\Exceptions\InsufficientFundsException;
 
 class WalletBridgeTest extends TestCase
 {
