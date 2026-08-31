@@ -4,7 +4,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 <template>
     <Skeleton
-        class="w-full overflow-hidden rounded-xl"
-        style="aspect-ratio: 928 / 252"
+        class="aspect-[928/252] min-h-[140px] w-full overflow-hidden rounded-xl sm:min-h-[180px] md:min-h-[220px]"
     />
 </template>

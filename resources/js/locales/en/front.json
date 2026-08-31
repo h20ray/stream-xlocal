@@ -31,15 +31,21 @@
         "tracked": "{count} tracks charting"
     },
     "discovery": {
+        "all_cities": "All Cities",
+        "all_genres": "All Genres",
         "clear_filters": "Clear Filters",
-        "featured": "Featured",
+        "filter_city": "City",
         "filter_country": "Country",
         "filter_genre": "Genre",
         "filter_language": "Language",
         "filters": "Filters",
+        "next": "Next",
         "no_results": "No stations found matching your criteria.",
+        "pagination_label": "Pagination",
         "premium": "Premium",
-        "search_placeholder": "Search stations...",
+        "prev": "Previous",
+        "search_placeholder": "Search stations, genres, cities...",
+        "subtitle": "Explore live streaming radio by cities, provinces, and music genres across Indonesia.",
         "title": "Discover Stations"
     },
     "footer": {
@@ -67,6 +73,24 @@
     },
     "recently_added": {
         "title": "Recently Added"
+    },
+    "search": {
+        "all": "All",
+        "cities_section": "Cities & Regions",
+        "clear": "Clear",
+        "empty_desc": "No stations found matching \"{query}\". Try another keyword or explore categories.",
+        "empty_title": "No Stations Found",
+        "explore_city": "Explore {count} stations in {city}",
+        "explore_genre": "Explore {count} stations in {genre}",
+        "genres_section": "Genres & Categories",
+        "header_placeholder": "Search stations, genres, cities...",
+        "input_placeholder": "Type to search stations, cities, or genres...",
+        "kbd_close": "to close",
+        "kbd_navigate": "to navigate",
+        "kbd_open": "to open",
+        "kbd_play": "to play",
+        "quick_filters": "Quick Filters",
+        "stations_section": "Radio Stations"
     },
     "station": {
         "about": "About",

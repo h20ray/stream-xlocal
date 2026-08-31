@@ -31,16 +31,22 @@
         "tracked": "{count} lagu masuk chart"
     },
     "discovery": {
+        "all_cities": "Semua Kota",
+        "all_genres": "Semua Genre",
         "clear_filters": "Hapus Filter",
-        "featured": "Unggulan",
+        "filter_city": "Kota",
         "filter_country": "Negara",
         "filter_genre": "Genre",
         "filter_language": "Bahasa",
         "filters": "Filter",
+        "next": "Berikutnya",
         "no_results": "Tidak ada stasiun yang sesuai dengan kriteria Anda.",
+        "pagination_label": "Paginasi",
         "premium": "Premium",
-        "search_placeholder": "Cari stasiun...",
-        "title": "Temukan Stasiun"
+        "prev": "Sebelumnya",
+        "search_placeholder": "Cari stasiun, genre, kota...",
+        "subtitle": "Jelajahi siaran radio streaming berdasarkan kota, wilayah, dan genre musik di Indonesia.",
+        "title": "Jelajahi Stasiun"
     },
     "footer": {
         "about": "Tentang",
@@ -67,6 +73,24 @@
     },
     "recently_added": {
         "title": "Baru Ditambahkan"
+    },
+    "search": {
+        "all": "Semua",
+        "cities_section": "Kota & Wilayah",
+        "clear": "Hapus",
+        "empty_desc": "Tidak ada stasiun yang cocok dengan \"{query}\". Coba kata kunci lain atau jelajahi kategori.",
+        "empty_title": "Stasiun Tidak Ditemukan",
+        "explore_city": "Jelajahi {count} stasiun di {city}",
+        "explore_genre": "Jelajahi {count} stasiun genre {genre}",
+        "genres_section": "Genre & Kategori",
+        "header_placeholder": "Cari stasiun, genre, kota...",
+        "input_placeholder": "Ketik untuk mencari stasiun, kota, atau genre...",
+        "kbd_close": "untuk menutup",
+        "kbd_navigate": "untuk navigasi",
+        "kbd_open": "untuk membuka",
+        "kbd_play": "untuk memutar",
+        "quick_filters": "Filter Cepat",
+        "stations_section": "Stasiun Radio"
     },
     "station": {
         "about": "Tentang",

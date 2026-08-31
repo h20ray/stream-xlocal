@@ -117,7 +117,7 @@ const themeOptions = computed(() => [
                                         ? 'font-medium'
                                         : ''
                                 "
-                                @click="updateAppearance(option.value)"
+                                @click="updateAppearance(option.value, $event)"
                             >
                                 <component :is="option.Icon" class="size-4" />
                                 <span>{{ option.label }}</span>
