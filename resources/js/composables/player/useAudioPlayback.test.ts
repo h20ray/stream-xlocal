@@ -312,3 +312,131 @@ describe('useAudioPlayback unreachable network', () => {
         expect(playback.getRetryTimer()).toBe(true);
     });
 });
+
+describe('useAudioPlayback stream URL and autoplay optimizations', () => {
+    let playback: ReturnType<typeof useAudioPlayback>;
+    let recovery: ReturnType<typeof useStreamRecovery>;
+
+    beforeEach(() => {
+        playback = useAudioPlayback();
+        recovery = useStreamRecovery();
+        state.error = null;
+        state.isPlaying = false;
+        state.isLoading = false;
+        state.station = null;
+        vi.unstubAllGlobals();
+    });
+
+    afterEach(() => {
+        playback.dispose();
+        state.error = null;
+        state.isPlaying = false;
+        state.isLoading = false;
+        state.station = null;
+        vi.unstubAllGlobals();
+    });
+
+    it('uses clean stream URL without cache buster on initial playback', () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+        playback.initAudio(fakeStation, st, emptyStop);
+
+        const audio = playback.getAudio();
+        expect(audio?.src).toBe('https://example.test/stream.mp3');
+        expect(audio?.src).not.toContain('_t=');
+    });
+
+    it('does not add a cache buster when only a stale error is set (fresh session)', () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+
+        // A lingering error from a previous session must NOT trigger the
+        // cache buster on a genuinely fresh start.
+        state.error = translate('player.error');
+        playback.initAudio(fakeStation, st, emptyStop);
+
+        const audio = playback.getAudio();
+        expect(audio?.src).toBe('https://example.test/stream.mp3');
+        expect(audio?.src).not.toContain('_t=');
+    });
+
+    it('appends cache buster on reconnect attempt', () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+
+        // Simulate reconnecting state before initAudio runs in recovery
+        recovery.raiseReconnectGuard();
+        expect(recovery.getIsReconnecting()).toBe(true);
+
+        playback.initAudio(fakeStation, st, emptyStop);
+
+        const audio = playback.getAudio();
+        expect(audio?.src).toContain('https://example.test/stream.mp3?_t=');
+    });
+
+    it('appends the cache buster after a real recovery cycle', async () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+        mockFetchReachable();
+        vi.useFakeTimers();
+
+        st.station = fakeStation;
+        st.isPlaying = true;
+        st.isLoading = false;
+        st.error = null;
+
+        // Drive the full failure → probe → handledFailure → recover path.
+        playback.handleStreamFailure(fakeStation, st, emptyStop);
+        await flushProbe();
+
+        // The recovery scheduled a backoff retry; firing it re-inits with a
+        // cache-busting timestamp.
+        expect(st.error).toBe(translate('player.reconnecting'));
+        vi.advanceTimersByTime(2000);
+        await flushProbe();
+
+        const audio = playback.getAudio();
+        expect(audio?.src).toContain('_t=');
+        vi.useRealTimers();
+    });
+
+    it('falls back to muted playback when autoplay is blocked, without persisting the mute', async () => {
+        const st = state as PlayerState;
+        const fakeStation = station();
+        st.isMuted = false;
+
+        // First play() rejects with NotAllowedError; the muted retry succeeds.
+        const playMock = vi
+            .fn()
+            .mockRejectedValueOnce(
+                new DOMException('blocked', 'NotAllowedError'),
+            )
+            .mockResolvedValueOnce(undefined);
+
+        class AutoplayBlockedAudio {
+            src = '';
+            volume = 1;
+            muted = false;
+            paused = true;
+            currentTime = 0;
+            play = playMock;
+            pause = vi.fn();
+            load = vi.fn();
+            addEventListener = vi.fn();
+            removeEventListener = vi.fn();
+        }
+
+        vi.stubGlobal('Audio', AutoplayBlockedAudio);
+
+        playback.initAudio(fakeStation, st, emptyStop);
+        await vi.waitFor(() => {
+            expect(playMock).toHaveBeenCalledTimes(2);
+        });
+
+        const audio = playback.getAudio() as unknown as AutoplayBlockedAudio;
+        // Element is muted for the transient fallback...
+        expect(audio.muted).toBe(true);
+        // ...but the persisted preference is untouched.
+        expect(st.isMuted).toBe(false);
+    });
+});

@@ -7,10 +7,14 @@ export type { Appearance, ResolvedAppearance };
 export type UseAppearanceReturn = {
     appearance: Ref<Appearance>;
     resolvedAppearance: ComputedRef<ResolvedAppearance>;
-    updateAppearance: (value: Appearance) => void;
+    updateAppearance: (value: Appearance, event?: MouseEvent) => void;
 };
 
-export function updateTheme(value: Appearance): void {
+export function updateTheme(
+    value: Appearance,
+    event?: MouseEvent,
+    withTransition = true,
+): void {
     if (typeof window === 'undefined') {
         return;
     }
@@ -31,21 +35,56 @@ export function updateTheme(value: Appearance): void {
         }
     };
 
-    const doc = document as any;
+    const isAppearanceTransition =
+        withTransition &&
+        typeof document !== 'undefined' &&
+        'startViewTransition' in document &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!isAppearanceTransition) {
+        applyTheme();
+
+        return;
+    }
+
+    const x = event?.clientX ?? window.innerWidth / 2;
+    const y = event?.clientY ?? window.innerHeight / 2;
+    const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+    );
 
     try {
-        const transition = doc.startViewTransition(() => {
+        const transition = (document as any).startViewTransition(() => {
             applyTheme();
         });
 
         if (
             transition &&
-            typeof transition.finished === 'object' &&
-            typeof transition.finished.catch === 'function'
+            typeof transition.ready === 'object' &&
+            typeof transition.ready.then === 'function'
         ) {
-            transition.finished.catch(() => {
-                // Silently ignore aborted view transitions in Chrome
-            });
+            transition.ready
+                .then(() => {
+                    const clipPath = [
+                        `circle(0px at ${x}px ${y}px)`,
+                        `circle(${endRadius}px at ${x}px ${y}px)`,
+                    ];
+
+                    document.documentElement.animate(
+                        {
+                            clipPath,
+                        },
+                        {
+                            duration: 400,
+                            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                            pseudoElement: '::view-transition-new(root)',
+                        },
+                    );
+                })
+                .catch(() => {
+                    // Silently ignore aborted view transitions in Chrome
+                });
         }
     } catch {
         applyTheme();
@@ -89,7 +128,7 @@ const prefersDark = (): boolean => {
 const handleSystemThemeChange = () => {
     const currentAppearance = getStoredAppearance();
 
-    updateTheme(currentAppearance || 'system');
+    updateTheme(currentAppearance || 'system', undefined, false);
 };
 
 export function initializeTheme(): void {
@@ -97,9 +136,9 @@ export function initializeTheme(): void {
         return;
     }
 
-    // Initialize theme from saved preference or default to system...
+    // Initialize theme from saved preference or default to system without transition...
     const savedAppearance = getStoredAppearance();
-    updateTheme(savedAppearance || 'system');
+    updateTheme(savedAppearance || 'system', undefined, false);
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
@@ -126,7 +165,7 @@ export function useAppearance(): UseAppearanceReturn {
         return appearance.value;
     });
 
-    function updateAppearance(value: Appearance) {
+    function updateAppearance(value: Appearance, event?: MouseEvent) {
         appearance.value = value;
 
         // Store in localStorage for client-side persistence...
@@ -135,7 +174,7 @@ export function useAppearance(): UseAppearanceReturn {
         // Store in cookie for SSR...
         setCookie('appearance', value);
 
-        updateTheme(value);
+        updateTheme(value, event);
     }
 
     return {
