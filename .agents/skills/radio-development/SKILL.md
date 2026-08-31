@@ -179,3 +179,7 @@ When crawling, compiling, or generating station import datasets (e.g. for Jakart
      - `settings_json.radio_garden_id`: Store the Radio Garden channel ID as an internal setting.
      - `settings_json.direct_stream_url`: Store the verified native direct stream URL.
 
+9. **Mandatory Province in Collections Mapping (`collections`)**:
+   - Every cataloged station MUST include **at least one valid province collection slug** in its `collections` array matching its geographical location (e.g. `jawa-tengah` for Semarang/Solo/Jepara, `jawa-timur` for Surabaya/Malang, `jawa-barat` for Bandung, `jakarta` for DKI Jakarta, `daerah-istimewa-yogyakarta` for Jogja, `bali` for Denpasar, `sumatera-utara` for Medan, `sulawesi-selatan` for Makassar).
+   - Standard baseline array format: `["<city>-popular", "indonesia-live", "<province-slug>"]` (e.g. `["semarang-popular", "indonesia-live", "jawa-tengah"]`, `["malang-popular", "indonesia-live", "jawa-timur"]`, `["denpasar-popular", "indonesia-live", "bali"]`).
+   - Ensures all imported stations are automatically bound to their respective province in the `radio_collections` taxonomy for regional filtering and discovery across the frontend and API.
