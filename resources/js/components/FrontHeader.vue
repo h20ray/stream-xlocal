@@ -6,19 +6,20 @@ import { useI18n } from 'vue-i18n';
 import FrontSearchModal from '@/components/front/search/FrontSearchModal.vue';
 import PokeCoinIcon from '@/components/pokemon/PokeCoinIcon.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useFrontSearch } from '@/composables/front/useFrontSearch';
 import { useClaimDailyCoins } from '@/composables/ptcg/useClaimDailyCoins';
 import { useAppearance } from '@/composables/useAppearance';
+import { useInitials } from '@/composables/useInitials';
 import { useProfile } from '@/composables/useProfile';
-import { ptcgRoutePrefix } from '@/lib/ptcg/routes';
+import { ptcgRoutePrefix, ptcgRoutes } from '@/lib/ptcg/routes';
 import type { Appearance } from '@/types';
 
 const page = usePage();
 const { t } = useI18n();
 const { appearance, updateAppearance } = useAppearance();
+const { getInitials } = useInitials();
 const { profile } = useProfile();
 const { auth, isClaiming, claimSuccessMessage, claimDailyCoins } =
     useClaimDailyCoins();
@@ -99,7 +100,9 @@ function handleGlobalKeydown(e: KeyboardEvent): void {
 onMounted(() => {
     isMac.value =
         typeof navigator !== 'undefined' &&
-        /(Mac|iPhone|iPod|iPad)/i.test(navigator.userAgent || navigator.platform);
+        /(Mac|iPhone|iPod|iPad)/i.test(
+            navigator.userAgent || navigator.platform,
+        );
     window.addEventListener('keydown', handleGlobalKeydown);
 });
 
@@ -135,28 +138,24 @@ onUnmounted(() => {
                     class="pointer-events-none hidden h-5 shrink-0 items-center gap-1 rounded border border-border/80 bg-background/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-2xs select-none sm:inline-flex"
                 >
                     <span v-if="isMac" class="text-xs leading-none">⌘</span>
-                    <span v-else class="text-[10px] leading-none tracking-tight">Ctrl</span>
+                    <span v-else class="text-[10px] leading-none tracking-tight"
+                        >Ctrl</span
+                    >
                     <span class="text-[10px] leading-none">K</span>
                 </kbd>
             </button>
         </div>
 
         <div class="flex items-center gap-2">
+            <!-- Daily claim bonus button (if available on PTCG) -->
             <template v-if="isPtcgPage && isLoggedIn && auth?.user">
-                <div
-                    class="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-extrabold text-amber-300 shadow-sm select-none sm:gap-1.5 sm:px-3 sm:py-1.5"
-                >
-                    <PokeCoinIcon size="xs" />
-                    <span>{{ auth?.user?.coins ?? 0 }}</span>
-                </div>
-
                 <button
                     v-if="auth?.user?.can_claim_daily"
-                    class="inline-flex animate-pulse items-center gap-1 rounded-full border border-yellow-200 bg-gradient-to-r from-amber-500 to-yellow-400 px-2.5 py-1 text-[11px] font-black tracking-wider text-amber-950 uppercase shadow-[0_0_12px_rgba(245,158,11,0.5)] transition-transform hover:from-amber-400 hover:to-yellow-300 active:scale-95 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+                    class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-yellow-300/80 bg-gradient-to-r from-amber-500 to-yellow-400 px-3 text-xs font-black tracking-wider text-amber-950 uppercase shadow-[0_0_12px_rgba(245,158,11,0.35)] transition-transform hover:from-amber-400 hover:to-yellow-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
                     :disabled="isClaiming"
                     @click="claimDailyCoins"
                 >
-                    <PokeCoinIcon size="xs" />
+                    <PokeCoinIcon size="sm" />
                     <span>{{ $t('rewards.hub.daily_claim_button') }}</span>
                 </button>
                 <div
@@ -167,35 +166,57 @@ onUnmounted(() => {
                 </div>
             </template>
 
-            <template v-if="isLoggedIn && profile">
+            <!-- Unified User Stats Capsule (Coins + Level Profile) -->
+            <div
+                v-if="isLoggedIn"
+                class="inline-flex h-8 items-center rounded-full border border-border/80 bg-background/60 shadow-2xs backdrop-blur-md transition-colors"
+            >
+                <!-- Coin Segment (Only on PTCG page) -->
                 <Link
+                    v-if="isPtcgPage && auth?.user"
+                    :href="ptcgRoutes.packs()"
+                    class="inline-flex h-full items-center gap-1.5 rounded-l-full border-r border-border/60 px-2.5 text-xs font-bold text-amber-400 transition-colors hover:bg-accent/60 hover:text-amber-300"
+                    :title="$t('rewards.hub.coins_balance')"
+                >
+                    <PokeCoinIcon size="sm" />
+                    <span>{{ profile?.coins ?? auth?.user?.coins ?? 0 }}</span>
+                </Link>
+
+                <!-- Profile & Level Segment -->
+                <Link
+                    v-if="profile"
                     :href="profile.profile_url"
                     :title="$t('profile.nav.my_profile')"
+                    class="inline-flex h-full items-center gap-1.5 py-0 pr-3 pl-1.5 text-xs font-semibold transition-colors hover:bg-accent/60"
+                    :class="
+                        isPtcgPage && auth?.user
+                            ? 'rounded-r-full'
+                            : 'rounded-full'
+                    "
                 >
-                    <Badge
-                        variant="outline"
-                        class="cursor-pointer gap-1.5 border-primary/30 bg-background/50 py-1 pr-3 pl-1 backdrop-blur-md transition-colors hover:bg-accent"
+                    <Avatar
+                        class="size-5 overflow-hidden rounded-full ring-1 ring-border/40"
                     >
-                        <Avatar class="size-6 overflow-hidden rounded-full">
-                            <AvatarImage
-                                v-if="profile.avatar_url"
-                                :src="profile.avatar_url"
-                                :alt="$t('profile.nav.my_profile')"
-                            />
-                            <AvatarFallback class="text-[10px]">
-                                {{ profile.level }}
-                            </AvatarFallback>
-                        </Avatar>
-                        <span class="text-xs font-semibold">
-                            {{
-                                $t('profile.header.level_label', {
-                                    level: profile.level,
-                                })
-                            }}
-                        </span>
-                    </Badge>
+                        <AvatarImage
+                            v-if="profile.avatar_url"
+                            :src="profile.avatar_url"
+                            :alt="$t('profile.nav.my_profile')"
+                        />
+                        <AvatarFallback
+                            class="text-[9px] font-bold text-black dark:text-white"
+                        >
+                            {{ getInitials(page.props.auth.user?.name) }}
+                        </AvatarFallback>
+                    </Avatar>
+                    <span>
+                        {{
+                            $t('profile.header.level_label', {
+                                level: profile.level,
+                            })
+                        }}
+                    </span>
                 </Link>
-            </template>
+            </div>
 
             <Button
                 variant="ghost"

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -131,6 +132,10 @@ class XLocalRewardLedgerController extends Controller
                 ]);
             }
         });
+
+        // The profile summary shell is cached; drop it so the header/sidebar
+        // coin/level/points capsule reflects the manual adjustment immediately.
+        Cache::forget("profile.summary.{$userId}");
 
         return redirect()->back()->with('success', 'Manual reward adjustment recorded successfully.');
     }

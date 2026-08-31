@@ -148,12 +148,12 @@
         "points_balance": "Points Balance",
         "streak_days": "{count} Days",
         "streak_hint": "Min 10m daily listening to maintain",
-        "subtitle": "Track your listening time, level progress, and earned rewards.",
-        "title": "My Rewards & Loyalty",
+        "subtitle": "Track your listening time, level progress, and earned points.",
+        "title": "My Points & Quests",
         "xp_progress": "{xp} / {next} XP"
     },
     "nav": {
         "badge_label": "Lvl {level} • {points} Pts",
-        "my_rewards": "My Rewards"
+        "my_rewards": "Points & Quests"
     }
 }

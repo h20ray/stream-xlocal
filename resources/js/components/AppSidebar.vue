@@ -27,6 +27,10 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import {
+    canAccessRadio as canAccessRadioRole,
+    isAdmin as isAdminRole,
+} from '@/lib/roles';
 import { dashboard } from '@/routes';
 import { edit } from '@/routes/admin/settings/general';
 import { edit as editPwa } from '@/routes/admin/settings/pwa';
@@ -41,13 +45,13 @@ const { t } = useI18n();
 const isAdmin = computed(() => {
     const role = (page.props.auth.user as { role?: string })?.role;
 
-    return role === 'admin' || role === 'super_admin';
+    return isAdminRole(role);
 });
 
 const canAccessRadio = computed(() => {
     const role = (page.props.auth.user as { role?: string })?.role;
 
-    return role === 'editor' || role === 'admin' || role === 'super_admin';
+    return canAccessRadioRole(role);
 });
 
 const mainNavItems = computed<NavItem[]>(() => [
@@ -100,7 +104,10 @@ const hasActiveChild = (items: any[]) => {
                     }}</SidebarGroupLabel>
                     <SidebarMenu>
                         <Collapsible
-                            :default-open="hasActiveChild(items)"
+                            :default-open="
+                                String(groupKey) === 'radio' ||
+                                hasActiveChild(items)
+                            "
                             class="group/collapsible"
                         >
                             <SidebarMenuItem>
