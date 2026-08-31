@@ -32,9 +32,23 @@ interface Category {
     name: string;
 }
 
+interface Collection {
+    id: number;
+    name: string;
+    description?: string;
+}
+
+interface Network {
+    id: number;
+    name: string;
+    slug: string;
+}
+
 const props = defineProps<{
     categories?: { data: Category[] };
     genres?: string[];
+    collections?: { data: Collection[] };
+    networks?: Network[];
     availableProviders?: Record<string, boolean>;
 }>();
 

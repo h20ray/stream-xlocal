@@ -64,7 +64,10 @@ export const i18n = createI18n({
  * where calling `i18n.global.t()` trips vue-tsc's "excessively deep type
  * instantiation" error on vue-i18n's recursive generics.
  */
-export function translate(key: string): string {
+export function translate(
+    key: string,
+    params?: Record<string, string | number>,
+): string {
     const [namespace, ...rest] = key.split('.');
     const locale = i18n.global.locale.value as string;
     const fallback = i18n.global.fallbackLocale.value as string;
@@ -85,7 +88,15 @@ export function translate(key: string): string {
         }
     }
 
-    return typeof node === 'string' ? node : key;
+    let result = typeof node === 'string' ? node : key;
+
+    if (params && typeof result === 'string') {
+        for (const [pKey, pVal] of Object.entries(params)) {
+            result = result.replaceAll(`{${pKey}}`, String(pVal));
+        }
+    }
+
+    return result;
 }
 
 export function setLocale(locale: Locale): void {

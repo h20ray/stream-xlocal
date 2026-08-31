@@ -11,6 +11,7 @@ use Modules\Radio\Http\Controllers\Admin\StationHarvesterController;
 use Modules\Radio\Http\Controllers\Admin\StationImportExportController;
 use Modules\Radio\Http\Controllers\Admin\StationLyricsController;
 use Modules\Radio\Http\Controllers\Admin\StationMonitoringController;
+use Modules\Radio\Http\Controllers\Admin\StationNetworkController;
 use Modules\Radio\Http\Controllers\Admin\XLocalSettingsController;
 use Modules\Radio\Http\Controllers\Admin\XLocalStationController;
 use Modules\Radio\Http\Controllers\Front\SongRequestController;
@@ -37,6 +38,10 @@ Route::middleware(['web'])->group(function () {
         Route::post('categories', [StationCategoryController::class, 'store'])->name('categories.store');
         Route::put('categories/{id}', [StationCategoryController::class, 'update'])->name('categories.update');
         Route::delete('categories/{id}', [StationCategoryController::class, 'destroy'])->name('categories.destroy');
+
+        // Networks (List & Quick Store)
+        Route::get('networks', [StationNetworkController::class, 'index'])->name('networks.index');
+        Route::post('networks', [StationNetworkController::class, 'store'])->name('networks.store');
 
         // Discovery & Validation
         Route::post('discover', [StationDiscoveryController::class, 'discover'])->name('discover');

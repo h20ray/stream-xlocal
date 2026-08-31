@@ -28,6 +28,10 @@ let mediaSessionHandlersRegistered = false;
 // watcher (and the state it captured) would outlive a station switch.
 let stopMediaSessionSync: (() => void) | null = null;
 let currentTrackingStationId: number | null = null;
+// Last artwork URL that triggered a proxy request per station, so an
+// unchanged artwork URL across polls/SSE events never re-fires the proxy
+// (which is rate-limited to 10/min/IP server-side).
+const lastProxyArtworkByStation = new Map<number, string>();
 // Authoritative "tracking is alive" flag, set by startMetadata and cleared by
 // stopMetadata. The transport handles (closeRealtime / pollTimer / retryTimer)
 // are unreliable for this: a real-time connection can die silently and its
@@ -98,6 +102,8 @@ export function usePlayerMetadata() {
 
     function stopMetadata(): void {
         isTracking = false;
+
+        const trackingStationId = currentTrackingStationId;
         currentTrackingStationId = null;
         lyricsResolvedTrack = null;
 
@@ -139,6 +145,10 @@ export function usePlayerMetadata() {
 
         stopPolling();
         stopRealtimeRetry();
+
+        if (trackingStationId !== null) {
+            lastProxyArtworkByStation.delete(trackingStationId);
+        }
     }
 
     /**
@@ -371,26 +381,67 @@ export function usePlayerMetadata() {
         const expectedArtist = data.artist ?? state.metadata.artist;
         const expectedTitle = data.title ?? state.metadata.title;
 
-        if (data.artworkUrl) {
-            proxyArtwork(data.artworkUrl)
-                .then((localUrl) => {
-                    if (
-                        state.metadata &&
-                        state.metadata.artist === expectedArtist &&
-                        state.metadata.title === expectedTitle
-                    ) {
-                        state.metadata.artworkUrl = toRelativeUrl(localUrl);
-                        updateMediaSessionSafe(
-                            state,
-                            getAudio,
-                            onPlayRequested,
-                        );
-                    }
-                })
-                .catch(() => {
-                    // Artwork proxying failure is non-critical
-                });
+        if (data.artworkUrl && state.station?.id) {
+            proxyArtworkIfChanged(
+                state.station.id,
+                data.artworkUrl,
+                state,
+                getAudio,
+                onPlayRequested,
+                { artist: expectedArtist, title: expectedTitle },
+            );
         }
+    }
+
+    /**
+     * Proxy artwork only when the URL actually changed for this station.
+     * Polling + SSE fire every few seconds; re-proxying an unchanged URL
+     * exhausts the server's 10/min/IP rate limit and floods the console
+     * with 429s. The in-memory cache in artworkProxy.ts already dedupes
+     * within a session, but this guard stops the fetch entirely.
+     *
+     * `expected` (when provided) captures the title/artist at event time so a
+     * slow proxy resolution from a previous track cannot overwrite a newer
+     * track's artwork if the track changed while the request was in flight.
+     *
+     * On failure the guard entry is removed so a later poll/event can retry —
+     * permanently poisoning it would leave the artwork external forever.
+     */
+    function proxyArtworkIfChanged(
+        stationId: number,
+        artworkUrl: string,
+        state: PlayerState,
+        getAudio: () => HTMLAudioElement | null,
+        onPlayRequested?: () => void,
+        expected?: { artist: string | null; title: string | null },
+    ): void {
+        if (lastProxyArtworkByStation.get(stationId) === artworkUrl) {
+            return; // unchanged — no re-proxy
+        }
+
+        lastProxyArtworkByStation.set(stationId, artworkUrl);
+
+        proxyArtwork(artworkUrl)
+            .then((localUrl) => {
+                if (
+                    state.metadata &&
+                    state.station &&
+                    stationId === state.station.id &&
+                    (!expected ||
+                        (state.metadata.artist === expected.artist &&
+                            state.metadata.title === expected.title))
+                ) {
+                    state.metadata.artworkUrl = toRelativeUrl(localUrl);
+                    updateMediaSessionSafe(state, getAudio, onPlayRequested);
+                }
+            })
+            .catch(() => {
+                // Artwork proxying failure is non-critical, but allow a retry on
+                // the next poll/event — do not leave the URL flagged as done.
+                if (lastProxyArtworkByStation.get(stationId) === artworkUrl) {
+                    lastProxyArtworkByStation.delete(stationId);
+                }
+            });
     }
 
     async function fetchMetadata(
@@ -471,24 +522,14 @@ export function usePlayerMetadata() {
                 }
 
                 if (data.artwork_url) {
-                    proxyArtwork(data.artwork_url)
-                        .then((localUrl) => {
-                            if (
-                                state.station &&
-                                stationId === state.station.id
-                            ) {
-                                state.metadata.artworkUrl =
-                                    toRelativeUrl(localUrl);
-                                updateMediaSessionSafe(
-                                    state,
-                                    getAudio,
-                                    onPlayRequested,
-                                );
-                            }
-                        })
-                        .catch(() => {
-                            // Ignore non-critical artwork failure
-                        });
+                    proxyArtworkIfChanged(
+                        stationId,
+                        data.artwork_url,
+                        state,
+                        getAudio,
+                        onPlayRequested,
+                        { artist, title },
+                    );
                 }
             }
         } catch {
@@ -643,6 +684,13 @@ export function usePlayerMetadata() {
         stopMetadata();
         isTracking = true;
         currentTrackingStationId = station.id;
+
+        // Seed the proxy guard with the currently displayed artwork so a fresh
+        // play never re-proxies the same URL on the first poll/event.
+        lastProxyArtworkByStation.set(
+            station.id,
+            state.metadata.artworkUrl ?? '',
+        );
 
         const metadataMethod = station.metadataMethod || 'auto';
 

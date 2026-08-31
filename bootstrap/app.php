@@ -19,6 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Deployed behind a load balancer (Laravel Cloud / nginx). Without
+        // trusting proxies the rate limiter reads REMOTE_ADDR = the balancer
+        // IP, so every visitor shares one throttle bucket. Trust all proxies
+        // so request->ip() reads X-Forwarded-For and per-user rate limits work.
+        $middleware->trustProxies(at: '*');
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // Public banner API endpoints are called via fetch() without CSRF tokens

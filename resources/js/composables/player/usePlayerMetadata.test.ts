@@ -15,6 +15,7 @@ const {
     liveMetadataErrorHandler,
     connectCount,
     handlers,
+    proxyArtworkMock,
 } = vi.hoisted(() => ({
     liveMetadataHandler: {
         current: null as ((data: unknown) => void) | null,
@@ -22,6 +23,19 @@ const {
     liveMetadataErrorHandler: { current: null as (() => void) | null },
     connectCount: { current: 0 },
     handlers: { current: [] as Array<((data: unknown) => void) | null> },
+    proxyArtworkMock: {
+        // Proxy artwork to a local URL by default so the assert on call count
+        // is the interesting signal, not the resolved value.
+        fn: vi.fn(async (url: string) => `/storage/artwork/${url}.jpg`),
+    },
+}));
+
+// Isolate the artwork proxy: count invocations without hitting fetch. The
+// proxyArtworkIfChanged guard must collapse repeated identical artwork URLs
+// into a single proxy call.
+vi.mock('@/lib/artworkProxy', () => ({
+    proxyArtwork: (url: string) => proxyArtworkMock.fn(url),
+    clearArtworkProxyCache: () => {},
 }));
 
 vi.mock('../useRadioSSE', () => ({
@@ -329,5 +343,116 @@ describe('usePlayerMetadata live updates', () => {
 
         expect(st.metadata.title).toBe('Angel Baby');
         expect(st.metadata.artist).toBe('Troye Sivan');
+    });
+});
+
+describe('usePlayerMetadata artwork re-proxy guard', () => {
+    let metadata: ReturnType<typeof usePlayerMetadata>;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.useFakeTimers();
+        liveMetadataHandler.current = null;
+        liveMetadataErrorHandler.current = null;
+        connectCount.current = 0;
+        handlers.current = [];
+        metadata = usePlayerMetadata();
+    });
+
+    afterEach(() => {
+        metadata.dispose();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it('does not re-proxy artwork when the URL is unchanged across polls', async () => {
+        const calls = { count: 0 };
+
+        // Each poll returns the same external artwork URL.
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                calls.count += 1;
+
+                return {
+                    ok: true,
+                    json: async () => ({
+                        title: `Track ${calls.count}`,
+                        artist: 'Artist',
+                        artwork_url: 'https://cdn.example.com/art/same.jpg',
+                        played_at: 1,
+                        duration: 200,
+                    }),
+                };
+            }),
+        );
+
+        const st = state as PlayerState;
+        st.station = { ...station(), metadataMethod: 'polling' };
+        st.metadata.artworkUrl = 'https://cdn.example.com/art/same.jpg';
+        st.metadata.title = 'Old';
+        st.metadata.artist = 'Old Artist';
+
+        metadata.startMetadata(st.station, st, () => null);
+
+        // First poll seeds the map (startMetadata sets current artwork); since
+        // the polled URL equals the seeded value, the proxy must NOT fire.
+        await vi.advanceTimersByTimeAsync(0);
+        expect(proxyArtworkMock.fn).not.toHaveBeenCalled();
+
+        // Later polls with the same URL still do not re-proxy.
+        await vi.advanceTimersByTimeAsync(6000);
+        expect(calls.count).toBeGreaterThanOrEqual(3);
+        expect(proxyArtworkMock.fn).not.toHaveBeenCalled();
+    });
+
+    it('re-proxies artwork when the URL changes', async () => {
+        const calls = { count: 0 };
+        let artworkUrl = 'https://cdn.example.com/art/one.jpg';
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                calls.count += 1;
+
+                return {
+                    ok: true,
+                    json: async () => ({
+                        title: `Track ${calls.count}`,
+                        artist: 'Artist',
+                        artwork_url: artworkUrl,
+                        played_at: 1,
+                        duration: 200,
+                    }),
+                };
+            }),
+        );
+
+        const st = state as PlayerState;
+        st.station = { ...station(), metadataMethod: 'polling' };
+        st.metadata.artworkUrl = '';
+        st.metadata.title = 'Old';
+        st.metadata.artist = 'Old Artist';
+
+        metadata.startMetadata(st.station, st, () => null);
+
+        // First poll: artwork goes '' → one.jpg → proxy fires once.
+        await vi.advanceTimersByTimeAsync(0);
+        expect(proxyArtworkMock.fn).toHaveBeenCalledTimes(1);
+        expect(proxyArtworkMock.fn).toHaveBeenCalledWith(
+            'https://cdn.example.com/art/one.jpg',
+        );
+
+        // Same URL on the next poll → no new proxy.
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(proxyArtworkMock.fn).toHaveBeenCalledTimes(1);
+
+        // Artwork changes → proxy fires for the new URL.
+        artworkUrl = 'https://cdn.example.com/art/two.jpg';
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(proxyArtworkMock.fn).toHaveBeenCalledTimes(2);
+        expect(proxyArtworkMock.fn).toHaveBeenLastCalledWith(
+            'https://cdn.example.com/art/two.jpg',
+        );
     });
 });

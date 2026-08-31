@@ -20,19 +20,14 @@ const siteIcon = computed(() => {
 </script>
 
 <template>
-    <div
-        class="flex aspect-square size-8 shrink-0 items-center justify-center"
-    >
+    <div class="flex aspect-square size-8 shrink-0 items-center justify-center">
         <img
             v-if="siteIcon"
             :src="siteIcon"
             :alt="$t('menu.brand_alt')"
             class="size-full rounded-md object-cover"
         />
-        <AppLogoIcon
-            v-else
-            class="size-7 text-zinc-900 dark:text-zinc-100"
-        />
+        <AppLogoIcon v-else class="size-7 text-zinc-900 dark:text-zinc-100" />
     </div>
     <div class="ml-1 grid flex-1 overflow-hidden text-left text-sm">
         <span class="mb-0.5 truncate leading-tight font-semibold">

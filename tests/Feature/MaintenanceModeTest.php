@@ -19,9 +19,10 @@ class MaintenanceModeTest extends TestCase
 
     protected function tearDown(): void
     {
-        // Guard against leaving the on-disk "down" file behind. With the file
-        // driver, activate() writes storage/framework/down; deactivate() removes
-        // it. Always clean up even if an assertion threw.
+        // Always deactivate even if an assertion threw so the next test in this
+        // class starts with maintenance mode off. The test environment uses the
+        // in-memory "array" driver (phpunit.xml), so there is no shared on-disk
+        // down file to leak into other parallel test processes.
         if (app()->maintenanceMode()->active()) {
             app()->maintenanceMode()->deactivate();
         }

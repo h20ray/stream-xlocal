@@ -15,10 +15,12 @@ use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Artwork\ArtworkStorageService;
 use Modules\Radio\Services\IcyMetadataExtractor;
 use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\MetadataService;
 use Modules\Radio\Services\ProviderManager;
+use Modules\Radio\Services\UrlSafetyGuard;
 use Tests\TestCase;
 
 class StationMetadataTest extends TestCase
@@ -257,6 +259,8 @@ class StationMetadataTest extends TestCase
                 app(LyricsService::class),
                 app(IcyMetadataExtractor::class),
                 app(MetadataPipeline::class),
+                app(ArtworkStorageService::class),
+                app(UrlSafetyGuard::class),
             ])
             ->onlyMethods(['extractFromIcyStream'])
             ->getMock();
@@ -414,5 +418,120 @@ class StationMetadataTest extends TestCase
 
         $response->assertOk();
         $this->assertLessThan(2.0, $duration, 'Revma station page render took too long: '.$duration.'s');
+    }
+
+    public function test_metadata_service_persists_external_provider_artwork_locally(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => [
+                        'title' => 'Live Song',
+                        'artist' => 'Live Artist',
+                        'art' => 'https://cdn.provider.example/art/live-123.jpg',
+                    ],
+                ],
+                'listeners' => ['total' => 10],
+            ], 200),
+            'https://itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
+            // The provider-supplied external artwork must be faked too — an
+            // unmatched URL would fall through to the real network.
+            'https://cdn.provider.example/art/live-123.jpg' => Http::response('fake image data', 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Persist External Art Test',
+            'slug' => 'persist-external-art-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        $this->assertStringStartsWith('/storage/artwork/', $cache->artwork_url);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $cache->artwork_url));
+
+        // The SSE fast cache must carry the local URL too, so the client never
+        // sees an external URL it would re-proxy on every poll.
+        $fastCache = Cache::get("radio:{$station->id}:metadata");
+        $this->assertStringStartsWith('/storage/artwork/', $fastCache['artwork_url']);
+    }
+
+    public function test_metadata_service_keeps_original_external_artwork_when_download_fails(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => [
+                        'title' => 'Live Song',
+                        'artist' => 'Live Artist',
+                        'art' => 'https://cdn.provider.example/art/fail-123.jpg',
+                    ],
+                ],
+                'listeners' => ['total' => 10],
+            ], 200),
+            'https://itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
+            'https://cdn.provider.example/art/fail-123.jpg' => Http::response('', 500),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Fail Persist Test',
+            'slug' => 'fail-persist-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        // Download failed → fail-silent fallback to the original external URL,
+        // so the artwork still renders (just not same-origin).
+        $this->assertSame('https://cdn.provider.example/art/fail-123.jpg', $cache->artwork_url);
+    }
+
+    public function test_metadata_service_skips_artwork_persist_for_data_and_unsafe_urls(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'https://demo.azuracast.com/api/nowplaying/test_station' => Http::response([
+                'now_playing' => [
+                    'song' => [
+                        'title' => 'Data Song',
+                        'artist' => 'Data Artist',
+                        'art' => 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+                    ],
+                ],
+                'listeners' => ['total' => 10],
+            ], 200),
+            'https://itunes.apple.com/*' => Http::response(['resultCount' => 0, 'results' => []], 200),
+        ]);
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Data Art Test',
+            'slug' => 'data-art-test',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'test_station',
+        ]);
+
+        $service = app(MetadataService::class);
+        $cache = $service->sync($station);
+
+        // data: URIs are never fetched — the original value is preserved.
+        $this->assertSame('data:image/jpeg;base64,/9j/4AAQSkZJRg==', $cache->artwork_url);
     }
 }

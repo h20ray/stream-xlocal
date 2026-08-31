@@ -22,13 +22,10 @@ function stationUrl(): string {
 
 function stationSubtitle(): string {
     const s = props.station;
-    const parts = [s.city, s.genre].filter(Boolean);
 
-    if (parts.length > 0) {
-        return parts.join(' • ');
-    }
-
-    return s.country || '';
+    // The frequency badge sits above this text, so this line is location only:
+    // city first, then country as a fallback when the city is unknown.
+    return s.city || s.country || '';
 }
 
 function handlePlayClick(e: MouseEvent): void {
