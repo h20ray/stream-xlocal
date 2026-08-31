@@ -3,10 +3,12 @@
 namespace Modules\Radio\Actions;
 
 use App\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioNetwork;
 use Modules\Radio\Models\RadioStation;
 
 class BuildStationProfileAction
@@ -26,14 +28,42 @@ class BuildStationProfileAction
             'alt' => $img->alt ?? $station->name,
         ])->values()->toArray();
 
+        $name = $station->name;
+        $city = $station->city;
+        $genre = $station->genre;
+
+        // Candidate pool: stations that share the current station's name, city,
+        // or genre. Ordered below so same-name matches rank first, then same
+        // city, then same genre.
         $related = RadioStation::public()
             ->where('id', '!=', $station->id)
-            ->where('genre', $station->genre)
+            ->where(function (Builder $query) use ($name, $city, $genre) {
+                $query->where('name', $name)
+                    ->orWhere('city', $city)
+                    ->orWhere('genre', $genre);
+            })
             ->with(['metadataCache', 'activePromotions', 'routeAlias'])
             ->withCount('followers')
             ->latest()
+            ->take(20)
+            ->get();
+
+        // Priority: exact-name match first, then same city, then same genre.
+        // Guards treat null/empty city or genre as "not a match" so two
+        // no-city stations are not ranked as if they share a city.
+        $rank = fn (RadioStation $s): int => match (true) {
+            strcasecmp($s->name, $name) === 0 => 0,
+            $city !== null && $s->city !== null && strcasecmp($s->city, $city) === 0 => 1,
+            $genre !== null && $s->genre !== null && strcasecmp($s->genre, $genre) === 0 => 2,
+            default => 3,
+        };
+
+        $related = $related
+            ->sortBy(fn (RadioStation $s) => [$rank($s), $s->created_at])
+            ->values();
+
+        $related = $related
             ->take(6)
-            ->get()
             ->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->name,
@@ -41,6 +71,7 @@ class BuildStationProfileAction
                 'slug' => $s->slug,
                 'country' => $s->country,
                 'country_code' => $s->country,
+                'city' => $s->city,
                 'genre' => $s->genre,
                 'logo_url' => $s->logo_url,
                 'stream_url' => StreamProxyController::getCloakedStreamUrl($s),
@@ -86,9 +117,61 @@ class BuildStationProfileAction
             ];
         }
 
+        $networkData = null;
+        if ($station->network_id) {
+            /** @var RadioNetwork|null $network */
+            $network = $station->relationLoaded('network') && $station->network
+                ? $station->network
+                : $station->network()->first();
+
+            if ($network) {
+                $siblingStations = RadioStation::public()
+                    ->where('network_id', $station->network_id)
+                    ->where('id', '!=', $station->id)
+                    ->with(['metadataCache', 'activePromotions', 'routeAlias'])
+                    ->orderByDesc('is_network_parent')
+                    ->orderBy('city')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn (RadioStation $s) => [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'frequency' => $s->frequency,
+                        'slug' => $s->slug,
+                        'country' => $s->country,
+                        'country_code' => $s->country,
+                        'city' => $s->city,
+                        'genre' => $s->genre,
+                        'logo_url' => $s->logo_url,
+                        'stream_url' => StreamProxyController::getCloakedStreamUrl($s),
+                        'cover_url' => $s->cover_url,
+                        'listeners' => $s->metadataCache->listeners ?? 0,
+                        'is_premium' => $s->isPremium(),
+                        'is_verified' => $s->isVerified(),
+                        'is_network_parent' => (bool) $s->is_network_parent,
+                        'route_alias' => $s->routeAlias?->alias,
+                    ])
+                    ->values()
+                    ->toArray();
+
+                $networkData = [
+                    'id' => $network->id,
+                    'name' => $network->name,
+                    'slug' => $network->slug,
+                    'description' => $network->description,
+                    'website' => $network->website,
+                    'logo_url' => $network->logo_url,
+                    'is_current_parent' => (bool) $station->is_network_parent,
+                    'total_stations' => count($siblingStations) + 1,
+                    'stations' => $siblingStations,
+                ];
+            }
+        }
+
         return [
             'station' => (new StationResource($station))->resolve(),
             'gallery' => $gallery,
+            'network' => $networkData,
             'related' => $related,
             'isFollowing' => $isFollowing,
             'editUrl' => $editUrl,

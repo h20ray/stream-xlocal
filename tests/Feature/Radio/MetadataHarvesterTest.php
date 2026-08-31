@@ -14,10 +14,12 @@ use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Artwork\ArtworkStorageService;
 use Modules\Radio\Services\IcyMetadataExtractor;
 use Modules\Radio\Services\Lyrics\LyricsService;
 use Modules\Radio\Services\MetadataService;
 use Modules\Radio\Services\ProviderManager;
+use Modules\Radio\Services\UrlSafetyGuard;
 use Tests\TestCase;
 
 class MetadataHarvesterTest extends TestCase
@@ -344,6 +346,8 @@ class MetadataHarvesterTest extends TestCase
                 app(LyricsService::class),
                 app(IcyMetadataExtractor::class),
                 app(MetadataPipeline::class),
+                app(ArtworkStorageService::class),
+                app(UrlSafetyGuard::class),
             ])
             ->onlyMethods(['sync'])
             ->getMock();

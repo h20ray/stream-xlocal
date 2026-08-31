@@ -84,6 +84,7 @@ export function stationToPlayerStation(station: StationLike): PlayerStation {
         apiBaseUrl: station.api_base_url ?? null,
         stationIdentifier: station.station_identifier ?? null,
         provider: station.provider ?? null,
+        genre: station.genre ?? null,
         supportsRequests: station.supports_requests ?? false,
         lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
         requestLocationRestrictionEnabled:

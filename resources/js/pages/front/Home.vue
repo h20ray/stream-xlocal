@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, Gem, Loader2, Pause, Play } from '@lucide/vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
@@ -27,6 +28,37 @@ const props = withDefaults(
 );
 
 const { play, pause, isStationPlaying, isStationLoading } = useXLocalPlayer();
+
+const columnCount = ref(8);
+
+function updateColumns(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const width = window.innerWidth;
+
+    if (width >= 1536) {
+        columnCount.value = 8;
+    } else if (width >= 1024) {
+        columnCount.value = 6;
+    } else if (width >= 768) {
+        columnCount.value = 4;
+    } else if (width >= 640) {
+        columnCount.value = 3;
+    } else {
+        columnCount.value = 2;
+    }
+}
+
+onMounted(() => {
+    updateColumns();
+    window.addEventListener('resize', updateColumns, { passive: true });
+});
+
+onUnmounted(() => {
+    window.removeEventListener('resize', updateColumns);
+});
 
 function handlePlayClick(event: MouseEvent, station: Station): void {
     event.preventDefault();
@@ -63,7 +95,30 @@ function stationLocation(station: Station): string {
     return station.country || station.genre || '';
 }
 
-const stations = props.featured.concat(props.latest);
+const allStations = computed(() => {
+    const combined = props.featured.concat(props.latest);
+    const unique = new Map<number, Station>();
+
+    for (const s of combined) {
+        if (!unique.has(s.id)) {
+            unique.set(s.id, s);
+        }
+    }
+
+    return Array.from(unique.values());
+});
+
+const stations = computed(() => {
+    const list = allStations.value;
+
+    if (list.length <= columnCount.value) {
+        return list;
+    }
+
+    const fullRows = Math.floor(list.length / columnCount.value);
+
+    return list.slice(0, fullRows * columnCount.value);
+});
 </script>
 
 <template>

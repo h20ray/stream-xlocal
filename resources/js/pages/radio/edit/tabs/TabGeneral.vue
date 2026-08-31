@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import TagInput from '@/components/ui/tag-input/TagInput.vue';
 import { generateSmartTags } from '@/constants/locationData';
+import StationFrequencyField from '@/pages/radio/components/StationFrequencyField.vue';
 import StationLocationFields from '@/pages/radio/components/StationLocationFields.vue';
 
 const props = defineProps<{
@@ -79,27 +80,15 @@ watch(
                 }}</CardDescription>
             </CardHeader>
             <CardContent class="space-y-4 pt-4">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="space-y-2 sm:col-span-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="space-y-2">
                         <Label for="name">{{
                             $t('radio.stations.name')
                         }}</Label>
                         <Input id="name" v-model="form.name" required />
                         <InputError :message="form.errors.name" />
                     </div>
-                    <div class="space-y-2">
-                        <Label for="frequency">{{
-                            $t('radio.stations.frequency')
-                        }}</Label>
-                        <Input
-                            id="frequency"
-                            v-model="form.frequency"
-                            :placeholder="
-                                $t('radio.stations.frequency_placeholder')
-                            "
-                        />
-                        <InputError :message="form.errors.frequency" />
-                    </div>
+                    <StationFrequencyField :form="form" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
@@ -170,8 +159,8 @@ watch(
                     <textarea
                         id="desc"
                         v-model="form.description"
-                        rows="4"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        rows="10"
+                        class="flex min-h-[220px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     ></textarea>
                 </div>
 

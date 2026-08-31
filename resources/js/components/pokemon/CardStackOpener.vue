@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-    FastForward,
-    RotateCw,
-    Sparkles,
-    Volume2,
-    VolumeX,
-} from '@lucide/vue';
+import { FastForward, RotateCw, Sparkles, Volume2, VolumeX } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';

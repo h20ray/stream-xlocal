@@ -40,6 +40,13 @@ class StationResource extends JsonResource
             'tags' => $this->tags ?? [],
             'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
+            'network_id' => $this->resource->network_id,
+            'is_network_parent' => (bool) $this->resource->is_network_parent,
+            'network' => $this->resource->relationLoaded('network') && $this->resource->network ? [
+                'id' => $this->resource->network->id,
+                'name' => $this->resource->network->name,
+                'slug' => $this->resource->network->slug,
+            ] : null,
             'collections' => CollectionResource::collection($this->whenLoaded('collections')),
             'collection_ids' => $this->whenLoaded('collections', fn () => $this->collections->pluck('id')->toArray(), []),
             'status' => $this->status,

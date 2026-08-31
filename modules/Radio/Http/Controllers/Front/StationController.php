@@ -34,7 +34,7 @@ class StationController extends Controller
                         ->orWhere('country', '');
                 });
             })
-            ->with(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'followers'])
+            ->with(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'network', 'followers'])
             ->withCount('followers')
             ->firstOrFail();
 

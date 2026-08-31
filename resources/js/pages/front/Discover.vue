@@ -58,8 +58,6 @@ const isNavigating = ref(false);
 const isSearchFocused = ref(false);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-
-
 // Sync the input back from server-rendered state when the URL query changed
 // externally (e.g. browser back/forward). While the user is actively typing,
 // `searchQuery` is the single source of truth — a late response must not

@@ -40,9 +40,10 @@ class CreateStationRequest extends FormRequest
         $merged = [
             'settings_json' => $settings,
             'frequency' => $this->input('frequency') ?: null,
+            'network_id' => $this->input('network_id') ?: null,
         ];
 
-        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
+        foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'is_network_parent', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
             if ($this->has($boolField)) {
                 $merged[$boolField] = $this->boolean($boolField);
             }
@@ -66,6 +67,8 @@ class CreateStationRequest extends FormRequest
             'genre' => ['nullable', 'string', 'max:255'],
             'tags' => ['nullable', 'array'],
             'category_id' => ['nullable', 'integer', 'exists:radio_taxonomies,id,type,category'],
+            'network_id' => ['nullable', 'integer', 'exists:radio_networks,id'],
+            'is_network_parent' => ['boolean'],
             'status' => ['required', 'string', 'in:draft,published'],
             'visibility' => ['required', 'string', 'in:public,private'],
 

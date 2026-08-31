@@ -20,6 +20,7 @@ use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\Artwork\ArtworkStorageService;
 use Modules\Radio\Services\Lyrics\LyricsService;
 
 class MetadataService
@@ -29,7 +30,9 @@ class MetadataService
         protected ArtworkResolverManager $artworkResolverManager,
         protected LyricsService $lyricsService,
         protected IcyMetadataExtractor $icyMetadataExtractor,
-        protected MetadataPipeline $metadataPipeline
+        protected MetadataPipeline $metadataPipeline,
+        protected ArtworkStorageService $artworkStorage,
+        protected UrlSafetyGuard $urlSafety,
     ) {}
 
     public function syncIfStale(RadioStation $station, int $seconds = 3): ?RadioMetadataCache
@@ -239,6 +242,71 @@ class MetadataService
         return $this->processMetadataUpdate($station, $metadata, $responseMs);
     }
 
+    /**
+     * Persist a remote artwork URL locally (same-origin `/storage/...`) when it
+     * is an external http(s) URL. Local paths, `data:` URIs, and download
+     * failures return the URL unchanged so the artwork still renders.
+     *
+     * The client artwork proxy (POST /radio/artwork/proxy) is a fallback for
+     * URLs that slip through; persisting here means the metadata endpoint,
+     * SSE events, and song history all serve same-origin artwork and the
+     * client never re-proxies the same external URL on every poll.
+     */
+    private function persistArtworkLocally(?string $artworkUrl): ?string
+    {
+        try {
+            if ($artworkUrl === null || $artworkUrl === '') {
+                return $artworkUrl;
+            }
+
+            // Already local (root-relative `/storage/...`, a full same-origin
+            // URL whose path is under `/storage/`, or an inline data URI) —
+            // nothing to fetch. Note: an absolute URL is only treated as local
+            // when it points at THIS app's host; a foreign CDN URL that merely
+            // contains the literal `/storage/` in its path must still be
+            // persisted (and, on the client, proxied) rather than mangled into
+            // a bogus root-relative path.
+            if (str_starts_with($artworkUrl, '/storage/')
+                || str_starts_with($artworkUrl, 'data:')) {
+                return $artworkUrl;
+            }
+
+            if (str_starts_with($artworkUrl, 'http://') || str_starts_with($artworkUrl, 'https://')) {
+                $isLocalHost = str_contains($artworkUrl, '/storage/')
+                    && $this->urlIsAppOrigin($artworkUrl);
+
+                if ($isLocalHost) {
+                    return $artworkUrl;
+                }
+            }
+
+            // SSRF guard: reject non-http(s) schemes and hosts resolving to
+            // loopback/private/link-local/reserved addresses. Returns true in
+            // local/testing env so tests using Http::fake are unaffected.
+            if (! $this->urlSafety->isAllowed($artworkUrl)) {
+                return $artworkUrl;
+            }
+
+            return $this->artworkStorage->store($artworkUrl) ?? $artworkUrl;
+        } catch (\Throwable) {
+            // Fail-silent — never break sync on artwork storage failure.
+            return $artworkUrl;
+        }
+    }
+
+    /**
+     * Whether an absolute URL points at this application's own origin, so a
+     * `/storage/` path in it is genuinely same-origin (not a foreign CDN path).
+     */
+    private function urlIsAppOrigin(string $url): bool
+    {
+        try {
+            return parse_url($url, PHP_URL_HOST) === parse_url(url('/'), PHP_URL_HOST);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function processMetadataUpdate(RadioStation $station, MetadataInfo $metadata, ?int $responseMs = null): RadioMetadataCache
     {
         $title = $metadata->title ?? 'Offline';
@@ -263,6 +331,57 @@ class MetadataService
             $artworkUrl = $pipelineResult->artworkUrl;
         }
 
+        // 1b. Resolve cover art + persist external artwork OUTSIDE the DB
+        // transaction. Artwork resolution can hit iTunes (pooled, up to ~3s on
+        // a cold cache) and local persistence performs a network download (up
+        // to 10s). Holding the transaction open across that would pin the
+        // connection and block concurrent station syncs — the same reason the
+        // metadata pipeline runs above the transaction. The resolved URL is
+        // then shared into the transaction for the cache/SSE/history writes.
+        $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
+        if (($station->supports_artwork || $artworkSource !== 'none') && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
+            $isGenericArt = empty($artworkUrl) || str_contains($artworkUrl, 'album_art.');
+
+            if ($artworkSource === 'custom') {
+                $artworkUrl = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
+            } elseif ($artworkSource === 'itunes') {
+                try {
+                    $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
+                    if (! empty($resolvedArt)) {
+                        $artworkUrl = $resolvedArt;
+                    }
+                } catch (\Throwable $e) {
+                    // fail-silent
+                }
+            } elseif ($artworkSource === 'auto') {
+                // Priority 1: Provider stream artwork ($artworkUrl)
+                // Priority 2: External artwork resolver (iTunes) if empty or generic default art
+                if ($isGenericArt) {
+                    try {
+                        $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
+                        if (! empty($resolvedArt)) {
+                            $artworkUrl = $resolvedArt;
+                        }
+                    } catch (\Throwable $e) {
+                        // fail-silent
+                    }
+                }
+            }
+
+            // Priority 3: Fallback custom cover URL or default artwork URL if set
+            if (empty($artworkUrl) || str_contains($artworkUrl, 'album_art.')) {
+                $fallbackCover = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
+                if (! empty($fallbackCover)) {
+                    $artworkUrl = $fallbackCover;
+                }
+            }
+        }
+
+        // Persist external artwork to local storage so the metadata
+        // endpoint, SSE events, and song history all serve same-origin
+        // URLs — the client then has nothing to re-proxy on every poll.
+        $artworkUrl = $this->persistArtworkLocally($artworkUrl);
+
         return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist, $responseMs) {
             // Get or create metadata cache
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
@@ -279,46 +398,6 @@ class MetadataService
                 }
             }
             $listenersChanged = ($cache->listeners !== $listeners);
-
-            // 2. Resolve cover art if supports_artwork is enabled or an artwork_source is configured
-            $artworkSource = $station->settings_json['artwork_source'] ?? 'auto';
-            if (($station->supports_artwork || $artworkSource !== 'none') && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
-                $isGenericArt = empty($artworkUrl) || str_contains($artworkUrl, 'album_art.');
-
-                if ($artworkSource === 'custom') {
-                    $artworkUrl = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
-                } elseif ($artworkSource === 'itunes') {
-                    try {
-                        $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
-                        if (! empty($resolvedArt)) {
-                            $artworkUrl = $resolvedArt;
-                        }
-                    } catch (\Throwable $e) {
-                        // fail-silent
-                    }
-                } elseif ($artworkSource === 'auto') {
-                    // Priority 1: Provider stream artwork ($artworkUrl)
-                    // Priority 2: External artwork resolver (iTunes) if empty or generic default art
-                    if ($isGenericArt) {
-                        try {
-                            $resolvedArt = $this->artworkResolverManager->driver('itunes')->resolve($cleanTitle, $cleanArtist);
-                            if (! empty($resolvedArt)) {
-                                $artworkUrl = $resolvedArt;
-                            }
-                        } catch (\Throwable $e) {
-                            // fail-silent
-                        }
-                    }
-                }
-
-                // Priority 3: Fallback custom cover URL or default artwork URL if set
-                if (empty($artworkUrl) || str_contains($artworkUrl, 'album_art.')) {
-                    $fallbackCover = $station->cover_url ?? $this->resolveDefaultArtworkUrl($station);
-                    if (! empty($fallbackCover)) {
-                        $artworkUrl = $fallbackCover;
-                    }
-                }
-            }
 
             // 3. Resolve lyrics if enabled
             if (($station->settings_json['lyrics_enabled'] ?? false) && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {

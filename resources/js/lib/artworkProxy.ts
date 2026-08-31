@@ -20,6 +20,130 @@
 const resolved = new Map<string, string>();
 const pending = new Map<string, Promise<string>>();
 
+// ── Persisted resolution cache ────────────────────────────────────────────────
+// The in-memory `resolved` map is lost on a full page reload (though it
+// survives Inertia SPA navigations, since the bundle is not re-evaluated).
+// Persist successful proxy resolutions to localStorage so a URL that was
+// proxied once stays local across reloads — otherwise a fresh page would
+// re-POST /radio/artwork/proxy for every external artwork the moment the
+// poller starts.
+//
+// Entries carry a timestamp so they expire after TTL: the server-side stored
+// file can be purged or refreshed at any time (ArtworkStorageService::delete,
+// storage cleanup), and a stale local URL served across reloads would 404.
+const LS_KEY = 'xlocal_artwork_proxy_cache';
+const MAX_ENTRIES = 200;
+/** Local /storage/ URLs expire after this many days — re-proxy to refresh. */
+const PERSIST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Debounce localStorage writes so N resolutions flush once, not N times. */
+const PERSIST_DEBOUNCE_MS = 1000;
+
+type PersistedEntry = [key: string, localUrl: string, savedAt: number];
+
+interface PersistedValue {
+    localUrl: string;
+    savedAt: number;
+}
+
+function isPersistEntry(value: unknown): value is PersistedEntry {
+    return (
+        Array.isArray(value) &&
+        value.length === 3 &&
+        typeof value[0] === 'string' &&
+        typeof value[1] === 'string' &&
+        typeof value[2] === 'number'
+    );
+}
+
+function loadPersisted(): Map<string, PersistedValue> {
+    try {
+        if (typeof localStorage === 'undefined') {
+            return new Map();
+        }
+
+        const raw = localStorage.getItem(LS_KEY);
+
+        if (!raw) {
+            return new Map();
+        }
+
+        const parsed: unknown = JSON.parse(raw);
+
+        if (!Array.isArray(parsed)) {
+            return new Map();
+        }
+
+        const now = Date.now();
+        const map = new Map<string, PersistedValue>();
+        let needsRewrite = false;
+
+        for (const entry of parsed) {
+            if (!isPersistEntry(entry)) {
+                // Old 2-tuple format or corrupt entry — ignore.
+                needsRewrite = true;
+
+                continue;
+            }
+
+            const [key, localUrl, savedAt] = entry;
+
+            // Drop expired entries rather than surface them.
+            if (now - savedAt > PERSIST_TTL_MS) {
+                needsRewrite = true;
+
+                continue;
+            }
+
+            map.set(key, { localUrl, savedAt });
+        }
+
+        if (needsRewrite) {
+            writePersisted(map);
+        }
+
+        return map;
+    } catch {
+        return new Map();
+    }
+}
+
+let persistDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function writePersisted(map: Map<string, PersistedValue>): void {
+    try {
+        if (typeof localStorage === 'undefined') {
+            return;
+        }
+
+        const entries: PersistedEntry[] = [];
+
+        for (const [key, value] of map) {
+            entries.push([key, value.localUrl, value.savedAt]);
+        }
+
+        localStorage.setItem(LS_KEY, JSON.stringify(entries));
+    } catch {
+        // Ignore — private mode / quota exceeded.
+    }
+}
+
+function schedulePersist(): void {
+    if (typeof localStorage === 'undefined') {
+        return;
+    }
+
+    if (persistDebounceTimer !== null) {
+        return;
+    }
+
+    persistDebounceTimer = setTimeout(() => {
+        persistDebounceTimer = null;
+        writePersisted(persisted);
+    }, PERSIST_DEBOUNCE_MS);
+}
+
+const persisted = loadPersisted();
+
 /**
  * Strip query string and fragment for cache-key normalisation.
  * iTunes CDN paths are stable; only the query params vary.
@@ -87,6 +211,18 @@ export async function proxyArtwork(
         return hit;
     }
 
+    // Resolved in a previous session — restore it to the in-memory map so a
+    // later same-page call doesn't re-check localStorage.
+    const persistedHit = persisted.get(key);
+
+    if (persistedHit !== undefined) {
+        // Refresh the timestamp so actively-used artwork does not expire.
+        persistedHit.savedAt = Date.now();
+        resolved.set(key, persistedHit.localUrl);
+
+        return persistedHit.localUrl;
+    }
+
     // In-flight deduplication.
     const inFlight = pending.get(key);
 
@@ -127,6 +263,31 @@ export async function proxyArtwork(
 
             resolved.set(key, localUrl);
 
+            // Only persist genuine proxy successes. `proxied:false` means the
+            // server returned the original URL (download failed / unsafe) —
+            // caching it would just store the external URL, which is pointless.
+            if (json.proxied === true && localUrl !== url) {
+                persisted.set(key, {
+                    localUrl,
+                    savedAt: Date.now(),
+                });
+
+                // Bound the cache — Map preserves insertion order, so deleting
+                // the first key(s) evicts the oldest entries.
+                while (persisted.size > MAX_ENTRIES) {
+                    const oldest = persisted.keys().next().value as
+                        string | undefined;
+
+                    if (oldest === undefined) {
+                        break;
+                    }
+
+                    persisted.delete(oldest);
+                }
+
+                schedulePersist();
+            }
+
             return localUrl;
         } catch {
             return url; // fallback — never throw
@@ -140,8 +301,34 @@ export async function proxyArtwork(
     return request;
 }
 
-/** Clear the in-memory cache (useful in tests or after logout). */
+/**
+ * Flush any pending debounced localStorage write immediately. Useful at logout
+ * or in tests that need the persisted state synchronously.
+ */
+export function flushArtworkProxyCache(): void {
+    if (persistDebounceTimer !== null) {
+        clearTimeout(persistDebounceTimer);
+        persistDebounceTimer = null;
+        writePersisted(persisted);
+    }
+}
+
+/** Clear the in-memory + persisted cache (useful in tests or after logout). */
 export function clearArtworkProxyCache(): void {
+    if (persistDebounceTimer !== null) {
+        clearTimeout(persistDebounceTimer);
+        persistDebounceTimer = null;
+    }
+
     resolved.clear();
     pending.clear();
+    persisted.clear();
+
+    try {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem(LS_KEY);
+        }
+    } catch {
+        // Ignore — private mode / storage unavailable.
+    }
 }

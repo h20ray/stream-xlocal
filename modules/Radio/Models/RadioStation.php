@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $genre
  * @property array|null $tags
  * @property int|null $category_id
+ * @property int|null $network_id
+ * @property bool $is_network_parent
+ * @property-read RadioNetwork|null $network
  * @property string $status
  * @property string $visibility
  * @property string $stream_url
@@ -65,7 +68,7 @@ use Illuminate\Support\Facades\Storage;
  */
 #[Fillable([
     'provider', 'name', 'frequency', 'slug', 'description', 'website', 'country', 'city', 'language', 'genre', 'tags',
-    'category_id', 'status', 'visibility', 'stream_url', 'api_base_url', 'station_identifier',
+    'category_id', 'network_id', 'is_network_parent', 'status', 'visibility', 'stream_url', 'api_base_url', 'station_identifier',
     'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'cover_url',
     'primary_color', 'secondary_color', 'accent_color', 'custom_slug', 'user_id',
     'broadcast_since', 'social_links', 'supports_metadata',
@@ -92,6 +95,7 @@ class RadioStation extends Model
             'supports_listeners' => 'boolean',
             'supports_artwork' => 'boolean',
             'supports_requests' => 'boolean',
+            'is_network_parent' => 'boolean',
             'last_health_check' => 'datetime',
             'last_metadata_sync' => 'datetime',
             'broadcast_since' => 'date',
@@ -105,6 +109,16 @@ class RadioStation extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(RadioCategory::class, 'category_id');
+    }
+
+    /**
+     * Get the radio network that owns the station.
+     *
+     * @return BelongsTo<RadioNetwork, $this>
+     */
+    public function network(): BelongsTo
+    {
+        return $this->belongsTo(RadioNetwork::class, 'network_id');
     }
 
     /**

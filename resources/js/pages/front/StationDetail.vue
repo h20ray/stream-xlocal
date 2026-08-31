@@ -12,11 +12,13 @@ import {
 import type { SocialLink } from '@/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
+import StationNetworkGrid from './station/components/StationNetworkGrid.vue';
 import StationRelatedGrid from './station/components/StationRelatedGrid.vue';
 import StationSocialBar from './station/components/StationSocialBar.vue';
 import type {
     GalleryImage,
     RelatedStation,
+    StationNetworkData,
     StationProfile,
 } from './station/types';
 
@@ -24,12 +26,14 @@ const props = withDefaults(
     defineProps<{
         station: StationProfile;
         gallery: GalleryImage[];
+        network?: StationNetworkData | null;
         related: RelatedStation[];
         isFollowing: boolean;
         editUrl: string | null;
         isLoading?: boolean;
     }>(),
     {
+        network: null,
         isLoading: false,
     },
 );
@@ -343,6 +347,14 @@ function handleRequestClick(): void {
                             v-if="socialLinks.length"
                             :station="station"
                             :social-links="socialLinks"
+                        />
+                        <StationNetworkGrid
+                            v-if="
+                                network &&
+                                network.stations &&
+                                network.stations.length
+                            "
+                            :network="network"
                         />
                         <StationRelatedGrid
                             :related="related"
