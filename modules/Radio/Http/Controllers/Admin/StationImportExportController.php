@@ -40,6 +40,38 @@ class StationImportExportController extends Controller
     }
 
     /**
+     * Prepare raw import data and attach category if present.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function prepareStationData(array $item): array
+    {
+        $stationData = $this->normalizeStatus($item);
+
+        if (! empty($item['category_name'])) {
+            $cat = RadioCategory::firstOrCreate([
+                'slug' => Str::slug($item['category_name']),
+            ], [
+                'name' => $item['category_name'],
+            ]);
+            $stationData['category_id'] = $cat->id;
+        }
+
+        unset($stationData['category_name'], $stationData['collections']);
+
+        // Tag source of truth is the taxonomy-derived list; prefer it over the
+        // raw `tags` JSON column so a station whose column is stale or empty
+        // still round-trips its actual tags.
+        if (isset($item['tags_list']) && is_array($item['tags_list'])) {
+            $stationData['tags'] = array_values($item['tags_list']);
+        }
+        unset($stationData['tags_list']);
+
+        return $stationData;
+    }
+
+    /**
      * Display imports page.
      */
     public function imports(): Response
@@ -62,13 +94,17 @@ class StationImportExportController extends Controller
             $tags = $station->tagsTaxonomy()->pluck('name')->toArray();
 
             $exportData[] = [
+                'provider' => $station->provider,
                 'name' => $station->name,
+                'frequency' => $station->frequency,
                 'slug' => $station->slug,
                 'description' => $station->description,
                 'website' => $station->website,
                 'country' => $station->country,
+                'city' => $station->city,
                 'language' => $station->language,
                 'genre' => $station->genre,
+                'tags' => $station->tags,
                 'status' => $station->status,
                 'visibility' => $station->visibility,
                 'stream_url' => $station->stream_url,
@@ -140,17 +176,7 @@ class StationImportExportController extends Controller
                     }
 
                     if ($policy === 'overwrite') {
-                        $stationData = $this->normalizeStatus($item);
-                        unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
-
-                        if (! empty($item['category_name'])) {
-                            $cat = RadioCategory::firstOrCreate([
-                                'slug' => Str::slug($item['category_name']),
-                            ], [
-                                'name' => $item['category_name'],
-                            ]);
-                            $stationData['category_id'] = $cat->id;
-                        }
+                        $stationData = $this->prepareStationData($item);
 
                         $this->stationService->update($existing, $stationData);
 
@@ -180,17 +206,7 @@ class StationImportExportController extends Controller
                     }
                 }
 
-                $stationData = $this->normalizeStatus($item);
-                unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
-
-                if (! empty($item['category_name'])) {
-                    $cat = RadioCategory::firstOrCreate([
-                        'slug' => Str::slug($item['category_name']),
-                    ], [
-                        'name' => $item['category_name'],
-                    ]);
-                    $stationData['category_id'] = $cat->id;
-                }
+                $stationData = $this->prepareStationData($item);
 
                 $newStation = $this->stationService->create($stationData);
 

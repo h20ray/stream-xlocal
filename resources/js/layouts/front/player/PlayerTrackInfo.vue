@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { AlertCircle, BadgeCheck, Gem, Music } from '@lucide/vue';
+import { AlertCircle, BadgeCheck, Gem } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { useStationTitleEffect } from '@/composables/useStationTitleEffect';
 import type { PlayerState } from '@/composables/useXLocalPlayer';
 import {
@@ -130,9 +131,9 @@ const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
                     !props.barTransition.layerA.value &&
                     !props.barTransition.layerB.value
                 "
-                class="flex size-full items-center justify-center"
+                class="flex size-full items-center justify-center overflow-hidden"
             >
-                <Music class="size-4 text-muted-foreground" />
+                <StationPlaceholderIcon variant="player" />
             </div>
         </div>
 

@@ -37,6 +37,7 @@ class BuildStationProfileAction
             ->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->name,
+                'frequency' => $s->frequency,
                 'slug' => $s->slug,
                 'country' => $s->country,
                 'country_code' => $s->country,

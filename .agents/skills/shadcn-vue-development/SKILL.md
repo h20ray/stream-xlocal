@@ -27,11 +27,11 @@ Current conventions:
 - Tailwind CSS v4 with styles in `resources/css/app.css`.
 - UI components under `resources/js/components/ui`.
 - Shared class merging through `cn()` in `resources/js/lib/utils.ts`.
-- Lucide icons imported from `@lucide/vue`.
+- Lucide icons imported from `@lucide/vue` (never use deprecated `lucide-vue-next`).
 - Reka UI primitives imported from `reka-ui`.
 - Barrel exports in each component directory's `index.ts`.
 
-Do not re-run shadcn initialization, replace the style, change the base color, or add dependencies without approval.
+Do not re-run shadcn initialization, replace the style, change the base color, or add dependencies without approval. Never install or import deprecated `lucide-vue-next`—always use `@lucide/vue`.
 
 ## Before Adding a Component
 

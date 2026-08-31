@@ -29,6 +29,7 @@ class StationResource extends JsonResource
             'id' => $this->id,
             'provider' => $this->provider,
             'name' => $this->name,
+            'frequency' => $this->frequency,
             'slug' => $this->slug,
             'description' => $this->description,
             'website' => $this->website,

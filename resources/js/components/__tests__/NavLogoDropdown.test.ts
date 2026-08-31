@@ -70,31 +70,48 @@ function linkLabels(wrapper: ReturnType<typeof mount>): string[] {
 }
 
 describe('NavLogoDropdown', () => {
-    // Tests mutate the module-level page object; restore its defaults so the
-    // assertions are not order-dependent.
     beforeEach(() => {
         page.url = '/';
         page.props.auth.user = null;
         page.props.siteSettings = { top_chart_enabled: false };
     });
 
-    it('shows Dashboard, Home, and station navigation for a logged-in visitor on a regular page', () => {
+    it('shows only the Dashboard link for an admin, manager, or editor on a front page', () => {
+        for (const role of [
+            'admin',
+            'super_admin',
+            'radio_manager',
+            'editor',
+        ]) {
+            page.url = '/discover';
+            page.props.auth.user = { id: 1, name: 'Test User', role };
+
+            const wrapper = mount(NavLogoDropdown, {
+                global: { plugins: [i18n] },
+            });
+
+            const links = linkLabels(wrapper);
+
+            expect(links).toEqual(['Dashboard']);
+            expect(wrapper.find('a').attributes('href')).toBe('/dashboard');
+        }
+    });
+
+    it('renders a direct home link without a dropdown menu for standard users on front pages', () => {
         page.url = '/discover';
-        page.props.auth.user = loggedInUser();
+        page.props.auth.user = { id: 2, name: 'Standard User', role: 'user' };
 
         const wrapper = mount(NavLogoDropdown, {
             global: { plugins: [i18n] },
         });
 
-        const links = linkLabels(wrapper);
-
-        expect(links).toContain('Dashboard');
-        expect(links).toContain('Visit Home');
-        expect(links).toContain('Discover');
-        expect(links).toContain('Stations');
+        expect(wrapper.findComponent({ name: 'DropdownMenu' }).exists()).toBe(
+            false,
+        );
+        expect(wrapper.find('a').attributes('href')).toBe('/');
     });
 
-    it('hides the Dashboard item while on the dashboard', () => {
+    it('shows only the Visit Home link when on the dashboard', () => {
         page.url = '/dashboard';
         page.props.auth.user = loggedInUser();
 
@@ -104,25 +121,11 @@ describe('NavLogoDropdown', () => {
 
         const links = linkLabels(wrapper);
 
-        expect(links).not.toContain('Dashboard');
-        expect(links).toContain('Visit Home');
+        expect(links).toEqual(['Visit Home']);
+        expect(wrapper.find('a').attributes('href')).toBe('/');
     });
 
-    it('hides the Home item while on the home page', () => {
-        page.url = '/';
-        page.props.auth.user = loggedInUser();
-
-        const wrapper = mount(NavLogoDropdown, {
-            global: { plugins: [i18n] },
-        });
-
-        const links = linkLabels(wrapper);
-
-        expect(links).toContain('Dashboard');
-        expect(links).not.toContain('Visit Home');
-    });
-
-    it('renders Discover and Stations links for every visitor', () => {
+    it('renders a direct home link without a dropdown menu for guests on front pages', () => {
         page.url = '/discover';
         page.props.auth.user = null;
 
@@ -130,43 +133,9 @@ describe('NavLogoDropdown', () => {
             global: { plugins: [i18n] },
         });
 
-        const links = linkLabels(wrapper);
-
-        expect(links).toContain('Discover');
-        expect(links).toContain('Stations');
-    });
-
-    it('renders the Top Chart link only when the site setting enables it', () => {
-        page.url = '/discover';
-        page.props.auth.user = null;
-        page.props.siteSettings = { top_chart_enabled: true };
-
-        const enabled = mount(NavLogoDropdown, {
-            global: { plugins: [i18n] },
-        });
-
-        expect(linkLabels(enabled)).toContain('Top Chart');
-
-        page.props.siteSettings = { top_chart_enabled: false };
-
-        const disabled = mount(NavLogoDropdown, {
-            global: { plugins: [i18n] },
-        });
-
-        expect(linkLabels(disabled)).not.toContain('Top Chart');
-    });
-
-    it('hides the Dashboard item for guests', () => {
-        page.url = '/radio';
-        page.props.auth.user = null;
-
-        const wrapper = mount(NavLogoDropdown, {
-            global: { plugins: [i18n] },
-        });
-
-        const links = linkLabels(wrapper);
-
-        expect(links).not.toContain('Dashboard');
-        expect(links).toContain('Visit Home');
+        expect(wrapper.findComponent({ name: 'DropdownMenu' }).exists()).toBe(
+            false,
+        );
+        expect(wrapper.find('a').attributes('href')).toBe('/');
     });
 });

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Loader2, Pause, Play } from '@lucide/vue';
+import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { stationToPlayerStation } from '@/composables/player/stationToPlayerStation';
 import type { StationLike } from '@/composables/player/stationToPlayerStation';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -62,9 +64,9 @@ function handlePlayClick(e: MouseEvent): void {
             />
             <div
                 v-else
-                class="flex size-full items-center justify-center text-muted-foreground/30"
+                class="flex size-full items-center justify-center overflow-hidden"
             >
-                <Radio class="size-10" />
+                <StationPlaceholderIcon />
             </div>
 
             <!-- Play button: slides up from bottom on hover -->
@@ -115,9 +117,17 @@ function handlePlayClick(e: MouseEvent): void {
                     class="size-3.5 shrink-0 text-amber-500"
                 />
             </div>
-            <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                {{ stationSubtitle() }}
-            </p>
+            <div class="mt-0.5 flex items-center gap-1.5 overflow-hidden">
+                <StationFrequencyBadge
+                    v-if="station.frequency"
+                    :frequency="station.frequency"
+                    size="sm"
+                    class="shrink-0"
+                />
+                <p class="truncate text-xs text-muted-foreground">
+                    {{ stationSubtitle() }}
+                </p>
+            </div>
         </Link>
     </div>
 </template>

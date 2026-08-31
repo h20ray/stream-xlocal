@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Search } from 'lucide-vue-next';
+import { Search } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import CardHolo from '@/components/pokemon/CardHolo.vue';
 import type { PokemonCardData } from '@/components/pokemon/CardHolo.vue';

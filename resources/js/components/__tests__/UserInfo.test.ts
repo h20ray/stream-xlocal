@@ -74,6 +74,7 @@ describe('UserInfo', () => {
             level: 1,
             xp: 0,
             points: 0,
+            coins: 0,
             current_streak_days: 0,
             profile_url: '/x/andoru',
         };

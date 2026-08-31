@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { PackageOpen, Sparkles } from 'lucide-vue-next';
+import { PackageOpen, Sparkles } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

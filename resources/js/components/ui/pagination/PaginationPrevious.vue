@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PaginationPrevProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import { ChevronLeft } from "lucide-vue-next"
+import { ChevronLeft } from "@lucide/vue"
 import { PaginationPrev } from "reka-ui"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"

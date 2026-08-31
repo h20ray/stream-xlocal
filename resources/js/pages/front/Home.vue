@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Loader2, Pause, Play } from '@lucide/vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { stationToPlayerStation } from '@/composables/player/stationToPlayerStation';
 import type { StationLike } from '@/composables/player/stationToPlayerStation';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -44,13 +45,22 @@ function stationUrl(station: Station): string {
 }
 
 function stationLocation(station: Station): string {
-    const parts = [station.country, station.city].filter(Boolean);
+    const countryLower = station.country?.trim().toLowerCase();
+    const isIndonesia = countryLower === 'indonesia' || countryLower === 'id';
 
-    if (parts.length > 0) {
-        return parts.join(' - ');
+    if (station.city) {
+        if (isIndonesia || !station.country) {
+            return station.city;
+        }
+
+        return `${station.city} - ${station.country}`;
     }
 
-    return station.genre || '';
+    if (isIndonesia) {
+        return station.genre || '';
+    }
+
+    return station.country || station.genre || '';
 }
 
 const stations = props.featured.concat(props.latest);
@@ -90,9 +100,9 @@ const stations = props.featured.concat(props.latest);
                         />
                         <div
                             v-else
-                            class="flex size-full items-center justify-center"
+                            class="flex size-full items-center justify-center overflow-hidden"
                         >
-                            <Radio class="size-10 text-muted-foreground/30" />
+                            <StationPlaceholderIcon />
                         </div>
                         <!-- Play button: slides up from bottom on hover -->
                         <div

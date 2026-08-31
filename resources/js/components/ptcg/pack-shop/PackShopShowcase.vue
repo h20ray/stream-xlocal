@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Scissors } from 'lucide-vue-next';
+import { Scissors } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { BoosterPackData } from '@/components/pokemon/BoosterPack.vue';
 import FeaturedCardsCallout from '@/components/pokemon/FeaturedCardsCallout.vue';

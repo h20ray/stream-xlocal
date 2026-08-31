@@ -4,6 +4,7 @@ namespace Modules\Reward\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Reward\Exceptions\InsufficientCoinsException;
@@ -78,6 +79,8 @@ class XLocalRewardCurrencyService
             $balance->update(['coins' => $newBalance]);
         });
 
+        Cache::forget("profile.summary.{$userId}");
+
         return $newBalance;
     }
 
@@ -128,6 +131,8 @@ class XLocalRewardCurrencyService
             $newBalance = $balance->coins - $amount;
             $balance->update(['coins' => $newBalance]);
         });
+
+        Cache::forget("profile.summary.{$userId}");
 
         return $newBalance;
     }
@@ -229,6 +234,8 @@ class XLocalRewardCurrencyService
             $claimedAt = now();
             $balance->update(['coins' => $newBalance, 'last_daily_claim_at' => $claimedAt]);
         });
+
+        Cache::forget("profile.summary.{$userId}");
 
         return [
             'balance' => $newBalance,

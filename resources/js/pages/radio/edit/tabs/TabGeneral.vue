@@ -79,10 +79,27 @@ watch(
                 }}</CardDescription>
             </CardHeader>
             <CardContent class="space-y-4 pt-4">
-                <div class="space-y-2">
-                    <Label for="name">{{ $t('radio.stations.name') }}</Label>
-                    <Input id="name" v-model="form.name" required />
-                    <InputError :message="form.errors.name" />
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="space-y-2 sm:col-span-2">
+                        <Label for="name">{{
+                            $t('radio.stations.name')
+                        }}</Label>
+                        <Input id="name" v-model="form.name" required />
+                        <InputError :message="form.errors.name" />
+                    </div>
+                    <div class="space-y-2">
+                        <Label for="frequency">{{
+                            $t('radio.stations.frequency')
+                        }}</Label>
+                        <Input
+                            id="frequency"
+                            v-model="form.frequency"
+                            :placeholder="
+                                $t('radio.stations.frequency_placeholder')
+                            "
+                        />
+                        <InputError :message="form.errors.frequency" />
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">

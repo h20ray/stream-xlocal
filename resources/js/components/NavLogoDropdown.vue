@@ -1,34 +1,22 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import {
-    ChevronsUpDown,
-    Compass,
-    Home,
-    LayoutGrid,
-    Radio,
-    TrendingUp,
-} from '@lucide/vue';
+import { ChevronsUpDown, Home, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { canAccessDashboard } from '@/lib/roles';
 import { dashboard } from '@/routes';
 
 const page = usePage();
-const isLoggedIn = computed(() => !!page.props.auth?.user);
 const dashboardUrl = dashboard();
 
 const currentUrl = computed(() => page.url);
-
-const isOnHome = computed(() => {
-    return currentUrl.value === '/' || currentUrl.value.startsWith('/?');
-});
 
 const isOnDashboard = computed(() => {
     return (
@@ -38,19 +26,23 @@ const isOnDashboard = computed(() => {
     );
 });
 
-const isTopChartEnabled = computed(
-    () =>
-        !!(page.props.siteSettings as { top_chart_enabled?: boolean })
-            ?.top_chart_enabled,
-);
+const userRole = computed(() => {
+    return (page.props.auth?.user as { role?: string } | null)?.role;
+});
+
+// In dashboard: provides shortcut to frontend ("Visit Home").
+// In frontend: provides shortcut to dashboard ("Dashboard") only for privileged roles.
+const hasPortalSwitch = computed(() => {
+    return isOnDashboard.value || canAccessDashboard(userRole.value);
+});
 </script>
 
 <template>
-    <DropdownMenu>
+    <DropdownMenu v-if="hasPortalSwitch">
         <DropdownMenuTrigger as-child>
             <SidebarMenuButton
                 size="lg"
-                class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                class="cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
                 <AppLogo />
                 <ChevronsUpDown class="ml-auto size-4 shrink-0 opacity-50" />
@@ -61,7 +53,11 @@ const isTopChartEnabled = computed(
             align="start"
             :side-offset="4"
         >
-            <DropdownMenuItem v-if="isLoggedIn && !isOnDashboard" as-child>
+            <!-- From Frontend to Dashboard (for privileged roles) -->
+            <DropdownMenuItem
+                v-if="!isOnDashboard && canAccessDashboard(userRole)"
+                as-child
+            >
                 <Link
                     :href="dashboardUrl"
                     class="flex w-full cursor-pointer items-center gap-2"
@@ -71,12 +67,8 @@ const isTopChartEnabled = computed(
                 </Link>
             </DropdownMenuItem>
 
-            <!--
-                The dropdown doubles as the only navigation when the sidebar is
-                hidden (premium PWA standalone), so it mirrors the sidebar links.
-            -->
-            <DropdownMenuSeparator />
-            <DropdownMenuItem v-if="!isOnHome" as-child>
+            <!-- From Dashboard to Frontend Home -->
+            <DropdownMenuItem v-if="isOnDashboard" as-child>
                 <Link
                     href="/"
                     class="flex w-full cursor-pointer items-center gap-2"
@@ -85,33 +77,13 @@ const isTopChartEnabled = computed(
                     <span>{{ $t('menu.visit_home') }}</span>
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem as-child>
-                <Link
-                    href="/discover"
-                    class="flex w-full cursor-pointer items-center gap-2"
-                >
-                    <Compass class="size-4 opacity-75" />
-                    <span>{{ $t('menu.discover') }}</span>
-                </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem v-if="isTopChartEnabled" as-child>
-                <Link
-                    href="/top-chart"
-                    class="flex w-full cursor-pointer items-center gap-2"
-                >
-                    <TrendingUp class="size-4 opacity-75" />
-                    <span>{{ $t('menu.top_chart') }}</span>
-                </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem as-child>
-                <Link
-                    href="/radio"
-                    class="flex w-full cursor-pointer items-center gap-2"
-                >
-                    <Radio class="size-4 opacity-75" />
-                    <span>{{ $t('menu.stations') }}</span>
-                </Link>
-            </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
+
+    <!-- Guest on frontend: direct home link -->
+    <SidebarMenuButton v-else size="lg" as-child class="cursor-pointer">
+        <Link href="/">
+            <AppLogo />
+        </Link>
+    </SidebarMenuButton>
 </template>

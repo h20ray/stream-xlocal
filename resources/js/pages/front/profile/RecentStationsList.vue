@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Headphones, Radio } from '@lucide/vue';
+import { Headphones } from '@lucide/vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import {
     Card,
     CardContent,
@@ -52,9 +53,9 @@ function formatListenedAt(date: string | null | undefined): string {
                         />
                         <div
                             v-else
-                            class="flex h-full w-full items-center justify-center"
+                            class="flex h-full w-full items-center justify-center overflow-hidden"
                         >
-                            <Radio class="size-5 text-muted-foreground" />
+                            <StationPlaceholderIcon />
                         </div>
                     </div>
                     <div class="min-w-0 flex-1">

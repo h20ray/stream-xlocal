@@ -15,6 +15,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
+import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -202,15 +204,18 @@ function handleLogoError(): void {
                             />
                             <div
                                 v-else
-                                class="flex size-full items-center justify-center"
+                                class="flex size-full items-center justify-center overflow-hidden"
                             >
-                                <Headphones
-                                    class="size-10 text-muted-foreground/30"
-                                />
+                                <StationPlaceholderIcon />
                             </div>
                         </div>
                         <div class="min-w-0 flex-1 pb-1">
-                            <div class="mb-0.5 flex items-center gap-2.5">
+                            <div
+                                class="mb-0.5 flex flex-wrap items-center gap-2"
+                            >
+                                <StationFrequencyBadge
+                                    :frequency="station.frequency"
+                                />
                                 <div
                                     v-if="station.is_verified"
                                     class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400"
@@ -405,6 +410,10 @@ function handleLogoError(): void {
             <!-- Details and badges centered -->
             <div class="mt-3 text-center">
                 <div class="mb-1.5 flex items-center justify-center gap-2">
+                    <StationFrequencyBadge
+                        v-if="station.frequency"
+                        :frequency="station.frequency"
+                    />
                     <div
                         v-if="station.is_verified"
                         class="inline-flex items-center gap-1 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500 dark:text-blue-400"
