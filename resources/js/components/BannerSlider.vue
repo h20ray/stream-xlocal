@@ -190,7 +190,7 @@ watch(
     <!-- Active banners slider -->
     <div
         v-else-if="banners.length > 0"
-        class="group relative aspect-[928/252] min-h-[140px] w-full overflow-hidden rounded-xl border border-border sm:min-h-[180px] md:min-h-[220px]"
+        class="group relative aspect-[928/252] w-full overflow-hidden rounded-xl border border-border"
         @mouseenter="isPaused = true"
         @mouseleave="isPaused = false"
     >
@@ -313,7 +313,7 @@ watch(
     <!-- Fallback hero (no active banners) -->
     <div
         v-else
-        class="flex aspect-[928/252] min-h-[140px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-muted/50 p-6 text-center sm:min-h-[180px] md:min-h-[220px]"
+        class="flex aspect-[928/252] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-muted/50 p-6 text-center"
     >
         <AppLogoIcon class="size-10 text-muted-foreground/40 sm:size-14" />
         <h1 class="mt-2 text-base font-bold sm:mt-4 sm:text-2xl">

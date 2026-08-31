@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioNetwork;
 use Modules\Radio\Models\RadioStation;
 
 class BuildStationProfileAction
@@ -116,9 +117,61 @@ class BuildStationProfileAction
             ];
         }
 
+        $networkData = null;
+        if ($station->network_id) {
+            /** @var RadioNetwork|null $network */
+            $network = $station->relationLoaded('network') && $station->network
+                ? $station->network
+                : $station->network()->first();
+
+            if ($network) {
+                $siblingStations = RadioStation::public()
+                    ->where('network_id', $station->network_id)
+                    ->where('id', '!=', $station->id)
+                    ->with(['metadataCache', 'activePromotions', 'routeAlias'])
+                    ->orderByDesc('is_network_parent')
+                    ->orderBy('city')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn (RadioStation $s) => [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'frequency' => $s->frequency,
+                        'slug' => $s->slug,
+                        'country' => $s->country,
+                        'country_code' => $s->country,
+                        'city' => $s->city,
+                        'genre' => $s->genre,
+                        'logo_url' => $s->logo_url,
+                        'stream_url' => StreamProxyController::getCloakedStreamUrl($s),
+                        'cover_url' => $s->cover_url,
+                        'listeners' => $s->metadataCache->listeners ?? 0,
+                        'is_premium' => $s->isPremium(),
+                        'is_verified' => $s->isVerified(),
+                        'is_network_parent' => (bool) $s->is_network_parent,
+                        'route_alias' => $s->routeAlias?->alias,
+                    ])
+                    ->values()
+                    ->toArray();
+
+                $networkData = [
+                    'id' => $network->id,
+                    'name' => $network->name,
+                    'slug' => $network->slug,
+                    'description' => $network->description,
+                    'website' => $network->website,
+                    'logo_url' => $network->logo_url,
+                    'is_current_parent' => (bool) $station->is_network_parent,
+                    'total_stations' => count($siblingStations) + 1,
+                    'stations' => $siblingStations,
+                ];
+            }
+        }
+
         return [
             'station' => (new StationResource($station))->resolve(),
             'gallery' => $gallery,
+            'network' => $networkData,
             'related' => $related,
             'isFollowing' => $isFollowing,
             'editUrl' => $editUrl,

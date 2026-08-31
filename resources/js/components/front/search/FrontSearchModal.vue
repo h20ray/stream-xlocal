@@ -192,7 +192,9 @@ const isMac = ref(false);
 onMounted(() => {
     isMac.value =
         typeof navigator !== 'undefined' &&
-        /(Mac|iPhone|iPod|iPad)/i.test(navigator.userAgent || navigator.platform);
+        /(Mac|iPhone|iPod|iPad)/i.test(
+            navigator.userAgent || navigator.platform,
+        );
     window.addEventListener('keydown', handleKeydown);
 });
 
@@ -628,9 +630,17 @@ onUnmounted(() => {
                             <kbd
                                 class="inline-flex h-5 items-center gap-1 rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-2xs select-none"
                             >
-                                <span v-if="isMac" class="text-xs leading-none">⌘</span>
-                                <span v-else class="text-[10px] leading-none tracking-tight">Ctrl</span>
-                                <span class="text-[10px] leading-none">Space</span>
+                                <span v-if="isMac" class="text-xs leading-none"
+                                    >⌘</span
+                                >
+                                <span
+                                    v-else
+                                    class="text-[10px] leading-none tracking-tight"
+                                    >Ctrl</span
+                                >
+                                <span class="text-[10px] leading-none"
+                                    >Space</span
+                                >
                             </kbd>
                             <span>{{ $t('front.search.kbd_play') }}</span>
                         </span>

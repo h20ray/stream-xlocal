@@ -26,14 +26,14 @@ class RadioController extends Controller
             ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers')
             ->orderByDesc('id')
-            ->take(12)
+            ->take(24)
             ->get();
 
         $latest = RadioStation::public()
             ->with(['metadataCache', 'category', 'routeAlias'])
             ->withCount('followers')
             ->latest()
-            ->take(12)
+            ->take(24)
             ->get();
 
         return Inertia::render('front/Home', [

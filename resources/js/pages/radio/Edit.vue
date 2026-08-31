@@ -32,11 +32,18 @@ interface Collection {
     description?: string;
 }
 
+interface Network {
+    id: number;
+    name: string;
+    slug: string;
+}
+
 const props = defineProps<{
     station: { data: StationData };
     categories: { data: Category[] };
     genres: string[];
     collections: { data: Collection[] };
+    networks?: Network[];
     availableProviders?: Record<string, boolean>;
 }>();
 
@@ -244,6 +251,7 @@ const {
                     v-show="activeTab === 'advanced'"
                     :form="form"
                     :collections="collections"
+                    :networks="networks"
                 />
 
                 <TabPremium

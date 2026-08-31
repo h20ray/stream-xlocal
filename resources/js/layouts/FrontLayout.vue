@@ -47,7 +47,7 @@ watchEffect(() => {
             <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
             <div
-                class="flex flex-1 flex-col overflow-y-auto"
+                class="flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
                 :class="isPtcgPage ? 'min-h-0' : 'gap-6 p-6'"
             >
                 <slot />

@@ -174,9 +174,42 @@ function formatDate(dateStr: string | null): string {
                             >
                                 <Badge
                                     variant="outline"
-                                    class="border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
+                                    role="button"
+                                    tabindex="0"
+                                    :title="
+                                        $t(
+                                            'radio.analytics.classification_modal.accept_suggestion',
+                                        )
+                                    "
+                                    :class="[
+                                        'cursor-pointer border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-600 transition-all select-none hover:border-amber-500/60 hover:bg-amber-500/20 active:scale-95 dark:text-amber-400',
+                                        recategorizingItem === itemKey(item)
+                                            ? 'pointer-events-none opacity-60'
+                                            : '',
+                                    ]"
+                                    @click="
+                                        emit(
+                                            'changeType',
+                                            item,
+                                            item.suggested_type!,
+                                        )
+                                    "
+                                    @keydown.enter="
+                                        emit(
+                                            'changeType',
+                                            item,
+                                            item.suggested_type!,
+                                        )
+                                    "
                                 >
+                                    <Loader2
+                                        v-if="
+                                            recategorizingItem === itemKey(item)
+                                        "
+                                        class="mr-1 size-3 animate-spin text-amber-500"
+                                    />
                                     <Lightbulb
+                                        v-else
                                         class="mr-1 size-3 text-amber-500"
                                     />
                                     {{ $t('radio.analytics.suggested_as') }}
