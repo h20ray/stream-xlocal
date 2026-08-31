@@ -199,4 +199,42 @@ class RadioController extends Controller
             'query' => $q,
         ]);
     }
+
+    /**
+     * Get prioritized fallback station candidates when a station encounters a playback error.
+     */
+    public function fallbackCandidates(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'exclude_id' => ['nullable', 'integer'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:15'],
+        ]);
+
+        $excludeId = (int) ($validated['exclude_id'] ?? 0);
+        $limit = (int) ($validated['limit'] ?? 5);
+
+        // Single query: stations with an active premium/featured/verified
+        // promotion sort first, the rest fill in behind them. Ordering by a
+        // promotion count (instead of separate random pulls) guarantees a
+        // bounded, distinct-id result — a two-pull approach could re-select a
+        // priority station as a filler and under-fill the limit. Within a
+        // promotion bucket the order is randomized so refreshes vary.
+        $stations = RadioStation::public()
+            ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias', 'promotions'])
+            ->withCount([
+                'activePromotions as priority_promotions_count' => function ($query) {
+                    $query->whereIn('type', ['premium', 'featured', 'verified']);
+                },
+                'followers',
+            ])
+            ->when($excludeId > 0, fn ($query) => $query->where('id', '!=', $excludeId))
+            ->orderByDesc('priority_promotions_count')
+            ->inRandomOrder()
+            ->take($limit)
+            ->get();
+
+        return response()->json([
+            'stations' => StationResource::collection($stations)->resolve(),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
 }

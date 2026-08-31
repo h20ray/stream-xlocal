@@ -67,6 +67,7 @@ export interface PlayerStation {
     apiBaseUrl: string | null;
     stationIdentifier: string | null;
     provider?: string | null;
+    genre?: string | null;
     supportsRequests?: boolean;
     lyricsEnabled?: boolean;
     requestLocationRestrictionEnabled?: boolean;

@@ -1,6 +1,7 @@
 import { translate } from '@/lib/i18n';
 import { isStreamProxyDebug } from './streamDiagnostics';
 import type { PlayerState, PlayerStation } from './types';
+import { usePlaybackErrorFallback } from './usePlaybackErrorFallback';
 import { useStallBudget } from './useStallBudget';
 import { useStreamRecovery } from './useStreamRecovery';
 
@@ -29,6 +30,7 @@ const UNREACHABLE_RETRY_MS = 5000;
 export function useStreamFailure() {
     const recovery = useStreamRecovery();
     const stallBudget = useStallBudget();
+    const fallback = usePlaybackErrorFallback();
 
     /**
      * Terminates the stream with a hard error, releasing every timer and
@@ -41,6 +43,7 @@ export function useStreamFailure() {
         stopLiveness: Cleanup,
         teardown: Cleanup = () => {},
     ): void {
+        const failedStation = state.station;
         state.error = translate('player.error');
         state.isPlaying = false;
         state.isLoading = false;
@@ -48,6 +51,10 @@ export function useStreamFailure() {
         stopLiveness();
         recovery.clearRetry();
         teardown();
+
+        if (failedStation) {
+            fallback.triggerErrorFallback(failedStation);
+        }
     }
 
     /**
