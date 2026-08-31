@@ -42,6 +42,7 @@ Read sibling implementations and their tests before introducing a new pattern.
 - Keep radio backend code in the `Modules\Radio` namespace and under `modules/Radio`; do not move domain behavior into the base `app/` tree.
 - Keep controllers focused on HTTP concerns. Put discrete use cases in `Actions`, reusable domain behavior in `Services`, transport data in typed `DTO` classes, and integration boundaries in `Contracts`.
 - Preserve the established station mutation flow: Form Request validation, focused controller, action/service, model persistence, then the appropriate domain event.
+- **Radio Networks & Syndicates**: Stations can be grouped under `RadioNetwork` (`radio_networks` table). A network can designate a flagship station (`is_network_parent = true`). Sibling network stations are eagerly loaded and resolved in `BuildStationProfileAction`, ordering flagship parent stations first. Use `StationNetworkController` under `admin.radio.networks.*` for network management.
 - Emit the existing station and metadata events when their corresponding state changes. Check `modules/Radio/Events/` before creating a new event.
 - Use focused controllers such as category, lyrics, monitoring, analytics, discovery, or import/export controllers. Do not expand a controller across multiple radio domains.
 - Keep module migrations in `modules/Radio/Database/Migrations` and radio tables prefixed with `radio_` unless an established table intentionally differs.
