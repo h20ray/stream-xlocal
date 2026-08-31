@@ -127,4 +127,40 @@ rtk node resources/js/build/audit-translations.js
 
 Use the concrete test file that owns the changed component or composable; run `rtk npm run test:frontend` when the change crosses multiple radio frontend integrations.
 
-Do not claim provider compatibility from a live manual request; rely on deterministic tests and documented upstream contracts.
+- Do not claim provider compatibility from a live manual request; rely on deterministic tests and documented upstream contracts.
+
+## Station Cataloging, Copywriting & SEO Metadata Invariants
+
+When crawling, compiling, or generating station import datasets (e.g. for Jakarta, Semarang, Bandung, Surabaya, etc.):
+
+1. **Target Audience & Tone (Listener-Centric, Never Bureaucratic)**:
+   - Copywriting MUST be written for actual **xLocal listeners**, not tax or regulatory officers.
+   - **STRICT PROHIBITION**: Never include PT legal entities (`PT Radio ...`), call signs (`PM2...`), building/office addresses, or bureaucratic licensing text in station descriptions.
+
+2. **Distinct `description` vs `seo_description` (Hard Separation)**:
+   - **`seo_description`**: 140–160 characters optimized for CTR, keyword density (`live streaming`, `[Nama Radio] [Frekuensi] [Kota]`, `online 24 jam`), and social media preview cards (WhatsApp, Twitter/X, Telegram). Branded with `xLocal`.
+   - **`description`**: 2–3 informative, rich, and well-crafted descriptive paragraphs (profile format, not casual blog reviews or dry dictionaries).
+     - Detail music format & playlist character (Top 40 hits, dangdut koplo, pop Indonesia, 90s nostalgia, smooth jazz, kajian dakwah, dll.).
+     - Atmosphere/vibes & show concepts (energizing morning show, weekly top 40 chart, request session, citizen journalism).
+     - Official listener nicknames (*Kawula Muda, Sobat Muda, Sobat Delta, Kawan Suara Surabaya, Teman Hot, Insan Muda Ardan, Baraya Cakra, dll.*).
+     - Contextual listening scenarios (commuting, office work, relaxing, spiritual reflection).
+
+3. **Anti-Templatic Copywriting & Contextual CTA Guidelines**:
+   - **Varied Entry Points**: Never start all descriptions with the same formula (e.g. `[Nama Radio] adalah stasiun radio...`). Vary openings across playlist character, city information role, broadcast tempo, or community roots.
+   - **Genre-Specific Vocabulary**: Use authentic, tailored terminology suited to each genre (e.g., rhythmic folk-energy for Dangdut, analytical pacing for News/Talk, student dynamic for Campus, relaxing soundscape for Jazz).
+   - **Mandatory Contextual CTA (Call-to-Action)**: Every station description MUST conclude with an organic, contextual closing sentence inviting users to stream on **`xLocal`**.
+     - NEVER use a single copy-pasted CTA sentence across all stations.
+     - Tailor the CTA to the station's core identity (e.g., *"Ikuti ulasan berita terpercaya dan dialog inspiratif [Radio] di xLocal"*, *"Putar dan rasakan kehangatan musik dangdut rakyat [Radio] di xLocal"*, *"Nikmati alunan smooth jazz berkelas bersama [Radio] di xLocal"*).
+
+4. **Anti-Hallucination & Evergreen Rules**:
+   - **NEVER use transient presenter/announcer names** (e.g. past announcers like Desta Gina, host names that frequently rotate) as they expire quickly. Focus on timeless show concepts (*Morning Show*, *Top 40 Chart*, *Night Shift*).
+   - Cross-check station identities and slogans against verified sources (Radio Garden place API, official station websites, PRSSNI).
+
+5. **12 Standardized Categories**:
+   - Normalize every station into one of 12 standard categories: `Pop & Hits`, `Berita & Informasi`, `Dangdut & Tradisional`, `Religi & Dakwah`, `Rohani Kristen & Katolik`, `Bisnis & Finansial`, `Nostalgia & Tembang Kenangan`, `Rock & Alternatif`, `Jazz & Chillout`, `Dance & Electronic`, `Asian Music & Budaya`, `Komunitas & Kampus`.
+   - Preserve niche keywords (e.g. *koplo*, *betawi*, *lenong*, *murottal*, *top 40*, *j-pop*, *campus*, *ihsg*) in `tags_list`.
+
+6. **Brand & Status Invariants**:
+   - Brand name casing MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
+   - Standard import status: `"status": "published"`, `"visibility": "public"`.
+
