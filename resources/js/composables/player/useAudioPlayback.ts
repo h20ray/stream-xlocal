@@ -1,6 +1,8 @@
 import { getAudioDiagnostics, isStreamProxyDebug } from './streamDiagnostics';
 import type { PlayerState, PlayerStation } from './types';
 import { useAudioElement } from './useAudioElement';
+import { useAudioSilenceDetector } from './useAudioSilenceDetector';
+import { usePlaybackErrorFallback } from './usePlaybackErrorFallback';
 import { useStallBudget } from './useStallBudget';
 import { useStreamFailure } from './useStreamFailure';
 import { useStreamRecovery } from './useStreamRecovery';
@@ -36,6 +38,8 @@ export function useAudioPlayback() {
     const recovery = useStreamRecovery();
     const stallBudget = useStallBudget();
     const streamFailure = useStreamFailure();
+    const silenceDetector = useAudioSilenceDetector();
+    const fallback = usePlaybackErrorFallback();
 
     function getAudio(): HTMLAudioElement | null {
         return audioElement.getAudio();
@@ -53,6 +57,7 @@ export function useAudioPlayback() {
     }
 
     function destroyAudio(): void {
+        silenceDetector.stopMonitoring();
         audioElement.destroyAudio();
     }
 
@@ -367,6 +372,19 @@ export function useAudioPlayback() {
 
             if (startLiveness && state.station) {
                 startLiveness(state.station);
+            }
+
+            if (audio && state.station) {
+                silenceDetector.startMonitoring(
+                    audio,
+                    state.station,
+                    (deadAirStation) => {
+                        fallback.triggerErrorFallback(
+                            deadAirStation,
+                            'silence',
+                        );
+                    },
+                );
             }
         };
 

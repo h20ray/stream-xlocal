@@ -8,6 +8,7 @@ import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { syncPwaHead, usePwaInstall } from '@/composables/usePwaInstall';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import PlayerErrorFallbackModal from '@/layouts/front/player/PlayerErrorFallbackModal.vue';
 import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 
 const page = usePage();
@@ -64,5 +65,10 @@ watchEffect(() => {
                 </Transition>
             </div>
         </AppContent>
+
+        <!-- Error fallback modal is mounted at the layout root so it is always
+             present, independent of whether the docked player (which only
+             renders while a station is active) is mounted. -->
+        <PlayerErrorFallbackModal />
     </AppShell>
 </template>

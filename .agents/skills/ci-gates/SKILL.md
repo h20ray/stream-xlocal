@@ -10,23 +10,26 @@ metadata:
 
 Before merging `ongoing` → `main`, run every check from `.github/workflows/tests.yml` and confirm zero failures. The CI on `main` must be green — if it's already red from a prior merge, fix it before merging anything new.
 
-## The Eight Gates
+## The Eleven Quality Gates
 
-Run all eight in order. Do not skip any.
+Run all eleven in order. Do not skip any.
 
 | # | Command | Pass criteria |
 |---|---|---|
 | 1 | `npm run lint` | Exit 0, no errors (warnings are OK) |
-| 2 | `php artisan test --parallel` | All passed, 0 failures, 0 errors |
+| 2 | `npm run format:check` | `PASS` — Prettier formatting clean |
 | 3 | `vendor/bin/pint --test` | `PASS` — pre-existing issues in files NOT touched by the PR are non-blocking, but any file you changed MUST be clean |
 | 4 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
 | 5 | `composer validate` | Exit 0 |
 | 6 | `composer audit` | 0 vulnerabilities |
 | 7 | `npm run types:check` | Exit 0 (Vue TypeScript check) |
-| 8 | `vendor/bin/phpstan analyse` (or `composer types:check`) | Exit 0 (PHPStan / Larastan PHP type analysis) |
+| 8 | `composer types:check` (or `vendor/bin/phpstan analyse`) | Exit 0 (PHPStan / Larastan PHP type analysis) |
+| 9 | `npm run test:frontend` | All Vitest frontend tests pass |
+| 10 | `php artisan test --parallel` | All passed, 0 failures, 0 errors |
+| 11 | `npm run build` | Exit 0 (Vite bundle compiles cleanly) |
 
 ## Rules
 
-- **Do not run a subset.** All eight gates must pass.
+- **Do not run a subset.** All eleven gates must pass.
 - **Do not dismiss failures as pre-existing** unless the file is confirmed untouched by the PR AND the CI was already failing on that exact check before your changes. When in doubt, fix it.
 - Report results clearly: which gates passed, which failed, and what to fix.
