@@ -3,6 +3,7 @@
 namespace Modules\Radio\Actions;
 
 use App\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Modules\Radio\Http\Controllers\Front\StreamProxyController;
@@ -26,14 +27,42 @@ class BuildStationProfileAction
             'alt' => $img->alt ?? $station->name,
         ])->values()->toArray();
 
+        $name = $station->name;
+        $city = $station->city;
+        $genre = $station->genre;
+
+        // Candidate pool: stations that share the current station's name, city,
+        // or genre. Ordered below so same-name matches rank first, then same
+        // city, then same genre.
         $related = RadioStation::public()
             ->where('id', '!=', $station->id)
-            ->where('genre', $station->genre)
+            ->where(function (Builder $query) use ($name, $city, $genre) {
+                $query->where('name', $name)
+                    ->orWhere('city', $city)
+                    ->orWhere('genre', $genre);
+            })
             ->with(['metadataCache', 'activePromotions', 'routeAlias'])
             ->withCount('followers')
             ->latest()
+            ->take(20)
+            ->get();
+
+        // Priority: exact-name match first, then same city, then same genre.
+        // Guards treat null/empty city or genre as "not a match" so two
+        // no-city stations are not ranked as if they share a city.
+        $rank = fn (RadioStation $s): int => match (true) {
+            strcasecmp($s->name, $name) === 0 => 0,
+            $city !== null && $s->city !== null && strcasecmp($s->city, $city) === 0 => 1,
+            $genre !== null && $s->genre !== null && strcasecmp($s->genre, $genre) === 0 => 2,
+            default => 3,
+        };
+
+        $related = $related
+            ->sortBy(fn (RadioStation $s) => [$rank($s), $s->created_at])
+            ->values();
+
+        $related = $related
             ->take(6)
-            ->get()
             ->map(fn ($s) => [
                 'id' => $s->id,
                 'name' => $s->name,
@@ -41,6 +70,7 @@ class BuildStationProfileAction
                 'slug' => $s->slug,
                 'country' => $s->country,
                 'country_code' => $s->country,
+                'city' => $s->city,
                 'genre' => $s->genre,
                 'logo_url' => $s->logo_url,
                 'stream_url' => StreamProxyController::getCloakedStreamUrl($s),

@@ -13,6 +13,7 @@ export interface RelatedStation {
     slug: string;
     country: string | null;
     country_code: string | null;
+    city?: string | null;
     genre: string | null;
     logo_url: string | null;
     stream_url: string;

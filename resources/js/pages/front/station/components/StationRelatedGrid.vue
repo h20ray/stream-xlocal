@@ -60,7 +60,7 @@ function stationUrl(station: RelatedStation): string {
                                 class="shrink-0"
                             />
                             <p class="truncate text-xs text-muted-foreground">
-                                {{ rel.genre }}
+                                {{ rel.city || rel.country || rel.genre }}
                             </p>
                         </div>
                     </div>
