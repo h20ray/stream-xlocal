@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int $id
  * @property string $provider
  * @property string $name
+ * @property string|null $frequency
  * @property string $slug
  * @property string|null $description
  * @property string|null $website
@@ -63,7 +64,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'provider', 'name', 'slug', 'description', 'website', 'country', 'city', 'language', 'genre', 'tags',
+    'provider', 'name', 'frequency', 'slug', 'description', 'website', 'country', 'city', 'language', 'genre', 'tags',
     'category_id', 'status', 'visibility', 'stream_url', 'api_base_url', 'station_identifier',
     'mount_name', 'codec', 'bitrate', 'logo_url', 'banner_url', 'cover_url',
     'primary_color', 'secondary_color', 'accent_color', 'custom_slug', 'user_id',

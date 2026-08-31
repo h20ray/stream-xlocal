@@ -164,3 +164,17 @@ When crawling, compiling, or generating station import datasets (e.g. for Jakart
    - Brand name casing MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
    - Standard import status: `"status": "published"`, `"visibility": "public"`.
 
+7. **Station Title (`name`) & Frequency Field Invariants**:
+   - **Clean Station Name**: The `name` field MUST NOT contain frequency numbers (e.g. use `Gajahmada FM`, `Radio Imelda FM`, `X Channel FM`, `Ardan FM`, `Prambors FM` instead of `Gajahmada FM 102.4`, `X Channel FM 102.3`).
+   - **Terrestrial Frequency Priority**: When a station has both a terrestrial frequency and online streaming (e.g. `95.6 FM & Streaming`, `1062 AM & Streaming`), **always prioritize the terrestrial broadcast frequency** (`95.6 FM`, `1062 AM`).
+   - **Online / Digital Fallback**: Only designate `"Streaming Online"` or `"Digital Streaming"` for pure web/digital stations without any terrestrial AM/FM frequency.
+
+8. **Radio Garden Authoritative Stream & Identifier Source (Competitor URL Prohibition)**:
+   - Radio Garden (`https://radio.garden/api/ara/content/page/{placeId}/channels`) is the primary discovery source for live station channels and identifiers across all city catalogs.
+   - **Competitor URL Prohibition**: `radio.garden` is a direct competitor directory. We must NEVER expose competitor URLs to users or frontend player widgets.
+     - `stream_url`: MUST ALWAYS resolve the HTTP 302/307 redirect from `https://radio.garden/api/ara/content/listen/{channelId}/channel.mp3` to extract and store the **REAL, native direct audio stream URL** (e.g. Icecast, Shoutcast, AudioPump, Zeno Media, Klikhost, Siar.us, Arenastreaming server endpoint). NEVER leave the Radio Garden redirect masking URL in `stream_url`.
+     - `website`: MUST NEVER point to `https://radio.garden/listen/...` or any `radio.garden` link. Only use official station websites, official social media pages, or `null` if none exists.
+     - `station_identifier`: Store the Radio Garden channel ID (e.g. `6x39dbiY`, `wB3ff7yI`, `ReG0gBdN`, `YZKTp_Qw`) for internal deduplication and track metadata synchronization.
+     - `settings_json.radio_garden_id`: Store the Radio Garden channel ID as an internal setting.
+     - `settings_json.direct_stream_url`: Store the verified native direct stream URL.
+

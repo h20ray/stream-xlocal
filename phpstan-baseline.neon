@@ -763,6 +763,12 @@ parameters:
 			path: modules/Radio/Http/Resources/StationResource.php
 
 		-
+			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$frequency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: modules/Radio/Http/Resources/StationResource.php
+
+		-
 			message: '#^Access to an undefined property Modules\\Radio\\Http\\Resources\\StationResource\:\:\$genre\.$#'
 			identifier: property.notFound
 			count: 1

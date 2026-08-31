@@ -8,6 +8,7 @@ import {
     RefreshCw,
     ShieldCheck,
 } from '@lucide/vue';
+import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -116,6 +117,10 @@ const { formatDateTime } = useDateFormatter();
                     </Badge>
                 </div>
                 <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <StationFrequencyBadge
+                        v-if="station.frequency"
+                        :frequency="station.frequency"
+                    />
                     <span
                         class="inline-flex items-center rounded-md border border-border/50 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground"
                     >
