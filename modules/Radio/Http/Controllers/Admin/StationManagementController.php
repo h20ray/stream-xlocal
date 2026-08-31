@@ -21,6 +21,7 @@ use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioCollection;
 use Modules\Radio\Models\RadioGenre;
+use Modules\Radio\Models\RadioNetwork;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Image\RadioImageUploadService;
 use Modules\Radio\Services\StationService;
@@ -63,6 +64,7 @@ class StationManagementController extends Controller
     {
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();
+        $networks = RadioNetwork::orderBy('name')->get(['id', 'name', 'slug']);
 
         $availableProviders = [
             'azuracast' => filter_var(Setting::get('provider_azuracast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
@@ -77,15 +79,17 @@ class StationManagementController extends Controller
             'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
             'collections' => CollectionResource::collection($collections),
+            'networks' => $networks,
             'availableProviders' => $availableProviders,
         ]);
     }
 
     public function edit(int $id): Response
     {
-        $station = RadioStation::with(['category', 'metadataCache', 'collections', 'promotions', 'activePromotions', 'routeAlias'])->findOrFail($id);
+        $station = RadioStation::with(['category', 'network', 'metadataCache', 'collections', 'promotions', 'activePromotions', 'routeAlias'])->findOrFail($id);
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();
+        $networks = RadioNetwork::orderBy('name')->get(['id', 'name', 'slug']);
 
         $availableProviders = [
             'azuracast' => filter_var(Setting::get('provider_azuracast_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
@@ -101,6 +105,7 @@ class StationManagementController extends Controller
             'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
             'collections' => CollectionResource::collection($collections),
+            'networks' => $networks,
             'availableProviders' => $availableProviders,
         ]);
     }

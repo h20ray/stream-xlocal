@@ -49,6 +49,9 @@ export interface StationData {
     banner_url?: string;
     cover_url?: string;
     category_id?: number;
+    network_id?: number | null;
+    is_network_parent?: boolean;
+    network?: { id: number; name: string; slug: string } | null;
     tags: string[];
     collection_ids?: number[];
     metadata?: {
@@ -78,6 +81,8 @@ export interface EditFormState {
     genre: string;
     tags: string[];
     category_id: string;
+    network_id: string;
+    is_network_parent: boolean;
     custom_slug: string;
     collections: number[];
     status: string;
@@ -173,6 +178,10 @@ export function useStationForm(station: { data: StationData }) {
         category_id: station.data.category_id
             ? String(station.data.category_id)
             : '',
+        network_id: station.data.network_id
+            ? String(station.data.network_id)
+            : '',
+        is_network_parent: station.data.is_network_parent ?? false,
         custom_slug: station.data.route_alias || station.data.custom_slug || '',
         collections: station.data.collection_ids || [],
         status: station.data.status,
