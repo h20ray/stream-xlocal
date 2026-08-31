@@ -89,6 +89,8 @@
         "kbd_navigate": "to navigate",
         "kbd_open": "to open",
         "kbd_play": "to play",
+        "modal_description": "Search radio stations, cities, and genres across the platform",
+        "modal_title": "Search Stations & Genres",
         "quick_filters": "Quick Filters",
         "stations_section": "Radio Stations"
     },

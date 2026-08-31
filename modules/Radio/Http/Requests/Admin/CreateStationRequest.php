@@ -39,6 +39,7 @@ class CreateStationRequest extends FormRequest
 
         $merged = [
             'settings_json' => $settings,
+            'frequency' => $this->input('frequency') ?: null,
         ];
 
         foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
@@ -55,6 +56,7 @@ class CreateStationRequest extends FormRequest
         return [
             'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,radiojar,manual'],
             'name' => ['required', 'string', 'max:255'],
+            'frequency' => ['nullable', 'string', 'max:50'],
             'slug' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'website' => ['nullable', 'string', 'url', 'max:255'],

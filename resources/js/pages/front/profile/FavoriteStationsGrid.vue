@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Heart, Radio } from '@lucide/vue';
+import { Heart } from '@lucide/vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import {
     Card,
     CardContent,
@@ -46,9 +47,9 @@ defineProps<{
                         />
                         <div
                             v-else
-                            class="flex h-full w-full items-center justify-center"
+                            class="flex h-full w-full items-center justify-center overflow-hidden"
                         >
-                            <Radio class="size-5 text-muted-foreground" />
+                            <StationPlaceholderIcon />
                         </div>
                     </div>
                     <div class="min-w-0">

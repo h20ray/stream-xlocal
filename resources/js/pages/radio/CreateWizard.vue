@@ -57,6 +57,7 @@ const wizardSteps = computed(() => [
 interface WizardFormState {
     provider: string;
     name: string;
+    frequency: string;
     slug: string;
     description: string;
     website: string;
@@ -90,6 +91,7 @@ interface WizardFormState {
 const form = useForm<WizardFormState>({
     provider: 'azuracast',
     name: '',
+    frequency: '',
     slug: '',
     description: '',
     website: '',

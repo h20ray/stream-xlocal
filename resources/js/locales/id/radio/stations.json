@@ -91,6 +91,8 @@
     "filter_category": "Filter Category",
     "finished": "Selesai",
     "force_sync": "Sinkronkan Paksa",
+    "frequency": "Frekuensi",
+    "frequency_placeholder": "Contoh: 102.4 FM, 1530 AM, atau Online Streaming",
     "general_info": "Informasi Umum",
     "general_info_desc": "Identitas dasar stasiun.",
     "genre": "Genre",

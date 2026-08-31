@@ -56,7 +56,9 @@ class StationService
             );
         }
 
-        $station = RadioStation::create($data);
+        $fillable = (new RadioStation)->getFillable();
+        $createData = array_intersect_key($data, array_flip($fillable));
+        $station = RadioStation::create($createData);
 
         if ($isPremium) {
             $station->promotions()->create([
@@ -130,7 +132,9 @@ class StationService
 
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
-        $updated = $station->update($data);
+        $fillable = (new RadioStation)->getFillable();
+        $updateData = array_intersect_key($data, array_flip($fillable));
+        $updated = $station->update($updateData);
 
         if ($customSlug !== null) {
             if (! empty($customSlug)) {

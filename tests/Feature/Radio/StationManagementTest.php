@@ -55,6 +55,7 @@ class StationManagementTest extends TestCase
         $data = [
             'provider' => 'azuracast',
             'name' => 'Awesome Radio',
+            'frequency' => '102.4 FM',
             'category_id' => $category->id,
             'status' => 'published',
             'visibility' => 'public',
@@ -79,6 +80,7 @@ class StationManagementTest extends TestCase
 
         $this->assertDatabaseHas('radio_stations', [
             'name' => 'Awesome Radio',
+            'frequency' => '102.4 FM',
             'slug' => 'awesome-radio',
         ]);
 
@@ -96,6 +98,7 @@ class StationManagementTest extends TestCase
         $station = RadioStation::create([
             'provider' => 'azuracast',
             'name' => 'Awesome Radio',
+            'frequency' => '102.4 FM',
             'slug' => 'awesome-radio',
             'status' => 'draft',
             'visibility' => 'private',
@@ -105,6 +108,7 @@ class StationManagementTest extends TestCase
         $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', ['id' => $station->id]), [
             'provider' => 'azuracast',
             'name' => 'Awesome Radio Updated',
+            'frequency' => '105.9 FM',
             'status' => 'published',
             'visibility' => 'public',
             'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
@@ -115,7 +119,9 @@ class StationManagementTest extends TestCase
         $this->assertDatabaseHas('radio_stations', [
             'id' => $station->id,
             'name' => 'Awesome Radio Updated',
+            'frequency' => '105.9 FM',
             'status' => 'published',
+            'visibility' => 'public',
         ]);
 
         Event::assertDispatched(StationUpdated::class);

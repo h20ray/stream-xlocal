@@ -59,6 +59,17 @@ export default defineConfigWithVueTs(
                 'error',
                 'prefer-top-level',
             ],
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        {
+                            name: 'lucide-vue-next',
+                            message: 'lucide-vue-next is deprecated. Please import from @lucide/vue instead.',
+                        },
+                    ],
+                },
+            ],
         },
     },
     {

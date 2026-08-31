@@ -6,6 +6,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Reward\Models\XLocalListeningSession;
@@ -260,6 +261,10 @@ class XLocalListeningRewardService
             // Update Listening Stats & Streak
             $this->updateUserStats($user, $chunksCount * $intervalSeconds, $locked->station_id);
         });
+
+        // The profile summary shell is cached; drop it so the header/sidebar
+        // coin/level/points capsule reflects freshly earned rewards immediately.
+        Cache::forget("profile.summary.{$user->id}");
 
         return [
             'rewarded_chunks' => $chunksCount,

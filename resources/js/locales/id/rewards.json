@@ -148,12 +148,12 @@
         "points_balance": "Saldo Poin",
         "streak_days": "{count} Hari",
         "streak_hint": "Min. 10 menit mendengarkan harian untuk mempertahankan",
-        "subtitle": "Pantau waktu mendengarkan, kemajuan level, dan hadiah yang diperoleh.",
-        "title": "Hadiah & Loyalitas Saya",
+        "subtitle": "Pantau waktu mendengarkan, kemajuan level, dan poin yang diperoleh.",
+        "title": "Poin & Misi Saya",
         "xp_progress": "{xp} / {next} XP"
     },
     "nav": {
         "badge_label": "Lvl {level} • {points} Pts",
-        "my_rewards": "Hadiah Saya"
+        "my_rewards": "Poin & Misi"
     }
 }

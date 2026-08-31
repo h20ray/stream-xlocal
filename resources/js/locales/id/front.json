@@ -89,6 +89,8 @@
         "kbd_navigate": "untuk navigasi",
         "kbd_open": "untuk membuka",
         "kbd_play": "untuk memutar",
+        "modal_description": "Cari stasiun radio, kota, dan genre di seluruh platform",
+        "modal_title": "Cari Stasiun & Genre",
         "quick_filters": "Filter Cepat",
         "stations_section": "Stasiun Radio"
     },

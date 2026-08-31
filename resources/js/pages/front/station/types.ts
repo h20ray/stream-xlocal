@@ -9,6 +9,7 @@ export interface GalleryImage {
 export interface RelatedStation {
     id: number;
     name: string;
+    frequency?: string | null;
     slug: string;
     country: string | null;
     country_code: string | null;
@@ -22,6 +23,7 @@ export interface RelatedStation {
 export interface StationProfile {
     id: number;
     name: string;
+    frequency?: string | null;
     slug: string;
     country: string | null;
     country_code: string | null;

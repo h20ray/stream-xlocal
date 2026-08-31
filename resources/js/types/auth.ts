@@ -16,6 +16,7 @@ export type ProfileSummary = {
     level: number;
     xp: number;
     points: number;
+    coins: number;
     current_streak_days: number;
     profile_url: string;
 };

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Headphones, Music } from '@lucide/vue';
+import { Music } from '@lucide/vue';
 import { computed } from 'vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -69,7 +70,7 @@ const showPlayedModal = computed({
                             :alt="props.playedRequest?.stationName"
                             class="size-full animate-pulse object-cover"
                         />
-                        <Headphones v-else class="h-10 w-10 text-primary" />
+                        <StationPlaceholderIcon v-else />
                     </div>
                 </div>
 

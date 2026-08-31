@@ -15,6 +15,7 @@ export interface StationData {
     id: number;
     provider: string;
     name: string;
+    frequency?: string | null;
     slug: string;
     description?: string;
     website?: string;
@@ -67,6 +68,7 @@ export interface EditFormState {
     _method: string;
     provider: string;
     name: string;
+    frequency: string;
     slug: string;
     description: string;
     website: string;
@@ -159,6 +161,7 @@ export function useStationForm(station: { data: StationData }) {
         _method: 'PUT',
         provider: station.data.provider,
         name: station.data.name,
+        frequency: station.data.frequency || '',
         slug: station.data.slug,
         description: station.data.description || '',
         website: station.data.website || '',
