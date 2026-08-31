@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Radio } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
@@ -64,17 +64,30 @@ watch(
     { deep: true },
 );
 
-const isPartOfNetwork = computed({
-    get: () => Boolean(props.form.network_id && props.form.network_id !== ''),
-    set: (val: boolean) => {
-        if (!val) {
-            props.form.network_id = '';
-            props.form.is_network_parent = false;
-        } else if (localNetworks.value.length > 0 && !props.form.network_id) {
-            props.form.network_id = String(localNetworks.value[0].id);
+const isPartOfNetwork = ref(
+    Boolean(props.form.network_id && props.form.network_id !== ''),
+);
+
+watch(
+    () => props.form.network_id,
+    (val) => {
+        if (val && val !== '') {
+            isPartOfNetwork.value = true;
         }
     },
-});
+);
+
+function togglePartOfNetwork(checked: boolean | 'indeterminate') {
+    const enabled = checked === true;
+    isPartOfNetwork.value = enabled;
+
+    if (!enabled) {
+        props.form.network_id = '';
+        props.form.is_network_parent = false;
+    } else if (localNetworks.value.length > 0 && !props.form.network_id) {
+        props.form.network_id = String(localNetworks.value[0].id);
+    }
+}
 
 const isCreateModalOpen = ref(false);
 const isCreatingNetwork = ref(false);
@@ -124,6 +137,7 @@ async function handleCreateNetwork() {
 
         localNetworks.value.push(created);
         props.form.network_id = String(created.id);
+        isPartOfNetwork.value = true;
         newNetworkName.value = '';
         isCreateModalOpen.value = false;
         toast.success(t('radio.stations.network_created_success'));
@@ -154,11 +168,7 @@ async function handleCreateNetwork() {
                         id="is_part_of_network"
                         :checked="isPartOfNetwork"
                         :key="isPartOfNetwork ? 'enabled' : 'disabled'"
-                        @update:checked="
-                            (checked: boolean | 'indeterminate') => {
-                                isPartOfNetwork = checked === true;
-                            }
-                        "
+                        @update:checked="togglePartOfNetwork"
                     />
                     <div class="space-y-1">
                         <Label
