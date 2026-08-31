@@ -1,9 +1,8 @@
-const CACHE_NAME = 'stream-xlocal-cache-v1';
+const CACHE_NAME = 'stream-xlocal-cache-v2';
 const OFFLINE_URL = '/offline';
 
 const ASSETS_TO_CACHE = [
     OFFLINE_URL,
-    '/favicon.ico',
     '/favicon.svg',
     '/manifest.json'
 ];

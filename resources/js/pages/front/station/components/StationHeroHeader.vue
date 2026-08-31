@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -202,11 +203,9 @@ function handleLogoError(): void {
                             />
                             <div
                                 v-else
-                                class="flex size-full items-center justify-center"
+                                class="flex size-full items-center justify-center overflow-hidden"
                             >
-                                <Headphones
-                                    class="size-10 text-muted-foreground/30"
-                                />
+                                <StationPlaceholderIcon />
                             </div>
                         </div>
                         <div class="min-w-0 flex-1 pb-1">

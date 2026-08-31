@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Radio as RadioIcon } from '@lucide/vue';
+import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BannerSliderSkeleton from '@/components/skeleton/BannerSliderSkeleton.vue';
 
 const { t } = useI18n();
@@ -314,7 +315,7 @@ watch(
         v-else
         class="flex aspect-[928/252] min-h-[140px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-muted/50 p-6 text-center sm:min-h-[180px] md:min-h-[220px]"
     >
-        <RadioIcon class="size-8 text-muted-foreground/40 sm:size-12" />
+        <AppLogoIcon class="size-10 text-muted-foreground/40 sm:size-14" />
         <h1 class="mt-2 text-base font-bold sm:mt-4 sm:text-2xl">
             {{ $t('front.hero.title') }}
         </h1>

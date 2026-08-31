@@ -15,9 +15,15 @@ import {
     MapPin,
     Tag,
     ArrowRight,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { useFrontSearch } from '@/composables/front/useFrontSearch';
 import type {
     SearchCity,
@@ -31,6 +37,7 @@ const {
     isOpen,
     query,
     activeGenre,
+    topGenres,
     results,
     isLoading,
     selectedIndex,
@@ -51,16 +58,24 @@ const { play, isStationPlaying, isStationLoading } = useXLocalPlayer();
 const inputRef = ref<HTMLInputElement | null>(null);
 const listRef = ref<HTMLDivElement | null>(null);
 
-const popularGenres = [
-    { id: 'all', label: 'all' },
-    { id: 'Pop Indonesia', label: 'Pop Indonesia' },
-    { id: 'News/Talk', label: 'News/Talk' },
-    { id: 'Dangdut', label: 'Dangdut' },
-    { id: 'Rock', label: 'Rock' },
-    { id: 'Jazz', label: 'Jazz' },
-    { id: 'Religious', label: 'Religious' },
-    { id: 'Public Radio', label: 'Public Radio' },
-];
+function formatStationLocation(station: SearchStation): string {
+    const countryLower = station.country?.trim().toLowerCase();
+    const isIndonesia = countryLower === 'indonesia' || countryLower === 'id';
+
+    if (station.city) {
+        if (isIndonesia || !station.country) {
+            return station.city;
+        }
+
+        return `${station.city} • ${station.country}`;
+    }
+
+    if (isIndonesia) {
+        return '';
+    }
+
+    return station.country || '';
+}
 
 watch(isOpen, (val) => {
     if (val) {
@@ -104,7 +119,7 @@ function handleKeydown(e: KeyboardEvent) {
         if (activeItem.value) {
             handleItemSelection(activeItem.value);
         }
-    } else if (e.key === ' ' && e.ctrlKey) {
+    } else if (e.key === ' ' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
 
         if (activeItem.value && activeItem.value.type === 'station') {
@@ -172,7 +187,12 @@ function getUnifiedIndex(
     );
 }
 
+const isMac = ref(false);
+
 onMounted(() => {
+    isMac.value =
+        typeof navigator !== 'undefined' &&
+        /(Mac|iPhone|iPod|iPad)/i.test(navigator.userAgent || navigator.platform);
     window.addEventListener('keydown', handleKeydown);
 });
 
@@ -186,6 +206,13 @@ onUnmounted(() => {
         <DialogContent
             class="max-w-2xl overflow-hidden p-0 shadow-2xl backdrop-blur-xl sm:rounded-2xl"
         >
+            <DialogTitle class="sr-only">
+                {{ $t('front.search.modal_title') }}
+            </DialogTitle>
+            <DialogDescription class="sr-only">
+                {{ $t('front.search.modal_description') }}
+            </DialogDescription>
+
             <div
                 class="flex flex-col bg-background/95 text-foreground backdrop-blur-xl"
             >
@@ -239,7 +266,7 @@ onUnmounted(() => {
                         class="mr-1 size-3.5 shrink-0 text-muted-foreground/70"
                     />
                     <button
-                        v-for="genre in popularGenres"
+                        v-for="genre in topGenres"
                         :key="genre.id"
                         type="button"
                         class="shrink-0 rounded-full px-2.5 py-1 font-medium transition-all"
@@ -454,9 +481,9 @@ onUnmounted(() => {
                                     />
                                     <div
                                         v-else
-                                        class="flex size-full items-center justify-center text-muted-foreground/40"
+                                        class="flex size-full items-center justify-center overflow-hidden"
                                     >
-                                        <Radio class="size-5" />
+                                        <StationPlaceholderIcon />
                                     </div>
                                 </div>
 
@@ -488,7 +515,7 @@ onUnmounted(() => {
                                         <!-- City / Country with Highlight if Matched by City -->
                                         <span
                                             v-if="
-                                                station.city || station.country
+                                                formatStationLocation(station)
                                             "
                                             class="py-0.2 rounded px-1 font-medium transition-colors"
                                             :class="
@@ -497,18 +524,13 @@ onUnmounted(() => {
                                                     : 'text-foreground/80'
                                             "
                                         >
-                                            {{
-                                                [station.city, station.country]
-                                                    .filter(Boolean)
-                                                    .join(' • ')
-                                            }}
+                                            {{ formatStationLocation(station) }}
                                         </span>
 
                                         <span
                                             v-if="
                                                 station.genre &&
-                                                (station.city ||
-                                                    station.country)
+                                                formatStationLocation(station)
                                             "
                                             class="opacity-40"
                                             >•</span
@@ -578,40 +600,45 @@ onUnmounted(() => {
 
                 <!-- Footer with KBD Shortcuts -->
                 <div
-                    class="flex flex-wrap items-center justify-between border-t border-border/60 bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground"
+                    class="flex items-center justify-between border-t border-border/60 bg-muted/40 px-4 py-2 text-xs text-muted-foreground"
                 >
-                    <div class="flex items-center gap-4">
-                        <span class="flex items-center gap-1">
-                            <kbd
-                                class="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] shadow-2xs"
-                                >↑</kbd
-                            >
-                            <kbd
-                                class="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] shadow-2xs"
-                                >↓</kbd
-                            >
+                    <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+                        <span class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-0.5">
+                                <kbd
+                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                    >↑</kbd
+                                >
+                                <kbd
+                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                    >↓</kbd
+                                >
+                            </span>
                             <span>{{ $t('front.search.kbd_navigate') }}</span>
                         </span>
-                        <span class="flex items-center gap-1">
+                        <span class="flex items-center gap-1.5">
                             <kbd
-                                class="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] shadow-2xs"
+                                class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
                             >
                                 <CornerDownLeft class="size-3" />
                             </kbd>
                             <span>{{ $t('front.search.kbd_open') }}</span>
                         </span>
-                        <span class="hidden items-center gap-1 sm:flex">
+                        <span class="hidden items-center gap-1.5 sm:flex">
                             <kbd
-                                class="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] shadow-2xs"
-                                >Ctrl Space</kbd
+                                class="inline-flex h-5 items-center gap-1 rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-2xs select-none"
                             >
+                                <span v-if="isMac" class="text-xs leading-none">⌘</span>
+                                <span v-else class="text-[10px] leading-none tracking-tight">Ctrl</span>
+                                <span class="text-[10px] leading-none">Space</span>
+                            </kbd>
                             <span>{{ $t('front.search.kbd_play') }}</span>
                         </span>
                     </div>
 
-                    <div class="hidden items-center gap-1 sm:flex">
+                    <div class="hidden items-center gap-1.5 sm:flex">
                         <kbd
-                            class="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] shadow-2xs"
+                            class="inline-flex h-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-2xs select-none"
                             >Esc</kbd
                         >
                         <span>{{ $t('front.search.kbd_close') }}</span>

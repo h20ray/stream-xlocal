@@ -7,7 +7,7 @@ import {
     Loader2,
     PackageOpen,
     Sparkles,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { BoosterPackData } from '@/components/pokemon/BoosterPack.vue';
 import PokeCoinIcon from '@/components/pokemon/PokeCoinIcon.vue';

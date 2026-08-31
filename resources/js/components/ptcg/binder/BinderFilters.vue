@@ -7,7 +7,7 @@ import {
     Search,
     Sparkles,
     X,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import EnergyIcon from '@/components/pokemon/EnergyIcon.vue';
 import RarityBadge from '@/components/pokemon/RarityBadge.vue';

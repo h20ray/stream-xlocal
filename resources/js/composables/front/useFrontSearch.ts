@@ -131,6 +131,12 @@ const activeGenre = ref<string>('all');
 const results = ref<SearchStation[]>([]);
 const isLoading = ref(false);
 const selectedIndex = ref(0);
+const topGenres = ref<{ id: string; label: string; count?: number }[]>([
+    { id: 'all', label: 'all' },
+    { id: 'General Entertainment', label: 'General Entertainment' },
+    { id: 'Public & Government', label: 'Public & Government' },
+    { id: 'Pop & Hits', label: 'Pop & Hits' },
+]);
 
 // In-memory query cache, bounded so a long-lived session cannot grow it unboundedly.
 const MAX_CACHE_ENTRIES = 50;
@@ -325,6 +331,17 @@ export function useFrontSearch() {
             if (res.ok) {
                 const data = await res.json();
                 const fetched = (data.stations || []) as SearchStation[];
+
+                if (
+                    Array.isArray(data.top_genres) &&
+                    data.top_genres.length > 0
+                ) {
+                    topGenres.value = [
+                        { id: 'all', label: 'all' },
+                        ...data.top_genres,
+                    ];
+                }
+
                 cacheSearchResults(cacheKey, fetched);
                 results.value = rankStations(fetched, q);
             }
@@ -474,6 +491,7 @@ export function useFrontSearch() {
         isOpen,
         query,
         activeGenre,
+        topGenres,
         results,
         isLoading,
         selectedIndex,

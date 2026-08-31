@@ -80,7 +80,7 @@ function isActive(href: string): boolean {
                 <div
                     class="flex h-16 items-center gap-3 border-b border-white/5 px-6"
                 >
-                    <AppLogoIcon class="size-8 shrink-0" />
+                    <AppLogoIcon class="size-8 shrink-0 text-zinc-100" />
                     <span class="truncate text-sm font-semibold text-white">
                         {{ station?.name ?? $t('menu.platform') }}
                     </span>
