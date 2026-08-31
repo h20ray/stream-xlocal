@@ -114,7 +114,7 @@ defineProps<Props>();
                 href="/rewards"
                 prefetch
             >
-                <Star class="mr-2 h-4 w-4 text-amber-500" />
+                <Star class="mr-2 h-4 w-4" />
                 {{ $t('rewards.nav.my_rewards') }}
             </Link>
         </DropdownMenuItem>

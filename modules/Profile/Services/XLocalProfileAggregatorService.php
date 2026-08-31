@@ -54,6 +54,7 @@ class XLocalProfileAggregatorService
                 'level' => $progression['level'],
                 'xp' => $balance->xp,
                 'points' => $balance->points,
+                'coins' => (int) $balance->coins,
                 'current_streak_days' => $stats->current_streak_days,
                 'profile_url' => route('profile.show', $profile->username),
             ];
