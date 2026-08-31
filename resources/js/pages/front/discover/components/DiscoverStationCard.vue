@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
+import { BadgeCheck, Gem, Loader2, Pause, Play } from '@lucide/vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { stationToPlayerStation } from '@/composables/player/stationToPlayerStation';
 import type { StationLike } from '@/composables/player/stationToPlayerStation';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -62,9 +63,9 @@ function handlePlayClick(e: MouseEvent): void {
             />
             <div
                 v-else
-                class="flex size-full items-center justify-center text-muted-foreground/30"
+                class="flex size-full items-center justify-center overflow-hidden"
             >
-                <Radio class="size-10" />
+                <StationPlaceholderIcon />
             </div>
 
             <!-- Play button: slides up from bottom on hover -->

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Loader2, Music, RefreshCw } from '@lucide/vue';
+import { Loader2, RefreshCw } from '@lucide/vue';
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 
 interface LyricLine {
@@ -282,9 +283,9 @@ onUnmounted(() => {
                         />
                         <div
                             v-else
-                            class="flex size-full items-center justify-center"
+                            class="flex size-full items-center justify-center overflow-hidden"
                         >
-                            <Music class="size-16 text-muted-foreground/30" />
+                            <StationPlaceholderIcon variant="player" />
                         </div>
                     </div>
                     <h2

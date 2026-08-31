@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Loader2, Pause, Play, Radio, X } from '@lucide/vue';
+import { Loader2, Pause, Play, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 import { useStationTitleEffect } from '@/composables/useStationTitleEffect';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -88,7 +89,7 @@ function handleClose() {
                     class="size-full object-cover transition-transform duration-300"
                     :class="{ 'scale-105': state.isPlaying }"
                 />
-                <Radio v-else class="size-5 text-muted-foreground/60" />
+                <StationPlaceholderIcon v-else variant="player" />
             </div>
 
             <!-- Station Info & Track Title -->

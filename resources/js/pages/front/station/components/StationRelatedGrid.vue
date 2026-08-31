@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Headphones } from '@lucide/vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 import type { RelatedStation } from '../types';
 
@@ -40,11 +40,9 @@ function stationUrl(station: RelatedStation): string {
                         />
                         <div
                             v-else
-                            class="flex size-full items-center justify-center"
+                            class="flex size-full items-center justify-center overflow-hidden"
                         >
-                            <Headphones
-                                class="size-5 text-muted-foreground/40"
-                            />
+                            <StationPlaceholderIcon />
                         </div>
                     </div>
                     <div class="min-w-0 flex-1">

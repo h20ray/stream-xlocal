@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { Loader2, Radio, Search, X } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { Loader2, Radio, Search, X } from '@lucide/vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import { Badge } from '@/components/ui/badge';
@@ -58,13 +58,7 @@ const isNavigating = ref(false);
 const isSearchFocused = ref(false);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-const totalStationsCount = computed(() => {
-    return (
-        props.cities.reduce((acc, c) => acc + c.count, 0) ||
-        props.stations.meta?.total ||
-        props.stations.data.length
-    );
-});
+
 
 // Sync the input back from server-rendered state when the URL query changed
 // externally (e.g. browser back/forward). While the user is actively typing,
@@ -255,20 +249,33 @@ onBeforeUnmount(() => {
                         <SelectTrigger class="h-9 w-full text-sm">
                             <SelectValue
                                 :placeholder="$t('front.discovery.filter_city')"
-                            />
+                            >
+                                {{
+                                    filters.city ||
+                                    $t('front.discovery.filter_city')
+                                }}
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent class="max-h-72">
                             <SelectItem value="all">
-                                {{ $t('front.discovery.all_cities') }} ({{
-                                    totalStationsCount
-                                }})
+                                {{ $t('front.discovery.all_cities') }}
                             </SelectItem>
                             <SelectItem
                                 v-for="c in cities"
                                 :key="c.name"
                                 :value="c.name"
+                                :text-value="c.name"
                             >
-                                {{ c.name }} ({{ c.count }})
+                                <div
+                                    class="flex w-full items-center justify-between gap-3"
+                                >
+                                    <span class="truncate">{{ c.name }}</span>
+                                    <span
+                                        class="ml-auto inline-flex shrink-0 items-center justify-center rounded-full bg-muted/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground"
+                                    >
+                                        {{ c.count }}
+                                    </span>
+                                </div>
                             </SelectItem>
                         </SelectContent>
                     </Select>
@@ -290,7 +297,12 @@ onBeforeUnmount(() => {
                                 :placeholder="
                                     $t('front.discovery.filter_genre')
                                 "
-                            />
+                            >
+                                {{
+                                    filters.genre ||
+                                    $t('front.discovery.filter_genre')
+                                }}
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent class="max-h-72">
                             <SelectItem value="all">
@@ -300,8 +312,18 @@ onBeforeUnmount(() => {
                                 v-for="g in genres"
                                 :key="g.name"
                                 :value="g.name"
+                                :text-value="g.name"
                             >
-                                {{ g.name }} ({{ g.count }})
+                                <div
+                                    class="flex w-full items-center justify-between gap-3"
+                                >
+                                    <span class="truncate">{{ g.name }}</span>
+                                    <span
+                                        class="ml-auto inline-flex shrink-0 items-center justify-center rounded-full bg-muted/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground"
+                                    >
+                                        {{ g.count }}
+                                    </span>
+                                </div>
                             </SelectItem>
                         </SelectContent>
                     </Select>

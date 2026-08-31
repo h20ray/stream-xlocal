@@ -573,5 +573,6 @@ Server-side patterns (Inertia::render, props, middleware) are covered in inertia
 - Forgetting to check if `<Form>` component is available in your Inertia version
 - Using `router.cancel()` instead of `router.cancelAll()` (v3 breaking change)
 - Using `router.on('invalid', ...)` or `router.on('exception', ...)` instead of the renamed `httpException` and `networkError` events
+- Importing icons from deprecated `lucide-vue-next` instead of `@lucide/vue`
 - Binding `reka-ui` checkboxes without explicit `props.checked ?? props.modelValue` mapping in wrapper components (causes uncontrolled state resets in Vue's virtual DOM)
 - Submitting Inertia forms containing file properties without converting `"true"` / `"false"` string booleans in Laravel's `FormRequest::prepareForValidation()` via `$this->boolean(...)`

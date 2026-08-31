@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { Home, Monitor, Moon, Search, Sun } from '@lucide/vue';
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FrontSearchModal from '@/components/front/search/FrontSearchModal.vue';
 import PokeCoinIcon from '@/components/pokemon/PokeCoinIcon.vue';
@@ -23,6 +23,8 @@ const { profile } = useProfile();
 const { auth, isClaiming, claimSuccessMessage, claimDailyCoins } =
     useClaimDailyCoins();
 const { openSearch, isOpen: isSearchOpen } = useFrontSearch();
+
+const isMac = ref(false);
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
 // Use the host-shared route prefix instead of hardcoding /ptcg
@@ -95,6 +97,9 @@ function handleGlobalKeydown(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
+    isMac.value =
+        typeof navigator !== 'undefined' &&
+        /(Mac|iPhone|iPod|iPad)/i.test(navigator.userAgent || navigator.platform);
     window.addEventListener('keydown', handleGlobalKeydown);
 });
 
@@ -127,9 +132,11 @@ onUnmounted(() => {
                     }}</span>
                 </div>
                 <kbd
-                    class="pointer-events-none hidden h-5 shrink-0 items-center gap-1 rounded border border-border/80 bg-background/80 px-1.5 font-mono text-[10px] font-semibold text-muted-foreground shadow-2xs select-none sm:inline-flex"
+                    class="pointer-events-none hidden h-5 shrink-0 items-center gap-1 rounded border border-border/80 bg-background/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-2xs select-none sm:inline-flex"
                 >
-                    <span class="text-xs">⌘</span>K
+                    <span v-if="isMac" class="text-xs leading-none">⌘</span>
+                    <span v-else class="text-[10px] leading-none tracking-tight">Ctrl</span>
+                    <span class="text-[10px] leading-none">K</span>
                 </kbd>
             </button>
         </div>

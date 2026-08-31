@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { Check, Download, Globe, Monitor, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -20,6 +21,8 @@ import { usePwaInstall } from '@/composables/usePwaInstall';
 import { i18n, setLocale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import type { Locale } from '@/lib/i18n';
 
+const page = usePage();
+const isLoggedIn = computed(() => !!page.props.auth?.user);
 const { appearance, updateAppearance } = useAppearance();
 const { isInstallable, install } = usePwaInstall();
 const { t } = useI18n();
@@ -70,18 +73,14 @@ const themeOptions = computed(() => [
         Icon: Moon,
         label: t('settings.appearance.dark'),
     },
-    /*
-    {
-        value: 'system' as const,
-        Icon: Monitor,
-        label: t('settings.appearance.system'),
-    },
-    */
 ]);
 </script>
 
 <template>
-    <SidebarGroup class="group-data-[collapsible=icon]:p-0">
+    <SidebarGroup
+        v-if="!isLoggedIn || isInstallable"
+        class="group-data-[collapsible=icon]:p-0"
+    >
         <SidebarGroupContent>
             <SidebarMenu>
                 <!-- PWA Install option (when installable) -->
@@ -95,8 +94,8 @@ const themeOptions = computed(() => [
                     </SidebarMenuButton>
                 </SidebarMenuItem>
 
-                <!-- Theme switcher -->
-                <SidebarMenuItem>
+                <!-- Theme switcher (guest only; logged-in users have this inside user dropdown) -->
+                <SidebarMenuItem v-if="!isLoggedIn">
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <SidebarMenuButton :tooltip="themeLabel">
@@ -130,8 +129,8 @@ const themeOptions = computed(() => [
                     </DropdownMenu>
                 </SidebarMenuItem>
 
-                <!-- Locale switcher -->
-                <SidebarMenuItem>
+                <!-- Locale switcher (guest only; logged-in users have this inside user dropdown) -->
+                <SidebarMenuItem v-if="!isLoggedIn">
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <SidebarMenuButton :tooltip="$t('menu.language')">

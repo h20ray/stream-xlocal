@@ -151,7 +151,18 @@ class RadioController extends Controller
             ->withCount('followers');
 
         if (! empty($genre) && $genre !== 'all') {
-            $query->where('genre', $genre);
+            $tokens = array_filter(preg_split('/[\s\/&,]+/', $genre) ?: []);
+            $query->where(function ($queryBuilder) use ($genre, $tokens) {
+                $queryBuilder->where('genre', $genre);
+                if (! empty($tokens)) {
+                    $queryBuilder->orWhere(function ($subQb) use ($tokens) {
+                        foreach ($tokens as $token) {
+                            $escapedToken = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $token);
+                            $subQb->orWhere('genre', 'like', "%{$escapedToken}%");
+                        }
+                    });
+                }
+            });
         }
 
         if ($q !== '') {
@@ -167,8 +178,24 @@ class RadioController extends Controller
 
         $stations = $query->orderByDesc('id')->take($limit)->get();
 
+        $topGenres = RadioStation::public()
+            ->toBase()
+            ->whereNotNull('genre')
+            ->where('genre', '!=', '')
+            ->selectRaw('genre as name, count(*) as count')
+            ->groupBy('genre')
+            ->orderByDesc('count')
+            ->take(3)
+            ->get()
+            ->map(fn ($g) => [
+                'id' => (string) $g->name,
+                'label' => (string) $g->name,
+                'count' => (int) $g->count,
+            ]);
+
         return response()->json([
             'stations' => StationResource::collection($stations)->resolve(),
+            'top_genres' => $topGenres,
             'query' => $q,
         ]);
     }

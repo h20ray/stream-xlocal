@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PackageOpen, Scissors, Sparkles } from 'lucide-vue-next';
+import { PackageOpen, Scissors, Sparkles } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import {

@@ -67,4 +67,46 @@ class PublicStationApiTest extends TestCase
             'slug' => 'api-show-station',
         ]);
     }
+
+    public function test_public_search_endpoint_filters_by_genre_and_returns_top_genres(): void
+    {
+        RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Pop Hits Radio',
+            'slug' => 'pop-hits-radio',
+            'status' => 'published',
+            'visibility' => 'public',
+            'genre' => 'Pop & Hits',
+            'city' => 'Jakarta',
+            'country' => 'Indonesia',
+            'stream_url' => 'https://example.com/pop.mp3',
+        ]);
+
+        RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Dangdut Pantura',
+            'slug' => 'dangdut-pantura',
+            'status' => 'published',
+            'visibility' => 'public',
+            'genre' => 'Dangdut & Tradisional',
+            'city' => 'Semarang',
+            'country' => 'Indonesia',
+            'stream_url' => 'https://example.com/dangdut.mp3',
+        ]);
+
+        $res = $this->getJson(route('radio.search', ['genre' => 'Dangdut']));
+        $res->assertOk();
+        $res->assertJsonStructure([
+            'stations',
+            'top_genres',
+            'query',
+        ]);
+        $res->assertJsonFragment(['name' => 'Dangdut Pantura']);
+        $res->assertJsonMissing(['name' => 'Pop Hits Radio']);
+
+        $resPop = $this->getJson(route('radio.search', ['genre' => 'Pop']));
+        $resPop->assertOk();
+        $resPop->assertJsonFragment(['name' => 'Pop Hits Radio']);
+        $resPop->assertJsonMissing(['name' => 'Dangdut Pantura']);
+    }
 }
