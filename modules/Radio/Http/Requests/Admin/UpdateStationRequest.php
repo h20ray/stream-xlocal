@@ -56,6 +56,7 @@ class UpdateStationRequest extends FormRequest
             'mount_name' => $this->input('mount_name') ?: null,
             'codec' => $this->input('codec') ?: null,
             'genre' => $this->input('genre') ?: null,
+            'frequency' => $this->input('frequency') ?: null,
             'country' => $this->input('country') ?: null,
             'city' => $this->input('city') ?: null,
             'language' => $this->input('language') ?: null,
@@ -83,6 +84,7 @@ class UpdateStationRequest extends FormRequest
         return [
             'provider' => ['required', 'string', 'in:azuracast,icecast,shoutcast,revma,radiojar,manual'],
             'name' => ['required', 'string', 'max:255'],
+            'frequency' => ['nullable', 'string', 'max:50'],
             'slug' => ['nullable', 'string', 'max:255'],
             'custom_slug' => [
                 'nullable',

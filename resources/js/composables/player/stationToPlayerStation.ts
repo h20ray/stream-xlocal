@@ -10,6 +10,7 @@ import type { PlayerStation } from './types';
 export interface StationLike {
     id: number;
     name: string;
+    frequency?: string | null;
     slug: string;
     country: string | null;
     city?: string | null;

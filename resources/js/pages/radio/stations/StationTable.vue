@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Activity, ExternalLink } from '@lucide/vue';
+import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 import StationRowActions from './StationRowActions.vue';
@@ -14,6 +15,7 @@ export interface Category {
 export interface Station {
     id: number;
     name: string;
+    frequency?: string | null;
     slug: string;
     country: string | null;
     is_premium: boolean;
@@ -132,11 +134,19 @@ const emit = defineEmits<{
                         </div>
                     </td>
                     <td class="px-4 py-3 font-medium">
-                        <div class="flex flex-col">
-                            <span
-                                class="text-sm font-semibold text-foreground"
-                                >{{ station.name }}</span
-                            >
+                        <div class="flex flex-col gap-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span
+                                    class="text-sm font-semibold text-foreground"
+                                >
+                                    {{ station.name }}
+                                </span>
+                                <StationFrequencyBadge
+                                    v-if="station.frequency"
+                                    :frequency="station.frequency"
+                                    size="sm"
+                                />
+                            </div>
                             <span class="text-xs text-muted-foreground">{{
                                 station.genre || '-'
                             }}</span>

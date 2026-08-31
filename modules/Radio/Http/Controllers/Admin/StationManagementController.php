@@ -40,7 +40,8 @@ class StationManagementController extends Controller
             $search = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('genre', 'like', "%{$search}%");
+                    ->orWhere('genre', 'like', "%{$search}%")
+                    ->orWhere('frequency', 'like', "%{$search}%");
             });
         }
 
