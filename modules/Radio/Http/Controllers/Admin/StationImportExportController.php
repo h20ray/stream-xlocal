@@ -23,6 +23,23 @@ class StationImportExportController extends Controller
     ) {}
 
     /**
+     * Normalize an exported status value to the app's internal statuses.
+     * Older exports may contain `active`; the model only understands
+     * `draft`/`published`.
+     *
+     * @param  array<string, mixed>  $stationData
+     * @return array<string, mixed>
+     */
+    private function normalizeStatus(array $stationData): array
+    {
+        if (isset($stationData['status']) && $stationData['status'] === 'active') {
+            $stationData['status'] = 'published';
+        }
+
+        return $stationData;
+    }
+
+    /**
      * Display imports page.
      */
     public function imports(): Response
@@ -123,7 +140,7 @@ class StationImportExportController extends Controller
                     }
 
                     if ($policy === 'overwrite') {
-                        $stationData = $item;
+                        $stationData = $this->normalizeStatus($item);
                         unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
 
                         if (! empty($item['category_name'])) {
@@ -137,8 +154,13 @@ class StationImportExportController extends Controller
 
                         $this->stationService->update($existing, $stationData);
 
-                        if (isset($item['collections'])) {
-                            $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                        if (isset($item['collections']) && is_array($item['collections'])) {
+                            $collectionIds = [];
+                            foreach ($item['collections'] as $cSlug) {
+                                $cName = ucwords(str_replace('-', ' ', (string) $cSlug));
+                                $coll = RadioCollection::firstOrCreate(['slug' => $cSlug], ['name' => $cName]);
+                                $collectionIds[] = $coll->id;
+                            }
                             $existing->collections()->sync($collectionIds);
                         }
 
@@ -158,7 +180,7 @@ class StationImportExportController extends Controller
                     }
                 }
 
-                $stationData = $item;
+                $stationData = $this->normalizeStatus($item);
                 unset($stationData['category_name'], $stationData['collections'], $stationData['tags_list']);
 
                 if (! empty($item['category_name'])) {
@@ -172,8 +194,13 @@ class StationImportExportController extends Controller
 
                 $newStation = $this->stationService->create($stationData);
 
-                if (isset($item['collections'])) {
-                    $collectionIds = RadioCollection::whereIn('slug', $item['collections'])->pluck('id')->toArray();
+                if (isset($item['collections']) && is_array($item['collections'])) {
+                    $collectionIds = [];
+                    foreach ($item['collections'] as $cSlug) {
+                        $cName = ucwords(str_replace('-', ' ', (string) $cSlug));
+                        $coll = RadioCollection::firstOrCreate(['slug' => $cSlug], ['name' => $cName]);
+                        $collectionIds[] = $coll->id;
+                    }
                     $newStation->collections()->sync($collectionIds);
                 }
 

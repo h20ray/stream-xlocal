@@ -89,7 +89,9 @@ function reinitStream(): void {
 
         // No pending retry (it already fired or was cleared) — restart the
         // stream from scratch. initAudio starts a fresh 10s load timeout, and
-        // clearRetry releases the reconnect guard so `playing` can fire.
+        // clearRetry releases the reconnect guard so `playing` can fire. The
+        // re-init is a recovery, so the cache buster must be applied even
+        // though the guard is down by the time initAudio runs.
         lastReinitAt = Date.now();
         playback.clearRetry(() => liveness.stopLivenessCheck());
         playback.initAudio(
@@ -97,6 +99,7 @@ function reinitStream(): void {
             state,
             () => liveness.stopLivenessCheck(),
             makeStartLivenessCallback(false),
+            true,
         );
 
         return;

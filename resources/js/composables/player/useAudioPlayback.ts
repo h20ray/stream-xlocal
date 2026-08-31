@@ -15,6 +15,14 @@ import { useStreamRecovery } from './useStreamRecovery';
 let failureAttemptId = 0;
 
 /**
+ * Set when the initial play() was blocked by browser autoplay policy and the
+ * stream started muted as a fallback. Kept off `state.isMuted` so the mute is
+ * not persisted to localStorage; cleared once the user takes manual control of
+ * volume (toggleMute) or a fresh stream initializes.
+ */
+let autoplayMuted = false;
+
+/**
  * Orchestrates a single HTML5 audio element for the radio player. Wires the
  * element's media events to recovery/retry, stall-budgeting, and liveness
  * callbacks, and exposes the control surface used by useXLocalPlayer.
@@ -176,6 +184,11 @@ export function useAudioPlayback() {
             return;
         }
 
+        // The transient autoplay-mute is applied via element.muted so the user's
+        // persisted mute preference stays untouched. Manual volume control
+        // (toggleMute) clears the fallback.
+        audio.muted = autoplayMuted && !state.isMuted ? true : state.isMuted;
+
         audio.volume = state.isMuted
             ? 0
             : state.volume * (state.isDucked ? 0.05 : 1);
@@ -186,7 +199,22 @@ export function useAudioPlayback() {
         state: PlayerState,
         stopLiveness: () => void,
         startLiveness?: (station: PlayerStation) => void,
+        isReconnect?: boolean,
     ): void {
+        // A re-init is either a scheduled recovery (backoff retry / fast
+        // reconnect), which must bypass the CDN cache with a fresh `_t=`
+        // timestamp, or a genuinely fresh start, which should hit the fast
+        // CDN edge-PoP path directly. The reconnect guard is authoritative for
+        // the backoff-retry path (raised before initAudio runs), but the
+        // fast-reconnect coordinator releases it before re-initing, so the
+        // caller passes `isReconnect` explicitly there. A stale error message
+        // is never a signal on its own — it can linger between sessions.
+        const isReconnecting = isReconnect ?? recovery.getIsReconnecting();
+
+        // A fresh stream starts unmuted; the autoplay fallback (if any) is
+        // re-armed by the play() rejection below, not carried across stations.
+        autoplayMuted = false;
+
         // Cancel ongoing retries and load timeouts from previous stream.
         recovery.clearRetry(stopLiveness, true);
 
@@ -194,17 +222,21 @@ export function useAudioPlayback() {
 
         let streamUrl = station.streamUrl;
 
-        try {
-            const baseOrigin =
-                typeof window !== 'undefined'
-                    ? window.location.origin
-                    : 'http://localhost';
-            const url = new URL(streamUrl, baseOrigin);
+        // Only append cache-busting timestamp when recovering from a dead stream,
+        // allowing initial playback to hit fast CDN edge PoPs directly.
+        if (isReconnecting) {
+            try {
+                const baseOrigin =
+                    typeof window !== 'undefined'
+                        ? window.location.origin
+                        : 'http://localhost';
+                const url = new URL(streamUrl, baseOrigin);
 
-            url.searchParams.set('_t', Date.now().toString());
-            streamUrl = url.toString();
-        } catch {
-            // Fallback
+                url.searchParams.set('_t', Date.now().toString());
+                streamUrl = url.toString();
+            } catch {
+                // Fallback
+            }
         }
 
         const isProxied = streamUrl.includes('/live-stream');
@@ -271,6 +303,13 @@ export function useAudioPlayback() {
             state.error = null;
             recovery.resetRetryCount();
             recovery.releaseReconnect();
+
+            // Autoplay is now unlocked (a user gesture resumed the stream) —
+            // drop the transient autoplay-mute so audio can be heard again.
+            if (autoplayMuted) {
+                autoplayMuted = false;
+                applyVolume(state);
+            }
 
             const stallDurationMs = lastWaitingTimestamp
                 ? Math.round(performance.now() - lastWaitingTimestamp)
@@ -505,6 +544,32 @@ export function useAudioPlayback() {
                 return;
             }
 
+            // If autoplay was blocked by browser policy (NotAllowedError),
+            // fallback to muted playback so buffer can load and audio will play.
+            // The element is muted WITHOUT persisting `state.isMuted`, so the
+            // user's mute preference (and the next session) is unaffected.
+            if (err instanceof DOMException && err.name === 'NotAllowedError') {
+                if (isStreamProxyDebug()) {
+                    console.info(
+                        `[StreamProxy Log] Autoplay blocked with sound. Retrying muted...`,
+                    );
+                }
+
+                autoplayMuted = true;
+                applyVolume(state);
+                audio.play().catch(() => {
+                    recovery.clearLoadTimeout();
+                    handleStreamFailure(
+                        station,
+                        state,
+                        stopLiveness,
+                        startLiveness,
+                    );
+                });
+
+                return;
+            }
+
             if (isStreamProxyDebug()) {
                 console.warn(
                     `[StreamProxy Log] ⚠️ audio.play() promise rejected:`,
@@ -576,6 +641,9 @@ export function useAudioPlayback() {
 
     function toggleMute(state: PlayerState): void {
         state.isMuted = !state.isMuted;
+
+        // Taking manual control of volume overrides the transient autoplay-mute.
+        autoplayMuted = false;
 
         applyVolume(state);
     }
