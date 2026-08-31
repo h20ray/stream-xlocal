@@ -189,8 +189,7 @@ watch(
     <!-- Active banners slider -->
     <div
         v-else-if="banners.length > 0"
-        class="group relative w-full overflow-hidden rounded-xl border border-border"
-        style="aspect-ratio: 928 / 252"
+        class="group relative aspect-[928/252] min-h-[140px] w-full overflow-hidden rounded-xl border border-border sm:min-h-[180px] md:min-h-[220px]"
         @mouseenter="isPaused = true"
         @mouseleave="isPaused = false"
     >
@@ -313,12 +312,13 @@ watch(
     <!-- Fallback hero (no active banners) -->
     <div
         v-else
-        class="flex w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-muted/50 py-16"
-        style="aspect-ratio: 928 / 252"
+        class="flex aspect-[928/252] min-h-[140px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-gradient-to-br from-muted to-muted/50 p-6 text-center sm:min-h-[180px] md:min-h-[220px]"
     >
-        <RadioIcon class="size-12 text-muted-foreground/40" />
-        <h1 class="mt-4 text-2xl font-bold">{{ $t('front.hero.title') }}</h1>
-        <p class="mt-2 text-sm text-muted-foreground">
+        <RadioIcon class="size-8 text-muted-foreground/40 sm:size-12" />
+        <h1 class="mt-2 text-base font-bold sm:mt-4 sm:text-2xl">
+            {{ $t('front.hero.title') }}
+        </h1>
+        <p class="mt-1 text-xs text-muted-foreground sm:mt-2 sm:text-sm">
             {{ $t('front.hero.subtitle') }}
         </p>
     </div>

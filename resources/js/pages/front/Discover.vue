@@ -1,209 +1,437 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Loader2, Pause, Play, Radio } from '@lucide/vue';
+import { Head, router } from '@inertiajs/vue3';
+import { Loader2, Radio, Search, X } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
-import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
-import type { PlayerStation } from '@/composables/useXLocalPlayer';
-import { getPublicStationUrl } from '@/lib/stationUrl';
-import type { StationSettingsJson } from '@/types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { FloatingPillPagination } from '@/components/ui/pagination';
+import type { PaginationMeta } from '@/components/ui/pagination';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import DiscoverStationCard from './discover/components/DiscoverStationCard.vue';
+import type { StationItem } from './discover/components/DiscoverStationCard.vue';
 
-interface Station {
-    id: number;
+export interface CityStat {
     name: string;
-    slug: string;
-    country: string | null;
-    genre: string | null;
-    language: string | null;
-    stream_url: string;
-    logo_url: string | null;
-    cover_url: string | null;
-    primary_color: string | null;
-    secondary_color: string | null;
-    api_base_url: string | null;
-    station_identifier: string | null;
-    provider?: string | null;
-    followers_count: number;
-    supports_requests?: boolean;
-    is_premium?: boolean;
-    is_verified?: boolean;
-    custom_slug?: string | null;
-    route_alias?: string | null;
-    settings_json?: StationSettingsJson;
-    metadata: {
-        title: string;
-        artist: string;
-        listeners: number;
-        artwork_url: string | null;
-    };
+    count: number;
 }
 
-withDefaults(
-    defineProps<{
-        stations: { data: Station[] };
-        filters: Record<string, string>;
-        isLoading?: boolean;
-    }>(),
-    {
-        isLoading: false,
+export interface GenreStat {
+    name: string;
+    count: number;
+}
+
+interface DiscoverProps {
+    stations: {
+        data: StationItem[];
+        meta?: PaginationMeta;
+    };
+    cities?: CityStat[];
+    genres?: GenreStat[];
+    filters: {
+        city?: string;
+        genre?: string;
+        country?: string;
+        language?: string;
+        q?: string;
+    };
+    isLoading?: boolean;
+}
+
+const props = withDefaults(defineProps<DiscoverProps>(), {
+    cities: () => [],
+    genres: () => [],
+    isLoading: false,
+});
+
+const searchQuery = ref(props.filters.q || '');
+const isSearching = ref(false);
+const isNavigating = ref(false);
+const isSearchFocused = ref(false);
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const totalStationsCount = computed(() => {
+    return (
+        props.cities.reduce((acc, c) => acc + c.count, 0) ||
+        props.stations.meta?.total ||
+        props.stations.data.length
+    );
+});
+
+// Sync the input back from server-rendered state when the URL query changed
+// externally (e.g. browser back/forward). While the user is actively typing,
+// `searchQuery` is the single source of truth — a late response must not
+// clobber the in-progress query.
+watch(
+    () => props.filters.q,
+    (val) => {
+        if (isSearchFocused.value) {
+            return;
+        }
+
+        searchQuery.value = val || '';
     },
 );
 
-const { play, isStationPlaying, isStationLoading } = useXLocalPlayer();
-
-function stationUrl(station: Station): string {
-    return getPublicStationUrl(station);
-}
-
-function playStation(station: Station): void {
-    const ps: PlayerStation = {
-        id: station.id,
-        name: station.name,
-        slug: station.slug,
-        country: station.country,
-        streamUrl: station.stream_url,
-        logoUrl: station.logo_url,
-        coverUrl: station.cover_url,
-        cachedArtworkUrl: station.metadata?.artwork_url ?? null,
-        initialTitle:
-            station.metadata?.title && station.metadata.title !== 'Offline'
-                ? station.metadata.title
-                : '',
-        initialArtist:
-            station.metadata?.artist && station.metadata.artist !== 'Offline'
-                ? station.metadata.artist
-                : '',
-        primaryColor: station.primary_color ?? null,
-        secondaryColor: station.secondary_color ?? null,
-        apiBaseUrl: station.api_base_url ?? null,
-        stationIdentifier: station.station_identifier ?? null,
-        provider: station.provider ?? null,
-        supportsRequests: station.supports_requests ?? false,
-        lyricsEnabled: station.settings_json?.lyrics_enabled ?? false,
-        requestLocationRestrictionEnabled:
-            station.settings_json?.request_location_restriction_enabled ??
-            false,
-        latitude:
-            station.settings_json?.latitude !== undefined &&
-            station.settings_json?.latitude !== null
-                ? Number(station.settings_json.latitude)
-                : null,
-        longitude:
-            station.settings_json?.longitude !== undefined &&
-            station.settings_json?.longitude !== null
-                ? Number(station.settings_json.longitude)
-                : null,
-        radiusMeters:
-            station.settings_json?.radius_meters !== undefined &&
-            station.settings_json?.radius_meters !== null
-                ? Number(station.settings_json.radius_meters)
-                : null,
-        isPremium: station.is_premium,
-        is_premium: station.is_premium,
-        isVerified: station.is_verified,
-        settings_json: station.settings_json,
-        route_alias: station.route_alias ?? null,
-        custom_slug: station.custom_slug ?? null,
-        lyricsSyncOffset:
-            station.settings_json?.lyrics_sync_offset !== undefined &&
-            station.settings_json?.lyrics_sync_offset !== null
-                ? Number(station.settings_json.lyrics_sync_offset)
-                : 0,
-        metadataMethod: (station.settings_json?.metadata_method || 'auto') as
-            'auto' | 'websocket' | 'sse' | 'polling',
+function updateFilters(newFilters: Record<string, string | undefined>) {
+    const merged = {
+        ...props.filters,
+        ...newFilters,
     };
-    play(ps);
+
+    const cleaned: Record<string, string> = {};
+
+    for (const [k, v] of Object.entries(merged)) {
+        if (v !== undefined && v !== null && v !== '') {
+            cleaned[k] = v;
+        }
+    }
+
+    isNavigating.value = true;
+    router.get('/discover', cleaned, {
+        preserveState: true,
+        preserveScroll: true,
+        onFinish: () => {
+            isNavigating.value = false;
+        },
+        onCancel: () => {
+            isNavigating.value = false;
+        },
+    });
 }
+
+function onSearchInput(val: string) {
+    searchQuery.value = val;
+
+    if (debounceTimer) {
+        clearTimeout(debounceTimer);
+    }
+
+    isSearching.value = true;
+    debounceTimer = setTimeout(() => {
+        updateFilters({ q: searchQuery.value.trim() || undefined });
+    }, 250);
+}
+
+function handleSearch() {
+    if (debounceTimer) {
+        clearTimeout(debounceTimer);
+    }
+
+    updateFilters({ q: searchQuery.value.trim() || undefined });
+}
+
+function handleSelectCity(city: string) {
+    updateFilters({ city: city || undefined });
+}
+
+function handleSelectGenre(genre: string) {
+    updateFilters({ genre: genre || undefined });
+}
+
+function handleClearCity() {
+    updateFilters({ city: undefined });
+}
+
+function handleClearGenre() {
+    updateFilters({ genre: undefined });
+}
+
+function handleClearQuery() {
+    if (debounceTimer) {
+        clearTimeout(debounceTimer);
+    }
+
+    searchQuery.value = '';
+    updateFilters({ q: undefined });
+}
+
+function handleClearAll() {
+    if (debounceTimer) {
+        clearTimeout(debounceTimer);
+    }
+
+    searchQuery.value = '';
+    router.get(
+        '/discover',
+        {},
+        {
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+}
+
+onBeforeUnmount(() => {
+    if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+    }
+
+    isSearching.value = false;
+});
 </script>
 
 <template>
     <Head :title="$t('front.discovery.title')" />
 
-    <!-- Banner Slider -->
-    <BannerSlider page="discover" />
+    <div class="space-y-6">
+        <!-- Banner Promotion Slider -->
+        <BannerSlider page="discover" />
 
-    <h1 class="text-2xl font-bold">{{ $t('front.discovery.title') }}</h1>
-
-    <StationGridSkeleton v-if="isLoading" />
-
-    <div
-        v-else
-        class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-    >
+        <!-- Header Section -->
         <div
-            v-for="station in stations.data"
-            :key="station.id"
-            class="group flex flex-col items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/30"
+            id="discover-header"
+            data-pagination-top
+            class="flex scroll-mt-6 flex-col gap-1"
         >
-            <!-- Artwork with play button -->
-            <div class="relative size-20 overflow-hidden rounded-lg bg-muted">
-                <img
-                    v-if="station.logo_url"
-                    :src="station.logo_url"
-                    :alt="station.name"
-                    class="size-full object-cover transition-transform group-hover:scale-110"
-                />
-                <div v-else class="flex size-full items-center justify-center">
-                    <Radio class="size-8 text-muted-foreground/30" />
-                </div>
-                <!-- Play button: bottom-right -->
-                <div
-                    class="absolute right-3 bottom-3 opacity-0 transition-all duration-200 group-hover:opacity-100"
-                    :class="{
-                        'opacity-100':
-                            isStationPlaying(station.id) ||
-                            isStationLoading(station.id),
-                    }"
-                >
-                    <button
-                        type="button"
-                        class="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105"
-                        :aria-label="
-                            isStationPlaying(station.id)
-                                ? $t('player.pause')
-                                : $t('player.play')
+            <h1 class="text-2xl font-bold tracking-tight">
+                {{ $t('front.discovery.title') }}
+            </h1>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('front.discovery.subtitle') }}
+            </p>
+        </div>
+
+        <!-- Fully Responsive Filter Toolbar (No Horizontal Scroll) -->
+        <div class="flex flex-col gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                <!-- Search Input (Span 6 on desktop) -->
+                <div class="relative lg:col-span-6">
+                    <Search
+                        class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        :model-value="searchQuery"
+                        type="search"
+                        class="h-9 pr-8 pl-9 text-sm"
+                        :placeholder="$t('front.discovery.search_placeholder')"
+                        @focus="isSearchFocused = true"
+                        @blur="isSearchFocused = false"
+                        @input="
+                            onSearchInput(
+                                ($event.target as HTMLInputElement).value,
+                            )
                         "
-                        :disabled="isStationLoading(station.id)"
-                        @click.prevent.stop="playStation(station)"
+                        @keydown.enter="handleSearch"
+                    />
+                    <div
+                        class="absolute top-1/2 right-2.5 flex -translate-y-1/2 items-center"
                     >
                         <Loader2
-                            v-if="isStationLoading(station.id)"
-                            class="size-4 animate-spin"
+                            v-if="isSearching"
+                            class="size-3.5 animate-spin text-muted-foreground"
                         />
-                        <Pause
-                            v-else-if="isStationPlaying(station.id)"
-                            class="size-4"
-                        />
-                        <Play v-else class="size-4 translate-x-px" />
-                    </button>
+                        <button
+                            v-else-if="searchQuery"
+                            type="button"
+                            class="text-muted-foreground transition-colors hover:text-foreground"
+                            @click="handleClearQuery"
+                        >
+                            <X class="size-3.5" />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- City Dropdown (Span 3 on desktop) -->
+                <div class="lg:col-span-3">
+                    <Select
+                        :model-value="filters.city || 'all'"
+                        @update:model-value="
+                            (val) =>
+                                handleSelectCity(
+                                    val === 'all' ? '' : (val as string),
+                                )
+                        "
+                    >
+                        <SelectTrigger class="h-9 w-full text-sm">
+                            <SelectValue
+                                :placeholder="$t('front.discovery.filter_city')"
+                            />
+                        </SelectTrigger>
+                        <SelectContent class="max-h-72">
+                            <SelectItem value="all">
+                                {{ $t('front.discovery.all_cities') }} ({{
+                                    totalStationsCount
+                                }})
+                            </SelectItem>
+                            <SelectItem
+                                v-for="c in cities"
+                                :key="c.name"
+                                :value="c.name"
+                            >
+                                {{ c.name }} ({{ c.count }})
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <!-- Genre Dropdown (Span 3 on desktop) -->
+                <div class="lg:col-span-3">
+                    <Select
+                        :model-value="filters.genre || 'all'"
+                        @update:model-value="
+                            (val) =>
+                                handleSelectGenre(
+                                    val === 'all' ? '' : (val as string),
+                                )
+                        "
+                    >
+                        <SelectTrigger class="h-9 w-full text-sm">
+                            <SelectValue
+                                :placeholder="
+                                    $t('front.discovery.filter_genre')
+                                "
+                            />
+                        </SelectTrigger>
+                        <SelectContent class="max-h-72">
+                            <SelectItem value="all">
+                                {{ $t('front.discovery.all_genres') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-for="g in genres"
+                                :key="g.name"
+                                :value="g.name"
+                            >
+                                {{ g.name }} ({{ g.count }})
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
-            <div class="flex w-full min-w-0 flex-col items-center text-center">
-                <Link
-                    :href="stationUrl(station)"
-                    class="inline-flex max-w-full items-center gap-1 text-sm font-medium transition-colors hover:text-primary"
+
+            <!-- Active Filter Badges (Clean Wrap) -->
+            <div
+                v-if="filters.city || filters.genre || filters.q"
+                class="flex flex-wrap items-center gap-2 pt-0.5"
+            >
+                <span class="text-xs text-muted-foreground"
+                    >{{ $t('front.discovery.filters') }}:</span
                 >
-                    <span class="truncate">{{ station.name }}</span>
-                    <BadgeCheck
-                        v-if="station.is_verified"
-                        class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"
-                    />
-                    <Gem
-                        v-else-if="station.is_premium"
-                        class="size-3.5 shrink-0 text-purple-600 dark:text-purple-400"
-                    />
-                </Link>
-                <p class="w-full truncate text-xs text-muted-foreground">
-                    {{ station.genre || station.country }}
-                </p>
+
+                <Badge
+                    v-if="filters.city"
+                    variant="secondary"
+                    class="flex items-center gap-1 pr-1 pl-2 text-xs font-normal"
+                >
+                    <span>{{ filters.city }}</span>
+                    <button
+                        type="button"
+                        class="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                        @click="handleClearCity"
+                    >
+                        <X class="size-3" />
+                    </button>
+                </Badge>
+
+                <Badge
+                    v-if="filters.genre"
+                    variant="secondary"
+                    class="flex items-center gap-1 pr-1 pl-2 text-xs font-normal"
+                >
+                    <span>{{ filters.genre }}</span>
+                    <button
+                        type="button"
+                        class="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                        @click="handleClearGenre"
+                    >
+                        <X class="size-3" />
+                    </button>
+                </Badge>
+
+                <Badge
+                    v-if="filters.q"
+                    variant="secondary"
+                    class="flex items-center gap-1 pr-1 pl-2 text-xs font-normal"
+                >
+                    <span>"{{ filters.q }}"</span>
+                    <button
+                        type="button"
+                        class="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                        @click="handleClearQuery"
+                    >
+                        <X class="size-3" />
+                    </button>
+                </Badge>
+
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    @click="handleClearAll"
+                >
+                    {{ $t('front.discovery.clear_filters') }}
+                </Button>
             </div>
         </div>
-    </div>
 
-    <p
-        v-if="!isLoading && !stations.data.length"
-        class="text-sm text-muted-foreground"
-    >
-        {{ $t('front.discovery.no_results') }}
-    </p>
+        <!-- Station Grid -->
+        <section>
+            <!-- Loading Skeleton (server round-trip in progress) -->
+            <StationGridSkeleton v-if="isLoading || isNavigating" />
+
+            <!-- Empty State -->
+            <div
+                v-else-if="stations.data.length === 0"
+                class="flex flex-col items-center justify-center py-16 text-center"
+            >
+                <div
+                    class="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                >
+                    <Radio class="size-7" />
+                </div>
+                <h3 class="mt-4 text-base font-semibold">
+                    {{ $t('front.discovery.no_results') }}
+                </h3>
+                <p
+                    class="mt-1 max-w-sm text-xs text-muted-foreground sm:text-sm"
+                >
+                    {{
+                        $t('front.search.empty_desc', {
+                            query:
+                                filters.q ||
+                                filters.city ||
+                                filters.genre ||
+                                'filter',
+                        })
+                    }}
+                </p>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="mt-4"
+                    @click="handleClearAll"
+                >
+                    {{ $t('front.discovery.clear_filters') }}
+                </Button>
+            </div>
+
+            <!-- Smart Balanced Station Grid -->
+            <div
+                v-else
+                class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
+            >
+                <DiscoverStationCard
+                    v-for="station in stations.data"
+                    :key="station.id"
+                    :station="station"
+                />
+            </div>
+        </section>
+
+        <!-- Clean Floating Pill Pagination -->
+        <FloatingPillPagination
+            v-if="stations.meta"
+            :meta="stations.meta"
+            class="pt-6"
+        />
+    </div>
 </template>
