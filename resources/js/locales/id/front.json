@@ -45,6 +45,8 @@
         "filter_genre": "Genre",
         "filter_language": "Bahasa",
         "filters": "Filter",
+        "near_me": "Dekat Saya ({city})",
+        "nearby_stations_title": "Stasiun Radio di {city}",
         "next": "Berikutnya",
         "no_results": "Tidak ada stasiun yang sesuai dengan kriteria Anda.",
         "pagination_label": "Paginasi",
@@ -52,7 +54,8 @@
         "prev": "Sebelumnya",
         "search_placeholder": "Cari stasiun, genre, kota...",
         "subtitle": "Jelajahi siaran radio streaming berdasarkan kota, wilayah, dan genre musik di Indonesia.",
-        "title": "Jelajahi Stasiun"
+        "title": "Jelajahi Stasiun",
+        "view_all_in_city": "Lihat semua di {city}"
     },
     "footer": {
         "about": "Tentang",

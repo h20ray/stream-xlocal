@@ -15,14 +15,41 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\GeoIp\GeoIpService;
 
 class RadioController extends Controller
 {
     /**
      * Display the radio homepage with a soft-selling randomized discovery feed.
      */
-    public function home(): Response
+    public function home(Request $request, GeoIpService $geoIpService): Response
     {
+        // 0. Detect Visitor Geolocation
+        $geo = $geoIpService->locate(request: $request);
+        $detectedLocation = $geo ? [
+            'city' => $geo->cityName,
+            'region' => $geo->regionName,
+            'country' => $geo->countryName ?: $geo->countryCode,
+        ] : null;
+
+        $nearbyStations = collect();
+        if ($geo && ! empty($geo->cityName)) {
+            // Escape LIKE wildcards so a city containing `%` or `_` (e.g. from
+            // a CF header) matches literally instead of acting as a wildcard.
+            $cleanCity = trim($geo->cityName);
+            $escapedCity = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $cleanCity);
+            $nearbyStations = RadioStation::public()
+                ->where(function (Builder $q) use ($cleanCity, $escapedCity) {
+                    $q->where('city', $cleanCity)
+                        ->orWhere('city', 'like', "%{$escapedCity}%");
+                })
+                ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
+                ->withCount('followers')
+                ->inRandomOrder()
+                ->take(8)
+                ->get();
+        }
+
         // 1. Fetch Priority Stations (Pro / Verified / Featured)
         $priorityStations = RadioStation::public()
             ->whereHas('activePromotions', function (Builder $query) {
@@ -52,6 +79,8 @@ class RadioController extends Controller
             'stations' => StationResource::collection($blended)->resolve(),
             'featured' => StationResource::collection($priorityStations)->resolve(),
             'latest' => StationResource::collection($generalStations)->resolve(),
+            'nearbyStations' => StationResource::collection($nearbyStations)->resolve(),
+            'detectedLocation' => $detectedLocation,
             'isLoading' => false,
         ]);
     }
@@ -99,8 +128,15 @@ class RadioController extends Controller
     /**
      * Display the radio discover/browse page.
      */
-    public function discover(Request $request): Response
+    public function discover(Request $request, GeoIpService $geoIpService): Response
     {
+        $geo = $geoIpService->locate(request: $request);
+        $detectedLocation = $geo ? [
+            'city' => $geo->cityName,
+            'region' => $geo->regionName,
+            'country' => $geo->countryName ?: $geo->countryCode,
+        ] : null;
+
         $query = RadioStation::public()
             ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers');
@@ -186,6 +222,7 @@ class RadioController extends Controller
             'cities' => $cities,
             'genres' => $genres,
             'filters' => (object) $request->only(['city', 'genre', 'country', 'language', 'q']),
+            'detectedLocation' => $detectedLocation,
             'isLoading' => false,
         ]);
     }

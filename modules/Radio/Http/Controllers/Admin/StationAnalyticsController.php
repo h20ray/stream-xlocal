@@ -198,6 +198,35 @@ class StationAnalyticsController extends Controller
                 ];
             });
 
+        $geographicBreakdown = [
+            'cities' => RadioStation::public()
+                ->whereNotNull('city')
+                ->where('city', '!=', '')
+                ->when($numericStationId !== null, fn ($q) => $q->where('id', $numericStationId))
+                ->select('city', DB::raw('count(*) as count'))
+                ->groupBy('city')
+                ->orderByDesc('count')
+                ->limit(8)
+                ->get()
+                ->map(fn ($item) => [
+                    'name' => (string) $item->city,
+                    'count' => (int) $item->getAttribute('count'),
+                ]),
+            'countries' => RadioStation::public()
+                ->whereNotNull('country')
+                ->where('country', '!=', '')
+                ->when($numericStationId !== null, fn ($q) => $q->where('id', $numericStationId))
+                ->select('country', DB::raw('count(*) as count'))
+                ->groupBy('country')
+                ->orderByDesc('count')
+                ->limit(8)
+                ->get()
+                ->map(fn ($item) => [
+                    'name' => (string) $item->country,
+                    'count' => (int) $item->getAttribute('count'),
+                ]),
+        ];
+
         return Inertia::render('radio/Analytics', [
             'filters' => [
                 'timeframe' => $timeframe,
@@ -217,6 +246,7 @@ class StationAnalyticsController extends Controller
             'listenersTrend' => $listenersTrend,
             'hourlyDistribution' => $hourlyDistribution,
             'stationBreakdown' => $stationBreakdown,
+            'geographicBreakdown' => $geographicBreakdown,
             'stations' => $allStations->map(fn ($s) => [
                 'id' => (string) $s->id,
                 'name' => $s->name,

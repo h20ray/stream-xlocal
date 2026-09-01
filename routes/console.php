@@ -20,3 +20,12 @@ Schedule::job(new HealthCheckJob)->everyMinute();
 // Run station metadata harvester background scheduler every minute; the
 // configured harvest interval (1m/2m/5m) is enforced inside the command.
 Schedule::command('radio:harvest-metadata')->everyMinute();
+
+// Update MaxMind GeoLite2 IP Geolocation database automatically on Tuesdays & Fridays at 04:00 AM UTC.
+// `weeklyOn(2, ...)` alone would run on Tuesday only, so `days([2, 5])` adds Friday.
+Schedule::command('radio:update-geoip')
+    ->weekly()
+    ->days([2, 5])
+    ->at('04:00')
+    ->withoutOverlapping()
+    ->runInBackground();

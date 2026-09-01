@@ -45,6 +45,8 @@
         "filter_genre": "Genre",
         "filter_language": "Language",
         "filters": "Filters",
+        "near_me": "Near Me ({city})",
+        "nearby_stations_title": "Radio Stations in {city}",
         "next": "Next",
         "no_results": "No stations found matching your criteria.",
         "pagination_label": "Pagination",
@@ -52,7 +54,8 @@
         "prev": "Previous",
         "search_placeholder": "Search stations, genres, cities...",
         "subtitle": "Explore live streaming radio by cities, provinces, and music genres across Indonesia.",
-        "title": "Discover Stations"
+        "title": "Discover Stations",
+        "view_all_in_city": "View all in {city}"
     },
     "footer": {
         "about": "About",

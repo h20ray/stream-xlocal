@@ -17,6 +17,8 @@ import {
 import AnalyticsOverview from '@/pages/radio/analytics/AnalyticsOverview.vue';
 import ClassificationDetailModal from '@/pages/radio/analytics/ClassificationDetailModal.vue';
 import ContentClassificationCard from '@/pages/radio/analytics/ContentClassificationCard.vue';
+import GeographicDistributionCard from '@/pages/radio/analytics/GeographicDistributionCard.vue';
+import type { GeographicBreakdown } from '@/pages/radio/analytics/GeographicDistributionCard.vue';
 import HourlyDistributionCard from '@/pages/radio/analytics/HourlyDistributionCard.vue';
 import ListenersTrendChart from '@/pages/radio/analytics/ListenersTrendChart.vue';
 import StationBreakdownTable from '@/pages/radio/analytics/StationBreakdownTable.vue';
@@ -78,6 +80,7 @@ interface Props {
         peak_listeners: number;
         current_listeners: number;
     }>;
+    geographicBreakdown?: GeographicBreakdown;
     stations: StationOption[];
 }
 
@@ -266,6 +269,12 @@ function handleClassificationUpdated(): void {
             <TopArtistsCard :artists="props.topArtists" />
             <TopGenresCard :genres="props.topGenres" />
         </div>
+
+        <!-- Geographic Station & Listener Distribution Card -->
+        <GeographicDistributionCard
+            v-if="props.geographicBreakdown"
+            :breakdown="props.geographicBreakdown"
+        />
 
         <!-- Station Breakdown Table Card -->
         <StationBreakdownTable :stations="props.stationBreakdown" />

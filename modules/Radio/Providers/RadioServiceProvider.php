@@ -14,10 +14,12 @@ use Modules\Radio\Console\Commands\ClearLyricsCacheCommand;
 use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\HarvestMetadataCommand;
 use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
+use Modules\Radio\Console\Commands\UpdateGeoIpDatabaseCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
+use Modules\Radio\Services\GeoIp\GeoIpService;
 use Modules\Radio\Services\Lyrics\LyricsProviderManager;
 use Modules\Radio\Services\ProviderManager;
 use Modules\Radio\Services\StationRevisionService;
@@ -45,6 +47,9 @@ class RadioServiceProvider extends ServiceProvider
 
         // Bind StationRevisionService singleton
         $this->app->singleton(StationRevisionService::class);
+
+        // Bind GeoIpService singleton
+        $this->app->singleton(GeoIpService::class);
 
         // Dynamically resolve ProviderContract to default driver
         $this->app->bind(ProviderContract::class, function ($app) {
@@ -126,6 +131,7 @@ class RadioServiceProvider extends ServiceProvider
             EnrichGenresCommand::class,
             HarvestMetadataCommand::class,
             PruneAnalyticsCommand::class,
+            UpdateGeoIpDatabaseCommand::class,
         ]);
 
         // Register authorization gates
