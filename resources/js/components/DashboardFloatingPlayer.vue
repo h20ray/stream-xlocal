@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Loader2, Pause, Play, X } from '@lucide/vue';
+import { ChevronDown, ChevronUp, Loader2, Pause, Play, X } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
@@ -15,6 +15,11 @@ import { getPublicStationUrl } from '@/lib/stationUrl';
 
 const { state, pause, resume, stop } = useXLocalPlayer();
 const containerRef = ref<HTMLElement | null>(null);
+const isMinimized = ref(false);
+
+function toggleMinimize() {
+    isMinimized.value = !isMinimized.value;
+}
 
 const isStationPremium = computed(() => {
     return Boolean(state.station?.isPremium || state.station?.is_premium);
@@ -63,11 +68,36 @@ function handleClose() {
         v-if="state.station"
         ref="containerRef"
         class="fixed right-6 bottom-6 z-50 flex animate-in items-center gap-3 rounded-2xl border border-border/80 bg-card/95 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 slide-in-from-bottom-5 fade-in hover:border-primary/40"
+        :class="{
+            'translate-y-[calc(100%+1.5rem-12px)] cursor-pointer hover:translate-y-[calc(100%+1.5rem-16px)]':
+                isMinimized,
+        }"
+        @click="isMinimized ? toggleMinimize() : undefined"
     >
+        <!-- Minimize / Expand Toggle Handle (Center Top) -->
+        <button
+            type="button"
+            class="absolute -top-3 left-1/2 z-10 flex h-5 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-border/80 bg-card/95 px-2.5 text-muted-foreground shadow-md backdrop-blur-md transition-all duration-200 hover:border-primary/40 hover:bg-accent hover:text-foreground active:scale-95"
+            :aria-label="
+                isMinimized ? $t('player.expand') : $t('player.collapse')
+            "
+            :aria-expanded="!isMinimized"
+            :title="isMinimized ? $t('player.expand') : $t('player.collapse')"
+            @click.stop="toggleMinimize"
+        >
+            <ChevronUp v-if="isMinimized" class="size-3.5" />
+            <ChevronDown v-else class="size-3.5" />
+            <span
+                v-if="isMinimized && state.isPlaying"
+                class="ml-1.5 size-1.5 animate-pulse rounded-full bg-emerald-500"
+            />
+        </button>
+
         <!-- Clickable Station Card -->
         <Link
             :href="getPublicStationUrl(state.station)"
             class="flex items-center gap-3 text-left transition-opacity hover:opacity-80"
+            :class="{ 'pointer-events-none': isMinimized }"
         >
             <!-- Station Artwork / Logo -->
             <div
@@ -157,7 +187,10 @@ function handleClose() {
         </Link>
 
         <!-- Action Controls -->
-        <div class="flex items-center gap-1 pl-1">
+        <div
+            class="flex items-center gap-1 pl-1"
+            :class="{ 'pointer-events-none': isMinimized }"
+        >
             <Button
                 type="button"
                 size="icon"

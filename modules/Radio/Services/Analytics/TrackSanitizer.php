@@ -20,6 +20,20 @@ class TrackSanitizer
     ];
 
     /**
+     * Regex patterns for broadcast and player prefix clutter.
+     *
+     * @var list<string>
+     */
+    protected array $broadcastJunkPatterns = [
+        // 1. Station prefixed with broadcast tag e.g. "[Station] - Now Playing:" or "Now Playing on Station:"
+        '/^(?:\[?[^\]\-\:\|]{2,35}\]?\s*[\-\:\|\~]\s*)?(?:now\s+playing|now\s+on\s+air|currently\s+playing|playing\s+now|now\s+streaming|streaming\s+now|currently\s+on\s+air|sedang\s+diputar|sedang\s+tayang|on\s+air|playing|song|track|music|lagu|np|n\.p\.)\s*(?:on\s+[^:\-\|\~]{2,35})?\s*[:\-\~\|\.]+\s*/iu',
+        // 2. Direct broadcast prefixes with colon, hyphen, tilde or pipe delimiter and flexible whitespace
+        '/^(?:now\s+playing|now\s+on\s+air|currently\s+playing|currently\s+on\s+air|now\s+streaming|streaming\s+now|sedang\s+diputar|sedang\s+tayang|playing|on\s+air|song|track|music|lagu|np|n\.p\.)\s*[:\-\~\|\.]+\s*/iu',
+        // 3. Trailing stream branding e.g. " - Listen live on...", " - Streaming on..."
+        '/\s*[\-\|\~]\s*(?:listen|stream|streaming|tune in)\s+(?:live\s+)?(?:on|at)\s+[^$\n]+/iu',
+    ];
+
+    /**
      * Tags to strip from raw metadata.
      *
      * @var list<string>
@@ -35,14 +49,45 @@ class TrackSanitizer
     ];
 
     /**
+     * Strip broadcast clutter and player prefixes (e.g. "Now Playing:", "Now On Air :", "Sedang Diputar:").
+     */
+    public function stripBroadcastJunk(string $text): string
+    {
+        $text = trim($text);
+
+        foreach ($this->broadcastJunkPatterns as $pattern) {
+            $text = (string) preg_replace($pattern, '', $text);
+        }
+
+        return trim($text);
+    }
+
+    /**
      * Sanitize raw title and artist metadata into clean presentation format.
      *
      * @return array{title: string, artist: string}
      */
     public function sanitize(string $title, string $artist): array
     {
-        $cleanTitle = $this->stripNoise(trim($title));
-        $cleanArtist = $this->normalizeArtistSeparators($this->stripNoise(trim($artist)));
+        $cleanTitle = $this->stripNoise($this->stripBroadcastJunk($title));
+        $cleanArtist = $this->normalizeArtistSeparators($this->stripNoise($this->stripBroadcastJunk($artist)));
+
+        // Strip redundant artist prefix if title is formatted as "Artist - Title"
+        if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $cleanTitle, $matches)) {
+            $prefix = trim($matches[1]);
+            $suffix = trim($matches[2]);
+
+            $lowerPrefix = mb_strtolower($prefix);
+            $lowerArtist = mb_strtolower($cleanArtist);
+            $lowerRawArtist = mb_strtolower(trim($artist));
+
+            if (! empty($cleanArtist) && ($lowerPrefix === $lowerArtist || $lowerPrefix === $lowerRawArtist)) {
+                $cleanTitle = $suffix;
+            } elseif (empty($cleanArtist) || in_array($lowerArtist, ['unknown', 'offline', 'unknown artist'], true)) {
+                $cleanArtist = $prefix;
+                $cleanTitle = $suffix;
+            }
+        }
 
         // Apply config-driven & dynamic DB sanitization overrides (e.g. 'tulu' -> 'Tulus')
         $dynamicRules = $this->getDynamicRules();
@@ -60,23 +105,6 @@ class TrackSanitizer
         }
         if (isset($overrides[$lowerTitle])) {
             $cleanTitle = $overrides[$lowerTitle];
-        }
-
-        // Strip redundant artist prefix if title is formatted as "Artist - Title"
-        if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $cleanTitle, $matches)) {
-            $prefix = trim($matches[1]);
-            $suffix = trim($matches[2]);
-
-            $lowerPrefix = mb_strtolower($prefix);
-            $lowerArtist = mb_strtolower($cleanArtist);
-            $lowerRawArtist = mb_strtolower(trim($artist));
-
-            if (! empty($cleanArtist) && ($lowerPrefix === $lowerArtist || $lowerPrefix === $lowerRawArtist)) {
-                $cleanTitle = $suffix;
-            } elseif (empty($cleanArtist) || in_array($lowerArtist, ['unknown', 'offline', 'unknown artist'], true)) {
-                $cleanArtist = $prefix;
-                $cleanTitle = $suffix;
-            }
         }
 
         // Format Casing
@@ -116,6 +144,11 @@ class TrackSanitizer
 
     /**
      * Strip metadata noise (e.g. "(Official Video)", "[HD]").
+     *
+     * Note: broadcast junk (e.g. "Now Playing:") is NOT stripped here — callers
+     * apply stripBroadcastJunk() explicitly first (see sanitize()), so a direct
+     * stripNoise() call never truncates a genuine title that happens to contain
+     * "- Listen live on..."-style text.
      */
     public function stripNoise(string $text): string
     {

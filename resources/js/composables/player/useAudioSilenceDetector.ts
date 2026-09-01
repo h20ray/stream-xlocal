@@ -74,24 +74,49 @@ function getOrCreateAudioNodes(audio: HTMLAudioElement): AnalyserNode | null {
             sourceNode = null;
         }
 
-        if (!sourceNode || connectedElement !== audio) {
-            sourceNode = audioContext.createMediaElementSource(audio);
-            sourceNode.connect(analyserNode);
-            connectedElement = audio;
-        }
+        const currentOrigin = (() => {
+            try {
+                const src = audio.currentSrc || audio.src;
+
+                // During re-init the source is briefly reset to '' (setAudioSource
+                // detaches the old src before assigning the new one). A stream
+                // whose origin we cannot yet observe must not be misjudged as
+                // cross-origin — that would silently disarm dead-air detection.
+                if (!src) {
+                    return window.location.origin;
+                }
+
+                return new URL(src, window.location.origin).origin;
+            } catch {
+                return window.location.origin;
+            }
+        })();
 
         // Web Audio deliberately returns a flat all-128 waveform for media that
-        // is served cross-origin without CORS headers. Direct, non-proxied
-        // stream URLs (AzuraCast etc.) would therefore always read as "silent"
-        // and produce a false dead-air report. Detect that once per element and
-        // disarm the detector rather than mis-reporting.
-        if (connectedElement === audio) {
+        // is served cross-origin without CORS headers and outputs CORS console
+        // warnings when a MediaElementAudioSourceNode is attached. Direct or
+        // redirected cross-origin stream URLs cannot be safely observed via
+        // Web Audio, so skip source creation and monitoring gracefully.
+        const isSameOrigin = currentOrigin === window.location.origin;
+        const isCorsSafe = isSameOrigin || audio.crossOrigin === 'anonymous';
+
+        if (!isCorsSafe) {
+            isCrossOriginProbe = true;
+
+            return null;
+        }
+
+        isCrossOriginProbe = false;
+
+        if (!sourceNode || connectedElement !== audio) {
             try {
-                isCrossOriginProbe =
-                    new URL(audio.currentSrc || audio.src).origin !==
-                    window.location.origin;
+                sourceNode = audioContext.createMediaElementSource(audio);
+                sourceNode.connect(analyserNode);
+                connectedElement = audio;
             } catch {
-                isCrossOriginProbe = false;
+                isCrossOriginProbe = true;
+
+                return null;
             }
         }
 
