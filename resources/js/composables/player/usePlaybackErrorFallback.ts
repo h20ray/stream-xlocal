@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import { translate } from '@/lib/i18n';
 import { fallbackCandidates as fallbackCandidatesRoute } from '@/routes/radio';
@@ -30,6 +31,20 @@ const fallbackReason = ref<FallbackReason>('error');
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let activeFetchController: AbortController | null = null;
 let autoPlayCallback: ((station: PlayerStation) => void) | null = null;
+
+/**
+ * The WhatsApp number shown in the error-fallback "Contact Support" link.
+ * Admin-configurable via Radio Settings; falls back to a hardcoded support
+ * number when no value is configured (or the page props are not yet available).
+ * Kept as a module-level constant matching the other module-scope state.
+ */
+const page = usePage();
+
+/**
+ * Test-only seam to inject the WhatsApp support number without an Inertia page
+ * (unit tests run outside the app). Mirrors the composable's other test seams.
+ */
+let whatsappNumberTestOverride: string | null = null;
 
 /**
  * Perform a lightweight, muted in-memory audio probe on a candidate station
@@ -367,13 +382,41 @@ export function usePlaybackErrorFallback() {
         }
     }
 
+    function getWhatsAppSupportNumber(): string {
+        if (whatsappNumberTestOverride) {
+            return whatsappNumberTestOverride;
+        }
+
+        const raw = (
+            page.props as
+                | {
+                      siteSettings?: { radio_cs_whatsapp_number?: string };
+                  }
+                | undefined
+        )?.siteSettings?.radio_cs_whatsapp_number;
+
+        if (raw && typeof raw === 'string') {
+            const digits = raw.replace(/\D/g, '').replace(/^0/, '62');
+
+            if (digits) {
+                return digits;
+            }
+        }
+
+        return '6289615297777';
+    }
+
+    function setWhatsAppNumberForTesting(value: string | null): void {
+        whatsappNumberTestOverride = value;
+    }
+
     function contactCS(): void {
-        const stationName = failedStation.value?.name ?? 'Radio';
-        const rawMessage = translate('player.contact_cs_message', {
-            station: stationName,
-        });
+        // The support message is a fixed template (no per-station interpolation),
+        // so the message is fetched without params.
+        const rawMessage = translate('player.contact_cs_message');
         const encoded = encodeURIComponent(rawMessage);
-        const url = `https://wa.me/?text=${encoded}`;
+        const phone = getWhatsAppSupportNumber();
+        const url = `https://wa.me/${phone}?text=${encoded}`;
 
         if (typeof window !== 'undefined') {
             window.open(url, '_blank', 'noopener,noreferrer');
@@ -398,5 +441,6 @@ export function usePlaybackErrorFallback() {
         // For testing/mocking
         probeCandidate,
         probeCandidateSequence,
+        setWhatsAppNumberForTesting,
     };
 }

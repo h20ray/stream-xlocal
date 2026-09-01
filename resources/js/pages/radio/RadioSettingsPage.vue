@@ -16,6 +16,7 @@ export interface SettingsData {
     radio_retry_count: number;
     radio_stream_protection_enabled?: boolean;
     radio_stream_offloading_enabled?: boolean;
+    radio_cs_whatsapp_number?: string;
     genius_api_token?: string;
 }
 
@@ -33,6 +34,11 @@ const form = useForm({
         props.settings.radio_stream_protection_enabled ?? true,
     radio_stream_offloading_enabled:
         props.settings.radio_stream_offloading_enabled ?? false,
+    // The controller resolves the saved value or the config default
+    // (config/radio.php -> customer_support.whatsapp_number); this ?? is only a
+    // guard for a missing prop and mirrors that same default.
+    radio_cs_whatsapp_number:
+        props.settings.radio_cs_whatsapp_number ?? '+62 896-1529-7777',
     genius_api_token: props.settings.genius_api_token ?? '',
 });
 
@@ -248,6 +254,40 @@ function submit() {
                             </p>
                             <InputError
                                 :message="form.errors.radio_retry_count"
+                            />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <!-- Customer Support -->
+                <Card class="border-border bg-card">
+                    <CardHeader>
+                        <CardTitle>{{
+                            $t('radio.settings.customer_support')
+                        }}</CardTitle>
+                    </CardHeader>
+                    <CardContent class="space-y-4">
+                        <div class="space-y-2">
+                            <Label for="cs-whatsapp-number">{{
+                                $t('radio.settings.cs_whatsapp_number')
+                            }}</Label>
+                            <Input
+                                id="cs-whatsapp-number"
+                                type="text"
+                                v-model="form.radio_cs_whatsapp_number"
+                                :placeholder="
+                                    $t(
+                                        'radio.settings.cs_whatsapp_number_placeholder',
+                                    )
+                                "
+                            />
+                            <p class="text-xs text-muted-foreground">
+                                {{
+                                    $t('radio.settings.cs_whatsapp_number_desc')
+                                }}
+                            </p>
+                            <InputError
+                                :message="form.errors.radio_cs_whatsapp_number"
                             />
                         </div>
                     </CardContent>

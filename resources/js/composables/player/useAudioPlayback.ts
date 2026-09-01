@@ -25,6 +25,16 @@ let failureAttemptId = 0;
 let autoplayMuted = false;
 
 /**
+ * Tracks which station id already received the direct no-CORS retry for the
+ * current session. A direct upstream stream that does not send CORS headers is
+ * retried once with `crossOrigin` unset; keying this by station (module scope,
+ * not per-initAudio) stops a genuinely-dead direct stream from bouncing between
+ * the CORS and no-CORS modes on every backoff retry. Reset on a fresh station
+ * session so a later playback of the same station gets another chance.
+ */
+let corsFallbackStationId: string | null = null;
+
+/**
  * Orchestrates a single HTML5 audio element for the radio player. Wires the
  * element's media events to recovery/retry, stall-budgeting, and liveness
  * callbacks, and exposes the control surface used by useXLocalPlayer.
@@ -53,6 +63,12 @@ export function useAudioPlayback() {
         stopLiveness?: () => void,
         preserveRetryCount = false,
     ): void {
+        if (!preserveRetryCount) {
+            // A fresh station session starts with a clean CORS-toggle budget so
+            // the same station can be retried without CORS again on a later play.
+            corsFallbackStationId = null;
+        }
+
         recovery.clearRetry(stopLiveness, preserveRetryCount);
     }
 
@@ -278,7 +294,7 @@ export function useAudioPlayback() {
             }
         };
 
-        recovery.startLoadTimeout(() => {
+        const onLoadTimeout = (): void => {
             if (state.isLoading || !state.isPlaying) {
                 if (isStreamProxyDebug()) {
                     console.warn(
@@ -299,10 +315,55 @@ export function useAudioPlayback() {
                     startLiveness,
                 );
             }
-        });
+        };
+
+        recovery.startLoadTimeout(onLoadTimeout);
 
         let initialPlayLogged = false;
         let lastWaitingTimestamp: number | null = null;
+
+        /**
+         * A direct (non-proxied) upstream stream that does not send CORS headers
+         * fails with a MEDIA_ERR_NETWORK / rejected play() while crossOrigin is
+         * anonymous. Retry it once with crossOrigin unset so the browser can
+         * play it without CORS, without failing the stream. Returns true when a
+         * retry was started; the caller returns early and lets the retry's own
+         * events/load-timeout drive recovery.
+         */
+        const canAttemptCorsFallback = (): boolean =>
+            audio !== null &&
+            audio.crossOrigin === 'anonymous' &&
+            !isProxied &&
+            corsFallbackStationId !== String(station.id);
+
+        const attemptCorsFallback = (): boolean => {
+            if (!canAttemptCorsFallback()) {
+                return false;
+            }
+
+            corsFallbackStationId = String(station.id);
+
+            if (isStreamProxyDebug()) {
+                console.info(
+                    `[StreamProxy Log] Retrying direct stream without CORS...`,
+                );
+            }
+
+            // Re-arm a full load-timeout budget for the fresh no-CORS load.
+            setAudioSource(audio, streamUrl, null);
+            recovery.startLoadTimeout(onLoadTimeout);
+            audio.play().catch(() => {
+                recovery.clearLoadTimeout();
+                handleStreamFailure(
+                    station,
+                    state,
+                    stopLiveness,
+                    startLiveness,
+                );
+            });
+
+            return true;
+        };
 
         const onPlaying = (): void => {
             clearWaitingTimer();
@@ -491,6 +552,13 @@ export function useAudioPlayback() {
                 return;
             }
 
+            // If crossOrigin was anonymous on a direct upstream stream that does not
+            // send CORS headers, fallback once to direct un-CORSed playback. The
+            // retry's own events/load-timeout drive recovery if it also fails.
+            if (attemptCorsFallback()) {
+                return;
+            }
+
             recovery.clearLoadTimeout();
 
             // MEDIA_ERR codes are 1..4; a null code is treated as an unknown
@@ -597,6 +665,13 @@ export function useAudioPlayback() {
                 autoplayMuted = true;
                 applyVolume(state);
                 audio.play().catch(() => {
+                    // If the muted retry is rejected because the direct stream
+                    // lacks CORS headers, give the no-CORS toggle a chance before
+                    // scheduling a recovery.
+                    if (attemptCorsFallback()) {
+                        return;
+                    }
+
                     recovery.clearLoadTimeout();
                     handleStreamFailure(
                         station,
@@ -606,6 +681,12 @@ export function useAudioPlayback() {
                     );
                 });
 
+                return;
+            }
+
+            // A direct stream missing CORS headers rejects play() with a network
+            // error; retry it once without CORS before scheduling recovery.
+            if (attemptCorsFallback()) {
                 return;
             }
 
@@ -703,7 +784,9 @@ export function useAudioPlayback() {
 
     /** Stop the stream and release every timer/listener held by this composable. */
     function dispose(): void {
-        recovery.clearRetry();
+        // Route through the wrapper so a full teardown also resets the CORS
+        // fallback budget (clearRetry with preserveRetryCount=false).
+        clearRetry();
         destroyAudio();
     }
 

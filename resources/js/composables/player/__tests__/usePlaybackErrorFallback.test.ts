@@ -141,7 +141,7 @@ describe('usePlaybackErrorFallback', () => {
         expect(fallback.failedStation.value).toBeNull();
     });
 
-    it('contactCS opens WhatsApp window with failed station name and dismisses modal', () => {
+    it('contactCS opens WhatsApp window with support phone number and dismisses modal', () => {
         const openMock = vi.fn();
         vi.stubGlobal('open', openMock);
 
@@ -150,9 +150,25 @@ describe('usePlaybackErrorFallback', () => {
 
         expect(openMock).toHaveBeenCalled();
         const url = openMock.mock.calls[0][0];
-        expect(url).toContain('https://wa.me/');
-        expect(url).toContain(encodeURIComponent('Broken Radio FM'));
+        expect(url).toContain('https://wa.me/6289615297777');
         expect(fallback.isModalOpen.value).toBe(false);
+    });
+
+    it('contactCS uses the admin-configured support number when present', () => {
+        const openMock = vi.fn();
+        vi.stubGlobal('open', openMock);
+
+        fallback.setWhatsAppNumberForTesting('6281111111111');
+
+        fallback.triggerErrorFallback(mockFailedStation);
+        fallback.contactCS();
+
+        expect(openMock).toHaveBeenCalled();
+        const url = openMock.mock.calls[0][0];
+        expect(url).toContain('https://wa.me/6281111111111');
+        expect(fallback.isModalOpen.value).toBe(false);
+
+        fallback.setWhatsAppNumberForTesting(null);
     });
 
     it('cancels countdown and prevents auto-play when user closes the modal', async () => {

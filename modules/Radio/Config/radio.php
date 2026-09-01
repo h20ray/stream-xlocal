@@ -45,6 +45,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Customer Support
+    |--------------------------------------------------------------------------
+    |
+    | Default destination for listener / playback-error support. Used by the
+    | "Contact Support" action in the player error fallback and editable from
+    | Radio Settings. Stored in the `radio_cs_whatsapp_number` Setting row when
+    | overridden.
+    |
+    */
+    'customer_support' => [
+        'whatsapp_number' => env('RADIO_CS_WHATSAPP_NUMBER', '+62 896-1529-7777'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Radio Plugins Configuration
     |--------------------------------------------------------------------------
     |
