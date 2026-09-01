@@ -83,7 +83,7 @@ function getStatusBadge(status: string): {
             class="flex h-[85vh] max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl md:max-w-6xl"
         >
             <div
-                class="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-border bg-background/95 px-6 py-4 backdrop-blur-xs"
+                class="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-border bg-background/95 px-6 py-4 backdrop-blur-sm"
             >
                 <DialogHeader class="space-y-1 text-left">
                     <div class="flex items-center gap-2">
@@ -138,7 +138,7 @@ function getStatusBadge(status: string): {
             <div class="flex-1 overflow-y-auto p-6">
                 <Table>
                     <TableHeader
-                        class="sticky top-0 z-10 bg-muted/90 backdrop-blur-xs"
+                        class="sticky top-0 z-10 bg-muted/90 backdrop-blur-sm"
                     >
                         <TableRow>
                             <TableHead>{{
@@ -229,7 +229,7 @@ function getStatusBadge(status: string): {
             </div>
 
             <div
-                class="sticky bottom-0 z-20 flex shrink-0 items-center justify-between border-t border-border bg-background/95 px-6 py-3 backdrop-blur-xs"
+                class="sticky bottom-0 z-20 flex shrink-0 items-center justify-between border-t border-border bg-background/95 px-6 py-3 backdrop-blur-sm"
             >
                 <div
                     v-if="props.sessions && props.sessions.links.length > 3"

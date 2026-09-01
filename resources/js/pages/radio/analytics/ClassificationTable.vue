@@ -78,7 +78,7 @@ function formatDate(dateStr: string | null): string {
         >
             <table class="w-full text-left text-sm">
                 <thead
-                    class="sticky top-0 z-10 bg-muted/90 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur-xs"
+                    class="sticky top-0 z-10 bg-muted/90 text-xs font-semibold text-muted-foreground shadow-xs backdrop-blur-sm"
                 >
                     <tr>
                         <th

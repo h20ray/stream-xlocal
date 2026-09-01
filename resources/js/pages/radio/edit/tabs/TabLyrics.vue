@@ -37,14 +37,17 @@ defineProps<{
             <CardContent class="space-y-4">
                 <div class="flex items-center justify-between border-b pb-4">
                     <div>
-                        <label class="text-sm font-semibold text-foreground">{{
-                            $t('radio.stations.lyrics_enabled')
-                        }}</label>
+                        <Label
+                            for="lyrics_enabled"
+                            class="cursor-pointer text-sm font-semibold text-foreground"
+                            >{{ $t('radio.stations.lyrics_enabled') }}</Label
+                        >
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.enable_lyrics_desc') }}
                         </p>
                     </div>
                     <Checkbox
+                        id="lyrics_enabled"
                         v-model:checked="form.settings_json.lyrics_enabled"
                         :key="
                             form.settings_json.lyrics_enabled

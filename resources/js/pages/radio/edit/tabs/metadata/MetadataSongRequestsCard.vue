@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { Loader2, Music, RefreshCw, Search } from '@lucide/vue';
+import { useId } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
-    CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+const requestsCheckboxId = `supports-requests-${useId()}`;
 
 defineProps<{
     form: any;
@@ -37,15 +40,18 @@ const emit = defineEmits<{
         <CardHeader class="border-b border-border py-4">
             <div class="flex items-center justify-between">
                 <div class="space-y-1">
-                    <CardTitle>{{
-                        $t('radio.stations.song_requests')
-                    }}</CardTitle>
+                    <Label
+                        :for="requestsCheckboxId"
+                        class="cursor-pointer text-base leading-none font-semibold tracking-tight text-foreground"
+                    >
+                        {{ $t('radio.stations.song_requests') }}
+                    </Label>
                     <CardDescription>{{
                         $t('radio.stations.song_requests_desc')
                     }}</CardDescription>
                 </div>
                 <Checkbox
-                    id="supports-requests"
+                    :id="requestsCheckboxId"
                     :key="form.supports_requests ? 'req-on' : 'req-off'"
                     :checked="form.supports_requests"
                     @update:checked="(v) => (form.supports_requests = v)"

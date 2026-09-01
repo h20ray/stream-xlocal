@@ -608,11 +608,11 @@ onUnmounted(() => {
                         <span class="flex items-center gap-1.5">
                             <span class="inline-flex items-center gap-0.5">
                                 <kbd
-                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-xs select-none"
                                     >↑</kbd
                                 >
                                 <kbd
-                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                    class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-xs select-none"
                                     >↓</kbd
                                 >
                             </span>
@@ -620,7 +620,7 @@ onUnmounted(() => {
                         </span>
                         <span class="flex items-center gap-1.5">
                             <kbd
-                                class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1 font-mono text-[10px] font-medium shadow-xs select-none"
                             >
                                 <CornerDownLeft class="size-3" />
                             </kbd>
@@ -628,7 +628,7 @@ onUnmounted(() => {
                         </span>
                         <span class="hidden items-center gap-1.5 sm:flex">
                             <kbd
-                                class="inline-flex h-5 items-center gap-1 rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-2xs select-none"
+                                class="inline-flex h-5 items-center gap-1 rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-xs select-none"
                             >
                                 <span v-if="isMac" class="text-xs leading-none"
                                     >⌘</span
@@ -648,7 +648,7 @@ onUnmounted(() => {
 
                     <div class="hidden items-center gap-1.5 sm:flex">
                         <kbd
-                            class="inline-flex h-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-2xs select-none"
+                            class="inline-flex h-5 items-center justify-center rounded border border-border/80 bg-background/90 px-1.5 font-mono text-[10px] font-medium shadow-xs select-none"
                             >Esc</kbd
                         >
                         <span>{{ $t('front.search.kbd_close') }}</span>

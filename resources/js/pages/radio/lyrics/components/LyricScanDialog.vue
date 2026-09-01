@@ -358,7 +358,7 @@ watch(
                 >
                     <div
                         v-if="isScanning"
-                        class="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-xs"
+                        class="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm"
                     >
                         <Loader2 class="size-6 animate-spin text-primary" />
                     </div>

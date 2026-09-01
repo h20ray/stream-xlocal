@@ -36,6 +36,34 @@ class TopChartService
     }
 
     /**
+     * The cache keys that can hold a built chart, keyed by limit.
+     *
+     * The public controller renders a single chart at the default limit today,
+     * but keep the full set flushed so a future Top 20/50/100 widget stays in
+     * sync instead of silently serving stale rankings.
+     *
+     * @return list<int>
+     */
+    public static function cacheableLimits(): array
+    {
+        return [20, 40, 50, 100];
+    }
+
+    /**
+     * Forget every cached chart ranking.
+     *
+     * Single source of truth for invalidation — call this after any analytics
+     * mutation (re-categorization, track merge, etc.) so movement comparisons
+     * never mix sanitization rule sets across cache generations.
+     */
+    public static function flushCache(): void
+    {
+        foreach (self::cacheableLimits() as $limit) {
+            Cache::forget("radio.top_chart.v2.{$limit}");
+        }
+    }
+
+    /**
      * Build the site-wide Top Chart: the most-played songs across all stations
      * over the last 7 days, deduped by song, with rank movement vs the prior week.
      *
@@ -58,10 +86,11 @@ class TopChartService
             $current = $this->aggregateWindow(now()->subDays(7), null, $limit);
             $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $limit);
 
-            // Map previous-window ranking by song key for movement comparison.
+            // Map previous-window ranking by sanitized song key for movement comparison.
             $previousRanks = [];
             foreach ($previous as $index => $item) {
-                $previousRanks[$this->songKey($item['title'], $item['artist'])] = $index + 1;
+                $sanitizedPrev = $this->sanitizer->sanitize($item['title'], $item['artist']);
+                $previousRanks[$this->songKey($sanitizedPrev['title'], $sanitizedPrev['artist'])] = $index + 1;
             }
 
             // Sanitize first, then resolve every track's artwork, links, and
@@ -76,7 +105,7 @@ class TopChartService
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
                     'play_count' => (int) $item['play_count'],
-                    'previous_rank' => $previousRanks[$this->songKey($item['title'], $item['artist'])] ?? null,
+                    'previous_rank' => $previousRanks[$this->songKey($sanitized['title'], $sanitized['artist'])] ?? null,
                 ];
             }
 

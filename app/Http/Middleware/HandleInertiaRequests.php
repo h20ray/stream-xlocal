@@ -108,6 +108,9 @@ class HandleInertiaRequests extends Middleware
                         'update' => $user->can('radio.update'),
                         'delete' => $user->can('radio.delete'),
                         'monitor' => $user->can('radio.monitor'),
+                        // Authoritative server gate for analytics re-categorization,
+                        // shared so the client UI can mirror it without duplicating roles.
+                        'manage' => $user->isRadioManager(),
                     ],
                 ] : null,
             ],

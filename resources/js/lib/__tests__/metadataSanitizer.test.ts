@@ -177,6 +177,79 @@ describe('metadataSanitizer', () => {
                 expectedTitle: 'Cruel Summer',
                 expectedArtist: 'Taylor Swift',
             },
+            {
+                title: "All Too Well (Taylor's Version) (Alb.red Taylor's Version '2021)",
+                artist: 'Taylor Swift',
+                expectedTitle: "All Too Well (Taylor's Version)",
+                expectedArtist: 'Taylor Swift',
+            },
+            {
+                title: 'Cruel Summer [Alb. Lover]',
+                artist: 'Taylor Swift',
+                expectedTitle: 'Cruel Summer',
+                expectedArtist: 'Taylor Swift',
+            },
+            {
+                title: 'Takkan Berpaling Dari-Mu (Ost. Para Pencari Tuhan)',
+                artist: 'Rossa',
+                expectedTitle: 'Takkan Berpaling Dari-Mu',
+                expectedArtist: 'Rossa',
+            },
+            {
+                title: 'Tak Ingin Usai (Single 2022)',
+                artist: 'Keisya Levronka',
+                expectedTitle: 'Tak Ingin Usai',
+                expectedArtist: 'Keisya Levronka',
+            },
+            {
+                title: 'Hati-Hati di Jalan (Album Version)',
+                artist: 'Tulus',
+                expectedTitle: 'Hati-Hati di Jalan',
+                expectedArtist: 'Tulus',
+            },
+            {
+                title: 'In the End (2020 Remaster)',
+                artist: 'Linkin Park',
+                expectedTitle: 'In the End',
+                expectedArtist: 'Linkin Park',
+            },
+            {
+                title: 'Matahariku (Rec. 2021)',
+                artist: 'Penyanyi',
+                expectedTitle: 'Matahariku',
+                expectedArtist: 'Penyanyi',
+            },
+            {
+                title: 'Bintang (Rel. 2019)',
+                artist: 'Penyanyi',
+                expectedTitle: 'Bintang',
+                expectedArtist: 'Penyanyi',
+            },
+            // Negative fixtures: tag prefixes must not eat legitimate words.
+            {
+                title: 'Lagu (Recording Sessions 2021)',
+                artist: 'Penyanyi',
+                expectedTitle: 'Lagu (Recording Sessions 2021)',
+                expectedArtist: 'Penyanyi',
+            },
+            {
+                title: 'Dreams (Relaxing Piano)',
+                artist: 'Komposer',
+                expectedTitle: 'Dreams (Relaxing Piano)',
+                expectedArtist: 'Komposer',
+            },
+            {
+                title: 'Hujan (Albatross)',
+                artist: 'Penyanyi',
+                expectedTitle: 'Hujan (Albatross)',
+                expectedArtist: 'Penyanyi',
+            },
+            {
+                title: 'Burung (Ostrich Tales)',
+                artist: 'Penyanyi',
+                expectedTitle: 'Burung (Ostrich Tales)',
+                expectedArtist: 'Penyanyi',
+            },
         ];
 
         it.each(fixtures)(

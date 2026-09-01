@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Radio\Http\Controllers\Admin\GeoIpAdminController;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Http\Controllers\Admin\RadioIntegrationsController;
 use Modules\Radio\Http\Controllers\Admin\SanitizationRuleController;
@@ -66,6 +67,9 @@ Route::middleware(['web'])->group(function () {
         // Radio Settings & Integrations
         Route::get('settings', [XLocalSettingsController::class, 'settings'])->name('settings.edit');
         Route::post('settings', [XLocalSettingsController::class, 'updateSettings'])->name('settings.update');
+        Route::get('geoip/status', [GeoIpAdminController::class, 'status'])->name('geoip.status');
+        Route::post('geoip/download', [GeoIpAdminController::class, 'download'])->name('geoip.download');
+        Route::post('geoip/test', [GeoIpAdminController::class, 'test'])->name('geoip.test');
         Route::get('integrations', [RadioIntegrationsController::class, 'integrations'])->name('integrations');
         Route::post('integrations', [RadioIntegrationsController::class, 'updateIntegrations'])->name('integrations.update');
         Route::get('plugins', [StationHarvesterController::class, 'plugins'])->name('plugins');

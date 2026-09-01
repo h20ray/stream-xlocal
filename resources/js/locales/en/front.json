@@ -10,11 +10,14 @@
         "title": "Curated Channels"
     },
     "chart": {
+        "admin_actions": "Admin Actions",
         "badge": "Live Rankings",
         "empty_subtitle": "Once stations start playing tracks, the Top 40 will appear here.",
         "empty_title": "The chart is warming up",
+        "exclude_track": "Exclude from Top 40",
         "listen_on": "Listen on",
         "load_error": "We couldn't load the Top Chart right now.",
+        "mark_as_ad": "Mark as Ad Spot",
         "movement": {
             "down": "Down from last week",
             "new": "New entry",
@@ -25,10 +28,13 @@
         "plays": "Plays",
         "preview_toggle": "Play or pause preview",
         "preview_unavailable": "Preview not available for this track.",
+        "recategorize_error": "Failed to update track classification.",
+        "recategorize_success": "Track reclassified and removed from Top 40.",
         "retry": "Try Again",
         "subtitle": "The 40 most-played songs across all stations this week.",
         "title": "Top Chart",
-        "tracked": "{count} tracks charting"
+        "tracked": "{count} tracks charting",
+        "view_in_analytics": "View in Analytics"
     },
     "discovery": {
         "all_cities": "All Cities",
@@ -39,6 +45,8 @@
         "filter_genre": "Genre",
         "filter_language": "Language",
         "filters": "Filters",
+        "near_me": "Near Me ({city})",
+        "nearby_stations_title": "Radio Stations in {city}",
         "next": "Next",
         "no_results": "No stations found matching your criteria.",
         "pagination_label": "Pagination",
@@ -46,7 +54,8 @@
         "prev": "Previous",
         "search_placeholder": "Search stations, genres, cities...",
         "subtitle": "Explore live streaming radio by cities, provinces, and music genres across Indonesia.",
-        "title": "Discover Stations"
+        "title": "Discover Stations",
+        "view_all_in_city": "View all in {city}"
     },
     "footer": {
         "about": "About",
