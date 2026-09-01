@@ -123,7 +123,7 @@ onUnmounted(() => {
         <div class="mx-1.5 flex max-w-md min-w-0 flex-1 items-center sm:mx-4">
             <button
                 type="button"
-                class="group relative flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-full border border-input/60 bg-muted/40 px-3 text-xs font-medium text-muted-foreground shadow-2xs backdrop-blur-xs transition-all duration-150 hover:border-border hover:bg-muted/80 hover:text-foreground focus:ring-2 focus:ring-primary/20 focus:outline-hidden sm:px-3.5"
+                class="group relative flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-full border border-input/60 bg-muted/40 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-all duration-150 hover:border-border hover:bg-muted/80 hover:text-foreground focus:ring-2 focus:ring-primary/20 focus:outline-hidden sm:px-3.5"
                 @click="openSearch()"
             >
                 <div class="flex min-w-0 items-center gap-2">
@@ -135,7 +135,7 @@ onUnmounted(() => {
                     }}</span>
                 </div>
                 <kbd
-                    class="pointer-events-none hidden h-5 shrink-0 items-center gap-1 rounded border border-border/80 bg-background/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-2xs select-none sm:inline-flex"
+                    class="pointer-events-none hidden h-5 shrink-0 items-center gap-1 rounded border border-border/80 bg-background/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-xs select-none sm:inline-flex"
                 >
                     <span v-if="isMac" class="text-xs leading-none">⌘</span>
                     <span v-else class="text-[10px] leading-none tracking-tight"
@@ -169,7 +169,7 @@ onUnmounted(() => {
             <!-- Unified User Stats Capsule (Coins + Level Profile) -->
             <div
                 v-if="isLoggedIn"
-                class="inline-flex h-8 shrink-0 items-center rounded-full border border-border/80 bg-background/60 shadow-2xs backdrop-blur-md transition-colors"
+                class="inline-flex h-8 shrink-0 items-center rounded-full border border-border/80 bg-background/60 shadow-xs backdrop-blur-md transition-colors"
             >
                 <!-- Coin Segment (Only on PTCG page) -->
                 <Link
