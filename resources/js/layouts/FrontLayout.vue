@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { computed, watchEffect } from 'vue';
+import { computed, nextTick, ref, watch, watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
@@ -14,6 +14,25 @@ import RadioPlayer from '@/layouts/front/RadioPlayer.vue';
 const page = usePage();
 const { state: playerState } = useXLocalPlayer();
 const { isStandalone } = usePwaInstall();
+const scrollContainerRef = ref<HTMLElement | null>(null);
+
+function resetScroll(): void {
+    if (scrollContainerRef.value) {
+        scrollContainerRef.value.scrollTop = 0;
+    }
+}
+
+// Reset scroll after the new page's DOM is in place. The `page.url` watcher
+// with nextTick() is the reliable hook — the Inertia `navigate` event fires
+// before the DOM swaps, so resetting there is immediately undone.
+watch(
+    () => page.url,
+    () => {
+        nextTick(() => {
+            resetScroll();
+        });
+    },
+);
 
 // Premium stations get their own standalone PWA. Inside that installed app the
 // web sidebar (and its toggle) would only add chrome, so hide them.
@@ -48,6 +67,8 @@ watchEffect(() => {
             <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
             <div
+                ref="scrollContainerRef"
+                data-scroll-container
                 class="flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
                 :class="isPtcgPage ? 'min-h-0' : 'gap-6 p-6'"
             >

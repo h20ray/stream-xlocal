@@ -141,7 +141,7 @@ describe('usePlaybackErrorFallback', () => {
         expect(fallback.failedStation.value).toBeNull();
     });
 
-    it('contactCS opens WhatsApp window with failed station name', () => {
+    it('contactCS opens WhatsApp window with support phone number and dismisses modal', () => {
         const openMock = vi.fn();
         vi.stubGlobal('open', openMock);
 
@@ -150,8 +150,93 @@ describe('usePlaybackErrorFallback', () => {
 
         expect(openMock).toHaveBeenCalled();
         const url = openMock.mock.calls[0][0];
-        expect(url).toContain('https://wa.me/');
-        expect(url).toContain(encodeURIComponent('Broken Radio FM'));
+        expect(url).toContain('https://wa.me/6289615297777');
+        expect(fallback.isModalOpen.value).toBe(false);
+    });
+
+    it('contactCS uses the admin-configured support number when present', () => {
+        const openMock = vi.fn();
+        vi.stubGlobal('open', openMock);
+
+        fallback.setWhatsAppNumberForTesting('6281111111111');
+
+        fallback.triggerErrorFallback(mockFailedStation);
+        fallback.contactCS();
+
+        expect(openMock).toHaveBeenCalled();
+        const url = openMock.mock.calls[0][0];
+        expect(url).toContain('https://wa.me/6281111111111');
+        expect(fallback.isModalOpen.value).toBe(false);
+
+        fallback.setWhatsAppNumberForTesting(null);
+    });
+
+    it('cancels countdown and prevents auto-play when user closes the modal', async () => {
+        const autoPlayFn = vi.fn();
+
+        fetchMock.mockResolvedValueOnce(
+            jsonResponse({
+                stations: [
+                    {
+                        id: 202,
+                        name: 'Priority Radio Hits',
+                        slug: 'priority-radio-hits',
+                        country: 'ID',
+                        stream_url: 'https://example.com/priority.mp3',
+                        logo_url: 'https://example.com/logo.png',
+                    },
+                ],
+            }),
+        );
+
+        fallback.registerAutoPlayHandler(autoPlayFn);
+        fallback.triggerErrorFallback(mockFailedStation);
+        expect(fallback.isModalOpen.value).toBe(true);
+
+        // User closes modal after 5 seconds
+        await vi.advanceTimersByTimeAsync(5000);
+        fallback.isModalOpen.value = false;
+        await Promise.resolve(); // allow watcher to run
+
+        // Advance remainder of 30 seconds
+        await vi.advanceTimersByTimeAsync(30000);
+
+        expect(autoPlayFn).not.toHaveBeenCalled();
+        expect(fallback.isModalOpen.value).toBe(false);
+    });
+
+    it('cancels countdown and prevents auto-play after contactCS is clicked', async () => {
+        const autoPlayFn = vi.fn();
+        const openMock = vi.fn();
+        vi.stubGlobal('open', openMock);
+
+        fetchMock.mockResolvedValueOnce(
+            jsonResponse({
+                stations: [
+                    {
+                        id: 202,
+                        name: 'Priority Radio Hits',
+                        slug: 'priority-radio-hits',
+                        country: 'ID',
+                        stream_url: 'https://example.com/priority.mp3',
+                        logo_url: 'https://example.com/logo.png',
+                    },
+                ],
+            }),
+        );
+
+        fallback.registerAutoPlayHandler(autoPlayFn);
+        fallback.triggerErrorFallback(mockFailedStation);
+        expect(fallback.isModalOpen.value).toBe(true);
+
+        // User clicks contact CS
+        fallback.contactCS();
+        expect(fallback.isModalOpen.value).toBe(false);
+
+        // Advance 30 seconds
+        await vi.advanceTimersByTimeAsync(30000);
+
+        expect(autoPlayFn).not.toHaveBeenCalled();
     });
 
     it('sets fallbackReason to silence when triggered with silence reason', () => {

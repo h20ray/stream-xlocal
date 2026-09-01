@@ -24,7 +24,7 @@ Route::middleware('web')
         Route::get('discover', [RadioController::class, 'discover'])->name('discover');
         Route::get('search', [RadioController::class, 'search'])->name('search')->middleware('throttle:30,1');
         Route::get('fallback-candidates', [RadioController::class, 'fallbackCandidates'])->name('fallback-candidates')->middleware('throttle:30,1');
-        Route::get('{station}/live-stream', [StreamProxyController::class, 'stream'])->name('stream.proxy');
+        Route::match(['GET', 'HEAD', 'OPTIONS'], '{station}/live-stream', [StreamProxyController::class, 'stream'])->name('stream.proxy');
         Route::get('{id}/metadata', [MetadataController::class, 'metadata'])->name('metadata');
         Route::get('{id}/lyrics', [LyricsController::class, 'lyrics'])->name('lyrics');
         Route::get('{id}/requests', [SongRequestController::class, 'requestableSongs'])->name('requests');

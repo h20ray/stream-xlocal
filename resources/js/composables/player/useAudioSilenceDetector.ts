@@ -23,8 +23,39 @@ let hasTriggered = false;
 let currentStation: PlayerStation | null = null;
 let silenceCallback: ((station: PlayerStation) => void) | null = null;
 
+/**
+ * A resume() is in flight. Browsers reject a redundant resume() on an already
+ * resolving context and some implementations refuse to resume twice while a
+ * resume is pending; the interval sampler fires every second, so gate repeated
+ * resume calls behind this flag instead of spamming resume() on every tick.
+ */
+let resumeInFlight = false;
+
 const isMonitoring = ref(false);
 const silenceDuration = ref(0);
+
+/**
+ * Resume a suspended AudioContext at most once at a time. The analyser reads
+ * flat silence while the context is suspended, so a suspended context must be
+ * (re)started before dead-air sampling is meaningful — but resume() must not be
+ * spammed on every 1s tick while a resume is still settling.
+ */
+function resumeContextIfNeeded(context: AudioContext | null): void {
+    if (!context || context.state !== 'suspended' || resumeInFlight) {
+        return;
+    }
+
+    resumeInFlight = true;
+    context
+        .resume()
+        .catch(() => {
+            // Resume can fail on restricted environments (no user gesture yet,
+            // or an already-closing context) — monitoring simply stays suspended.
+        })
+        .finally(() => {
+            resumeInFlight = false;
+        });
+}
 
 /**
  * Lazy-initialize the Web Audio graph and connect the element to the analyser.
@@ -52,6 +83,8 @@ function getOrCreateAudioNodes(audio: HTMLAudioElement): AnalyserNode | null {
             audioContext = new AudioContextClass();
         }
 
+        resumeContextIfNeeded(audioContext);
+
         if (!analyserNode) {
             analyserNode = audioContext.createAnalyser();
             analyserNode.fftSize = 64;
@@ -74,24 +107,49 @@ function getOrCreateAudioNodes(audio: HTMLAudioElement): AnalyserNode | null {
             sourceNode = null;
         }
 
-        if (!sourceNode || connectedElement !== audio) {
-            sourceNode = audioContext.createMediaElementSource(audio);
-            sourceNode.connect(analyserNode);
-            connectedElement = audio;
-        }
+        const currentOrigin = (() => {
+            try {
+                const src = audio.currentSrc || audio.src;
+
+                // During re-init the source is briefly reset to '' (setAudioSource
+                // detaches the old src before assigning the new one). A stream
+                // whose origin we cannot yet observe must not be misjudged as
+                // cross-origin — that would silently disarm dead-air detection.
+                if (!src) {
+                    return window.location.origin;
+                }
+
+                return new URL(src, window.location.origin).origin;
+            } catch {
+                return window.location.origin;
+            }
+        })();
 
         // Web Audio deliberately returns a flat all-128 waveform for media that
-        // is served cross-origin without CORS headers. Direct, non-proxied
-        // stream URLs (AzuraCast etc.) would therefore always read as "silent"
-        // and produce a false dead-air report. Detect that once per element and
-        // disarm the detector rather than mis-reporting.
-        if (connectedElement === audio) {
+        // is served cross-origin without CORS headers and outputs CORS console
+        // warnings when a MediaElementAudioSourceNode is attached. Direct or
+        // redirected cross-origin stream URLs cannot be safely observed via
+        // Web Audio, so skip source creation and monitoring gracefully.
+        const isSameOrigin = currentOrigin === window.location.origin;
+        const isCorsSafe = isSameOrigin || audio.crossOrigin === 'anonymous';
+
+        if (!isCorsSafe) {
+            isCrossOriginProbe = true;
+
+            return null;
+        }
+
+        isCrossOriginProbe = false;
+
+        if (!sourceNode || connectedElement !== audio) {
             try {
-                isCrossOriginProbe =
-                    new URL(audio.currentSrc || audio.src).origin !==
-                    window.location.origin;
+                sourceNode = audioContext.createMediaElementSource(audio);
+                sourceNode.connect(analyserNode);
+                connectedElement = audio;
             } catch {
-                isCrossOriginProbe = false;
+                isCrossOriginProbe = true;
+
+                return null;
             }
         }
 
@@ -160,6 +218,8 @@ export function useAudioSilenceDetector() {
             return;
         }
 
+        resumeContextIfNeeded(audioContext);
+
         const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
         checkInterval = setInterval(() => {
@@ -183,6 +243,8 @@ export function useAudioSilenceDetector() {
 
                 return;
             }
+
+            resumeContextIfNeeded(audioContext);
 
             // The AudioContext can stay suspended until a user gesture resumes
             // it; a suspended analyser always reads flat silence, so a suspended
@@ -237,11 +299,34 @@ export function useAudioSilenceDetector() {
         }, 1000);
     }
 
+    function resetAudioNodesForTesting(): void {
+        stopMonitoring();
+        resumeInFlight = false;
+
+        // Tear the graph down only when the detector is not mid-session. A
+        // `MediaElementAudioSourceNode` is permanently bound to its element —
+        // once created it can never be recreated on the same element, so this
+        // reset must only run between test cases that use fresh elements.
+        if (sourceNode) {
+            try {
+                sourceNode.disconnect();
+            } catch {}
+
+            sourceNode = null;
+        }
+
+        analyserNode = null;
+        audioContext = null;
+        connectedElement = null;
+        isCrossOriginProbe = false;
+    }
+
     return {
         isMonitoring,
         silenceDuration,
         startMonitoring,
         stopMonitoring,
         calculateWaveformAmplitude,
+        resetAudioNodesForTesting,
     };
 }

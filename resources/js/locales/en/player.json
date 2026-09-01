@@ -3,7 +3,7 @@
     "collapse": "Collapse player",
     "connecting": "Connecting...",
     "contact_cs": "Contact Support",
-    "contact_cs_message": "Hello xLocal Support, I am experiencing issues streaming {station}.",
+    "contact_cs_message": "Welcome to xLocal Support. How can we help you?\nPlease provide the following information:\nUser ID :\nApp build :\nOS Version :\n\nPlease wait while our team responds to your message. :)\n\nFor your information, operational hours are Monday - Friday from 09:00 to 18:00 WIB",
     "enter_fullscreen": "Enter Fullscreen",
     "error": "Playback error. Please try again.",
     "error_modal_desc": "This station is currently experiencing broadcast issues. Try again later, or listen to other content.",

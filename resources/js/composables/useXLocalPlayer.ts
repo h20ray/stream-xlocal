@@ -10,6 +10,7 @@ import { useAudioLiveness } from './player/useAudioLiveness';
 import { useAudioPlayback } from './player/useAudioPlayback';
 import { useCrossTabSync } from './player/useCrossTabSync';
 import { useListeningSession } from './player/useListeningSession';
+import { usePlaybackErrorFallback } from './player/usePlaybackErrorFallback';
 import { usePlayerMetadata } from './player/usePlayerMetadata';
 
 export { state, toRelativeUrl };
@@ -20,6 +21,7 @@ const liveness = useAudioLiveness();
 const crossTab = useCrossTabSync();
 const metadata = usePlayerMetadata();
 const listeningSession = useListeningSession();
+const fallback = usePlaybackErrorFallback();
 
 let lyricsEffectScope: EffectScope | null = null;
 
@@ -249,6 +251,7 @@ export function useXLocalPlayer() {
     });
 
     function play(station: PlayerStation): void {
+        fallback.dismiss();
         crossTab.postStopPlayback();
 
         const isSameStation = state.station?.id === station.id;
@@ -307,6 +310,7 @@ export function useXLocalPlayer() {
     }
 
     function pause(): void {
+        fallback.dismiss();
         listeningSession.pauseSession();
         playback.pausePlayback(state, () => liveness.stopLivenessCheck());
         metadata.stopMetadata();
@@ -329,6 +333,7 @@ export function useXLocalPlayer() {
     }
 
     function stop(): void {
+        fallback.dismiss();
         listeningSession.stopSession();
         liveness.stopLivenessCheck();
         metadata.stopMetadata();
@@ -384,6 +389,8 @@ export function useXLocalPlayer() {
     }
 
     function load(station: PlayerStation): void {
+        fallback.dismiss();
+
         if (state.station?.id === station.id) {
             // The same station is already loaded. Re-assert live metadata
             // tracking so a paused or re-entered player does not stay frozen;

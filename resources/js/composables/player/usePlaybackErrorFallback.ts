@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
 import { translate } from '@/lib/i18n';
 import { fallbackCandidates as fallbackCandidatesRoute } from '@/routes/radio';
 import { stationToPlayerStation } from './stationToPlayerStation';
@@ -30,6 +31,20 @@ const fallbackReason = ref<FallbackReason>('error');
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let activeFetchController: AbortController | null = null;
 let autoPlayCallback: ((station: PlayerStation) => void) | null = null;
+
+/**
+ * The WhatsApp number shown in the error-fallback "Contact Support" link.
+ * Admin-configurable via Radio Settings; falls back to a hardcoded support
+ * number when no value is configured (or the page props are not yet available).
+ * Kept as a module-level constant matching the other module-scope state.
+ */
+const page = usePage();
+
+/**
+ * Test-only seam to inject the WhatsApp support number without an Inertia page
+ * (unit tests run outside the app). Mirrors the composable's other test seams.
+ */
+let whatsappNumberTestOverride: string | null = null;
 
 /**
  * Perform a lightweight, muted in-memory audio probe on a candidate station
@@ -151,6 +166,34 @@ async function probeCandidateSequence(
     return candidates.length > 0 ? candidates[0] : null;
 }
 
+// The fallback modal's `isModalOpen` is a global singleton shared by the player,
+// the layout, and the modal component. The user can close the Dialog (ESC / click
+// outside) which flips `isModalOpen` directly without going through dismiss();
+// that path must reset the probe/timer state. The watch is registered once, at
+// module scope, and is idempotent (state is already cleared by dismiss()). It is
+// guarded to the client so SSR never installs a watcher with no component.
+if (typeof window !== 'undefined') {
+    watch(isModalOpen, (open) => {
+        if (!open) {
+            if (activeFetchController) {
+                activeFetchController.abort();
+                activeFetchController = null;
+            }
+
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+
+            failedStation.value = null;
+            verifiedStation.value = null;
+            candidatePool.value = [];
+            isVerifying.value = false;
+            countdown.value = FALLBACK_COUNTDOWN_SEC;
+        }
+    });
+}
+
 export function usePlaybackErrorFallback() {
     function stopCountdown(): void {
         if (countdownTimer) {
@@ -172,7 +215,6 @@ export function usePlaybackErrorFallback() {
         candidatePool.value = [];
         isVerifying.value = false;
         countdown.value = FALLBACK_COUNTDOWN_SEC;
-        autoPlayCallback = null;
     }
 
     async function fetchCandidates(
@@ -218,6 +260,10 @@ export function usePlaybackErrorFallback() {
     }
 
     function executeAutoPlay(): void {
+        if (!isModalOpen.value) {
+            return;
+        }
+
         const target = verifiedStation.value ?? candidatePool.value[0] ?? null;
 
         if (target && autoPlayCallback) {
@@ -241,7 +287,7 @@ export function usePlaybackErrorFallback() {
         if (candidates.length === 0) {
             isVerifying.value = false;
 
-            if (countdown.value <= 0) {
+            if (countdown.value <= 0 && isModalOpen.value) {
                 executeAutoPlay();
             }
 
@@ -256,7 +302,7 @@ export function usePlaybackErrorFallback() {
 
             // If countdown has already reached 0 while probe was finalizing,
             // auto-play now.
-            if (countdown.value <= 0) {
+            if (countdown.value <= 0 && isModalOpen.value) {
                 executeAutoPlay();
             }
         }
@@ -297,6 +343,12 @@ export function usePlaybackErrorFallback() {
         verifyAndPrepare(station);
 
         countdownTimer = setInterval(() => {
+            if (!isModalOpen.value) {
+                stopCountdown();
+
+                return;
+            }
+
             if (countdown.value > 0) {
                 countdown.value -= 1;
             }
@@ -330,17 +382,47 @@ export function usePlaybackErrorFallback() {
         }
     }
 
+    function getWhatsAppSupportNumber(): string {
+        if (whatsappNumberTestOverride) {
+            return whatsappNumberTestOverride;
+        }
+
+        const raw = (
+            page.props as
+                | {
+                      siteSettings?: { radio_cs_whatsapp_number?: string };
+                  }
+                | undefined
+        )?.siteSettings?.radio_cs_whatsapp_number;
+
+        if (raw && typeof raw === 'string') {
+            const digits = raw.replace(/\D/g, '').replace(/^0/, '62');
+
+            if (digits) {
+                return digits;
+            }
+        }
+
+        return '6289615297777';
+    }
+
+    function setWhatsAppNumberForTesting(value: string | null): void {
+        whatsappNumberTestOverride = value;
+    }
+
     function contactCS(): void {
-        const stationName = failedStation.value?.name ?? 'Radio';
-        const rawMessage = translate('player.contact_cs_message', {
-            station: stationName,
-        });
+        // The support message is a fixed template (no per-station interpolation),
+        // so the message is fetched without params.
+        const rawMessage = translate('player.contact_cs_message');
         const encoded = encodeURIComponent(rawMessage);
-        const url = `https://wa.me/?text=${encoded}`;
+        const phone = getWhatsAppSupportNumber();
+        const url = `https://wa.me/${phone}?text=${encoded}`;
 
         if (typeof window !== 'undefined') {
             window.open(url, '_blank', 'noopener,noreferrer');
         }
+
+        dismiss();
     }
 
     return {
@@ -359,5 +441,6 @@ export function usePlaybackErrorFallback() {
         // For testing/mocking
         probeCandidate,
         probeCandidateSequence,
+        setWhatsAppNumberForTesting,
     };
 }

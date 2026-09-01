@@ -1,6 +1,6 @@
 import { getAudioDiagnostics, isStreamProxyDebug } from './streamDiagnostics';
 import type { PlayerState, PlayerStation } from './types';
-import { useAudioElement } from './useAudioElement';
+import { setAudioSource, useAudioElement } from './useAudioElement';
 import { useAudioSilenceDetector } from './useAudioSilenceDetector';
 import { usePlaybackErrorFallback } from './usePlaybackErrorFallback';
 import { useStallBudget } from './useStallBudget';
@@ -23,6 +23,16 @@ let failureAttemptId = 0;
  * volume (toggleMute) or a fresh stream initializes.
  */
 let autoplayMuted = false;
+
+/**
+ * Tracks which station id already received the direct no-CORS retry for the
+ * current session. A direct upstream stream that does not send CORS headers is
+ * retried once with `crossOrigin` unset; keying this by station (module scope,
+ * not per-initAudio) stops a genuinely-dead direct stream from bouncing between
+ * the CORS and no-CORS modes on every backoff retry. Reset on a fresh station
+ * session so a later playback of the same station gets another chance.
+ */
+let corsFallbackStationId: string | null = null;
 
 /**
  * Orchestrates a single HTML5 audio element for the radio player. Wires the
@@ -53,6 +63,12 @@ export function useAudioPlayback() {
         stopLiveness?: () => void,
         preserveRetryCount = false,
     ): void {
+        if (!preserveRetryCount) {
+            // A fresh station session starts with a clean CORS-toggle budget so
+            // the same station can be retried without CORS again on a later play.
+            corsFallbackStationId = null;
+        }
+
         recovery.clearRetry(stopLiveness, preserveRetryCount);
     }
 
@@ -229,7 +245,12 @@ export function useAudioPlayback() {
 
         // Only append cache-busting timestamp when recovering from a dead stream,
         // allowing initial playback to hit fast CDN edge PoPs directly.
-        if (isReconnecting) {
+        // SHOUTcast / Icecast stream URLs ending in ';' or '/;' reject query params with HTTP 500.
+        if (
+            isReconnecting &&
+            !streamUrl.endsWith(';') &&
+            !streamUrl.includes('/;')
+        ) {
             try {
                 const baseOrigin =
                     typeof window !== 'undefined'
@@ -261,8 +282,7 @@ export function useAudioPlayback() {
         }
 
         audio.preload = 'auto';
-        audio.src = streamUrl;
-        audio.load();
+        setAudioSource(audio, streamUrl);
         applyVolume(state);
 
         let waitingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -274,7 +294,7 @@ export function useAudioPlayback() {
             }
         };
 
-        recovery.startLoadTimeout(() => {
+        const onLoadTimeout = (): void => {
             if (state.isLoading || !state.isPlaying) {
                 if (isStreamProxyDebug()) {
                     console.warn(
@@ -295,10 +315,55 @@ export function useAudioPlayback() {
                     startLiveness,
                 );
             }
-        });
+        };
+
+        recovery.startLoadTimeout(onLoadTimeout);
 
         let initialPlayLogged = false;
         let lastWaitingTimestamp: number | null = null;
+
+        /**
+         * A direct (non-proxied) upstream stream that does not send CORS headers
+         * fails with a MEDIA_ERR_NETWORK / rejected play() while crossOrigin is
+         * anonymous. Retry it once with crossOrigin unset so the browser can
+         * play it without CORS, without failing the stream. Returns true when a
+         * retry was started; the caller returns early and lets the retry's own
+         * events/load-timeout drive recovery.
+         */
+        const canAttemptCorsFallback = (): boolean =>
+            audio !== null &&
+            audio.crossOrigin === 'anonymous' &&
+            !isProxied &&
+            corsFallbackStationId !== String(station.id);
+
+        const attemptCorsFallback = (): boolean => {
+            if (!canAttemptCorsFallback()) {
+                return false;
+            }
+
+            corsFallbackStationId = String(station.id);
+
+            if (isStreamProxyDebug()) {
+                console.info(
+                    `[StreamProxy Log] Retrying direct stream without CORS...`,
+                );
+            }
+
+            // Re-arm a full load-timeout budget for the fresh no-CORS load.
+            setAudioSource(audio, streamUrl, null);
+            recovery.startLoadTimeout(onLoadTimeout);
+            audio.play().catch(() => {
+                recovery.clearLoadTimeout();
+                handleStreamFailure(
+                    station,
+                    state,
+                    stopLiveness,
+                    startLiveness,
+                );
+            });
+
+            return true;
+        };
 
         const onPlaying = (): void => {
             clearWaitingTimer();
@@ -370,6 +435,13 @@ export function useAudioPlayback() {
                 }
             }
 
+            // The first `playing` event proves the stream produced audio at
+            // least once. From here on a `waiting` that outlasts the 4s budget
+            // is a genuine mid-stream stall and arms the recovery timer. This
+            // is set OUTSIDE the isStreamProxyDebug() block above — the stall
+            // timer is the production recovery path, not a debug aid.
+            initialPlayLogged = true;
+
             if (startLiveness && state.station) {
                 startLiveness(state.station);
             }
@@ -417,23 +489,28 @@ export function useAudioPlayback() {
                 );
             }
 
-            // Cap maximum buffer stall duration to 2.5s before requesting a fresh stream node
-            waitingTimer = setTimeout(() => {
-                waitingTimer = null;
+            // Cap maximum buffer stall duration to 4s before requesting a fresh stream node.
+            // ONLY arm this mid-stream stall timer if the stream has already started playing once.
+            // Initial stream startup is guarded by recovery.startLoadTimeout (10s), so a slow-connecting
+            // remote server (e.g. SHOUTcast/Icecast on custom ports) is never killed prematurely.
+            if (initialPlayLogged) {
+                waitingTimer = setTimeout(() => {
+                    waitingTimer = null;
 
-                if (
-                    state.isPlaying &&
-                    state.isLoading &&
-                    state.station?.id === station.id
-                ) {
-                    handleStreamFailure(
-                        station,
-                        state,
-                        stopLiveness,
-                        startLiveness,
-                    );
-                }
-            }, 2500);
+                    if (
+                        state.isPlaying &&
+                        state.isLoading &&
+                        state.station?.id === station.id
+                    ) {
+                        handleStreamFailure(
+                            station,
+                            state,
+                            stopLiveness,
+                            startLiveness,
+                        );
+                    }
+                }, 4000);
+            }
         };
 
         const onStalled = (): void => {
@@ -456,12 +533,15 @@ export function useAudioPlayback() {
 
         const onError = (): void => {
             // MEDIA_ERR codes: 1 aborted, 2 network, 3 decode, 4 src-not-supported.
-            // Code 4 means the browser can never play this source — retrying the
-            // same URL just wastes the retry budget, so hard-fail instead. Code 1
-            // is almost always our own load()/src swap during re-init (listeners
-            // are detached before user-initiated teardown), so it is not a stream
-            // failure — the 10s load timeout still guards a genuinely dead source.
-            const errorCode = audio?.error?.code;
+            const error = audio?.error;
+
+            // If audio.error is null or networkState is empty, this is an asynchronous
+            // abort/teardown event from the previous src reset — ignore it.
+            if (!error || audio.networkState === 0) {
+                return;
+            }
+
+            const errorCode = error.code;
             const isAborted = errorCode === 1;
 
             if (isAborted) {
@@ -472,8 +552,19 @@ export function useAudioPlayback() {
                 return;
             }
 
+            // If crossOrigin was anonymous on a direct upstream stream that does not
+            // send CORS headers, fallback once to direct un-CORSed playback. The
+            // retry's own events/load-timeout drive recovery if it also fails.
+            if (attemptCorsFallback()) {
+                return;
+            }
+
             recovery.clearLoadTimeout();
 
+            // MEDIA_ERR codes are 1..4; a null code is treated as an unknown
+            // network-ish failure so it is never hard-failed on the spot (a
+            // recoverable transient). Classify it as a network error rather than
+            // a non-network hard fail.
             const isNetworkError = errorCode === 2 || errorCode == null;
 
             if (isStreamProxyDebug()) {
@@ -484,12 +575,10 @@ export function useAudioPlayback() {
                         stationName: station.name,
                         activeSrc: audio?.src,
                         diagnostics: getAudioDiagnostics(audio),
-                        error: audio?.error
-                            ? {
-                                  code: audio.error.code,
-                                  message: audio.error.message,
-                              }
-                            : 'Unknown HTML5 Audio Error',
+                        error: {
+                            code: error.code,
+                            message: error.message,
+                        },
                         isNetworkError,
                     },
                 );
@@ -517,7 +606,7 @@ export function useAudioPlayback() {
             audio.removeEventListener('suspend', onSuspend);
             audio.removeEventListener('error', onError);
 
-            // A pending 2.5s waiting timer belongs to the OLD stream. If the
+            // A pending waiting timer belongs to the OLD stream. If the
             // element is reused (station switch / recovery re-init) while it is
             // still armed, it would fire handleStreamFailure on the re-initialized
             // stream — a double recovery and a spurious +8s stall charge.
@@ -576,6 +665,13 @@ export function useAudioPlayback() {
                 autoplayMuted = true;
                 applyVolume(state);
                 audio.play().catch(() => {
+                    // If the muted retry is rejected because the direct stream
+                    // lacks CORS headers, give the no-CORS toggle a chance before
+                    // scheduling a recovery.
+                    if (attemptCorsFallback()) {
+                        return;
+                    }
+
                     recovery.clearLoadTimeout();
                     handleStreamFailure(
                         station,
@@ -585,6 +681,12 @@ export function useAudioPlayback() {
                     );
                 });
 
+                return;
+            }
+
+            // A direct stream missing CORS headers rejects play() with a network
+            // error; retry it once without CORS before scheduling recovery.
+            if (attemptCorsFallback()) {
                 return;
             }
 
@@ -682,7 +784,9 @@ export function useAudioPlayback() {
 
     /** Stop the stream and release every timer/listener held by this composable. */
     function dispose(): void {
-        recovery.clearRetry();
+        // Route through the wrapper so a full teardown also resets the CORS
+        // fallback budget (clearRetry with preserveRetryCount=false).
+        clearRetry();
         destroyAudio();
     }
 

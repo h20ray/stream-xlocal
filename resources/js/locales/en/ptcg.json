@@ -111,7 +111,8 @@
     "coins_claimed": "+{coins} Coins Claimed!",
     "nav": {
         "binder": "Card Binder",
-        "pack_shop": "Pack Shop"
+        "pack_shop": "Pack Shop",
+        "title": "Trading Card"
     },
     "next_daily_claim": "Next claim in",
     "pack_shop": {

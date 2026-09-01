@@ -35,12 +35,37 @@ class RadioSettingsAndIntegrationsTest extends TestCase
             'radio_metadata_interval' => 15,
             'radio_request_timeout' => 8,
             'radio_retry_count' => 3,
+            'radio_cs_whatsapp_number' => '+62 896-1529-7777',
         ]);
 
         $response->assertRedirect();
 
         $this->assertEquals(10, Setting::get('radio_cache_ttl'));
         $this->assertEquals(120, Setting::get('radio_health_interval'));
+        $this->assertEquals('+62 896-1529-7777', Setting::get('radio_cs_whatsapp_number'));
+    }
+
+    public function test_cs_whatsapp_number_rejects_overlong_value(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.radio.settings.update'), [
+            'radio_cache_ttl' => 10,
+            'radio_health_interval' => 60,
+            'radio_metadata_interval' => 5,
+            'radio_request_timeout' => 5,
+            'radio_retry_count' => 3,
+            'radio_cs_whatsapp_number' => str_repeat('+62 896-1529-7777', 5),
+        ]);
+
+        $response->assertSessionHasErrors('radio_cs_whatsapp_number');
+    }
+
+    public function test_cs_whatsapp_number_defaults_from_config(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.radio.settings.edit'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('settings.radio_cs_whatsapp_number', config('radio.customer_support.whatsapp_number'))
+            );
     }
 
     public function test_seo_dashboard_configuration_saves_meta_tags(): void

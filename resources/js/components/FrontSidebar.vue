@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     Compass,
     Home,
+    Layers,
     LogIn,
     PackageOpen,
     Radio,
@@ -52,14 +53,6 @@ const isPtcgPluginEnabled = computed(
         !!(page.props.siteSettings as { ptcg_plugin_enabled?: boolean })
             ?.ptcg_plugin_enabled,
 );
-const ptcgNavItems = computed(() =>
-    isPtcgPluginEnabled.value
-        ? [
-              { href: '/ptcg/binder', key: 'ptcg.nav.binder' },
-              { href: '/ptcg/packs', key: 'ptcg.nav.pack_shop' },
-          ]
-        : [],
-);
 </script>
 
 <template>
@@ -98,6 +91,17 @@ const ptcgNavItems = computed(() =>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('front.browse.stations')"
+                        >
+                            <Link href="/radio">
+                                <Radio class="size-4" />
+                                <span>{{ t('front.browse.stations') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem v-if="isTopChartEnabled">
                         <SidebarMenuButton
                             as-child
@@ -131,32 +135,31 @@ const ptcgNavItems = computed(() =>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <template v-for="item in ptcgNavItems" :key="item.href">
-                        <SidebarMenuItem v-if="isLoggedIn">
-                            <SidebarMenuButton as-child :tooltip="t(item.key)">
-                                <Link :href="item.href">
-                                    <PackageOpen class="size-4" />
-                                    <span>{{ t(item.key) }}</span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </template>
                 </SidebarMenu>
             </SidebarGroup>
 
-            <SidebarGroup>
-                <SidebarGroupLabel>{{
-                    t('front.browse.title')
-                }}</SidebarGroupLabel>
+            <SidebarGroup v-if="isLoggedIn && isPtcgPluginEnabled">
+                <SidebarGroupLabel>{{ t('ptcg.nav.title') }}</SidebarGroupLabel>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             as-child
-                            :tooltip="t('front.browse.stations')"
+                            :tooltip="t('ptcg.nav.binder')"
                         >
-                            <Link href="/radio">
-                                <Radio class="size-4" />
-                                <span>{{ t('front.browse.stations') }}</span>
+                            <Link href="/ptcg/binder">
+                                <Layers class="size-4" />
+                                <span>{{ t('ptcg.nav.binder') }}</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :tooltip="t('ptcg.nav.pack_shop')"
+                        >
+                            <Link href="/ptcg/packs">
+                                <PackageOpen class="size-4" />
+                                <span>{{ t('ptcg.nav.pack_shop') }}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
