@@ -9,7 +9,7 @@ import {
     Radio,
     Sliders,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     checkDiscoveryStatus,
@@ -18,6 +18,8 @@ import {
 import ImageCropper from '@/components/ImageCropper.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { revokeIfBlob } from '@/lib/blobUrl';
+import AndoruM3ExpressiveStudio from '@/pages/radio/components/AndoruM3ExpressiveStudio.vue';
 import {
     index as radioStationsIndex,
     store as radioStationsStore,
@@ -98,6 +100,7 @@ interface WizardFormState {
     supports_requests: boolean;
     seo_title: string;
     seo_description: string;
+    primary_color?: string;
     settings_json: Record<string, any>;
 }
 
@@ -136,6 +139,7 @@ const form = useForm<WizardFormState>({
 
     seo_title: '',
     seo_description: '',
+    primary_color: '#7c3aed',
 
     settings_json: {
         artwork_source: 'auto',
@@ -176,6 +180,7 @@ function handleFileSelect(event: Event, field: string) {
     if (input.files && input.files[0]) {
         const file = input.files[0];
         activeCropField.value = targetField;
+        revokeIfBlob(cropSrc.value);
         cropSrc.value = URL.createObjectURL(file);
         showCropper.value = true;
     }
@@ -183,14 +188,70 @@ function handleFileSelect(event: Event, field: string) {
 
 function handleCropComplete(croppedData: { file: File; dataUrl: string }) {
     if (activeCropField.value === 'logo') {
+        revokeIfBlob(logoPreview.value);
         form.logo = croppedData.file;
         logoPreview.value = croppedData.dataUrl;
     } else {
+        revokeIfBlob(bannerPreview.value);
         form.banner = croppedData.file;
         bannerPreview.value = croppedData.dataUrl;
     }
 
     showCropper.value = false;
+}
+
+function handleRemoveImage(field: string) {
+    if (field === 'logo') {
+        revokeIfBlob(logoPreview.value);
+        form.logo = null;
+        logoPreview.value = null;
+    } else if (field === 'banner') {
+        revokeIfBlob(bannerPreview.value);
+        form.banner = null;
+        bannerPreview.value = null;
+    }
+}
+
+watch(showCropper, (isOpen) => {
+    if (!isOpen) {
+        revokeIfBlob(cropSrc.value);
+        cropSrc.value = null;
+    }
+});
+
+const showM3Studio = ref(false);
+
+function handleM3ApplyBanner(data: { file: File; dataUrl: string }) {
+    revokeIfBlob(bannerPreview.value);
+    form.banner = data.file;
+    bannerPreview.value = data.dataUrl;
+}
+
+function handleM3ApplyLogo(data: { file: File; dataUrl: string }) {
+    revokeIfBlob(logoPreview.value);
+    form.logo = data.file;
+    logoPreview.value = data.dataUrl;
+}
+
+function handleM3ApplyBoth(data: {
+    bannerFile: File;
+    bannerDataUrl: string;
+    logoFile: File;
+    logoDataUrl: string;
+}) {
+    handleM3ApplyBanner({
+        file: data.bannerFile,
+        dataUrl: data.bannerDataUrl,
+    });
+    handleM3ApplyLogo({ file: data.logoFile, dataUrl: data.logoDataUrl });
+}
+
+function handleM3SyncColor(colorHex: string) {
+    form.primary_color = colorHex;
+
+    if (form.settings_json) {
+        form.settings_json.pwa_theme_color = colorHex;
+    }
 }
 
 async function startDiscovery() {
@@ -316,6 +377,19 @@ function submit() {
         preserveScroll: true,
     });
 }
+
+onUnmounted(() => {
+    // Clear refs before revoking so nothing can observe a revoked blob.
+    const urls = [cropSrc.value, logoPreview.value, bannerPreview.value];
+
+    for (const url of urls) {
+        revokeIfBlob(url);
+    }
+
+    cropSrc.value = null;
+    logoPreview.value = null;
+    bannerPreview.value = null;
+});
 </script>
 
 <template>
@@ -440,6 +514,8 @@ function submit() {
                     :banner-preview="bannerPreview"
                     @update:raw-tags-string="rawTagsString = $event"
                     @file-select="handleFileSelect"
+                    @remove-image="handleRemoveImage"
+                    @open-m3-studio="showM3Studio = true"
                 />
             </CardContent>
         </Card>
@@ -509,6 +585,17 @@ function submit() {
                     : $t('radio.stations.banner_hint')
             "
             @crop="handleCropComplete"
+        />
+
+        <!-- andoruM3 Expressive Studio Dialog -->
+        <AndoruM3ExpressiveStudio
+            v-model:open="showM3Studio"
+            :initial-image="logoPreview"
+            :initial-seed-color="form.primary_color"
+            @apply-banner="handleM3ApplyBanner"
+            @apply-logo="handleM3ApplyLogo"
+            @apply-both="handleM3ApplyBoth"
+            @sync-color="handleM3SyncColor"
         />
     </div>
 </template>

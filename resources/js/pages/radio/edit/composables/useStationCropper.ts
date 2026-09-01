@@ -1,6 +1,7 @@
 import type { useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { revokeIfBlob } from '@/lib/blobUrl';
 import type { EditFormState, StationData } from './useStationForm';
 
 export function useStationCropper(
@@ -86,15 +87,19 @@ export function useStationCropper(
 
     function handleCroppedImage(data: { file: File; dataUrl: string }) {
         if (cropperTargetField.value === 'logo') {
+            revokeIfBlob(logoPreview.value);
             form.logo = data.file;
             logoPreview.value = data.dataUrl;
         } else if (cropperTargetField.value === 'banner') {
+            revokeIfBlob(bannerPreview.value);
             form.banner = data.file;
             bannerPreview.value = data.dataUrl;
         } else if (cropperTargetField.value === 'cover') {
+            revokeIfBlob(coverPreview.value);
             form.cover = data.file;
             coverPreview.value = data.dataUrl;
         } else if (cropperTargetField.value === 'pwa_icon') {
+            revokeIfBlob(pwaIconPreview.value);
             form.pwa_icon = data.file;
             pwaIconPreview.value = data.dataUrl;
         }
@@ -104,19 +109,73 @@ export function useStationCropper(
 
     function handleRemoveImage(field: string) {
         if (field === 'logo') {
+            revokeIfBlob(logoPreview.value);
             form.logo = null;
             logoPreview.value = null;
         } else if (field === 'banner') {
+            revokeIfBlob(bannerPreview.value);
             form.banner = null;
             bannerPreview.value = null;
         } else if (field === 'cover') {
+            revokeIfBlob(coverPreview.value);
             form.cover = null;
             coverPreview.value = null;
         } else if (field === 'pwa_icon') {
+            revokeIfBlob(pwaIconPreview.value);
             form.pwa_icon = null;
             pwaIconPreview.value = null;
         }
     }
+
+    const m3StudioOpen = ref(false);
+
+    function handleM3ApplyBanner(data: { file: File; dataUrl: string }) {
+        revokeIfBlob(bannerPreview.value);
+        form.banner = data.file;
+        bannerPreview.value = data.dataUrl;
+    }
+
+    function handleM3ApplyLogo(data: { file: File; dataUrl: string }) {
+        revokeIfBlob(logoPreview.value);
+        form.logo = data.file;
+        logoPreview.value = data.dataUrl;
+    }
+
+    function handleM3ApplyBoth(data: {
+        bannerFile: File;
+        bannerDataUrl: string;
+        logoFile: File;
+        logoDataUrl: string;
+    }) {
+        handleM3ApplyBanner({
+            file: data.bannerFile,
+            dataUrl: data.bannerDataUrl,
+        });
+        handleM3ApplyLogo({ file: data.logoFile, dataUrl: data.logoDataUrl });
+    }
+
+    function handleM3SyncColor(colorHex: string) {
+        form.primary_color = colorHex;
+
+        if (form.settings_json) {
+            form.settings_json.pwa_theme_color = colorHex;
+        }
+    }
+
+    onUnmounted(() => {
+        // Clear preview refs before revoking so nothing can observe a revoked blob.
+        const previews = [
+            logoPreview,
+            bannerPreview,
+            coverPreview,
+            pwaIconPreview,
+        ];
+
+        for (const preview of previews) {
+            revokeIfBlob(preview.value);
+            preview.value = null;
+        }
+    });
 
     return {
         logoPreview,
@@ -130,8 +189,13 @@ export function useStationCropper(
         cropperOutputWidth,
         cropperOutputHeight,
         cropperTitle,
+        m3StudioOpen,
         handleFileSelect,
         handleCroppedImage,
         handleRemoveImage,
+        handleM3ApplyBanner,
+        handleM3ApplyLogo,
+        handleM3ApplyBoth,
+        handleM3SyncColor,
     };
 }
