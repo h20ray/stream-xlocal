@@ -134,4 +134,19 @@ return [
             'goodluck, babe' => 'Goodluck, Babe!',
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | IP Geolocation (MaxMind GeoLite2)
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for listener & visitor IP geolocation resolution.
+    |
+    */
+    'geoip' => [
+        'enabled' => env('RADIO_GEOIP_ENABLED', true),
+        'license_key' => env('MAXMIND_LICENSE_KEY', ''),
+        'db_path' => storage_path('app/geoip/GeoLite2-City.mmdb'),
+        'download_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=%s&suffix=tar.gz',
+    ],
 ];

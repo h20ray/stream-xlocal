@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { Loader2, Radio, Search, X } from '@lucide/vue';
+import { Loader2, MapPin, Radio, Search, X } from '@lucide/vue';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import BannerSlider from '@/components/BannerSlider.vue';
 import XLocalStationCard from '@/components/front/XLocalStationCard.vue';
@@ -29,6 +29,12 @@ export interface GenreStat {
     count: number;
 }
 
+export interface DetectedLocation {
+    city?: string | null;
+    region?: string | null;
+    country?: string | null;
+}
+
 interface DiscoverProps {
     stations: {
         data: StationItem[];
@@ -43,12 +49,14 @@ interface DiscoverProps {
         language?: string;
         q?: string;
     };
+    detectedLocation?: DetectedLocation | null;
     isLoading?: boolean;
 }
 
 const props = withDefaults(defineProps<DiscoverProps>(), {
     cities: () => [],
     genres: () => [],
+    detectedLocation: null,
     isLoading: false,
 });
 
@@ -326,6 +334,28 @@ onBeforeUnmount(() => {
                         </SelectContent>
                     </Select>
                 </div>
+            </div>
+
+            <!-- Location Quick Filter / Near Me pill -->
+            <div
+                v-if="
+                    detectedLocation?.city &&
+                    filters.city !== detectedLocation.city
+                "
+                class="flex items-center gap-2"
+            >
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                    @click="handleSelectCity(detectedLocation.city)"
+                >
+                    <MapPin class="size-3.5" />
+                    <span>{{
+                        $t('front.discovery.near_me', {
+                            city: detectedLocation.city,
+                        })
+                    }}</span>
+                </button>
             </div>
 
             <!-- Active Filter Badges (Clean Wrap) -->
