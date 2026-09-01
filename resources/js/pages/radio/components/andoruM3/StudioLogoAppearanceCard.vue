@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { Sparkles } from '@lucide/vue';
+import { useId } from 'vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import StudioSlider from './StudioSlider.vue';
+
+const includeLogoId = `m3_include_logo-${useId()}`;
 
 defineProps<{
     logoImageEl: HTMLImageElement | null;
@@ -26,11 +29,15 @@ const emit = defineEmits<{
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <Sparkles class="size-4 text-primary" />
-                <Label class="text-xs font-semibold">
+                <Label
+                    :for="includeLogoId"
+                    class="cursor-pointer text-xs font-semibold"
+                >
                     {{ $t('radio.stations.m3_include_logo') }}
                 </Label>
             </div>
             <Checkbox
+                :id="includeLogoId"
                 :checked="includeLogo"
                 :key="includeLogo ? 'included' : 'excluded'"
                 @update:checked="emit('update:includeLogo', Boolean($event))"
@@ -54,7 +61,9 @@ const emit = defineEmits<{
                 :max="5"
                 :step="1"
                 :model-value="logoElevation"
-                :value-text="String(logoElevation)"
+                :value-text="
+                    $t('radio.stations.m3_level', { level: logoElevation })
+                "
                 @update:model-value="emit('update:logoElevation', $event)"
             />
         </div>

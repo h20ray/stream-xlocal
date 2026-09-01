@@ -556,7 +556,7 @@ function getRuleTypeBadgeClass(type: string): string {
     <!-- Create / Edit Modal -->
     <div
         v-if="isModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
     >
         <Card class="w-full max-w-md border-border bg-card shadow-lg">
             <CardHeader class="pb-3">
