@@ -1,6 +1,6 @@
 import { getAudioDiagnostics, isStreamProxyDebug } from './streamDiagnostics';
 import type { PlayerState, PlayerStation } from './types';
-import { useAudioElement } from './useAudioElement';
+import { setAudioSource, useAudioElement } from './useAudioElement';
 import { useAudioSilenceDetector } from './useAudioSilenceDetector';
 import { usePlaybackErrorFallback } from './usePlaybackErrorFallback';
 import { useStallBudget } from './useStallBudget';
@@ -229,7 +229,12 @@ export function useAudioPlayback() {
 
         // Only append cache-busting timestamp when recovering from a dead stream,
         // allowing initial playback to hit fast CDN edge PoPs directly.
-        if (isReconnecting) {
+        // SHOUTcast / Icecast stream URLs ending in ';' or '/;' reject query params with HTTP 500.
+        if (
+            isReconnecting &&
+            !streamUrl.endsWith(';') &&
+            !streamUrl.includes('/;')
+        ) {
             try {
                 const baseOrigin =
                     typeof window !== 'undefined'
@@ -261,8 +266,7 @@ export function useAudioPlayback() {
         }
 
         audio.preload = 'auto';
-        audio.src = streamUrl;
-        audio.load();
+        setAudioSource(audio, streamUrl);
         applyVolume(state);
 
         let waitingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -370,6 +374,13 @@ export function useAudioPlayback() {
                 }
             }
 
+            // The first `playing` event proves the stream produced audio at
+            // least once. From here on a `waiting` that outlasts the 4s budget
+            // is a genuine mid-stream stall and arms the recovery timer. This
+            // is set OUTSIDE the isStreamProxyDebug() block above — the stall
+            // timer is the production recovery path, not a debug aid.
+            initialPlayLogged = true;
+
             if (startLiveness && state.station) {
                 startLiveness(state.station);
             }
@@ -417,23 +428,28 @@ export function useAudioPlayback() {
                 );
             }
 
-            // Cap maximum buffer stall duration to 2.5s before requesting a fresh stream node
-            waitingTimer = setTimeout(() => {
-                waitingTimer = null;
+            // Cap maximum buffer stall duration to 4s before requesting a fresh stream node.
+            // ONLY arm this mid-stream stall timer if the stream has already started playing once.
+            // Initial stream startup is guarded by recovery.startLoadTimeout (10s), so a slow-connecting
+            // remote server (e.g. SHOUTcast/Icecast on custom ports) is never killed prematurely.
+            if (initialPlayLogged) {
+                waitingTimer = setTimeout(() => {
+                    waitingTimer = null;
 
-                if (
-                    state.isPlaying &&
-                    state.isLoading &&
-                    state.station?.id === station.id
-                ) {
-                    handleStreamFailure(
-                        station,
-                        state,
-                        stopLiveness,
-                        startLiveness,
-                    );
-                }
-            }, 2500);
+                    if (
+                        state.isPlaying &&
+                        state.isLoading &&
+                        state.station?.id === station.id
+                    ) {
+                        handleStreamFailure(
+                            station,
+                            state,
+                            stopLiveness,
+                            startLiveness,
+                        );
+                    }
+                }, 4000);
+            }
         };
 
         const onStalled = (): void => {
@@ -456,12 +472,15 @@ export function useAudioPlayback() {
 
         const onError = (): void => {
             // MEDIA_ERR codes: 1 aborted, 2 network, 3 decode, 4 src-not-supported.
-            // Code 4 means the browser can never play this source — retrying the
-            // same URL just wastes the retry budget, so hard-fail instead. Code 1
-            // is almost always our own load()/src swap during re-init (listeners
-            // are detached before user-initiated teardown), so it is not a stream
-            // failure — the 10s load timeout still guards a genuinely dead source.
-            const errorCode = audio?.error?.code;
+            const error = audio?.error;
+
+            // If audio.error is null or networkState is empty, this is an asynchronous
+            // abort/teardown event from the previous src reset — ignore it.
+            if (!error || audio.networkState === 0) {
+                return;
+            }
+
+            const errorCode = error.code;
             const isAborted = errorCode === 1;
 
             if (isAborted) {
@@ -474,6 +493,10 @@ export function useAudioPlayback() {
 
             recovery.clearLoadTimeout();
 
+            // MEDIA_ERR codes are 1..4; a null code is treated as an unknown
+            // network-ish failure so it is never hard-failed on the spot (a
+            // recoverable transient). Classify it as a network error rather than
+            // a non-network hard fail.
             const isNetworkError = errorCode === 2 || errorCode == null;
 
             if (isStreamProxyDebug()) {
@@ -484,12 +507,10 @@ export function useAudioPlayback() {
                         stationName: station.name,
                         activeSrc: audio?.src,
                         diagnostics: getAudioDiagnostics(audio),
-                        error: audio?.error
-                            ? {
-                                  code: audio.error.code,
-                                  message: audio.error.message,
-                              }
-                            : 'Unknown HTML5 Audio Error',
+                        error: {
+                            code: error.code,
+                            message: error.message,
+                        },
                         isNetworkError,
                     },
                 );
@@ -517,7 +538,7 @@ export function useAudioPlayback() {
             audio.removeEventListener('suspend', onSuspend);
             audio.removeEventListener('error', onError);
 
-            // A pending 2.5s waiting timer belongs to the OLD stream. If the
+            // A pending waiting timer belongs to the OLD stream. If the
             // element is reused (station switch / recovery re-init) while it is
             // still armed, it would fire handleStreamFailure on the re-initialized
             // stream — a double recovery and a spurious +8s stall charge.

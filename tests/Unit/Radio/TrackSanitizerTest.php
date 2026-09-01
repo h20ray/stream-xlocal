@@ -126,4 +126,57 @@ class TrackSanitizerTest extends TestCase
         $sanitizedOverride = $this->sanitizer->sanitize('Gajah', 'Tulu');
         $this->assertSame('Tulus', $sanitizedOverride['artist']);
     }
+
+    public function test_strips_now_playing_and_now_on_air_prefixes_with_various_spacing(): void
+    {
+        // Now Playing: without space before colon
+        $sanitized1 = $this->sanitizer->sanitize('Now Playing: Bruno Mars - 24K Magic', '');
+        $this->assertSame('24K Magic', $sanitized1['title']);
+        $this->assertSame('Bruno Mars', $sanitized1['artist']);
+
+        // Now Playing : with space before colon
+        $sanitized2 = $this->sanitizer->sanitize('Now Playing : Bruno Mars - 24K Magic', '');
+        $this->assertSame('24K Magic', $sanitized2['title']);
+        $this->assertSame('Bruno Mars', $sanitized2['artist']);
+
+        // Now On Air: in artist field
+        $sanitized3 = $this->sanitizer->sanitize('Monokrom', 'Now On Air: Tulus');
+        $this->assertSame('Monokrom', $sanitized3['title']);
+        $this->assertSame('Tulus', $sanitized3['artist']);
+
+        // Now On Air : with space before colon in artist field
+        $sanitized4 = $this->sanitizer->sanitize('Monokrom', 'Now On Air : Tulus');
+        $this->assertSame('Monokrom', $sanitized4['title']);
+        $this->assertSame('Tulus', $sanitized4['artist']);
+
+        // ALL CAPS with multiple spaces
+        $sanitized5 = $this->sanitizer->sanitize('NOW ON AIR  :  Coldplay - Yellow', '');
+        $this->assertSame('Yellow', $sanitized5['title']);
+        $this->assertSame('Coldplay', $sanitized5['artist']);
+
+        // Currently Playing - with hyphen
+        $sanitized6 = $this->sanitizer->sanitize('Currently Playing - Adele - Easy On Me', '');
+        $this->assertSame('Easy On Me', $sanitized6['title']);
+        $this->assertSame('Adele', $sanitized6['artist']);
+
+        // Indonesian radio tag Sedang Diputar :
+        $sanitized7 = $this->sanitizer->sanitize('Sedang Diputar : Raisa - Kali Kedua', '');
+        $this->assertSame('Kali Kedua', $sanitized7['title']);
+        $this->assertSame('Raisa', $sanitized7['artist']);
+
+        // Shorthand NP:
+        $sanitized8 = $this->sanitizer->sanitize('NP: The Weeknd - Starboy', '');
+        $this->assertSame('Starboy', $sanitized8['title']);
+        $this->assertSame('The Weeknd', $sanitized8['artist']);
+
+        // Station name prefix [Station] - Now Playing:
+        $sanitized9 = $this->sanitizer->sanitize('[Prambors FM] - Now Playing : Justin Bieber - Peaches', '');
+        $this->assertSame('Peaches', $sanitized9['title']);
+        $this->assertSame('Justin Bieber', $sanitized9['artist']);
+
+        // Trailing promo branding
+        $sanitized10 = $this->sanitizer->sanitize('Taylor Swift - Cruel Summer - Listen live on Prambors FM', '');
+        $this->assertSame('Cruel Summer', $sanitized10['title']);
+        $this->assertSame('Taylor Swift', $sanitized10['artist']);
+    }
 }

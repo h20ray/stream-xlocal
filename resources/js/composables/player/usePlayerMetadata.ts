@@ -1,6 +1,7 @@
 import { watch } from 'vue';
 import { isAppDebugEnv } from '@/lib/appEnv';
 import { proxyArtwork } from '@/lib/artworkProxy';
+import { sanitizeTrackMetadata } from '@/lib/metadataSanitizer';
 import { lyrics as lyricsRoute } from '@/routes/radio';
 import {
     connectRadioLiveMetadata,
@@ -319,28 +320,25 @@ export function usePlayerMetadata() {
             return;
         }
 
+        const rawTitle = data.title ?? state.metadata.title;
+        const rawArtist = data.artist ?? state.metadata.artist;
+        const sanitized = sanitizeTrackMetadata(rawTitle, rawArtist);
+        const cleanTitle = sanitized.title;
+        const cleanArtist = sanitized.artist;
+
         const hasIdentity =
             data.title !== undefined || data.artist !== undefined;
         const isTrackChanged =
             hasIdentity &&
-            (state.metadata.title !== (data.title ?? state.metadata.title) ||
-                state.metadata.artist !==
-                    (data.artist ?? state.metadata.artist));
+            (state.metadata.title !== cleanTitle ||
+                state.metadata.artist !== cleanArtist);
 
-        if (
-            data.title !== undefined &&
-            data.title !== null &&
-            data.title.trim() !== ''
-        ) {
-            state.metadata.title = data.title;
+        if (data.title !== undefined && cleanTitle !== '') {
+            state.metadata.title = cleanTitle;
         }
 
-        if (
-            data.artist !== undefined &&
-            data.artist !== null &&
-            data.artist.trim() !== ''
-        ) {
-            state.metadata.artist = data.artist;
+        if (data.artist !== undefined && cleanArtist !== '') {
+            state.metadata.artist = cleanArtist;
         }
 
         if (
@@ -378,8 +376,8 @@ export function usePlayerMetadata() {
             return;
         }
 
-        const expectedArtist = data.artist ?? state.metadata.artist;
-        const expectedTitle = data.title ?? state.metadata.title;
+        const expectedArtist = cleanArtist || state.metadata.artist;
+        const expectedTitle = cleanTitle || state.metadata.title;
 
         if (data.artworkUrl && state.station?.id) {
             proxyArtworkIfChanged(
@@ -467,8 +465,12 @@ export function usePlayerMetadata() {
                 return;
             }
 
-            const title = (data.title || data.song || '').trim();
-            const artist = (data.artist || '').trim();
+            const rawTitle = (data.title || data.song || '').trim();
+            const rawArtist = (data.artist || '').trim();
+            const { title, artist } = sanitizeTrackMetadata(
+                rawTitle,
+                rawArtist,
+            );
 
             if (title || artist) {
                 const isTrackChanged =

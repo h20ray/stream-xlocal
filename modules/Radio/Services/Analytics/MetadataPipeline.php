@@ -31,14 +31,19 @@ class MetadataPipeline
      */
     public function process(string $rawTitle, string $rawArtist, ?string $stationName = null, ?string $streamArtworkUrl = null, bool $incrementPlayCount = true): ProcessedMetadataDTO
     {
-        // 1. Classify Content Type
-        $contentType = $this->classifier->classify($rawTitle, $rawArtist, $stationName);
+        // 1. Initial Algorithmic Sanitization (Tier 1 filter)
+        $sanitized = $this->sanitizer->sanitize($rawTitle, $rawArtist);
+        $cleanTitle = $sanitized['title'];
+        $cleanArtist = $sanitized['artist'];
 
-        // 2. If music song -> resolve canonical track & variant.
+        // 2. Classify Content Type using clean metadata
+        $contentType = $this->classifier->classify($cleanTitle, $cleanArtist, $stationName);
+
+        // 3. If music song -> resolve canonical track & variant via iTunes QC (Tier 2).
         //    The classifier and resolver share one pooled iTunes lookup, so the
         //    tiebreaker lookup below is served from cache when the resolver runs.
         if ($contentType === 'song') {
-            $resolved = $this->resolver->resolve($rawTitle, $rawArtist, $streamArtworkUrl, $incrementPlayCount);
+            $resolved = $this->resolver->resolve($cleanTitle, $cleanArtist, $streamArtworkUrl, $incrementPlayCount);
 
             return new ProcessedMetadataDTO(
                 contentType: $contentType,
@@ -51,13 +56,11 @@ class MetadataPipeline
             );
         }
 
-        // 3. Fallback for non-song items
-        $sanitized = $this->sanitizer->sanitize($rawTitle, $rawArtist);
-
+        // 4. Fallback for non-song items
         return new ProcessedMetadataDTO(
             contentType: $contentType,
-            cleanTitle: $sanitized['title'],
-            cleanArtist: $sanitized['artist'],
+            cleanTitle: $cleanTitle,
+            cleanArtist: $cleanArtist,
             genre: null,
             artworkUrl: $streamArtworkUrl,
             parentTrack: null,
