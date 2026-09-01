@@ -99,7 +99,11 @@ export function isLocalProxyUrl(url: string): boolean {
  * Ensures crossOrigin is configured BEFORE the new src is loaded, and
  * completely detaches the previous source to prevent CORS latching.
  */
-export function setAudioSource(audio: HTMLAudioElement, url: string): void {
+export function setAudioSource(
+    audio: HTMLAudioElement,
+    url: string,
+    crossOrigin: 'anonymous' | null = 'anonymous',
+): void {
     try {
         audio.pause();
     } catch {
@@ -113,8 +117,8 @@ export function setAudioSource(audio: HTMLAudioElement, url: string): void {
 
     audio.src = '';
 
-    if (isLocalProxyUrl(url)) {
-        audio.crossOrigin = 'anonymous';
+    if (crossOrigin) {
+        audio.crossOrigin = crossOrigin;
     } else {
         if (typeof audio.removeAttribute === 'function') {
             audio.removeAttribute('crossorigin');

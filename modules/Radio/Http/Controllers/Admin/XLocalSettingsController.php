@@ -29,6 +29,7 @@ class XLocalSettingsController extends Controller
                 'radio_seo_default_description' => Setting::get('radio_seo_default_description', 'Listen to live radio stations'),
                 'radio_seo_default_og_image' => Setting::get('radio_seo_default_og_image', ''),
                 'radio_seo_meta_keywords' => Setting::get('radio_seo_meta_keywords', 'radio, streaming, live'),
+                'radio_cs_whatsapp_number' => Setting::get('radio_cs_whatsapp_number', config('radio.customer_support.whatsapp_number')),
                 'genius_api_token' => Setting::get('genius_api_token', ''),
             ],
         ]);
@@ -56,6 +57,7 @@ class XLocalSettingsController extends Controller
             'radio_seo_default_description' => ['nullable', 'string', 'max:500'],
             'radio_seo_default_og_image' => ['nullable', 'string', 'max:2048'],
             'radio_seo_meta_keywords' => ['nullable', 'string', 'max:500'],
+            'radio_cs_whatsapp_number' => ['nullable', 'string', 'max:50'],
             'genius_api_token' => ['nullable', 'string', 'max:255'],
         ]);
 

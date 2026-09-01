@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['seo_default_description'] = Setting::get('radio_seo_default_description', 'Listen to live radio stations');
             $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');
             $siteSettings['seo_meta_keywords'] = Setting::get('radio_seo_meta_keywords', 'radio, streaming, live');
+            $siteSettings['radio_cs_whatsapp_number'] = Setting::get('radio_cs_whatsapp_number', config('radio.customer_support.whatsapp_number'));
         } catch (\Throwable) {
             // settings table not yet migrated
         }

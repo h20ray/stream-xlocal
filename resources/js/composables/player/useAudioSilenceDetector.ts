@@ -23,8 +23,39 @@ let hasTriggered = false;
 let currentStation: PlayerStation | null = null;
 let silenceCallback: ((station: PlayerStation) => void) | null = null;
 
+/**
+ * A resume() is in flight. Browsers reject a redundant resume() on an already
+ * resolving context and some implementations refuse to resume twice while a
+ * resume is pending; the interval sampler fires every second, so gate repeated
+ * resume calls behind this flag instead of spamming resume() on every tick.
+ */
+let resumeInFlight = false;
+
 const isMonitoring = ref(false);
 const silenceDuration = ref(0);
+
+/**
+ * Resume a suspended AudioContext at most once at a time. The analyser reads
+ * flat silence while the context is suspended, so a suspended context must be
+ * (re)started before dead-air sampling is meaningful — but resume() must not be
+ * spammed on every 1s tick while a resume is still settling.
+ */
+function resumeContextIfNeeded(context: AudioContext | null): void {
+    if (!context || context.state !== 'suspended' || resumeInFlight) {
+        return;
+    }
+
+    resumeInFlight = true;
+    context
+        .resume()
+        .catch(() => {
+            // Resume can fail on restricted environments (no user gesture yet,
+            // or an already-closing context) — monitoring simply stays suspended.
+        })
+        .finally(() => {
+            resumeInFlight = false;
+        });
+}
 
 /**
  * Lazy-initialize the Web Audio graph and connect the element to the analyser.
@@ -51,6 +82,8 @@ function getOrCreateAudioNodes(audio: HTMLAudioElement): AnalyserNode | null {
         if (!audioContext || audioContext.state === 'closed') {
             audioContext = new AudioContextClass();
         }
+
+        resumeContextIfNeeded(audioContext);
 
         if (!analyserNode) {
             analyserNode = audioContext.createAnalyser();
@@ -185,6 +218,8 @@ export function useAudioSilenceDetector() {
             return;
         }
 
+        resumeContextIfNeeded(audioContext);
+
         const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
         checkInterval = setInterval(() => {
@@ -208,6 +243,8 @@ export function useAudioSilenceDetector() {
 
                 return;
             }
+
+            resumeContextIfNeeded(audioContext);
 
             // The AudioContext can stay suspended until a user gesture resumes
             // it; a suspended analyser always reads flat silence, so a suspended
@@ -262,11 +299,34 @@ export function useAudioSilenceDetector() {
         }, 1000);
     }
 
+    function resetAudioNodesForTesting(): void {
+        stopMonitoring();
+        resumeInFlight = false;
+
+        // Tear the graph down only when the detector is not mid-session. A
+        // `MediaElementAudioSourceNode` is permanently bound to its element —
+        // once created it can never be recreated on the same element, so this
+        // reset must only run between test cases that use fresh elements.
+        if (sourceNode) {
+            try {
+                sourceNode.disconnect();
+            } catch {}
+
+            sourceNode = null;
+        }
+
+        analyserNode = null;
+        audioContext = null;
+        connectedElement = null;
+        isCrossOriginProbe = false;
+    }
+
     return {
         isMonitoring,
         silenceDuration,
         startMonitoring,
         stopMonitoring,
         calculateWaveformAmplitude,
+        resetAudioNodesForTesting,
     };
 }
