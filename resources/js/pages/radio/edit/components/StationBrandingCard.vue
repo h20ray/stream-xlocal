@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { Image as ImageIcon, Info, Trash2, Upload } from '@lucide/vue';
+import {
+    Image as ImageIcon,
+    Info,
+    Sparkles,
+    Trash2,
+    Upload,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -17,13 +23,26 @@ defineProps<{
 const emit = defineEmits<{
     (e: 'fileSelect', event: Event, field: string): void;
     (e: 'removeImage', field: string): void;
+    (e: 'openM3Studio'): void;
 }>();
 </script>
 
 <template>
     <Card class="border-border bg-card">
-        <CardHeader class="border-b border-border py-4">
+        <CardHeader
+            class="flex flex-row items-center justify-between border-b border-border py-3.5"
+        >
             <CardTitle>{{ $t('radio.stations.branding_media') }}</CardTitle>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-8 gap-1.5 border-primary/30 text-xs font-semibold text-primary hover:bg-primary/10"
+                @click="emit('openM3Studio')"
+            >
+                <Sparkles class="size-3.5" />
+                <span>{{ $t('radio.stations.m3_generator_btn') }}</span>
+            </Button>
         </CardHeader>
         <CardContent class="space-y-6 pt-4">
             <!-- Logo Upload -->
@@ -49,7 +68,7 @@ const emit = defineEmits<{
                             v-if="logoPreview"
                             :src="logoPreview"
                             class="size-full object-cover"
-                            alt="Logo preview"
+                            :alt="$t('radio.stations.m3_logo_preview')"
                         />
                         <ImageIcon
                             v-else
@@ -113,7 +132,7 @@ const emit = defineEmits<{
                             v-if="bannerPreview"
                             :src="bannerPreview"
                             class="size-full object-cover"
-                            alt="Banner preview"
+                            :alt="$t('radio.stations.m3_banner_preview')"
                         />
                         <ImageIcon
                             v-else

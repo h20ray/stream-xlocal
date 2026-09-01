@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Image as ImageIcon, Info, Wand2 } from '@lucide/vue';
+import {
+    Image as ImageIcon,
+    Info,
+    Sparkles,
+    Trash2,
+    Upload,
+    Wand2,
+} from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +39,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'update:rawTagsString', val: string): void;
     (e: 'fileSelect', event: Event, field: string): void;
+    (e: 'removeImage', field: string): void;
+    (e: 'openM3Studio'): void;
 }>();
 
 function handleAutoGenerateTags() {
@@ -185,6 +194,24 @@ function handleAutoGenerateTags() {
 
             <!-- Logo and cover banner uploads with cropping -->
             <div class="space-y-6">
+                <div
+                    class="flex items-center justify-between border-b border-border pb-2"
+                >
+                    <h3 class="text-sm font-semibold">
+                        {{ $t('radio.stations.branding_media') }}
+                    </h3>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="h-7 gap-1 border-primary/30 text-xs font-semibold text-primary hover:bg-primary/10"
+                        @click="emit('openM3Studio')"
+                    >
+                        <Sparkles class="size-3.5" />
+                        <span>{{ $t('radio.stations.m3_generator_btn') }}</span>
+                    </Button>
+                </div>
+
                 <!-- Logo upload -->
                 <div class="space-y-2">
                     <div class="flex items-center gap-1.5">
@@ -208,7 +235,7 @@ function handleAutoGenerateTags() {
                                 v-if="logoPreview"
                                 :src="logoPreview"
                                 class="size-full object-cover"
-                                :alt="$t('radio.stations.logo')"
+                                :alt="$t('radio.stations.m3_logo_preview')"
                             />
                             <ImageIcon
                                 v-else
@@ -216,12 +243,37 @@ function handleAutoGenerateTags() {
                             />
                         </div>
                         <div class="flex-1 space-y-1.5">
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                class="cursor-pointer"
-                                @change="emit('fileSelect', $event, 'logo')"
-                            />
+                            <div class="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="relative cursor-pointer overflow-hidden"
+                                >
+                                    <Upload class="mr-1 size-3" />
+                                    <span>{{
+                                        $t('radio.stations.upload_logo')
+                                    }}</span>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        class="absolute inset-0 cursor-pointer opacity-0"
+                                        @change="
+                                            emit('fileSelect', $event, 'logo')
+                                        "
+                                    />
+                                </Button>
+                                <Button
+                                    v-if="logoPreview"
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    class="text-red-500 hover:text-red-600"
+                                    @click="emit('removeImage', 'logo')"
+                                >
+                                    <Trash2 class="size-3" />
+                                </Button>
+                            </div>
                             <InputError :message="form.errors.logo" />
                         </div>
                     </div>
@@ -242,7 +294,7 @@ function handleAutoGenerateTags() {
                             </TooltipContent>
                         </Tooltip>
                     </div>
-                    <div class="flex flex-col gap-3">
+                    <div class="space-y-3">
                         <div
                             class="flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted shadow-inner"
                         >
@@ -250,22 +302,45 @@ function handleAutoGenerateTags() {
                                 v-if="bannerPreview"
                                 :src="bannerPreview"
                                 class="h-full w-full object-cover"
-                                :alt="$t('radio.stations.banner')"
+                                :alt="$t('radio.stations.m3_banner_preview')"
                             />
                             <ImageIcon
                                 v-else
                                 class="size-8 text-muted-foreground"
                             />
                         </div>
-                        <div class="space-y-1.5">
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                class="cursor-pointer"
-                                @change="emit('fileSelect', $event, 'banner')"
-                            />
-                            <InputError :message="form.errors.banner" />
+                        <div class="flex gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                class="relative cursor-pointer overflow-hidden"
+                            >
+                                <Upload class="mr-1 size-3" />
+                                <span>{{
+                                    $t('radio.stations.upload_banner')
+                                }}</span>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    class="absolute inset-0 cursor-pointer opacity-0"
+                                    @change="
+                                        emit('fileSelect', $event, 'banner')
+                                    "
+                                />
+                            </Button>
+                            <Button
+                                v-if="bannerPreview"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="text-red-500 hover:text-red-600"
+                                @click="emit('removeImage', 'banner')"
+                            >
+                                <Trash2 class="size-3" />
+                            </Button>
                         </div>
+                        <InputError :message="form.errors.banner" />
                     </div>
                 </div>
 

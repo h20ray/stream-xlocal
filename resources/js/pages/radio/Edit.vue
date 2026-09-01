@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import { useDateFormatter } from '@/composables/useDateFormatter';
+import AndoruM3ExpressiveStudio from '@/pages/radio/components/AndoruM3ExpressiveStudio.vue';
 import StationBrandingCard from './edit/components/StationBrandingCard.vue';
 import StationCropDialog from './edit/components/StationCropDialog.vue';
 import StationHeader from './edit/components/StationHeader.vue';
@@ -137,9 +138,14 @@ const {
     cropperOutputWidth,
     cropperOutputHeight,
     cropperTitle,
+    m3StudioOpen,
     handleFileSelect,
     handleCroppedImage,
     handleRemoveImage,
+    handleM3ApplyBanner,
+    handleM3ApplyLogo,
+    handleM3ApplyBoth,
+    handleM3SyncColor,
 } = useStationCropper(props.station, form);
 </script>
 
@@ -270,6 +276,7 @@ const {
                     :banner-preview="bannerPreview"
                     @file-select="handleFileSelect"
                     @remove-image="handleRemoveImage"
+                    @open-m3-studio="m3StudioOpen = true"
                 />
 
                 <StationPublishCard :form="form" />
@@ -285,6 +292,17 @@ const {
             :output-height="cropperOutputHeight"
             :title="cropperTitle"
             @crop="handleCroppedImage"
+        />
+
+        <!-- andoruM3 Expressive Studio Dialog -->
+        <AndoruM3ExpressiveStudio
+            v-model:open="m3StudioOpen"
+            :initial-image="logoPreview"
+            :initial-seed-color="form.primary_color"
+            @apply-banner="handleM3ApplyBanner"
+            @apply-logo="handleM3ApplyLogo"
+            @apply-both="handleM3ApplyBoth"
+            @sync-color="handleM3SyncColor"
         />
     </div>
 </template>
