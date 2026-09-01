@@ -3,6 +3,8 @@
 namespace Tests\Feature\Radio;
 
 use App\Models\Setting;
+use App\Models\User;
+use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -551,6 +553,50 @@ class TopChartTest extends TestCase
                     ->has('tracks', 2)
                     ->where('tracks.0.artwork_url', '/storage/artwork/'.md5('https://example.com/cover1/600x600bb.jpg').'.jpg')
                     ->where('tracks.1.artwork_url', '/storage/artwork/'.md5('https://example.com/cover2/600x600bb.jpg').'.jpg')
+                )
+            );
+    }
+
+    public function test_admin_recategorizing_track_excludes_it_from_top_chart(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        $admin = User::factory()->create([
+            'role' => UserRole::Admin,
+        ]);
+
+        $this->logPlay($station, 'Unwanted Ad Audio', 'Sponsor ABC', now()->subDays(1));
+        $this->logPlay($station, 'Real Hit Song', 'Artist XYZ', now()->subDays(1));
+
+        // Initial chart has 2 tracks
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page->has('tracks', 2))
+            );
+
+        // Admin marks the first item as an ad spot
+        $this->actingAs($admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'Unwanted Ad Audio',
+                'artist' => 'Sponsor ABC',
+                'new_type' => 'ad_spot',
+            ])
+            ->assertOk();
+
+        // Top chart now excludes the ad spot and only shows the real hit song
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', 'Real Hit Song')
                 )
             );
     }

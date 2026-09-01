@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +17,7 @@ class EnsureUserIsRadioManager
     {
         $user = $request->user();
 
-        if (! $user || ! in_array($user->role, [UserRole::RadioManager, UserRole::Editor, UserRole::Admin, UserRole::SuperAdmin], true)) {
+        if (! $user || ! $user->isRadioManager()) {
             abort(403);
         }
 

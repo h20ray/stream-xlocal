@@ -2,9 +2,7 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
-// The dialog uses the player for ducking and the radio state. Mock it so tests
-// can drive `state.station` / `state.isPlaying` and assert ducking.
-const { state, duck, unDuck } = vi.hoisted(() => {
+const { state, duck, unDuck, page } = vi.hoisted(() => {
     const state: {
         station: { id: number; name: string } | null;
         isPlaying: boolean;
@@ -13,15 +11,71 @@ const { state, duck, unDuck } = vi.hoisted(() => {
         isPlaying: false,
     };
 
+    const page: {
+        props: {
+            auth: {
+                user: { role: string } | null;
+                can: { radio: { manage: boolean } } | null;
+            };
+        };
+    } = {
+        props: {
+            auth: {
+                user: null,
+                can: { radio: { manage: false } },
+            },
+        },
+    };
+
     return {
         state,
         duck: vi.fn(),
         unDuck: vi.fn(),
+        page,
     };
 });
 
+vi.mock('@inertiajs/vue3', () => ({
+    usePage: () => page,
+    router: { reload: vi.fn() },
+    Link: {
+        props: ['href'],
+        template: '<a :href="href"><slot /></a>',
+    },
+}));
+
+vi.mock('vue-i18n', () => ({
+    useI18n: () => ({
+        t: (key: string) => key,
+    }),
+}));
+
+vi.mock('vue-sonner', () => ({
+    toast: {
+        success: vi.fn(),
+        error: vi.fn(),
+    },
+}));
+
 vi.mock('@/composables/useXLocalPlayer', () => ({
     useXLocalPlayer: () => ({ state, duck, unDuck }),
+}));
+
+vi.mock('@/routes/admin/radio/analytics', () => ({
+    recategorize: {
+        url: () => '/admin/radio/analytics/recategorize',
+    },
+}));
+
+vi.mock('./TrackPreviewDialogAdminActions.vue', () => ({
+    default: {
+        props: ['track', 'isReclassifying'],
+        emits: ['reclassify'],
+        template:
+            '<div class="admin-actions-stub">' +
+            'front.chart.admin_actions front.chart.mark_as_ad front.chart.exclude_track' +
+            '</div>',
+    },
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -102,6 +156,9 @@ describe('TrackPreviewDialog auto-play', () => {
         vi.clearAllMocks();
         state.station = null;
         state.isPlaying = false;
+        // Reset shared auth state so no test leaks its role/gate into the next.
+        page.props.auth.user = null;
+        page.props.auth.can = { radio: { manage: false } };
     });
 
     it('auto-plays the preview on open when no radio is playing', async () => {
@@ -170,5 +227,29 @@ describe('TrackPreviewDialog auto-play', () => {
         await nextTick();
 
         expect(play).not.toHaveBeenCalled();
+    });
+
+    it('hides admin quick actions for regular users', () => {
+        page.props.auth.can = { radio: { manage: false } };
+
+        const wrapper = mountWith({
+            open: true,
+            track,
+        });
+
+        expect(wrapper.text()).not.toContain('front.chart.admin_actions');
+    });
+
+    it('shows admin quick actions when the server grants radio manage', () => {
+        page.props.auth.can = { radio: { manage: true } };
+
+        const wrapper = mountWith({
+            open: true,
+            track,
+        });
+
+        expect(wrapper.text()).toContain('front.chart.admin_actions');
+        expect(wrapper.text()).toContain('front.chart.mark_as_ad');
+        expect(wrapper.text()).toContain('front.chart.exclude_track');
     });
 });

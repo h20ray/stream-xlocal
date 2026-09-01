@@ -10,9 +10,15 @@ import { getPublicStationUrl } from '@/lib/stationUrl';
 
 export type StationItem = StationLike;
 
-const props = defineProps<{
-    station: StationItem;
-}>();
+const props = withDefaults(
+    defineProps<{
+        station: StationItem;
+        showFrequency?: boolean;
+    }>(),
+    {
+        showFrequency: true,
+    },
+);
 
 const { play, pause, isStationPlaying, isStationLoading } = useXLocalPlayer();
 
@@ -23,9 +29,24 @@ function stationUrl(): string {
 function stationSubtitle(): string {
     const s = props.station;
 
-    // The frequency badge sits above this text, so this line is location only:
-    // city first, then country as a fallback when the city is unknown.
-    return s.city || s.country || '';
+    // Indonesian stations read naturally with a bare city (no country suffix);
+    // otherwise show "City - Country", falling back to genre/country alone.
+    const countryLower = s.country?.trim().toLowerCase();
+    const isIndonesia = countryLower === 'indonesia' || countryLower === 'id';
+
+    if (s.city) {
+        if (isIndonesia || !s.country) {
+            return s.city;
+        }
+
+        return `${s.city} - ${s.country}`;
+    }
+
+    if (isIndonesia) {
+        return s.genre || '';
+    }
+
+    return s.country || s.genre || '';
 }
 
 function handlePlayClick(e: MouseEvent): void {
@@ -66,14 +87,14 @@ function handlePlayClick(e: MouseEvent): void {
                 <StationPlaceholderIcon />
             </div>
 
-            <!-- Play button: slides up from bottom on hover -->
+            <!-- Play button: slides up from bottom on hover or stays visible when active -->
             <div
-                class="absolute right-2.5 bottom-2.5 translate-y-2 opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100"
-                :class="{
-                    'translate-y-0 opacity-100':
-                        isStationPlaying(station.id) ||
-                        isStationLoading(station.id),
-                }"
+                class="absolute right-2.5 bottom-2.5 transition-all duration-200 ease-out"
+                :class="
+                    isStationPlaying(station.id) || isStationLoading(station.id)
+                        ? 'translate-y-0 opacity-100'
+                        : 'translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100'
+                "
             >
                 <button
                     type="button"
@@ -116,7 +137,7 @@ function handlePlayClick(e: MouseEvent): void {
             </div>
             <div class="mt-0.5 flex items-center gap-1.5 overflow-hidden">
                 <StationFrequencyBadge
-                    v-if="station.frequency"
+                    v-if="showFrequency && station.frequency"
                     :frequency="station.frequency"
                     size="sm"
                     class="shrink-0"

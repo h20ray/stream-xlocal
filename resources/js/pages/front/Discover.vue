@@ -3,6 +3,8 @@ import { Head, router } from '@inertiajs/vue3';
 import { Loader2, Radio, Search, X } from '@lucide/vue';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import BannerSlider from '@/components/BannerSlider.vue';
+import XLocalStationCard from '@/components/front/XLocalStationCard.vue';
+import type { StationItem } from '@/components/front/XLocalStationCard.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,8 +18,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import DiscoverStationCard from './discover/components/DiscoverStationCard.vue';
-import type { StationItem } from './discover/components/DiscoverStationCard.vue';
 
 export interface CityStat {
     name: string;
@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
                 v-else
                 class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
             >
-                <DiscoverStationCard
+                <XLocalStationCard
                     v-for="station in stations.data"
                     :key="station.id"
                     :station="station"

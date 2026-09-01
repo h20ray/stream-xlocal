@@ -83,4 +83,20 @@ class User extends Authenticatable implements PasskeyUser
         return $this->belongsToMany(RadioStation::class, 'radio_station_follows', 'user_id', 'station_id')
             ->withTimestamps();
     }
+
+    /**
+     * Whether this user may manage radio analytics (re-categorization, merging).
+     *
+     * Single source of truth shared by the radio-manager middleware and the
+     * Inertia shared props so the client gate can never drift from the server.
+     */
+    public function isRadioManager(): bool
+    {
+        return in_array($this->role, [
+            UserRole::SuperAdmin,
+            UserRole::Admin,
+            UserRole::RadioManager,
+            UserRole::Editor,
+        ], true);
+    }
 }
