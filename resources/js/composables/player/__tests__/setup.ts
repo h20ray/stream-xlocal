@@ -32,6 +32,46 @@ class BroadcastChannelStub {
     }
 }
 
+/**
+ * In-memory localStorage stub.
+ *
+ * Node 26 gates the real `localStorage` behind `--localstorage-file`, so in
+ * vitest/happy-dom `globalThis.localStorage` is `undefined` unless that flag
+ * is passed. `artworkProxy.ts` and its tests assume a `Storage`-like API
+ * exists; install a minimal one when Node did not provide it.
+ */
+class LocalStorageStub implements Storage {
+    private store = new Map<string, string>();
+
+    get length(): number {
+        return this.store.size;
+    }
+
+    clear(): void {
+        this.store.clear();
+    }
+
+    getItem(key: string): string | null {
+        return this.store.get(key) ?? null;
+    }
+
+    key(index: number): string | null {
+        return Array.from(this.store.keys())[index] ?? null;
+    }
+
+    removeItem(key: string): void {
+        this.store.delete(key);
+    }
+
+    setItem(key: string, value: string): void {
+        this.store.set(key, String(value));
+    }
+}
+
+if (typeof globalThis.localStorage === 'undefined') {
+    globalThis.localStorage = new LocalStorageStub();
+}
+
 // @ts-expect-error happy-dom's Audio is a stub; the tests never use real audio.
 globalThis.Audio = AudioStub;
 globalThis.BroadcastChannel =
