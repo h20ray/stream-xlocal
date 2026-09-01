@@ -6,8 +6,10 @@ namespace Modules\Radio\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,30 +19,81 @@ use Modules\Radio\Models\RadioStation;
 class RadioController extends Controller
 {
     /**
-     * Display the radio homepage.
+     * Display the radio homepage with a soft-selling randomized discovery feed.
      */
     public function home(): Response
     {
-        $featured = RadioStation::public()
-            ->promoted('featured')
+        // 1. Fetch Priority Stations (Pro / Verified / Featured)
+        $priorityStations = RadioStation::public()
+            ->whereHas('activePromotions', function (Builder $query) {
+                $query->whereIn('type', ['premium', 'verified', 'featured']);
+            })
             ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers')
-            ->orderByDesc('id')
-            ->take(24)
+            ->inRandomOrder()
+            ->take(30)
             ->get();
 
-        $latest = RadioStation::public()
-            ->with(['metadataCache', 'category', 'routeAlias'])
+        $priorityIds = $priorityStations->pluck('id')->all();
+
+        // 2. Fetch General Stations
+        $generalStations = RadioStation::public()
+            ->when(! empty($priorityIds), fn (Builder $query) => $query->whereNotIn('id', $priorityIds))
+            ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers')
-            ->latest()
-            ->take(24)
+            ->inRandomOrder()
+            ->take(40)
             ->get();
+
+        // 3. Soft-Selling Interleaving: Blends priority stations naturally with general stations
+        $blended = $this->blendStationsSoftSelling($priorityStations, $generalStations, 48);
 
         return Inertia::render('front/Home', [
-            'featured' => StationResource::collection($featured)->resolve(),
-            'latest' => StationResource::collection($latest)->resolve(),
+            'stations' => StationResource::collection($blended)->resolve(),
+            'featured' => StationResource::collection($priorityStations)->resolve(),
+            'latest' => StationResource::collection($generalStations)->resolve(),
             'isLoading' => false,
         ]);
+    }
+
+    /**
+     * Blend priority stations with general stations to create an organic soft-selling discovery feed.
+     *
+     * @param  Collection<int, RadioStation>  $priority
+     * @param  Collection<int, RadioStation>  $general
+     * @return Collection<int, RadioStation>
+     */
+    protected function blendStationsSoftSelling(Collection $priority, Collection $general, int $limit = 48): Collection
+    {
+        $priorityList = $priority->shuffle()->values();
+        $generalList = $general->shuffle()->values();
+
+        /** @var Collection<int, RadioStation> $result */
+        $result = collect();
+        $pIdx = 0;
+        $gIdx = 0;
+        $pCount = $priorityList->count();
+        $gCount = $generalList->count();
+
+        while ($result->count() < $limit && ($pIdx < $pCount || $gIdx < $gCount)) {
+            // Place 1 priority station if available
+            if ($pIdx < $pCount && $result->count() < $limit) {
+                $result->push($priorityList->get($pIdx++));
+            }
+
+            // Interleave with 1-2 general stations
+            $generalTake = min(2, $gCount - $gIdx);
+            for ($i = 0; $i < $generalTake && $result->count() < $limit; $i++) {
+                $result->push($generalList->get($gIdx++));
+            }
+
+            // If no general stations remain, continue filling with remaining priority stations
+            if ($gIdx >= $gCount && $pIdx < $pCount && $result->count() < $limit) {
+                $result->push($priorityList->get($pIdx++));
+            }
+        }
+
+        return $result;
     }
 
     /**

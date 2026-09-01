@@ -203,7 +203,7 @@ onUnmounted(() => {
                             :alt="$t('profile.nav.my_profile')"
                         />
                         <AvatarFallback
-                            class="text-[9px] font-bold text-black dark:text-white"
+                            class="text-[9px] font-bold text-foreground"
                         >
                             {{ getInitials(page.props.auth.user?.name) }}
                         </AvatarFallback>

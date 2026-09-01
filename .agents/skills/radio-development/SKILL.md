@@ -162,8 +162,9 @@ When crawling, compiling, or generating station import datasets (e.g. for Jakart
    - Preserve niche keywords (e.g. *koplo*, *betawi*, *lenong*, *murottal*, *top 40*, *j-pop*, *campus*, *ihsg*) in `tags_list`.
 
 6. **Brand & Status Invariants**:
-   - Brand name casing MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
-   - Standard import status: `"status": "published"`, `"visibility": "public"`.
+   - **Brand Copy Casing**: Brand name casing in copy and UI strings MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
+   - **Component & Code Naming Authenticity**: Core shared frontend domain components, player composables, and module services MUST use the **`XLocal`** brand prefix in PascalCase (e.g. `XLocalStationCard.vue`, `XLocalRadioPlayer.vue`, `useXLocalPlayer.ts`, `XLocalListeningRewardService.php`, `XLocalRewardSettings.php`). Do not use generic names like `StationCard.vue` or `RadioPlayer.vue` for shared top-level components.
+   - **Standard import status**: `"status": "published"`, `"visibility": "public"`.
 
 7. **Station Title (`name`) & Frequency Field Invariants**:
    - **Clean Station Name**: The `name` field MUST NOT contain frequency numbers (e.g. use `Gajahmada FM`, `Radio Imelda FM`, `X Channel FM`, `Ardan FM`, `Prambors FM` instead of `Gajahmada FM 102.4`, `X Channel FM 102.3`).

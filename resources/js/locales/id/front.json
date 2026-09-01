@@ -10,11 +10,14 @@
         "title": "Saluran Pilihan"
     },
     "chart": {
+        "admin_actions": "Aksi Admin",
         "badge": "Peringkat Langsung",
         "empty_subtitle": "Setelah stasiun mulai memutar lagu, Top 40 akan muncul di sini.",
         "empty_title": "Chart sedang disiapkan",
+        "exclude_track": "Keluarkan dari Top 40",
         "listen_on": "Dengarkan di",
         "load_error": "Kami tidak dapat memuat Top Chart saat ini.",
+        "mark_as_ad": "Tandai sbg Iklan",
         "movement": {
             "down": "Turun dari minggu lalu",
             "new": "Pendatang baru",
@@ -25,10 +28,13 @@
         "plays": "Putar",
         "preview_toggle": "Putar atau jeda pratinjau",
         "preview_unavailable": "Pratinjau tidak tersedia untuk lagu ini.",
+        "recategorize_error": "Gagal memperbarui klasifikasi trek.",
+        "recategorize_success": "Trek berhasil diklasifikasikan ulang dan dikeluarkan dari Top 40.",
         "retry": "Coba Lagi",
         "subtitle": "40 lagu yang paling banyak diputar di semua stasiun minggu ini.",
         "title": "Top Chart",
-        "tracked": "{count} lagu masuk chart"
+        "tracked": "{count} lagu masuk chart",
+        "view_in_analytics": "Lihat di Analisis"
     },
     "discovery": {
         "all_cities": "Semua Kota",
