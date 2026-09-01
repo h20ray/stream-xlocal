@@ -382,7 +382,7 @@ async function handleCreateNetwork() {
                         {{ $t('radio.stations.create_network_desc') }}
                     </DialogDescription>
                 </DialogHeader>
-                <div class="space-y-4 py-3">
+                <div class="space-y-4">
                     <div class="space-y-2">
                         <Label for="quick_network_name">
                             {{ $t('radio.stations.network_name') }}
@@ -397,7 +397,7 @@ async function handleCreateNetwork() {
                         />
                     </div>
                 </div>
-                <DialogFooter class="gap-2 sm:gap-0">
+                <DialogFooter>
                     <Button
                         type="button"
                         variant="outline"

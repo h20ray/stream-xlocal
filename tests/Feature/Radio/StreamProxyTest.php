@@ -111,6 +111,36 @@ class StreamProxyTest extends TestCase
         $this->assertEquals($this->station->stream_url, $streamUrl);
     }
 
+    public function test_stream_proxy_returns_direct_url_under_built_in_dev_server(): void
+    {
+        StreamProxyController::$isBuiltInDevServer = true;
+
+        try {
+            Setting::set('radio_stream_protection_enabled', 'true');
+
+            $streamUrl = StreamProxyController::getCloakedStreamUrl($this->station);
+
+            $this->assertSame($this->station->stream_url, $streamUrl);
+            $this->assertStringNotContainsString('live-stream', $streamUrl);
+            $this->assertStringContainsString('stream.tujuhcahaya.com', $streamUrl);
+        } finally {
+            StreamProxyController::$isBuiltInDevServer = null;
+        }
+    }
+
+    public function test_stream_proxy_endpoint_redirects_to_upstream_under_built_in_dev_server(): void
+    {
+        StreamProxyController::$isBuiltInDevServer = true;
+
+        try {
+            $response = $this->get("/radio/{$this->station->slug}/live-stream");
+
+            $response->assertRedirect($this->station->stream_url);
+        } finally {
+            StreamProxyController::$isBuiltInDevServer = null;
+        }
+    }
+
     public function test_radiojar_stations_use_the_proxy_like_any_other_provider(): void
     {
         Setting::set('radio_stream_protection_enabled', 'false');
@@ -189,6 +219,28 @@ class StreamProxyTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertTrue($response->headers->has('X-Accel-Redirect'));
         $this->assertStringStartsWith('/internal-stream-proxy?url=', $response->headers->get('X-Accel-Redirect'));
+    }
+
+    public function test_stream_proxy_returns_cors_headers(): void
+    {
+        Setting::set('radio_stream_protection_enabled', 'false');
+        $this->stubUpstreamStream();
+
+        $response = $this->get("/radio/{$this->station->slug}/live-stream");
+
+        $response->assertStatus(200);
+        $this->assertSame('*', $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertSame('GET, HEAD, OPTIONS', $response->headers->get('Access-Control-Allow-Methods'));
+    }
+
+    public function test_stream_proxy_handles_options_preflight(): void
+    {
+        $response = $this->call('OPTIONS', "/radio/{$this->station->slug}/live-stream");
+
+        $response->assertStatus(204);
+        $this->assertSame('*', $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertSame('GET, HEAD, OPTIONS', $response->headers->get('Access-Control-Allow-Methods'));
+        $this->assertSame('*', $response->headers->get('Access-Control-Allow-Headers'));
     }
 
     /**

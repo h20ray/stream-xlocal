@@ -70,11 +70,81 @@ function setCleanupHooks(
     (audio as any).__beforeUnloadCleanup = beforeUnloadCleanup;
 }
 
+/**
+ * Check if the stream URL is a local backend proxy endpoint (/radio/.../live-stream).
+ */
+export function isLocalProxyUrl(url: string): boolean {
+    if (!url) {
+        return false;
+    }
+
+    try {
+        const origin =
+            typeof window !== 'undefined'
+                ? window.location.origin
+                : 'http://localhost';
+        const parsed = new URL(url, origin);
+
+        return (
+            parsed.pathname.startsWith('/radio/') &&
+            parsed.pathname.includes('/live-stream')
+        );
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Safely update the audio source with dynamic crossOrigin mode.
+ * Ensures crossOrigin is configured BEFORE the new src is loaded, and
+ * completely detaches the previous source to prevent CORS latching.
+ */
+export function setAudioSource(
+    audio: HTMLAudioElement,
+    url: string,
+    crossOrigin: 'anonymous' | null = 'anonymous',
+): void {
+    try {
+        audio.pause();
+    } catch {
+        // Ignore pause errors
+    }
+
+    // Detach old source cleanly
+    if (typeof audio.removeAttribute === 'function') {
+        audio.removeAttribute('src');
+    }
+
+    audio.src = '';
+
+    if (crossOrigin) {
+        audio.crossOrigin = crossOrigin;
+    } else {
+        if (typeof audio.removeAttribute === 'function') {
+            audio.removeAttribute('crossorigin');
+        }
+
+        audio.crossOrigin = null;
+    }
+
+    audio.src = url;
+
+    if (typeof audio.load === 'function') {
+        try {
+            audio.load();
+        } catch {
+            // Ignore load errors
+        }
+    }
+}
+
 export function useAudioElement() {
     return {
         getAudio,
         prepareElement,
         destroyAudio,
         setCleanupHooks,
+        setAudioSource,
+        isLocalProxyUrl,
     };
 }

@@ -3,9 +3,20 @@
 namespace Modules\Radio\Services;
 
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\Analytics\TrackSanitizer;
 
 class IcyMetadataExtractor
 {
+    public function __construct(
+        protected ?TrackSanitizer $sanitizer = null,
+    ) {
+        // TrackSanitizer has no constructor dependencies (it uses facades at
+        // call time), so a plain `new` keeps this class constructible outside
+        // the container — e.g. in a pure unit test — while Laravel still
+        // auto-resolves it when injected.
+        $this->sanitizer = $this->sanitizer ?? new TrackSanitizer;
+    }
+
     /**
      * Hard wall-clock cap for the whole probe. A stalled stream must never pin a
      * PHP worker past this (the per-read timeout alone can stack: readExact tries
@@ -86,7 +97,7 @@ class IcyMetadataExtractor
 
         // Parse StreamTitle='Artist - Title';
         if (preg_match('/StreamTitle=\'(.*?)\';/i', $metadataString, $matches)) {
-            $titleAndArtist = $matches[1];
+            $titleAndArtist = $this->sanitizer->stripBroadcastJunk($matches[1]);
             $parts = explode(' - ', $titleAndArtist, 2);
 
             if (count($parts) === 2) {

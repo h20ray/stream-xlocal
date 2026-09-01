@@ -29,8 +29,10 @@ const siteIcon = computed(() => {
         />
         <AppLogoIcon v-else class="size-7 text-zinc-900 dark:text-zinc-100" />
     </div>
-    <div class="ml-1 grid flex-1 overflow-hidden text-left text-sm">
-        <span class="mb-0.5 truncate leading-tight font-semibold">
+    <div class="ml-1.5 flex flex-1 items-center overflow-hidden text-left">
+        <span
+            class="truncate text-base font-bold tracking-tight text-foreground sm:text-lg"
+        >
             {{ siteTitle }}
         </span>
     </div>

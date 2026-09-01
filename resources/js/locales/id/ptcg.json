@@ -111,7 +111,8 @@
     "coins_claimed": "+{coins} Koin Diklaim!",
     "nav": {
         "binder": "Binder Kartu",
-        "pack_shop": "Kios Paket"
+        "pack_shop": "Kios Paket",
+        "title": "Trading Card"
     },
     "next_daily_claim": "Klaim berikutnya dalam",
     "pack_shop": {

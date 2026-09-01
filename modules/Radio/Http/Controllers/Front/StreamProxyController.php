@@ -17,6 +17,26 @@ class StreamProxyController extends Controller
      * Tokens are valid for 24–25 hours and rounded down to 1-hour time windows
      * so that repeated serialization produces a stable URL without thrashing.
      */
+    /**
+     * Whether PHP's built-in dev server (php artisan serve) is serving the
+     * request. The dev server is single-threaded, so the streaming proxy path
+     * would block the entire application for the lifetime of the stream; both
+     * URL emission and the stream endpoint switch to the direct upstream.
+     *
+     * Nullable so tests can force the branch; falls back to the real runtime
+     * SAPI detection when not overridden.
+     */
+    public static ?bool $isBuiltInDevServer = null;
+
+    public static function isBuiltInDevServer(): bool
+    {
+        // Only the single-threaded PHP built-in server is exempt, and only in a
+        // local environment. A misconfigured production that happens to run
+        // `php -S` must never leak the raw upstream URL or skip the token gate.
+        return self::$isBuiltInDevServer
+            ?? (php_sapi_name() === 'cli-server' && app()->environment('local'));
+    }
+
     public static function generateToken(int $stationId, int $ttlSeconds = 86400): string
     {
         $expires = $ttlSeconds >= 3600
@@ -67,6 +87,18 @@ class StreamProxyController extends Controller
             return $station->stream_url;
         }
 
+        // PHP's built-in dev server (php artisan serve) is single-threaded, so
+        // stream() short-circuits to a redirect to the upstream instead of
+        // streaming endless bytes (which would block the whole app). The browser
+        // then follows the redirect cross-origin with no CORS headers, and Web
+        // Audio zeroes out the media source. Hand the direct upstream URL to the
+        // player instead; the player detects the cross-origin stream and skips
+        // Web Audio monitoring rather than mis-reporting dead air. Production
+        // web servers (nginx/apache) always use the proxied bytes path.
+        if (self::isBuiltInDevServer()) {
+            return $station->stream_url;
+        }
+
         $protectionEnabled = filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN);
         $identifier = $station->slug ?: (string) $station->id;
 
@@ -84,6 +116,15 @@ class StreamProxyController extends Controller
      */
     public function stream(Request $request, string $station): mixed
     {
+        if ($request->isMethod('OPTIONS')) {
+            return response('', 204, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+                'Access-Control-Max-Age' => '86400',
+            ]);
+        }
+
         if (session()->isStarted()) {
             session()->save();
         }
@@ -92,8 +133,12 @@ class StreamProxyController extends Controller
             ->orWhere('id', is_numeric($station) ? (int) $station : 0)
             ->firstOrFail();
 
-        if (php_sapi_name() === 'cli-server') {
-            return redirect()->away($stationModel->stream_url);
+        if (self::isBuiltInDevServer()) {
+            return redirect()->away($stationModel->stream_url, 302, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+            ]);
         }
 
         $stationProxyEnabled = filter_var($stationModel->settings_json['stream_proxy_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
@@ -101,7 +146,11 @@ class StreamProxyController extends Controller
         if (! $stationProxyEnabled) {
             return response()->json([
                 'error' => 'Stream proxy is disabled for this station.',
-            ], 403);
+            ], 403, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+            ]);
         }
 
         $protectionEnabled = filter_var(Setting::get('radio_stream_protection_enabled', 'true'), FILTER_VALIDATE_BOOLEAN);
@@ -111,7 +160,11 @@ class StreamProxyController extends Controller
             if (! self::validateToken($stationModel->id, $token)) {
                 return response()->json([
                     'error' => 'Invalid or expired stream playback token.',
-                ], 403);
+                ], 403, [
+                    'Access-Control-Allow-Origin' => '*',
+                    'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                    'Access-Control-Allow-Headers' => '*',
+                ]);
             }
         }
 
@@ -143,6 +196,9 @@ class StreamProxyController extends Controller
                 'Expires' => '0',
                 'X-Content-Type-Options' => 'nosniff',
                 'X-Accel-Buffering' => 'no',
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
             ]);
         }
 
@@ -154,7 +210,11 @@ class StreamProxyController extends Controller
         if (! $fp) {
             return response()->json([
                 'error' => 'Audio stream unavailable.',
-            ], 502);
+            ], 502, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+            ]);
         }
 
         return new StreamedResponse(function () use ($fp) {
@@ -208,6 +268,8 @@ class StreamProxyController extends Controller
             'X-Accel-Buffering' => 'no',
             'Accept-Ranges' => 'none',
             'Access-Control-Allow-Origin' => '*',
+            'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+            'Access-Control-Allow-Headers' => '*',
         ]);
     }
 
