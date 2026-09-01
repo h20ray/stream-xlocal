@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { router, usePage } from '@inertiajs/vue3';
 import { Music, Pause, Play } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,9 +13,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
+import { recategorize } from '@/routes/admin/radio/analytics';
 import ServiceIcon from './ServiceIcon.vue';
 import type { ServiceName } from './ServiceIcon.vue';
+import TrackPreviewDialogAdminActions from './TrackPreviewDialogAdminActions.vue';
 import type { ChartTrack } from './types';
+
+type RadioCan = { manage?: boolean };
 
 const props = defineProps<{
     open: boolean;
@@ -23,6 +30,8 @@ const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
 }>();
 
+const { t } = useI18n();
+const page = usePage();
 const { state, duck, unDuck } = useXLocalPlayer();
 
 const audio = ref<HTMLAudioElement | null>(null);
@@ -30,6 +39,16 @@ const isPlaying = ref(false);
 const isStarting = ref(false);
 const progress = ref(0);
 const pendingAutoPlay = ref(false);
+const isReclassifying = ref(false);
+const reclassifyController = ref<AbortController | null>(null);
+
+// The server shares the authoritative radio-manager gate; never duplicate the
+// role list client-side so the UI can't drift from the middleware.
+const isAdmin = computed(() => {
+    const can = page.props.auth?.can as { radio?: RadioCan } | null | undefined;
+
+    return Boolean(can?.radio?.manage);
+});
 
 interface Service {
     key: ServiceName;
@@ -114,6 +133,71 @@ function togglePreview(): void {
     playPreview();
 }
 
+async function handleReclassify(newType: string): Promise<void> {
+    if (!props.track || isReclassifying.value) {
+        return;
+    }
+
+    isReclassifying.value = true;
+    const controller = new AbortController();
+    reclassifyController.value = controller;
+
+    try {
+        const csrfToken =
+            (
+                document.querySelector(
+                    'meta[name="csrf-token"]',
+                ) as HTMLMetaElement
+            )?.content || '';
+
+        const res = await fetch(recategorize.url(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                title: props.track.title,
+                artist: props.track.artist,
+                new_type: newType,
+            }),
+            signal: controller.signal,
+        });
+
+        if (!res.ok) {
+            const body = (await res.json().catch(() => ({}))) as {
+                message?: string;
+            };
+
+            throw new Error(body.message ?? `HTTP ${res.status}`);
+        }
+
+        toast.success(t('front.chart.recategorize_success'));
+        stopPreview();
+        emit('update:open', false);
+        router.reload({ only: ['tracks'] });
+    } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') {
+            return;
+        }
+
+        console.error('Failed to recategorize track:', e);
+        toast.error(t('front.chart.recategorize_error'));
+    } finally {
+        reclassifyController.value = null;
+        isReclassifying.value = false;
+    }
+}
+
+// Abort any in-flight re-categorization when the dialog is torn down so a stale
+// success toast / router.reload can never fire after close.
+onUnmounted(() => {
+    reclassifyController.value?.abort();
+    reclassifyController.value = null;
+});
+
 // Reset the player whenever the dialog closes, re-opens, or the track changes.
 // `immediate` also covers mounting the dialog already open. After resetting,
 // auto-start the preview when the dialog opens — but only while no radio stream
@@ -166,12 +250,18 @@ function onEnded(): void {
         :open="open"
         @update:open="(value: boolean) => emit('update:open', value)"
     >
-        <DialogContent class="sm:max-w-md">
-            <DialogHeader>
-                <DialogTitle class="text-left">
+        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-md">
+            <DialogHeader class="space-y-1">
+                <DialogTitle
+                    class="line-clamp-2 text-left text-base leading-snug font-bold break-words sm:text-lg"
+                    :title="track?.title"
+                >
                     {{ track?.title }}
                 </DialogTitle>
-                <DialogDescription class="text-left">
+                <DialogDescription
+                    class="truncate text-left text-xs text-muted-foreground sm:text-sm"
+                    :title="track?.artist"
+                >
                     {{ track?.artist }}
                 </DialogDescription>
             </DialogHeader>
@@ -212,6 +302,7 @@ function onEnded(): void {
                     <div class="min-w-0 flex-1">
                         <p
                             class="mb-1.5 truncate text-xs font-medium text-muted-foreground"
+                            :title="`${track.artist} — ${track.title}`"
                         >
                             {{ track.artist }} — {{ track.title }}
                         </p>
@@ -244,6 +335,14 @@ function onEnded(): void {
                 >
                     {{ $t('front.chart.preview_unavailable') }}
                 </p>
+
+                <!-- Admin Quick Actions (server-gated; radio managers / admins only) -->
+                <TrackPreviewDialogAdminActions
+                    v-if="isAdmin"
+                    :track="track"
+                    :is-reclassifying="isReclassifying"
+                    @reclassify="handleReclassify"
+                />
 
                 <!-- Listen on -->
                 <div class="space-y-2">

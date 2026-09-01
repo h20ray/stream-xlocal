@@ -179,4 +179,70 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Cruel Summer', $sanitized10['title']);
         $this->assertSame('Taylor Swift', $sanitized10['artist']);
     }
+
+    public function test_strips_radio_album_soundtrack_single_and_remaster_tags(): void
+    {
+        // Taylor Swift Alb. tag (the user's exact case)
+        $s1 = $this->sanitizer->sanitize("All Too Well (Taylor's Version) (Alb.red Taylor's Version '2021)", 'Taylor Swift');
+        $this->assertSame("All Too Well (Taylor's Version)", $s1['title']);
+        $this->assertSame('Taylor Swift', $s1['artist']);
+
+        // Bracketed Alb. tag
+        $s2 = $this->sanitizer->sanitize('Cruel Summer [Alb. Lover]', 'Taylor Swift');
+        $this->assertSame('Cruel Summer', $s2['title']);
+        $this->assertSame('Taylor Swift', $s2['artist']);
+
+        // OST tag
+        $s3 = $this->sanitizer->sanitize('Takkan Berpaling Dari-Mu (Ost. Para Pencari Tuhan)', 'Rossa');
+        $this->assertSame('Takkan Berpaling Dari-Mu', $s3['title']);
+        $this->assertSame('Rossa', $s3['artist']);
+
+        // Single tag with year
+        $s4 = $this->sanitizer->sanitize('Tak Ingin Usai (Single 2022)', 'Keisya Levronka');
+        $this->assertSame('Tak Ingin Usai', $s4['title']);
+        $this->assertSame('Keisya Levronka', $s4['artist']);
+
+        // Album Version tag
+        $s5 = $this->sanitizer->sanitize('Hati-Hati di Jalan (Album Version)', 'Tulus');
+        $this->assertSame('Hati-Hati di Jalan', $s5['title']);
+        $this->assertSame('Tulus', $s5['artist']);
+
+        // Remastered tag
+        $s6 = $this->sanitizer->sanitize('In the End (2020 Remaster)', 'Linkin Park');
+        $this->assertSame('In the End', $s6['title']);
+        $this->assertSame('Linkin Park', $s6['artist']);
+
+        // Rec. tag — the period is what distinguishes the tag from words like "Recording"
+        $s7 = $this->sanitizer->sanitize('Matahariku (Rec. 2021)', 'Penyanyi');
+        $this->assertSame('Matahariku', $s7['title']);
+        $this->assertSame('Penyanyi', $s7['artist']);
+
+        // Rel. tag
+        $s8 = $this->sanitizer->sanitize('Bintang (Rel. 2019)', 'Penyanyi');
+        $this->assertSame('Bintang', $s8['title']);
+        $this->assertSame('Penyanyi', $s8['artist']);
+    }
+
+    public function test_preserves_bracketed_words_that_share_tag_prefixes(): void
+    {
+        // "rec" only reads as a tag with a period; "Recording" is a legit word.
+        $s1 = $this->sanitizer->sanitize('Lagu (Recording Sessions 2021)', 'Penyanyi');
+        $this->assertSame('Lagu (Recording Sessions 2021)', $s1['title']);
+        $this->assertSame('Penyanyi', $s1['artist']);
+
+        // "rel" only reads as a tag with a period; "Relaxing" is a legit word.
+        $s2 = $this->sanitizer->sanitize('Dreams (Relaxing Piano)', 'Komposer');
+        $this->assertSame('Dreams (Relaxing Piano)', $s2['title']);
+        $this->assertSame('Komposer', $s2['artist']);
+
+        // "alb" must not eat words like "Albatross".
+        $s3 = $this->sanitizer->sanitize('Hujan (Albatross)', 'Penyanyi');
+        $this->assertSame('Hujan (Albatross)', $s3['title']);
+        $this->assertSame('Penyanyi', $s3['artist']);
+
+        // "ost" must not eat words like "Ostrich".
+        $s4 = $this->sanitizer->sanitize('Burung (Ostrich Tales)', 'Penyanyi');
+        $this->assertSame('Burung (Ostrich Tales)', $s4['title']);
+        $this->assertSame('Penyanyi', $s4['artist']);
+    }
 }

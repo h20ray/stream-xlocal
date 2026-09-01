@@ -39,13 +39,22 @@ class TrackSanitizer
      * @var list<string>
      */
     protected array $noisePatterns = [
-        '/\s*[\(\[]official\s+(video|audio|music\s+video|lyric\s+video|hd)[\)\]]/i',
-        '/\s*[\(\[]lyric\s+video[\)\]]/i',
-        '/\s*[\(\[]hd[\)\]]/i',
-        '/\s*[\(\[]hq[\)\]]/i',
-        '/\s*[\(\[]mv[\)\]]/i',
-        '/\s*[\(\[]4k[\)\]]/i',
-        '/\s*-\s*official\s+video/i',
+        '/\s*[\(\[]official\s+(video|audio|music\s+video|lyric\s+video|hd)[\)\]]/iu',
+        '/\s*[\(\[]lyric\s+video[\)\]]/iu',
+        '/\s*[\(\[]hd[\)\]]/iu',
+        '/\s*[\(\[]hq[\)\]]/iu',
+        '/\s*[\(\[]mv[\)\]]/iu',
+        '/\s*[\(\[]4k[\)\]]/iu',
+        '/\s*-\s*official\s+(?:video|audio)/iu',
+        '/\s*[\(\[]\s*\balb(?:\.\s*|um\b|\b)[^)\]]*[\)\]]/iu',
+        '/\s*[\(\[]\s*\bost(?:\.\s*|\b)[^)\]]*[\)\]]/iu',
+        '/\s*[\(\[]\s*\bsingle\b(?:\s+[\'’]?\d{2,4})?\s*[\)\]]/iu',
+        '/\s*[\(\[]\s*\brec\.\s*[^)\]]*[\)\]]/iu',
+        '/\s*[\(\[]\s*\brel\.\s*[^)\]]*[\)\]]/iu',
+        '/\s*[\(\[]\s*(?:explicit|clean)(?:\s+version)?\s*[\)\]]/iu',
+        '/\s*[\(\[]\s*(?:(?:19|20)\d{2}\s+)?remaster(?:ed)?(?:\s+(?:19|20)\d{2})?\s*[\)\]]/iu',
+        '/\s*-\s*(?:(?:19|20)\d{2}\s+)?remaster(?:ed)?(?:\s+(?:19|20)\d{2})?\b/iu',
+        '/\s*[\(\[]\s*[\'’]?(?:19|20)\d{2}\s*[\)\]]/iu',
     ];
 
     /**

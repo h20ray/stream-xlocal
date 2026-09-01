@@ -49,14 +49,17 @@ const emit = defineEmits<{
             <CardContent class="space-y-4">
                 <div class="flex items-center justify-between border-b pb-4">
                     <div>
-                        <Label class="text-sm font-semibold text-foreground">{{
-                            $t('radio.stations.premium_station')
-                        }}</Label>
+                        <Label
+                            for="is_premium"
+                            class="cursor-pointer text-sm font-semibold text-foreground"
+                            >{{ $t('radio.stations.premium_station') }}</Label
+                        >
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.premium_station_desc') }}
                         </p>
                     </div>
                     <Checkbox
+                        id="is_premium"
                         v-model:checked="form.is_premium"
                         :key="form.is_premium ? 'enabled' : 'disabled'"
                     />
@@ -531,14 +534,17 @@ const emit = defineEmits<{
             <CardContent class="space-y-4">
                 <div class="flex items-center justify-between border-b pb-4">
                     <div>
-                        <Label class="text-sm font-semibold text-foreground">{{
-                            $t('radio.stations.verified_station')
-                        }}</Label>
+                        <Label
+                            for="is_verified"
+                            class="cursor-pointer text-sm font-semibold text-foreground"
+                            >{{ $t('radio.stations.verified_station') }}</Label
+                        >
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.verified_station_desc') }}
                         </p>
                     </div>
                     <Checkbox
+                        id="is_verified"
                         v-model:checked="form.is_verified"
                         :key="form.is_verified ? 'enabled' : 'disabled'"
                     />

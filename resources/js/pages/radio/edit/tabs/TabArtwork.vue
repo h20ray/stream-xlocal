@@ -44,14 +44,17 @@ const emit = defineEmits<{
             <CardContent class="space-y-4">
                 <div class="flex items-center justify-between border-b pb-4">
                     <div>
-                        <label class="text-sm font-semibold text-foreground">{{
-                            $t('radio.stations.artwork_enabled')
-                        }}</label>
+                        <Label
+                            for="supports_artwork"
+                            class="cursor-pointer text-sm font-semibold text-foreground"
+                            >{{ $t('radio.stations.artwork_enabled') }}</Label
+                        >
                         <p class="text-xs text-muted-foreground">
                             {{ $t('radio.stations.supports_artwork_desc') }}
                         </p>
                     </div>
                     <Checkbox
+                        id="supports_artwork"
                         v-model:checked="form.supports_artwork"
                         :key="form.supports_artwork ? 'enabled' : 'disabled'"
                     />

@@ -18,6 +18,7 @@ use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Models\RadioTrackVariant;
 use Modules\Radio\Services\Analytics\ContentClassifier;
 use Modules\Radio\Services\Analytics\ItunesTrackLookup;
+use Modules\Radio\Services\Analytics\TopChartService;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -197,6 +198,35 @@ class StationAnalyticsController extends Controller
                 ];
             });
 
+        $geographicBreakdown = [
+            'cities' => RadioStation::public()
+                ->whereNotNull('city')
+                ->where('city', '!=', '')
+                ->when($numericStationId !== null, fn ($q) => $q->where('id', $numericStationId))
+                ->select('city', DB::raw('count(*) as count'))
+                ->groupBy('city')
+                ->orderByDesc('count')
+                ->limit(8)
+                ->get()
+                ->map(fn ($item) => [
+                    'name' => (string) $item->city,
+                    'count' => (int) $item->getAttribute('count'),
+                ]),
+            'countries' => RadioStation::public()
+                ->whereNotNull('country')
+                ->where('country', '!=', '')
+                ->when($numericStationId !== null, fn ($q) => $q->where('id', $numericStationId))
+                ->select('country', DB::raw('count(*) as count'))
+                ->groupBy('country')
+                ->orderByDesc('count')
+                ->limit(8)
+                ->get()
+                ->map(fn ($item) => [
+                    'name' => (string) $item->country,
+                    'count' => (int) $item->getAttribute('count'),
+                ]),
+        ];
+
         return Inertia::render('radio/Analytics', [
             'filters' => [
                 'timeframe' => $timeframe,
@@ -216,6 +246,7 @@ class StationAnalyticsController extends Controller
             'listenersTrend' => $listenersTrend,
             'hourlyDistribution' => $hourlyDistribution,
             'stationBreakdown' => $stationBreakdown,
+            'geographicBreakdown' => $geographicBreakdown,
             'stations' => $allStations->map(fn ($s) => [
                 'id' => (string) $s->id,
                 'name' => $s->name,
@@ -536,13 +567,25 @@ class StationAnalyticsController extends Controller
 
         $updatedCount = DB::transaction(function () use ($validated) {
             $artist = $validated['artist'] ?? '';
-            $query = RadioSongHistory::where('title', $validated['title']);
-            if (empty($artist)) {
-                $query->where(function ($q) {
-                    $q->whereNull('artist')->orWhere('artist', '');
-                });
-            } else {
-                $query->where('artist', $artist);
+            $title = $validated['title'];
+
+            $query = RadioSongHistory::where(function ($q) use ($title, $artist) {
+                $q->where('title', $title);
+                if (empty($artist)) {
+                    $q->where(function ($sub) {
+                        $sub->whereNull('artist')->orWhere('artist', '');
+                    });
+                } else {
+                    $q->where('artist', $artist);
+                }
+            });
+
+            $parentTrack = RadioTrack::where('canonical_title', $title)
+                ->when(! empty($artist), fn ($q) => $q->where('canonical_artist', $artist))
+                ->first();
+
+            if ($parentTrack) {
+                $query->orWhere('track_id', $parentTrack->id);
             }
 
             $count = $query->update(['content_type' => $validated['new_type']]);
@@ -551,10 +594,10 @@ class StationAnalyticsController extends Controller
                 RadioSanitizationRule::updateOrCreate(
                     [
                         'rule_type' => 'track_variant',
-                        'pattern_from' => mb_strtolower($validated['title']),
+                        'pattern_from' => mb_strtolower($title),
                     ],
                     [
-                        'replacement_to' => $validated['title'],
+                        'replacement_to' => $title,
                         'is_active' => true,
                         'notes' => "Re-categorized to {$validated['new_type']} by admin",
                     ]
@@ -563,6 +606,11 @@ class StationAnalyticsController extends Controller
 
             return $count;
         });
+
+        // Invalidate Top Chart cached rankings across all limits so changes
+        // reflect immediately and movement comparisons never mix sanitization
+        // rule sets across cache generations.
+        TopChartService::flushCache();
 
         return response()->json([
             'message' => 'Metadata re-categorized successfully.',

@@ -6,7 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import GeoIpCard from '@/pages/radio/settings/GeoIpCard.vue';
+import type { GeoIpDatabaseInfo } from '@/pages/radio/settings/GeoIpCard.vue';
 import { update as radioSettingsUpdate } from '@/routes/admin/radio/settings';
+
+export type { GeoIpDatabaseInfo } from '@/pages/radio/settings/GeoIpCard.vue';
 
 export interface SettingsData {
     radio_cache_ttl: number;
@@ -16,8 +20,11 @@ export interface SettingsData {
     radio_retry_count: number;
     radio_stream_protection_enabled?: boolean;
     radio_stream_offloading_enabled?: boolean;
+    radio_geoip_enabled?: boolean;
     radio_cs_whatsapp_number?: string;
     genius_api_token?: string;
+    maxmind_license_key?: string;
+    geoip_database?: GeoIpDatabaseInfo;
 }
 
 const props = defineProps<{
@@ -34,12 +41,11 @@ const form = useForm({
         props.settings.radio_stream_protection_enabled ?? true,
     radio_stream_offloading_enabled:
         props.settings.radio_stream_offloading_enabled ?? false,
-    // The controller resolves the saved value or the config default
-    // (config/radio.php -> customer_support.whatsapp_number); this ?? is only a
-    // guard for a missing prop and mirrors that same default.
+    radio_geoip_enabled: props.settings.radio_geoip_enabled ?? true,
     radio_cs_whatsapp_number:
         props.settings.radio_cs_whatsapp_number ?? '+62 896-1529-7777',
     genius_api_token: props.settings.genius_api_token ?? '',
+    maxmind_license_key: props.settings.maxmind_license_key ?? '',
 });
 
 function submit() {
@@ -322,6 +328,12 @@ function submit() {
                         </div>
                     </CardContent>
                 </Card>
+
+                <!-- IP Geolocation (MaxMind GeoLite2) -->
+                <GeoIpCard
+                    :form="form"
+                    :geoip-database="settings.geoip_database"
+                />
             </div>
         </div>
     </div>
