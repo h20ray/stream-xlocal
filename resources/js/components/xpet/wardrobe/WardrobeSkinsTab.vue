@@ -145,7 +145,7 @@ const filteredSkins = computed(() => {
                     class="relative my-1 flex size-14 items-center justify-center"
                 >
                     <img
-                        :src="`/images/xpet/skins/${s.name}/stand-0.png`"
+                        :src="`/images/xpet/skins/${s.name}/left.png`"
                         class="size-12 object-contain transition-transform group-hover:scale-110"
                         alt=""
                         loading="lazy"
