@@ -1,0 +1,737 @@
+[
+    {
+        "id": "AnimalShrimpEmoji",
+        "name": "AnimalShrimpEmoji",
+        "displayName": "AnimalShrimpEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceAngryEmoji",
+        "name": "FaceAngryEmoji",
+        "displayName": "FaceAngryEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceBaseEmoji",
+        "name": "FaceBaseEmoji",
+        "displayName": "FaceBaseEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceBawlingEmoji",
+        "name": "FaceBawlingEmoji",
+        "displayName": "FaceBawlingEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceBlowKissEmoji",
+        "name": "FaceBlowKissEmoji",
+        "displayName": "FaceBlowKissEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceBlushEmoji",
+        "name": "FaceBlushEmoji",
+        "displayName": "FaceBlushEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceBonkEmoji",
+        "name": "FaceBonkEmoji",
+        "displayName": "FaceBonkEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceCelebrateEmoji",
+        "name": "FaceCelebrateEmoji",
+        "displayName": "FaceCelebrateEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceCheekyEmoji",
+        "name": "FaceCheekyEmoji",
+        "displayName": "FaceCheekyEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceColdEmoji",
+        "name": "FaceColdEmoji",
+        "displayName": "FaceColdEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceContentEmoji",
+        "name": "FaceContentEmoji",
+        "displayName": "FaceContentEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceCoolEmoji",
+        "name": "FaceCoolEmoji",
+        "displayName": "FaceCoolEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceCryingEmoji",
+        "name": "FaceCryingEmoji",
+        "displayName": "FaceCryingEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceDeadEmoji",
+        "name": "FaceDeadEmoji",
+        "displayName": "FaceDeadEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceDevilEmoji",
+        "name": "FaceDevilEmoji",
+        "displayName": "FaceDevilEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceDizzyEmoji",
+        "name": "FaceDizzyEmoji",
+        "displayName": "FaceDizzyEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceDroolEmoji",
+        "name": "FaceDroolEmoji",
+        "displayName": "FaceDroolEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceExcitedEmoji",
+        "name": "FaceExcitedEmoji",
+        "displayName": "FaceExcitedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceExpressionlessEmoji",
+        "name": "FaceExpressionlessEmoji",
+        "displayName": "FaceExpressionlessEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceFearEmoji",
+        "name": "FaceFearEmoji",
+        "displayName": "FaceFearEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceFeverEmoji",
+        "name": "FaceFeverEmoji",
+        "displayName": "FaceFeverEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceFlippedEmoji",
+        "name": "FaceFlippedEmoji",
+        "displayName": "FaceFlippedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceFumeEmoji",
+        "name": "FaceFumeEmoji",
+        "displayName": "FaceFumeEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceGiggleEmoji",
+        "name": "FaceGiggleEmoji",
+        "displayName": "FaceGiggleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceGoofyEmoji",
+        "name": "FaceGoofyEmoji",
+        "displayName": "FaceGoofyEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceGreedyEmoji",
+        "name": "FaceGreedyEmoji",
+        "displayName": "FaceGreedyEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceGrimaceEmoji",
+        "name": "FaceGrimaceEmoji",
+        "displayName": "FaceGrimaceEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceGrinEmoji",
+        "name": "FaceGrinEmoji",
+        "displayName": "FaceGrinEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceHaloEmoji",
+        "name": "FaceHaloEmoji",
+        "displayName": "FaceHaloEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceHappyEmoji",
+        "name": "FaceHappyEmoji",
+        "displayName": "FaceHappyEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceHeartSmileEmoji",
+        "name": "FaceHeartSmileEmoji",
+        "displayName": "FaceHeartSmileEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceHotEmoji",
+        "name": "FaceHotEmoji",
+        "displayName": "FaceHotEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceHugEmoji",
+        "name": "FaceHugEmoji",
+        "displayName": "FaceHugEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceInjuredEmoji",
+        "name": "FaceInjuredEmoji",
+        "displayName": "FaceInjuredEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceKissEmoji",
+        "name": "FaceKissEmoji",
+        "displayName": "FaceKissEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceLaughEmoji",
+        "name": "FaceLaughEmoji",
+        "displayName": "FaceLaughEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceLoveEmoji",
+        "name": "FaceLoveEmoji",
+        "displayName": "FaceLoveEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceMadEmoji",
+        "name": "FaceMadEmoji",
+        "displayName": "FaceMadEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceNauseatedEmoji",
+        "name": "FaceNauseatedEmoji",
+        "displayName": "FaceNauseatedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceObsessedEmoji",
+        "name": "FaceObsessedEmoji",
+        "displayName": "FaceObsessedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FacePensiveEmoji",
+        "name": "FacePensiveEmoji",
+        "displayName": "FacePensiveEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FacePleadingEmoji",
+        "name": "FacePleadingEmoji",
+        "displayName": "FacePleadingEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FacePleasedEmoji",
+        "name": "FacePleasedEmoji",
+        "displayName": "FacePleasedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FacePoutEmoji",
+        "name": "FacePoutEmoji",
+        "displayName": "FacePoutEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceRelaxedEmoji",
+        "name": "FaceRelaxedEmoji",
+        "displayName": "FaceRelaxedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSadEmoji",
+        "name": "FaceSadEmoji",
+        "displayName": "FaceSadEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceScreamEmoji",
+        "name": "FaceScreamEmoji",
+        "displayName": "FaceScreamEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSighEmoji",
+        "name": "FaceSighEmoji",
+        "displayName": "FaceSighEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSingleTearEmoji",
+        "name": "FaceSingleTearEmoji",
+        "displayName": "FaceSingleTearEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSkullEmoji",
+        "name": "FaceSkullEmoji",
+        "displayName": "FaceSkullEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSleepEmoji",
+        "name": "FaceSleepEmoji",
+        "displayName": "FaceSleepEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSmileEmoji",
+        "name": "FaceSmileEmoji",
+        "displayName": "FaceSmileEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSmirkEmoji",
+        "name": "FaceSmirkEmoji",
+        "displayName": "FaceSmirkEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSnortEmoji",
+        "name": "FaceSnortEmoji",
+        "displayName": "FaceSnortEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSquintEmoji",
+        "name": "FaceSquintEmoji",
+        "displayName": "FaceSquintEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSurpriseEmoji",
+        "name": "FaceSurpriseEmoji",
+        "displayName": "FaceSurpriseEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSweatySmileEmoji",
+        "name": "FaceSweatySmileEmoji",
+        "displayName": "FaceSweatySmileEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceSweetKissEmoji",
+        "name": "FaceSweetKissEmoji",
+        "displayName": "FaceSweetKissEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceTeaseEmoji",
+        "name": "FaceTeaseEmoji",
+        "displayName": "FaceTeaseEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceUnamusedEmoji",
+        "name": "FaceUnamusedEmoji",
+        "displayName": "FaceUnamusedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceUpsetEmoji",
+        "name": "FaceUpsetEmoji",
+        "displayName": "FaceUpsetEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceVomitEmoji",
+        "name": "FaceVomitEmoji",
+        "displayName": "FaceVomitEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceWinkEmoji",
+        "name": "FaceWinkEmoji",
+        "displayName": "FaceWinkEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceYawnEmoji",
+        "name": "FaceYawnEmoji",
+        "displayName": "FaceYawnEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FaceYumEmoji",
+        "name": "FaceYumEmoji",
+        "displayName": "FaceYumEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FlagGreenEmoji",
+        "name": "FlagGreenEmoji",
+        "displayName": "FlagGreenEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FlagPirateEmoji",
+        "name": "FlagPirateEmoji",
+        "displayName": "FlagPirateEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FlagRacingEmoji",
+        "name": "FlagRacingEmoji",
+        "displayName": "FlagRacingEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FlagRedEmoji",
+        "name": "FlagRedEmoji",
+        "displayName": "FlagRedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FlagWhiteEmoji",
+        "name": "FlagWhiteEmoji",
+        "displayName": "FlagWhiteEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodBirthdayCakeEmoji",
+        "name": "FoodBirthdayCakeEmoji",
+        "displayName": "FoodBirthdayCakeEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodCoffeeEmoji",
+        "name": "FoodCoffeeEmoji",
+        "displayName": "FoodCoffeeEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodDangoEmoji",
+        "name": "FoodDangoEmoji",
+        "displayName": "FoodDangoEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodDonutEmoji",
+        "name": "FoodDonutEmoji",
+        "displayName": "FoodDonutEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodMeatEmoji",
+        "name": "FoodMeatEmoji",
+        "displayName": "FoodMeatEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodOnigiriEmoji",
+        "name": "FoodOnigiriEmoji",
+        "displayName": "FoodOnigiriEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodPeachEmoji",
+        "name": "FoodPeachEmoji",
+        "displayName": "FoodPeachEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodPeeledBananaEmoji",
+        "name": "FoodPeeledBananaEmoji",
+        "displayName": "FoodPeeledBananaEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodPizzaEmoji",
+        "name": "FoodPizzaEmoji",
+        "displayName": "FoodPizzaEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "FoodStrawberryEmoji",
+        "name": "FoodStrawberryEmoji",
+        "displayName": "FoodStrawberryEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "HeartBaseEmoji",
+        "name": "HeartBaseEmoji",
+        "displayName": "HeartBaseEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "HeartBrokenEmoji",
+        "name": "HeartBrokenEmoji",
+        "displayName": "HeartBrokenEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "HeartMendedEmoji",
+        "name": "HeartMendedEmoji",
+        "displayName": "HeartMendedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "HeartShotEmoji",
+        "name": "HeartShotEmoji",
+        "displayName": "HeartShotEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "HeartSparklingEmoji",
+        "name": "HeartSparklingEmoji",
+        "displayName": "HeartSparklingEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkCheckEmoji",
+        "name": "MarkCheckEmoji",
+        "displayName": "MarkCheckEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkCircleEmoji",
+        "name": "MarkCircleEmoji",
+        "displayName": "MarkCircleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkCrossEmoji",
+        "name": "MarkCrossEmoji",
+        "displayName": "MarkCrossEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkExclamationEmoji",
+        "name": "MarkExclamationEmoji",
+        "displayName": "MarkExclamationEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkInterrobangEmoji",
+        "name": "MarkInterrobangEmoji",
+        "displayName": "MarkInterrobangEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "MarkQuestionEmoji",
+        "name": "MarkQuestionEmoji",
+        "displayName": "MarkQuestionEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "NatureAirEmoji",
+        "name": "NatureAirEmoji",
+        "displayName": "NatureAirEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "NatureSakuraBlossomEmoji",
+        "name": "NatureSakuraBlossomEmoji",
+        "displayName": "NatureSakuraBlossomEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "ObjectBananaPeelEmoji",
+        "name": "ObjectBananaPeelEmoji",
+        "displayName": "ObjectBananaPeelEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "ObjectBaseballBatEmoji",
+        "name": "ObjectBaseballBatEmoji",
+        "displayName": "ObjectBaseballBatEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "PawThumbsUpEmoji",
+        "name": "PawThumbsUpEmoji",
+        "displayName": "PawThumbsUpEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "PawWaveEmoji",
+        "name": "PawWaveEmoji",
+        "displayName": "PawWaveEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolHundredPointsEmoji",
+        "name": "SymbolHundredPointsEmoji",
+        "displayName": "SymbolHundredPointsEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolMusicalNotePurpleEmoji",
+        "name": "SymbolMusicalNotePurpleEmoji",
+        "displayName": "SymbolMusicalNotePurpleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolMusicalNoteYellowEmoji",
+        "name": "SymbolMusicalNoteYellowEmoji",
+        "displayName": "SymbolMusicalNoteYellowEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolProhibitedEmoji",
+        "name": "SymbolProhibitedEmoji",
+        "displayName": "SymbolProhibitedEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolSleepEmoji",
+        "name": "SymbolSleepEmoji",
+        "displayName": "SymbolSleepEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolSparkleEmoji",
+        "name": "SymbolSparkleEmoji",
+        "displayName": "SymbolSparkleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolSpeechBubbleEmoji",
+        "name": "SymbolSpeechBubbleEmoji",
+        "displayName": "SymbolSpeechBubbleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    },
+    {
+        "id": "SymbolThoughtBubbleEmoji",
+        "name": "SymbolThoughtBubbleEmoji",
+        "displayName": "SymbolThoughtBubbleEmoji",
+        "rarity": "common",
+        "qualityColor": "#0D9488"
+    }
+]

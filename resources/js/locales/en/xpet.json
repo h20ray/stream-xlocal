@@ -1,0 +1,253 @@
+{
+    "admin": {
+        "cosmetics": {
+            "add_item": "Add Item",
+            "box_price": "Box Price (Coins)",
+            "catalog_desc": "Manage wearable accessories, hats, emotes, and special unlockables.",
+            "catalog_title": "Cosmetic Catalog",
+            "col_actions": "Actions",
+            "col_item": "Item",
+            "col_min_streak": "Min Streak",
+            "col_price": "Price",
+            "col_rarity": "Rarity",
+            "col_stock": "Stock",
+            "col_type": "Type",
+            "create_item": "Create Cosmetic",
+            "delete_confirm": "Delete this cosmetic? This cannot be undone.",
+            "duplicate_refund": "Duplicate Refund (Coins)",
+            "edit_item": "Edit Cosmetic",
+            "form_desc": "Configure item pricing, rarity, stock, and unlock streak requirement.",
+            "gacha_matrix_desc": "Set adoption price and duplicate refund rate per rarity tier.",
+            "gacha_matrix_title": "Adoption Gacha Matrix",
+            "item_name": "Item Name",
+            "min_streak": "Min Streak (Days)",
+            "price_coins": "Price (Coins)",
+            "price_value": "{coins} Coins",
+            "rarity": "Rarity Tier",
+            "save_matrix": "Save Gacha Matrix",
+            "stock": "Stock Quantity",
+            "stock_infinite": "Infinite",
+            "type": "Cosmetic Type"
+        },
+        "inspector": {
+            "custom_bubble": "Custom Speech Bubble",
+            "emergency_reset": "Reset to Base Cat",
+            "equipped_skin": "Equipped Skin",
+            "error_network": "Network error while saving. Please try again.",
+            "error_reset": "Failed to reset this companion. Please try again.",
+            "error_save": "Failed to save companion changes. Please try again.",
+            "evolution_stage": "Evolution Stage",
+            "hide_from_garden": "Hide from Community Garden",
+            "hide_from_garden_desc": "Keep this companion private and hidden from other listeners.",
+            "pet_name": "Companion Name",
+            "reset_confirm": "Reset this companion back to a base Cat? All progress and unlocks will be lost.",
+            "special_title": "Special Title Override",
+            "stage_label": "Stage: {stage}",
+            "streak_days": "Current Streak (Days)",
+            "title": "Listener Companion Inspector",
+            "title_placeholder": "Special title (optional)",
+            "total_exp": "Sonic Total EXP",
+            "visibility_hidden": "Hidden from Garden",
+            "visibility_visible": "Visible in Garden"
+        },
+        "listeners": {
+            "all_stages": "All stages",
+            "col_actions": "Actions",
+            "col_companion": "Companion",
+            "col_level": "Level",
+            "col_listener": "Listener",
+            "col_stage": "Stage",
+            "col_streak": "Streak",
+            "exp_value": "{exp} EXP",
+            "inspect_btn": "Inspect",
+            "no_listeners": "No listener companions found matching criteria.",
+            "page_info": "Page {page} of {total}",
+            "search_placeholder": "Search by listener name, email, or companion...",
+            "unknown": "Unknown Listener"
+        },
+        "menu_title": "xPet Companion",
+        "overview": {
+            "active_streaks": "Active Streaks",
+            "avg_level": "Average Level",
+            "avg_streak": "Average Streak",
+            "listener_loyalty": "Consecutive days tuning in",
+            "listening_today": "Listeners active today",
+            "registered_listeners": "All companion owners",
+            "sonic_progression": "Global listeners progression",
+            "stage_distribution": "Evolution Stage Distribution",
+            "stage_distribution_desc": "Breakdown of listeners' companions by current evolutionary stage.",
+            "top_streaks": "Top Streaks Leaderboard",
+            "top_streaks_desc": "Most dedicated daily radio listeners.",
+            "total_companions": "Total Companions"
+        },
+        "quests": {
+            "daily_desc": "Configure daily tune-in target minutes and reward payouts.",
+            "daily_title": "Daily Radio Listening Quest",
+            "reward_coins": "Reward Coins",
+            "reward_coins_hint": "Coins awarded to listener on completion.",
+            "reward_exp": "Reward Sonic EXP",
+            "reward_exp_hint": "EXP awarded towards companion level.",
+            "target_minutes": "Target Listening Minutes",
+            "target_minutes_hint": "Minutes of radio stream needed today."
+        },
+        "settings": {
+            "bonus_coins": "Bonus Coins per Listener",
+            "bonus_exp": "Bonus Sonic EXP per Listener",
+            "bpm_value": "{bpm} BPM",
+            "drop_announcement": "Celebration Announcement Note",
+            "enable_xpet_system": "Enable xPet Gamified Companion System",
+            "execute_drop": "Launch Festive Drop Now",
+            "festive_drop_desc": "Instantly distribute celebratory Coins and Sonic EXP to all active listeners.",
+            "festive_drop_title": "Festive Live Drop Event",
+            "festive_operations_desc": "Broadcast instant reward drops and celebration events.",
+            "festive_operations_title": "Sanctuary Live Operations",
+            "general_desc": "Configure rhythmic beat synchronization and progression settings.",
+            "general_title": "Engine & Progression Settings",
+            "honor_title_label": "Honor Title",
+            "honor_titles_title": "Honor Titles Matrix",
+            "launch_festive_drop": "Launch Live Drop",
+            "min_level": "Min Level",
+            "neutral_bpm": "Neutral Groove BPM Tempo",
+            "neutral_bpm_desc": "Standard groove tempo for alternating paw strikes during radio playback.",
+            "recalc_confirm": "Recalculate all listener companion levels? This may adjust many levels at once.",
+            "recalculate_now": "Recalculate Levels",
+            "sync_levels_desc": "Re-evaluate all listener companion levels based on cumulative EXP.",
+            "sync_levels_title": "Level Threshold Sync Engine"
+        },
+        "subtitle": "Gamified companion management, economy health, live events, and listener inspection.",
+        "tabs": {
+            "cosmetics": "Cosmetics & Gacha",
+            "listeners": "Listener Roster",
+            "overview": "Overview & Pulse",
+            "quests": "Radio Quests",
+            "settings": "Live Ops & Engine"
+        },
+        "title": "xPet GM Command Center"
+    },
+    "coins": "Coins",
+    "dex": {
+        "details_title": "Companion Skin Details",
+        "duplicate_copies": "{count} duplicate copy available to sell",
+        "error_equip_failed": "Failed to equip this skin. Please try again.",
+        "error_sell_failed": "Failed to sell the duplicate. Please try again.",
+        "filter_all": "All",
+        "locked": "Locked",
+        "locked_hint": "Adopt this companion through Gacha or unlock via organic evolution milestones.",
+        "search_placeholder": "Search skins by name...",
+        "sell_duplicate_btn": "Sell for +{amount} Coins",
+        "subtitle": "Discover and collect all 213 unique musical companion variations.",
+        "title": "xPet Dex Gallery",
+        "unlocked": "Unlocked"
+    },
+    "dialogue": {
+        "dont_lose_streak": "Taking a break? Don't lose our listening streak!",
+        "fallback": "Vibing with you!",
+        "fan_of_station": "I'm a huge fan of {station}!",
+        "grooving_to_rhythm": "Grooving to the rhythm!",
+        "level_title": "Level {level} {title}!",
+        "listening_live_to_station": "Listening live to {station}!",
+        "loving_song_on_station": "Loving this song on {station}!",
+        "pick_station": "Pick a station and let's groove!",
+        "station_paused": "Station paused! Ready to jam whenever you are!",
+        "streak_days": "Day {days} streak! Keeping the rhythm alive!",
+        "tune_in": "Let's tune in to some good music!",
+        "turn_up_volume": "Turn up the volume!",
+        "vibing_to_track": "Vibing to {track}!"
+    },
+    "evolution": {
+        "claim_button": "Claim Evolutionary Milestone",
+        "evolving": "Harmonizing with your musical journey...",
+        "subtitle": "Your faithful companion has grown to a new musical stage!",
+        "title": "Evolution Achieved!"
+    },
+    "gacha": {
+        "adopt_button": "Adopt ({price} Coins)",
+        "boxes": {
+            "common": {
+                "desc": "Standard musical feline companions.",
+                "title": "Common Adoption Box"
+            },
+            "epic": {
+                "desc": "Prestigious and dazzling radiant companions.",
+                "title": "Epic Adoption Box"
+            },
+            "legendary": {
+                "desc": "Mythical audio beings of pure harmony.",
+                "title": "Legendary Adoption Box"
+            },
+            "rare": {
+                "desc": "Distinctive and melodic companions.",
+                "title": "Rare Adoption Box"
+            },
+            "uncommon": {
+                "desc": "Vibrant and cheerful melodic companions.",
+                "title": "Uncommon Adoption Box"
+            }
+        },
+        "companion_arriving": "Your companion is arriving...",
+        "duplicate_explanation": "You already own this skin! You can keep the duplicate or instantly sell it for {amount} Coins.",
+        "duplicate_refund_tag": "Instant refund on duplicate: {amount} Coins",
+        "duplicate_tag": "Duplicate",
+        "equip_now": "Equip Companion Now",
+        "error_adopt_failed": "Adoption failed. Please try again.",
+        "error_equip_failed": "Failed to equip this companion. Please try again.",
+        "error_keep_failed": "Failed to keep the duplicate. Please try again.",
+        "error_sell_failed": "Failed to sell the duplicate. Please try again.",
+        "hero_subtitle": "Summon and adopt unique musical feline companions using your shared Coins.",
+        "hero_title": "Adopt xPet Sanctuary",
+        "keep_duplicate": "Keep Duplicate",
+        "new_tag": "New Discovery!",
+        "opening_box": "Unboxing Mystery Adoption...",
+        "radiance_burst": "Harmonic Resonance Detected!",
+        "reveal_subtitle": "A new companion joins your sanctuary!",
+        "reveal_title": "Adoption Reveal",
+        "save_to_collection": "Save to Dex",
+        "sell_for_refund": "Sell Duplicate (+{amount} Coins)"
+    },
+    "garden": {
+        "fetch_error": "Could not load the Sanctuary Garden. Please try again.",
+        "listeners_tuning_in": "active listeners",
+        "subtitle": "Meet fellow radio listeners and their musical companions grooving right now.",
+        "title": "Sanctuary Garden",
+        "you": "You"
+    },
+    "modal": {
+        "tab_dex": "xPet Dex",
+        "tab_gacha": "Adopt Cat",
+        "tab_garden": "Sanctuary Garden",
+        "tab_shop": "Cosmetic Shop",
+        "tab_wardrobe": "My Sanctuary"
+    },
+    "quest": {
+        "claim_reward": "Claim +{coins} Coins & +{exp} EXP",
+        "claimed_today": "Daily Quest Claimed",
+        "daily_progress": "Daily Listening: {progress}%"
+    },
+    "shop": {
+        "buy": "Buy",
+        "buying": "Buying...",
+        "emotes_tab": "Floating Emotes",
+        "error_purchase_failed": "Purchase failed. Please try again.",
+        "hats_tab": "Hats & Accessories",
+        "owned": "Owned",
+        "streak_lock": "Unlock at {days}d Streak",
+        "wallet_balance": "Shared Coin Wallet"
+    },
+    "wardrobe": {
+        "bubble_hint": "Shown when fellow listeners see your companion in the Sanctuary Garden.",
+        "bubble_label": "Custom Speech Bubble",
+        "bubble_placeholder": "e.g. Vibing to City Pop! 🎧",
+        "emotes_tab": "Emotes",
+        "equip_skin": "Equip Skin",
+        "equipped": "Equipped",
+        "error_save_failed": "Failed to save your changes. Please try again.",
+        "hats_tab": "Hats",
+        "name_label": "Companion Name",
+        "name_placeholder": "Name your companion...",
+        "none": "None",
+        "profile_tab": "Profile & Bubble",
+        "save_outfit": "Save & Equip Outfit",
+        "save_profile": "Save Profile & Speech",
+        "skins_tab": "Skins"
+    }
+}
