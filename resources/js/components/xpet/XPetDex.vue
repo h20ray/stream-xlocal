@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { Input } from '@/components/ui/input';
 import CatDexCatDetailDialog from '@/components/xpet/CatDexCatDetailDialog.vue';
 import { QUALITY_ORDER } from '@/components/xpet/data/constants';
-import { useXPet } from '@/composables/xpet/useXPet';
+import { useXPetShared } from '@/composables/xpet/useXPet';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetData } from '@/composables/xpet/useXPetData';
 import type { XPetSkin } from '@/composables/xpet/useXPetData';
@@ -20,7 +20,7 @@ const emit = defineEmits<{
     (e: 'updated'): void;
 }>();
 
-const { updateOutfit, fetchPetData } = useXPet();
+const { updateOutfit, fetchPetData } = useXPetShared();
 const { skins } = useXPetData();
 const { sellGacha } = useXPetGacha();
 
@@ -118,38 +118,29 @@ async function handleSellDuplicate(payload: {
         errorMessage.value = e.message || t('xpet.dex.error_sell_failed');
     }
 }
-
-function getRarityLabel(tier: string): string {
-    return t(`xpet.dex.rarity_${tier}`);
-}
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
-        <!-- Top Stats Banner & Collection Progress Bar -->
+        <!-- Compact Collection Mastery HUD -->
         <div
-            class="flex flex-col gap-3 rounded-2xl border border-border bg-card/60 p-4"
+            class="flex flex-col gap-2 rounded-3xl border border-border bg-card/60 p-3.5 sm:p-4"
         >
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
                     <div
-                        class="flex size-9 items-center justify-center rounded-xl bg-primary/15 text-primary"
+                        class="flex size-7 items-center justify-center rounded-xl bg-primary/15 text-primary"
                     >
-                        <Trophy class="size-5" />
+                        <Trophy class="size-3.5" />
                     </div>
-                    <div>
-                        <h4 class="text-sm font-extrabold text-foreground">
-                            {{ $t('xpet.dex.title') }}
-                        </h4>
-                        <p class="text-xs text-muted-foreground">
-                            {{ $t('xpet.dex.subtitle') }}
-                        </p>
-                    </div>
+                    <span class="text-xs font-black text-foreground sm:text-sm">
+                        {{ $t('xpet.dex.title') }}
+                    </span>
                 </div>
 
                 <!-- Unlocked Counter Badge -->
                 <div
-                    class="rounded-2xl border border-border bg-muted/40 px-3.5 py-1.5 text-xs font-black text-foreground"
+                    class="rounded-xl border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[11px] font-black text-foreground"
                 >
                     {{ unlockedCount }} / {{ totalSkinsCount }}
                     <span class="font-semibold text-muted-foreground"
@@ -159,7 +150,7 @@ function getRarityLabel(tier: string): string {
             </div>
 
             <!-- Progress Bar -->
-            <div class="h-2 w-full overflow-hidden rounded-full bg-muted/60">
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
                 <div
                     class="h-full rounded-full bg-primary transition-all duration-500"
                     :style="{ width: `${progressPercentage}%` }"
@@ -170,7 +161,7 @@ function getRarityLabel(tier: string): string {
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
-            class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
+            class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive"
         >
             {{ errorMessage }}
         </div>
@@ -178,7 +169,7 @@ function getRarityLabel(tier: string): string {
         <!-- Search & Filter Controls -->
         <div class="flex flex-wrap items-center gap-2">
             <!-- Search Bar -->
-            <div class="relative min-w-[200px] flex-1">
+            <div class="relative min-w-[160px] flex-1">
                 <Search
                     class="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
                 />
@@ -186,12 +177,14 @@ function getRarityLabel(tier: string): string {
                     v-model="searchQuery"
                     type="text"
                     :placeholder="$t('xpet.dex.search_placeholder')"
-                    class="h-9 rounded-2xl pl-9 text-xs"
+                    class="h-8.5 rounded-2xl pl-8.5 text-xs"
                 />
             </div>
 
             <!-- Rarity Filter Chips -->
-            <div class="flex flex-wrap items-center gap-1">
+            <div
+                class="thin-scrolling flex flex-wrap items-center gap-1 overflow-x-auto"
+            >
                 <button
                     type="button"
                     class="rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all"
@@ -216,14 +209,16 @@ function getRarityLabel(tier: string): string {
                     "
                     @click="selectedRarity = tier"
                 >
-                    {{ getRarityLabel(tier) }}
+                    {{ $t(`xpet.dex.rarity_${tier}`) }}
                 </button>
             </div>
         </div>
 
         <!-- Dex Grid -->
-        <div class="max-h-96 overflow-y-auto pr-1">
-            <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+        <div class="pr-0.5">
+            <div
+                class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
+            >
                 <button
                     v-for="s in filteredSkins"
                     :key="s.name"

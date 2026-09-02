@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Sparkles, Coins, Box } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Button } from '@/components/ui/button';
+import CatGachaConfirmDialog from '@/components/xpet/CatGachaConfirmDialog.vue';
+import CatGachaDrawerCard from '@/components/xpet/CatGachaDrawerCard.vue';
+import type { GachaTier } from '@/components/xpet/CatGachaDrawerCard.vue';
 import CatGachaRevealDialog from '@/components/xpet/CatGachaRevealDialog.vue';
 import type { RevealSkinData } from '@/components/xpet/CatGachaRevealDialog.vue';
 import { QUALITY_COLORS } from '@/components/xpet/data/constants';
-import { useXPet } from '@/composables/xpet/useXPet';
+import { useXPetShared } from '@/composables/xpet/useXPet';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetGacha } from '@/composables/xpet/useXPetGacha';
 
@@ -19,83 +20,123 @@ const emit = defineEmits<{
     (e: 'updated'): void;
 }>();
 
-const { fetchPetData } = useXPet();
+const { fetchPetData } = useXPetShared();
 const { rollGacha, claimGacha, sellGacha, isRolling, isClaiming, isSelling } =
     useXPetGacha();
 
+const showConfirm = ref(false);
 const showReveal = ref(false);
+const selectedTier = ref<GachaTier | null>(null);
 const rollResult = ref<RevealSkinData | null>(null);
 const errorMessage = ref<string | null>(null);
 
-const boxes = computed(() => {
-    const prices = props.pet.gacha_config?.prices || {
-        common: 15,
-        uncommon: 45,
-        rare: 100,
-        epic: 200,
-        legendary: 400,
-    };
-    const refunds = props.pet.gacha_config?.refunds || {
-        common: 10,
-        uncommon: 30,
-        rare: 75,
-        epic: 150,
-        legendary: 300,
-    };
+const STAGE_RANKS: Record<string, number> = {
+    egg: 0,
+    hatching_1: 0,
+    hatching_2: 0,
+    cat: 1,
+    hatched: 1,
+    common: 2,
+    uncommon: 3,
+    rare: 4,
+    epic: 5,
+    legendary: 6,
+    evolved: 6,
+};
 
-    return [
-        {
-            rarity: 'common',
-            titleKey: 'xpet.gacha.boxes.common.title',
-            descKey: 'xpet.gacha.boxes.common.desc',
-            price: prices.common || 15,
-            refund: refunds.common || 10,
-            color: QUALITY_COLORS.common,
-        },
-        {
-            rarity: 'uncommon',
-            titleKey: 'xpet.gacha.boxes.uncommon.title',
-            descKey: 'xpet.gacha.boxes.uncommon.desc',
-            price: prices.uncommon || 45,
-            refund: refunds.uncommon || 30,
-            color: QUALITY_COLORS.uncommon,
-        },
-        {
-            rarity: 'rare',
-            titleKey: 'xpet.gacha.boxes.rare.title',
-            descKey: 'xpet.gacha.boxes.rare.desc',
-            price: prices.rare || 100,
-            refund: refunds.rare || 75,
-            color: QUALITY_COLORS.rare,
-        },
-        {
-            rarity: 'epic',
-            titleKey: 'xpet.gacha.boxes.epic.title',
-            descKey: 'xpet.gacha.boxes.epic.desc',
-            price: prices.epic || 200,
-            refund: refunds.epic || 150,
-            color: QUALITY_COLORS.epic,
-        },
-        {
-            rarity: 'legendary',
-            titleKey: 'xpet.gacha.boxes.legendary.title',
-            descKey: 'xpet.gacha.boxes.legendary.desc',
-            price: prices.legendary || 400,
-            refund: refunds.legendary || 300,
-            color: QUALITY_COLORS.legendary,
-        },
-    ];
+const currentStageRank = computed(() => {
+    const stage = (props.pet.stage || 'cat').toLowerCase();
+
+    return STAGE_RANKS[stage] !== undefined ? STAGE_RANKS[stage] : 1;
 });
 
-async function handleAdopt(rarity: string) {
+const GACHA_TIERS: GachaTier[] = [
+    {
+        key: 'common',
+        labelKey: 'xpet.gacha.rarity_common',
+        requiredStageRank: 1,
+        closedAsset: '/images/xpet/ui/AdventDrawer_Closed-0.png',
+        color: QUALITY_COLORS.common,
+        defaultPrice: 15,
+        defaultRefund: 10,
+    },
+    {
+        key: 'uncommon',
+        labelKey: 'xpet.gacha.rarity_uncommon',
+        requiredStageRank: 2,
+        closedAsset: '/images/xpet/ui/AdventDrawer_Closed-1.png',
+        color: QUALITY_COLORS.uncommon,
+        defaultPrice: 45,
+        defaultRefund: 30,
+    },
+    {
+        key: 'rare',
+        labelKey: 'xpet.gacha.rarity_rare',
+        requiredStageRank: 3,
+        closedAsset: '/images/xpet/ui/AdventDrawer_Closed-2.png',
+        color: QUALITY_COLORS.rare,
+        defaultPrice: 100,
+        defaultRefund: 75,
+    },
+    {
+        key: 'epic',
+        labelKey: 'xpet.gacha.rarity_epic',
+        requiredStageRank: 4,
+        closedAsset: '/images/xpet/ui/AdventDrawer_Closed-3.png',
+        color: QUALITY_COLORS.epic,
+        defaultPrice: 200,
+        defaultRefund: 150,
+    },
+    {
+        key: 'legendary',
+        labelKey: 'xpet.gacha.rarity_legendary',
+        requiredStageRank: 5,
+        closedAsset: '/images/xpet/ui/AdventDrawer_Closed-3-Gold.png',
+        color: QUALITY_COLORS.legendary,
+        defaultPrice: 400,
+        defaultRefund: 300,
+    },
+];
+
+function isTierUnlocked(tier: GachaTier): boolean {
+    return currentStageRank.value >= tier.requiredStageRank;
+}
+
+function getTierPrice(tierKey: string): number {
+    return (
+        props.pet.gacha_config?.prices?.[tierKey] ??
+        GACHA_TIERS.find((t) => t.key === tierKey)?.defaultPrice ??
+        15
+    );
+}
+
+function handleOpenConfirm(tier: GachaTier) {
+    if (isRolling.value) {
+        return;
+    }
+
+    errorMessage.value = null;
+    selectedTier.value = tier;
+    showConfirm.value = true;
+}
+
+async function handleConfirmRoll() {
+    if (isRolling.value || !selectedTier.value) {
+        return;
+    }
+
     errorMessage.value = null;
 
+    const tier = selectedTier.value;
+
     try {
-        const res = await rollGacha(rarity);
+        const res = await rollGacha(tier.key);
 
         if (res.success && res.data) {
+            showConfirm.value = false;
             rollResult.value = res.data;
             showReveal.value = true;
+            await fetchPetData();
             emit('updated');
         } else {
             errorMessage.value =
@@ -138,34 +179,7 @@ async function handleSellSkin(payload: { rarity: string; skin: string }) {
 </script>
 
 <template>
-    <div class="flex flex-col gap-4">
-        <!-- Top Banner: Header & Coin Balance -->
-        <div
-            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/60 p-4"
-        >
-            <div>
-                <h4 class="text-sm font-extrabold text-foreground">
-                    {{ $t('xpet.gacha.hero_title') }}
-                </h4>
-                <p class="text-xs text-muted-foreground">
-                    {{ $t('xpet.gacha.hero_subtitle') }}
-                </p>
-            </div>
-
-            <!-- Coin Balance -->
-            <div
-                class="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 px-3.5 py-1.5"
-            >
-                <Coins class="size-4 text-amber-500" />
-                <span class="text-xs font-black text-foreground">{{
-                    pet.coins
-                }}</span>
-                <span class="text-[11px] font-semibold text-muted-foreground">{{
-                    $t('xpet.coins')
-                }}</span>
-            </div>
-        </div>
-
+    <div class="flex flex-col gap-5">
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
@@ -174,94 +188,46 @@ async function handleSellSkin(payload: { rarity: string; skin: string }) {
             {{ errorMessage }}
         </div>
 
-        <!-- Gacha Mystery Boxes Grid -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div
-                v-for="box in boxes"
-                :key="box.rarity"
-                class="group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-card/50 p-4 transition-all hover:border-border hover:bg-card/80 hover:shadow-lg"
-                :style="{ borderColor: `${box.color}40` }"
-            >
-                <!-- Glowing Ambient Accent -->
-                <div
-                    class="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full opacity-20 blur-xl transition-all group-hover:scale-125"
-                    :style="{ backgroundColor: box.color }"
-                />
-
-                <div>
-                    <!-- Card Top -->
-                    <div class="flex items-center justify-between">
-                        <div
-                            class="flex size-10 items-center justify-center rounded-2xl shadow-xs"
-                            :style="{
-                                backgroundColor: `${box.color}20`,
-                                color: box.color,
-                            }"
-                        >
-                            <Box class="size-5" />
-                        </div>
-                        <span
-                            class="rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider uppercase"
-                            :style="{
-                                color: box.color,
-                                borderColor: `${box.color}40`,
-                                backgroundColor: `${box.color}10`,
-                            }"
-                        >
-                            {{ $t(`xpet.gacha.rarity_${box.rarity}`) }}
-                        </span>
-                    </div>
-
-                    <!-- Title & Description -->
-                    <h5 class="mt-3 text-sm font-black text-foreground">
-                        {{ $t(box.titleKey) }}
-                    </h5>
-                    <p class="mt-1 text-xs text-muted-foreground">
-                        {{ $t(box.descKey) }}
-                    </p>
-
-                    <!-- Refund Tag -->
-                    <div
-                        class="mt-2 text-[11px] font-semibold text-muted-foreground"
-                    >
-                        {{
-                            $t('xpet.gacha.duplicate_refund_tag', {
-                                amount: box.refund,
-                            })
-                        }}
-                    </div>
-                </div>
-
-                <!-- Action Button -->
-                <div class="mt-4">
-                    <Button
-                        type="button"
-                        class="w-full rounded-2xl text-xs font-extrabold shadow-sm transition-all"
-                        :style="{
-                            backgroundColor: box.color,
-                            color: '#ffffff',
-                        }"
-                        :disabled="
-                            pet.coins < box.price ||
-                            isRolling ||
-                            isClaiming ||
-                            isSelling
-                        "
-                        @click="handleAdopt(box.rarity)"
-                    >
-                        <Sparkles class="mr-1.5 size-3.5" />
-                        {{
-                            $t('xpet.gacha.adopt_button', { price: box.price })
-                        }}
-                    </Button>
-                </div>
-            </div>
+        <!-- Section Header -->
+        <div>
+            <h3 class="text-sm font-black text-foreground sm:text-base">
+                {{ $t('xpet.gacha.hero_title') }}
+            </h3>
         </div>
 
-        <!-- Cinematic Unboxing Reveal Dialog -->
+        <!-- 5-Tier Gacha Mystery Drawer Altars -->
+        <div
+            class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5"
+        >
+            <CatGachaDrawerCard
+                v-for="tier in GACHA_TIERS"
+                :key="tier.key"
+                :tier="tier"
+                :price="getTierPrice(tier.key)"
+                :is-unlocked="isTierUnlocked(tier)"
+                :can-afford="pet.coins >= getTierPrice(tier.key)"
+                :is-rolling="isRolling"
+                @open="handleOpenConfirm"
+            />
+        </div>
+
+        <!-- Summon Confirmation Dialog -->
+        <CatGachaConfirmDialog
+            v-model:open="showConfirm"
+            :tier="selectedTier"
+            :price="selectedTier ? getTierPrice(selectedTier.key) : 0"
+            :current-coins="pet.coins"
+            :is-rolling="isRolling"
+            @confirm="handleConfirmRoll"
+        />
+
+        <!-- Cinematic Unboxing Reveal Stage -->
         <CatGachaRevealDialog
             v-model:open="showReveal"
             :result="rollResult"
+            :tier="selectedTier"
+            :is-claiming="isClaiming"
+            :is-selling="isSelling"
             @equip="handleEquipSkin"
             @keep="handleKeepSkin"
             @sell="handleSellSkin"

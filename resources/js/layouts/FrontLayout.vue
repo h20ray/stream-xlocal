@@ -81,7 +81,7 @@ watchEffect(() => {
                 Wrapping in a div ensures the Transition always has a stable DOM anchor,
                 preventing SSR/hydration mismatches from the v-if toggling the child.
             -->
-            <div class="shrink-0">
+            <div class="relative z-30 shrink-0">
                 <Transition name="player-slide">
                     <RadioPlayer v-if="playerState.station" />
                 </Transition>

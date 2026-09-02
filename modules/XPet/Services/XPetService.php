@@ -442,7 +442,15 @@ class XPetService
             ->where('is_hidden_from_garden', false)
             ->orderByRaw(
                 "CASE WHEN user_id = ? THEN 0 ELSE 1 END,
-                 FIELD(stage, 'legendary', 'epic', 'rare', 'uncommon', 'common', 'cat'),
+                 CASE stage
+                     WHEN 'legendary' THEN 1
+                     WHEN 'epic' THEN 2
+                     WHEN 'rare' THEN 3
+                     WHEN 'uncommon' THEN 4
+                     WHEN 'common' THEN 5
+                     WHEN 'cat' THEN 6
+                     ELSE 7
+                 END,
                  current_streak DESC,
                  level DESC",
                 [$currentUserId]

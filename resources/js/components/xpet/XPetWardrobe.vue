@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue';
+import { Check, Palette, Crown, Sparkles, User } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { QUALITY_COLORS } from '@/components/xpet/data/constants';
-import XPet from '@/components/xpet/XPet.vue';
-import { useXPet } from '@/composables/xpet/useXPet';
+import WardrobeEmotesTab from '@/components/xpet/wardrobe/WardrobeEmotesTab.vue';
+import WardrobeFittingStage from '@/components/xpet/wardrobe/WardrobeFittingStage.vue';
+import WardrobeHatsTab from '@/components/xpet/wardrobe/WardrobeHatsTab.vue';
+import WardrobeProfileTab from '@/components/xpet/wardrobe/WardrobeProfileTab.vue';
+import WardrobeSkinsTab from '@/components/xpet/wardrobe/WardrobeSkinsTab.vue';
 import type { XPetData } from '@/composables/xpet/useXPet';
+import { useXPetShared } from '@/composables/xpet/useXPet';
 import { useXPetData } from '@/composables/xpet/useXPetData';
 
 const { t } = useI18n();
@@ -20,7 +22,7 @@ const emit = defineEmits<{
     (e: 'updated'): void;
 }>();
 
-const { updateOutfit, updateCustomBubble, rename } = useXPet();
+const { updateOutfit, updateCustomBubble, rename } = useXPetShared();
 const { skins, accessories, emotes, findSkin } = useXPetData();
 
 const activeTab = ref<'skins' | 'hats' | 'emotes' | 'profile'>('skins');
@@ -36,6 +38,28 @@ const draftBubble = ref(props.pet.custom_bubble || '');
 const draftName = ref(props.pet.pet_name || 'xPet');
 
 const isSaving = ref(false);
+
+const hasOutfitChanges = computed(() => {
+    const currentSkin = props.pet.outfits?.skin || 'Cat';
+    const currentHat = props.pet.outfits?.hat || null;
+    const currentEmote = props.pet.outfits?.emote || 'SymbolSparkleEmoji';
+
+    return (
+        draftSkin.value !== currentSkin ||
+        draftHat.value !== currentHat ||
+        draftEmote.value !== currentEmote
+    );
+});
+
+const draftSkinQuality = computed(() => {
+    const skin = findSkin(draftSkin.value);
+
+    return skin?.rarity || 'common';
+});
+
+const rarityColor = computed(() => {
+    return QUALITY_COLORS[draftSkinQuality.value] || '#0D9488';
+});
 
 watch(
     () => props.pet,
@@ -108,294 +132,154 @@ async function handleSaveProfile() {
         isSaving.value = false;
     }
 }
-
-function getEmoteLabel(e: { name: string; displayName?: string }): string {
-    return e.displayName || e.name.replace('Emoji', '');
-}
 </script>
 
 <template>
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-12">
-        <!-- Left: Live Fitting Room Avatar -->
+    <div class="flex min-h-full flex-1 flex-col justify-between">
+        <!-- Error Banner -->
         <div
-            class="flex flex-col items-center justify-center rounded-3xl border border-border bg-card/50 p-6 md:col-span-5"
+            v-if="errorMessage"
+            class="mb-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
         >
-            <div class="relative flex items-center justify-center">
-                <!-- Glowing Backdrop -->
-                <div
-                    class="pointer-events-none absolute size-48 rounded-full opacity-30 blur-2xl"
-                    :style="{
-                        backgroundColor:
-                            QUALITY_COLORS[
-                                findSkin(draftSkin)?.rarity || 'common'
-                            ] || '#0D9488',
-                    }"
-                />
-                <XPet
-                    :skin="draftSkin"
-                    :hat="draftHat"
-                    :emote="draftEmote"
-                    :size="170"
-                    :bob="true"
-                    :interactive="true"
-                />
-            </div>
-
-            <!-- Pet Identity Info -->
-            <div class="mt-4 text-center">
-                <h4 class="text-base font-black text-foreground">
-                    {{ draftName }}
-                </h4>
-                <p class="text-xs font-semibold text-primary">
-                    {{ pet.honor_title }}
-                </p>
-            </div>
-
-            <!-- Fitting Room Actions -->
-            <div class="mt-6 flex w-full gap-2">
-                <Button
-                    type="button"
-                    class="w-full rounded-2xl bg-primary text-primary-foreground shadow-md hover:bg-primary/90"
-                    :disabled="isSaving"
-                    @click="handleSaveOutfit"
-                >
-                    <Check class="mr-1.5 size-4" />
-                    {{ $t('xpet.wardrobe.save_outfit') }}
-                </Button>
-            </div>
+            {{ errorMessage }}
         </div>
 
-        <!-- Right: Wardrobe Selector Tabs -->
         <div
-            class="flex flex-col rounded-3xl border border-border bg-card/50 p-5 md:col-span-7"
+            class="grid flex-1 grid-cols-1 gap-6 md:min-h-full md:grid-cols-12 md:gap-8"
         >
-            <!-- Sub Navigation -->
-            <div
-                class="flex items-center gap-1.5 rounded-2xl border border-border bg-muted/40 p-1"
-            >
-                <button
-                    type="button"
-                    class="flex-1 rounded-xl py-1.5 text-xs font-bold transition-all"
-                    :class="
-                        activeTab === 'skins'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                    "
-                    @click="activeTab = 'skins'"
-                >
-                    {{ $t('xpet.wardrobe.skins_tab') }} ({{
-                        unlockedSkinList.length
-                    }})
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-xl py-1.5 text-xs font-bold transition-all"
-                    :class="
-                        activeTab === 'hats'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                    "
-                    @click="activeTab = 'hats'"
-                >
-                    {{ $t('xpet.wardrobe.hats_tab') }} ({{
-                        unlockedHatList.length
-                    }})
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-xl py-1.5 text-xs font-bold transition-all"
-                    :class="
-                        activeTab === 'emotes'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                    "
-                    @click="activeTab = 'emotes'"
-                >
-                    {{ $t('xpet.wardrobe.emotes_tab') }} ({{
-                        unlockedEmoteList.length
-                    }})
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-xl py-1.5 text-xs font-bold transition-all"
-                    :class="
-                        activeTab === 'profile'
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                    "
-                    @click="activeTab = 'profile'"
-                >
-                    {{ $t('xpet.wardrobe.profile_tab') }}
-                </button>
-            </div>
+            <!-- Left: Live Fitting Stage (5 Cols on Desktop) -->
+            <WardrobeFittingStage
+                :skin="draftSkin"
+                :hat="draftHat"
+                :emote="draftEmote"
+                :name="draftName"
+                :honor-title="pet.honor_title"
+                :rarity="draftSkinQuality"
+                :rarity-color="rarityColor"
+            />
 
-            <!-- Tab Content: Skins -->
+            <!-- Right: Wardrobe Catalog & Subtabs (7 Cols on Desktop) -->
             <div
-                v-if="activeTab === 'skins'"
-                class="mt-4 max-h-72 overflow-y-auto pr-1"
+                class="flex flex-1 flex-col justify-between md:col-span-7 md:min-h-full"
             >
-                <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                    <button
-                        v-for="s in unlockedSkinList"
-                        :key="s.name"
-                        type="button"
-                        class="group relative flex flex-col items-center rounded-2xl border p-2 text-center transition-all"
-                        :class="
-                            draftSkin === s.name
-                                ? 'border-primary bg-primary/10 shadow-xs'
-                                : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
-                        "
-                        @click="draftSkin = s.name"
+                <div class="space-y-4">
+                    <!-- Subtab Switcher -->
+                    <div
+                        class="flex items-center gap-1 rounded-2xl border border-border bg-muted/40 p-1"
                     >
-                        <img
-                            :src="`/images/xpet/skins/${s.name}/left.png`"
-                            class="size-12 object-contain transition-transform group-hover:scale-105"
-                            alt=""
-                        />
-                        <span
-                            class="mt-1 line-clamp-1 text-[11px] font-bold text-foreground"
+                        <button
+                            type="button"
+                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
+                            :class="
+                                activeTab === 'skins'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                            @click="activeTab = 'skins'"
                         >
-                            {{ s.displayName }}
-                        </span>
-                    </button>
-                </div>
-            </div>
+                            <Palette class="size-3.5" />
+                            <span>{{ $t('xpet.wardrobe.skins_tab') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
+                            :class="
+                                activeTab === 'hats'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                            @click="activeTab = 'hats'"
+                        >
+                            <Crown class="size-3.5" />
+                            <span>{{ $t('xpet.wardrobe.hats_tab') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
+                            :class="
+                                activeTab === 'emotes'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                            @click="activeTab = 'emotes'"
+                        >
+                            <Sparkles class="size-3.5" />
+                            <span>{{ $t('xpet.wardrobe.emotes_tab') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
+                            :class="
+                                activeTab === 'profile'
+                                    ? 'bg-background text-foreground shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground'
+                            "
+                            @click="activeTab = 'profile'"
+                        >
+                            <User class="size-3.5" />
+                            <span>{{ $t('xpet.wardrobe.profile_tab') }}</span>
+                        </button>
+                    </div>
 
-            <!-- Tab Content: Hats -->
-            <div
-                v-else-if="activeTab === 'hats'"
-                class="mt-4 max-h-72 overflow-y-auto pr-1"
-            >
-                <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                    <!-- None Button -->
-                    <button
-                        type="button"
-                        class="flex flex-col items-center justify-center rounded-2xl border p-2 text-center transition-all"
-                        :class="
-                            draftHat === null
-                                ? 'border-primary bg-primary/10 shadow-xs'
-                                : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
+                    <!-- Tab Content Panels -->
+                    <WardrobeSkinsTab
+                        v-if="activeTab === 'skins'"
+                        v-model="draftSkin"
+                        :skins="unlockedSkinList"
+                        :equipped-skin="pet.outfits?.skin || 'Cat'"
+                    />
+
+                    <WardrobeHatsTab
+                        v-else-if="activeTab === 'hats'"
+                        v-model="draftHat"
+                        :accessories="unlockedHatList"
+                        :equipped-hat="pet.outfits?.hat || null"
+                    />
+
+                    <WardrobeEmotesTab
+                        v-else-if="activeTab === 'emotes'"
+                        v-model="draftEmote"
+                        :emotes="unlockedEmoteList"
+                        :equipped-emote="
+                            pet.outfits?.emote || 'SymbolSparkleEmoji'
                         "
-                        @click="draftHat = null"
-                    >
-                        <div
-                            class="flex size-12 items-center justify-center text-xs font-bold text-muted-foreground"
-                        >
-                            {{ $t('xpet.wardrobe.none') }}
-                        </div>
-                        <span
-                            class="mt-1 text-[11px] font-bold text-foreground"
-                        >
-                            {{ $t('xpet.wardrobe.none') }}
-                        </span>
-                    </button>
+                    />
 
-                    <button
-                        v-for="h in unlockedHatList"
-                        :key="h.name"
-                        type="button"
-                        class="group relative flex flex-col items-center rounded-2xl border p-2 text-center transition-all"
-                        :class="
-                            draftHat === h.name
-                                ? 'border-primary bg-primary/10 shadow-xs'
-                                : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
-                        "
-                        @click="draftHat = h.name"
-                    >
-                        <img
-                            :src="`/images/xpet/hats/${h.name}.png`"
-                            class="size-12 object-contain transition-transform group-hover:scale-105"
-                            alt=""
-                        />
-                        <span
-                            class="mt-1 line-clamp-1 text-[11px] font-bold text-foreground"
-                        >
-                            {{ h.displayName || h.name }}
-                        </span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tab Content: Emotes -->
-            <div
-                v-else-if="activeTab === 'emotes'"
-                class="mt-4 max-h-72 overflow-y-auto pr-1"
-            >
-                <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                    <button
-                        v-for="e in unlockedEmoteList"
-                        :key="e.name"
-                        type="button"
-                        class="group relative flex flex-col items-center rounded-2xl border p-2 text-center transition-all"
-                        :class="
-                            draftEmote === e.name
-                                ? 'border-primary bg-primary/10 shadow-xs'
-                                : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
-                        "
-                        @click="draftEmote = e.name"
-                    >
-                        <img
-                            :src="`/images/xpet/emotes/${e.name}.png`"
-                            class="size-12 object-contain transition-transform group-hover:scale-105"
-                            alt=""
-                        />
-                        <span
-                            class="mt-1 line-clamp-1 text-[11px] font-bold text-foreground"
-                        >
-                            {{ getEmoteLabel(e) }}
-                        </span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Error Banner -->
-            <div
-                v-if="errorMessage"
-                class="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
-            >
-                {{ errorMessage }}
-            </div>
-
-            <!-- Tab Content: Profile & Custom Bubble -->
-            <div v-else-if="activeTab === 'profile'" class="mt-4 space-y-4">
-                <div class="space-y-1.5">
-                    <Label class="text-xs font-bold text-foreground">{{
-                        $t('xpet.wardrobe.name_label')
-                    }}</Label>
-                    <Input
-                        v-model="draftName"
-                        type="text"
-                        maxlength="50"
-                        class="rounded-2xl"
-                        :placeholder="$t('xpet.wardrobe.name_placeholder')"
+                    <WardrobeProfileTab
+                        v-else-if="activeTab === 'profile'"
+                        v-model:name="draftName"
+                        v-model:bubble="draftBubble"
+                        :is-saving="isSaving"
+                        @save="handleSaveProfile"
                     />
                 </div>
 
-                <div class="space-y-1.5">
-                    <Label class="text-xs font-bold text-foreground">{{
-                        $t('xpet.wardrobe.bubble_label')
-                    }}</Label>
-                    <Input
-                        v-model="draftBubble"
-                        type="text"
-                        maxlength="35"
-                        class="rounded-2xl"
-                        :placeholder="$t('xpet.wardrobe.bubble_placeholder')"
-                    />
-                    <p class="text-[11px] text-muted-foreground">
-                        {{ $t('xpet.wardrobe.bubble_hint') }}
-                    </p>
-                </div>
-
-                <Button
-                    type="button"
-                    class="w-full rounded-2xl bg-primary text-primary-foreground shadow-md hover:bg-primary/90"
-                    :disabled="isSaving"
-                    @click="handleSaveProfile"
+                <!-- Footer Action: Sticky Unified Equip Changes Button -->
+                <div
+                    v-if="activeTab !== 'profile'"
+                    class="sticky -bottom-4 z-30 -mx-4 mt-auto flex items-center justify-end border-t border-border/70 bg-card/95 px-4 py-3.5 shadow-md backdrop-blur-md sm:-bottom-5 sm:-mx-5 sm:px-5"
                 >
-                    <Check class="mr-1.5 size-4" />
-                    {{ $t('xpet.wardrobe.save_profile') }}
-                </Button>
+                    <Button
+                        type="button"
+                        class="gap-1.5 rounded-xl px-5 text-xs font-black shadow-md transition-all"
+                        :class="
+                            hasOutfitChanges
+                                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                : 'bg-muted text-muted-foreground'
+                        "
+                        :disabled="isSaving || !hasOutfitChanges"
+                        @click="handleSaveOutfit"
+                    >
+                        <Check class="size-3.5" />
+                        <span>
+                            {{
+                                hasOutfitChanges
+                                    ? $t('xpet.wardrobe.save_changes_btn')
+                                    : $t('xpet.wardrobe.no_changes_btn')
+                            }}
+                        </span>
+                    </Button>
+                </div>
             </div>
         </div>
     </div>

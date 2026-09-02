@@ -40,7 +40,7 @@ defineProps<{
     selectedPackId: string;
     currentExpansion: ExpansionData | null;
     currentPacks: BoosterPackData[];
-    currentPack: BoosterPackData | undefined;
+    currentPack: BoosterPackData | null;
     remainingCoins: number;
     canClaim: boolean;
     isClaiming: boolean;

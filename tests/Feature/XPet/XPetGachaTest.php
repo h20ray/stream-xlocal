@@ -82,4 +82,50 @@ class XPetGachaTest extends TestCase
             'coins' => 60,
         ]);
     }
+
+    public function test_user_cannot_claim_unowned_skin(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::User]);
+        XPet::create([
+            'user_id' => $user->id,
+            'stage' => 'cat',
+            'unlocked_skins' => ['Cat'],
+            'outfits' => ['skin' => 'Cat', 'hat' => null, 'emote' => null],
+        ]);
+
+        $response = $this->actingAs($user)->postJson('/api/v1/xpet/gacha/claim', [
+            'skin' => 'AttackMechaS.L.A.S.H',
+            'equip_now' => true,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('status', false)
+            ->assertJsonPath('message', 'You do not own this companion skin.');
+
+        $pet = XPet::where('user_id', $user->id)->firstOrFail();
+        $this->assertNotContains('AttackMechaS.L.A.S.H', (array) $pet->unlocked_skins);
+        $this->assertSame('Cat', $pet->outfits['skin']);
+    }
+
+    public function test_user_can_claim_and_equip_owned_skin(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::User]);
+        XPet::create([
+            'user_id' => $user->id,
+            'stage' => 'cat',
+            'unlocked_skins' => ['Cat', 'Calico'],
+            'outfits' => ['skin' => 'Cat', 'hat' => null, 'emote' => null],
+        ]);
+
+        $response = $this->actingAs($user)->postJson('/api/v1/xpet/gacha/claim', [
+            'skin' => 'Calico',
+            'equip_now' => true,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('status', true);
+
+        $pet = XPet::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('Calico', $pet->outfits['skin']);
+    }
 }

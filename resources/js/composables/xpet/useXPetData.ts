@@ -25,12 +25,49 @@ export interface XPetEmote {
     category?: string;
 }
 
+export function formatEmoteName(rawName: string): string {
+    if (!rawName) {
+        return '';
+    }
+
+    // Strip trailing 'Emoji' suffix
+    let clean = rawName.replace(/Emoji$/, '');
+    // Strip common category prefixes like Face, Animal, Food, Object, Symbol, Weather, Nature, Activity, Flag, Body
+    clean = clean.replace(
+        /^(Face|Animal|Food|Object|Symbol|Weather|Nature|Activity|Flag|Body)/,
+        '',
+    );
+    // Split CamelCase into readable words: "BlowKiss" -> "Blow Kiss", "SparkleHeart" -> "Sparkle Heart"
+    clean = clean.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+
+    return clean || rawName;
+}
+
+export function formatAccessoryName(rawName: string): string {
+    if (!rawName) {
+        return '';
+    }
+
+    let clean = rawName.replace(/Hat$/, '');
+    clean = clean.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+
+    return clean || rawName;
+}
+
 export function useXPetData() {
     const skins = computed<XPetSkin[]>(() => skinsJson as XPetSkin[]);
-    const accessories = computed<XPetAccessory[]>(
-        () => accessoriesJson as XPetAccessory[],
+    const accessories = computed<XPetAccessory[]>(() =>
+        (accessoriesJson as XPetAccessory[]).map((a) => ({
+            ...a,
+            displayName: formatAccessoryName(a.displayName || a.name),
+        })),
     );
-    const emotes = computed<XPetEmote[]>(() => emotesJson as XPetEmote[]);
+    const emotes = computed<XPetEmote[]>(() =>
+        (emotesJson as XPetEmote[]).map((e) => ({
+            ...e,
+            displayName: formatEmoteName(e.displayName || e.name),
+        })),
+    );
 
     function findSkin(name: string): XPetSkin | undefined {
         const cleanName = (name || 'Cat').replace(/\.+$/, '');
@@ -53,5 +90,7 @@ export function useXPetData() {
         findSkin,
         findAccessory,
         findEmote,
+        formatEmoteName,
+        formatAccessoryName,
     };
 }

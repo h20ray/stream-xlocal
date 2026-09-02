@@ -67,6 +67,21 @@ export const DEFAULT_HIT_DURATION = 160;
 export const DEFAULT_CAT_SIZE = 180;
 
 /**
+ * Height of the docked bottom player bar in pixels (h-14 = 56px)
+ */
+export const DOCKED_PLAYER_BAR_HEIGHT = 56;
+
+/**
+ * Height of the expanded bottom player in pixels (380px)
+ */
+export const EXPANDED_PLAYER_HEIGHT = 380;
+
+/**
+ * Baseline offset from bottom edge in 256x256 sprite canvas (paws contact line = 56.03)
+ */
+export const SPRITE_BASELINE_OFFSET = 56.03;
+
+/**
  * Default neutral BPM groove tempo
  */
 export const DEFAULT_NEUTRAL_BPM = 110;
