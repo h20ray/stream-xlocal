@@ -115,6 +115,7 @@ class GeoIpAdminTest extends TestCase
         Queue::fake();
 
         Setting::set('geoip_downloading', 'true');
+        Setting::set('geoip_download_started_at', now()->toIso8601String());
 
         $response = $this->actingAs($this->admin)->postJson(route('admin.radio.geoip.download'));
 
@@ -125,6 +126,75 @@ class GeoIpAdminTest extends TestCase
             ]);
 
         Queue::assertNotPushed(UpdateGeoIpDatabaseJob::class);
+    }
+
+    public function test_admin_download_auto_heals_stale_downloading_flag_older_than_10_minutes(): void
+    {
+        Queue::fake();
+
+        Setting::set('geoip_downloading', 'true');
+        Setting::set('geoip_download_started_at', now()->subMinutes(15)->toIso8601String());
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.radio.geoip.download'), [
+            'license_key' => 'RECOVERED_KEY_456',
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'downloading' => true,
+            ]);
+
+        Queue::assertPushed(UpdateGeoIpDatabaseJob::class, function ($job) {
+            return $job->licenseKey === 'RECOVERED_KEY_456';
+        });
+    }
+
+    public function test_status_does_not_clear_a_stuck_download_flag(): void
+    {
+        Queue::fake();
+
+        Setting::set('geoip_downloading', 'true');
+        Setting::set('geoip_download_started_at', now()->subMinutes(30)->toIso8601String());
+
+        // Reading status is a pure GET; it must not mutate a stale lock.
+        $this->actingAs($this->admin)->getJson(route('admin.radio.geoip.status'))->assertOk();
+
+        $this->assertSame('true', Setting::get('geoip_downloading'));
+        $this->assertNotNull(Setting::get('geoip_download_started_at'));
+
+        // The next explicit download attempt is the only place that clears/heals.
+        $response = $this->actingAs($this->admin)->postJson(route('admin.radio.geoip.download'), [
+            'license_key' => 'RECOVERED_KEY_456',
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'downloading' => true,
+            ]);
+
+        Queue::assertPushed(UpdateGeoIpDatabaseJob::class);
+    }
+
+    public function test_admin_download_auto_heals_legacy_stuck_flag_without_start_timestamp(): void
+    {
+        Queue::fake();
+
+        Setting::set('geoip_downloading', 'true');
+        Setting::set('geoip_download_started_at', null);
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.radio.geoip.download'), [
+            'license_key' => 'LEGACY_HEALED_KEY_789',
+        ]);
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'downloading' => true,
+            ]);
+
+        Queue::assertPushed(UpdateGeoIpDatabaseJob::class);
     }
 
     public function test_admin_can_save_maxmind_license_key_via_settings(): void

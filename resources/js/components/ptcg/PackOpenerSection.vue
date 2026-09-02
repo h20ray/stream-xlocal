@@ -91,10 +91,11 @@ onMounted(() => {
     }
 });
 
-const currentExpansion = computed(() => {
+const currentExpansion = computed<ExpansionData | null>(() => {
     return (
         props.expansions.find((e) => e.id === selectedExpansionId.value) ||
-        props.expansions[0]
+        props.expansions[0] ||
+        null
     );
 });
 
@@ -106,10 +107,11 @@ const currentPacks = computed(() => {
     return exp ? exp.packs : [];
 });
 
-const currentPack = computed(() => {
+const currentPack = computed<BoosterPackData | null>(() => {
     return (
         allPacks.value.find((p) => p.id === selectedPackId.value) ||
-        allPacks.value[0]
+        allPacks.value[0] ||
+        null
     );
 });
 
@@ -528,7 +530,7 @@ const goToBinder = () => {
                         :is-god-pack="isGodPack"
                         :remaining-coins="remainingCoins"
                         :new-cards-count="newCardsCount"
-                        :pack-name="currentPack?.name"
+                        :pack-name="currentPack?.name ?? null"
                         :pack-cost="props.packCost"
                         :auto-reveal="wasSkipped"
                         @open-again="openAnotherPack"

@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
+import XPetDock from '@/components/xpet/XPetDock.vue';
 import { syncPwaHead, usePwaInstall } from '@/composables/usePwaInstall';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
 import PlayerErrorFallbackModal from '@/layouts/front/player/PlayerErrorFallbackModal.vue';
@@ -80,7 +81,7 @@ watchEffect(() => {
                 Wrapping in a div ensures the Transition always has a stable DOM anchor,
                 preventing SSR/hydration mismatches from the v-if toggling the child.
             -->
-            <div class="shrink-0">
+            <div class="relative z-30 shrink-0">
                 <Transition name="player-slide">
                     <RadioPlayer v-if="playerState.station" />
                 </Transition>
@@ -91,5 +92,8 @@ watchEffect(() => {
              present, independent of whether the docked player (which only
              renders while a station is active) is mounted. -->
         <PlayerErrorFallbackModal />
+
+        <!-- xPet Gamified Companion Dock mounted at layout level to avoid CSS clipping -->
+        <XPetDock />
     </AppShell>
 </template>

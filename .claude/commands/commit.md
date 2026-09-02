@@ -38,6 +38,7 @@ Then, if and only if the findings have been resolved by the developer, run the p
 Verify they pass, re-check the affected changes, and **only then** proceed with merging the verified PR(s) into `main`. Never merge a PR with unresolved HIGH/MED findings or failing CI checks.
 
 Merge rules (from git-workflow):
+
 - Use `gh pr merge <n> --merge --subject "<descriptive title>"` — never GitHub's default `Merge pull request #N from h20ray/ongoing` (untrackable).
 - Never add AI attribution to commit messages or PR descriptions.
 - After each merge, the PR branch is `ongoing`; the developer rebases it onto the updated `main` afterward — do not open replacement PRs.

@@ -3,7 +3,7 @@ name: git-workflow
 description: "ACTIVATE when the user asks to commit, push, open a PR, merge, or rebase. Also activate when work is complete and the user signals readiness to wrap up. Trigger on: commit, push, PR, pull request, merge, rebase, 'do PR', 'open a PR', 'wrap up', 'ship it', 'that's done', or any phrase about moving work from ongoing to main. This skill governs the two-branch workflow and commit conventions."
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # Git Workflow
@@ -33,9 +33,9 @@ trackable. The title is what the merge commit ends up named.
 
 This repo uses a two-branch model. **Do not create feature branches for new work.**
 
-| Branch | Purpose |
-|---|---|
-| `main` | Production. Only merge PRs into it. |
+| Branch    | Purpose                                                |
+| --------- | ------------------------------------------------------ |
+| `main`    | Production. Only merge PRs into it.                    |
 | `ongoing` | All active work. Every PR originates from this branch. |
 
 ## Workflow

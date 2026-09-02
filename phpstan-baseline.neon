@@ -397,12 +397,6 @@ parameters:
 			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
 
 		-
-			message: '#^Access to an undefined property Modules\\Radio\\Models\\RadioStation\:\:\$settings_json\.$#'
-			identifier: property.notFound
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
-
-		-
 			message: '#^Parameter \#1 \$content of function response expects array\|Illuminate\\Contracts\\View\\View\|string\|null, string\|false given\.$#'
 			identifier: argument.type
 			count: 1

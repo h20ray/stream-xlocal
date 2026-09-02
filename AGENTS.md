@@ -96,7 +96,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+    - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 
@@ -187,6 +187,14 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 
 - If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
 - Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+
+=== prettier/core rules ===
+
+# Prettier Code Formatter (Frontend)
+
+- If you have modified any `.vue`, `.ts`, `.js`, `.json`, `.css`, or `.yaml` files, you must run `npx prettier --write <path-to-modified-file>` (or `npm run format`) before finalizing changes to ensure zero formatting drift.
+- Strictly adhere to repo formatting standards: 4-space indentation (`tabWidth: 4`), `singleQuote: true`, `printWidth: 80`, and Tailwind class sorting via `prettier-plugin-tailwindcss`.
+- Verify clean formatting with `npm run format:check` before completing tasks.
 
 === phpunit/core rules ===
 
@@ -314,6 +322,7 @@ Key format: **`$t('namespace.key')`**. First segment = filename (`menu.home` -> 
 **Adding a key:** identify the right namespace, add to BOTH `en/{namespace}.json` and `id/{namespace}.json` sorted, use `$t('namespace.new_key')`.
 
 **Audit gate (must be 0):**
+
 ```bash
 node resources/js/build/audit-translations.js
 ```
@@ -326,20 +335,21 @@ node resources/js/build/audit-translations.js
 
 Before merging `ongoing` -> `main`, run every check from `.github/workflows/tests.yml` **and** `.github/workflows/lint.yml`. Zero failures. If `main` CI is already red, fix it before merging anything new.
 
-| # | Command | Pass criteria |
-|---|---|---|
-| 1 | `npm run build` | Exit 0 (Vite build succeeds) |
-| 2 | `npm run types:check` | Exit 0 (`vue-tsc --noEmit`) |
-| 3 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
-| 4 | `composer validate` | Exit 0 |
-| 5 | `composer audit` | 0 vulnerabilities |
-| 6 | `composer types:check` | Exit 0 (PHPStan/larastan — **0 errors**) |
-| 7 | `php artisan test` | All passed, 0 failures, 0 errors |
-| 8 | `composer lint` | `PASS` (Pint) — any file you changed MUST be clean |
-| 9 | `npm run format` | Prettier reports no changes to files you touched |
-| 10 | `npm run lint` | Exit 0, no errors (warnings are OK) |
+| #   | Command                                          | Pass criteria                                      |
+| --- | ------------------------------------------------ | -------------------------------------------------- |
+| 1   | `npm run build`                                  | Exit 0 (Vite build succeeds)                       |
+| 2   | `npm run types:check`                            | Exit 0 (`vue-tsc --noEmit`)                        |
+| 3   | `node resources/js/build/audit-translations.js`  | `Total: 0 unique missing keys`                     |
+| 4   | `node resources/js/build/audit-admin-layouts.js` | Exit 0 (0 layout violations)                       |
+| 5   | `composer validate`                              | Exit 0                                             |
+| 6   | `composer audit`                                 | 0 vulnerabilities                                  |
+| 7   | `composer types:check`                           | Exit 0 (PHPStan/larastan — **0 errors**)           |
+| 8   | `php artisan test`                               | All passed, 0 failures, 0 errors                   |
+| 9   | `composer lint`                                  | `PASS` (Pint) — any file you changed MUST be clean |
+| 10  | `npm run format`                                 | Prettier reports no changes to files you touched   |
+| 11  | `npm run lint`                                   | Exit 0, no errors (warnings are OK)                |
 
-Local pre-flight mirrors: `vendor/bin/pint --test` = gate 8, `php artisan test --parallel` = gate 7. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
+Local pre-flight mirrors: `vendor/bin/pint --test` = gate 9, `php artisan test --parallel` = gate 8. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
 
 **Do not run a subset. Do not dismiss failures as pre-existing** unless the file is confirmed untouched by the PR and that check was already failing before your changes. When in doubt, fix it.
 
@@ -382,6 +392,7 @@ Project-local commands in `.claude/commands/`:
 # Verification Protocol
 
 Before declaring any task complete:
+
 1. Run `php artisan test` — no backend regressions.
 2. Run frontend gates: `npm run lint:check`, `npm run format:check`, `npm run types:check`, `npm run build`.
 3. New database fields via standard Laravel migrations.

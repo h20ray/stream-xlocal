@@ -37,6 +37,7 @@ If any check fails, investigate the root cause, fix it, and run the failed check
 Then review the final diff again (`git diff --stat` + `git diff` on touched files) to ensure no accidental changes, debug statements, unused imports, formatting issues, regressions, or unresolved problems.
 
 Finally prepare the changes for the PR and provide a concise final report containing:
+
 - files changed
 - important fixes made
 - tests/checks executed and their results

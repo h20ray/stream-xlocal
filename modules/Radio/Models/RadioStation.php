@@ -63,6 +63,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $last_metadata_sync
  * @property string|null $seo_title
  * @property string|null $seo_description
+ * @property array<string, mixed>|null $settings_json
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

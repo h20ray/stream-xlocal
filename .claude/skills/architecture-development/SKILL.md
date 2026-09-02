@@ -1,13 +1,9 @@
 ---
 name: architecture-development
-description: >
-Use when making architectural decisions, introducing abstractions,
-creating services or modules, deciding whether to extract code,
-discussing microservices, APIs, repositories, domain boundaries,
-shared logic, DRY, reuse, scalability, or refactoring structure.
+description: 'Use when making architectural decisions, introducing abstractions, creating services or modules, deciding whether to extract code, discussing microservices, APIs, repositories, domain boundaries, shared logic, DRY, reuse, scalability, or refactoring structure.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # Architecture Development

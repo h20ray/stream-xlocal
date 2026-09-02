@@ -1,12 +1,9 @@
 ---
 name: shadcn-vue-development
-description: >
-Use when working with shadcn-vue or Reka UI components, building UI primitives,
-forms, dialogs, or any shadcn-vue-based interface. Trigger on: shadcn, shadcn-vue,
-reka-ui, component, button, dialog, form, card, input, select, checkbox, drawer.
+description: 'Use when working with shadcn-vue or Reka UI components, building UI primitives, forms, dialogs, or any shadcn-vue-based interface. Trigger on: shadcn, shadcn-vue, reka-ui, component, button, dialog, form, card, input, select, checkbox, drawer.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # shadcn-vue Development
