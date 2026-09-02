@@ -9,7 +9,7 @@
 ## 1. Vision
 
 Every xLocal user gets **one identity across the whole app**: a personal profile at
-`/x/{username}` that is *their* page — avatar, banner, bio, level, streak, points,
+`/x/{username}` that is _their_ page — avatar, banner, bio, level, streak, points,
 badges, top stations, recently played, and favorites. The same identity (avatar +
 level chip) appears everywhere: sidebar, header, and user menu. The profile is the
 single hub that aggregates every domain (Reward, Radio) without those modules
@@ -43,25 +43,25 @@ profile is something they want to customize, maintain, and show off.
 
 ## 3. Decisions (confirmed)
 
-| # | Question | Decision |
-|---|---|---|
-| 1 | Module placement | New **`modules/Profile`** module, discovered by Core like Reward/Banner. |
-| 2 | Privacy & URL | Default **private**; owner always sees their own profile; guests get **404** unless the user sets it public. URL: **`/x/{username}`**. |
-| 3 | MVP scope | **Milestone 1** ships identity + unified hub + favorites. Per-user track history + badges land in **Milestone 2**. (Rationale in §5.) |
-| 4 | Social features | **Deferred to Milestone 3.** Focus v1 on a polished identity hub; social (follow/kudos/leaderboards) needs moderation and anti-abuse design. |
+| #   | Question         | Decision                                                                                                                                     |
+| --- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Module placement | New **`modules/Profile`** module, discovered by Core like Reward/Banner.                                                                     |
+| 2   | Privacy & URL    | Default **private**; owner always sees their own profile; guests get **404** unless the user sets it public. URL: **`/x/{username}`**.       |
+| 3   | MVP scope        | **Milestone 1** ships identity + unified hub + favorites. Per-user track history + badges land in **Milestone 2**. (Rationale in §5.)        |
+| 4   | Social features  | **Deferred to Milestone 3.** Focus v1 on a polished identity hub; social (follow/kudos/leaderboards) needs moderation and anti-abuse design. |
 
 ## 4. Design references & psychology
 
-| Reference | What to take |
-|---|---|
-| [Spotify Wrapped](https://theconversation.com/the-marketing-genius-of-spotify-wrapped-270135) | Identity + shareability: "belonging vs. standing out". Wrapped-style recap cards create pride moments. |
-| [Duolingo](https://www.hbs.edu/faculty/Pages/item.aspx?num=66865) / [RevenueCat gamification guide](https://www.revenuecat.com/blog/growth/gamification-in-apps-complete-guide) | Streaks, XP, badges; streak is the #1 retention lever. Make the streak feel precious (loss aversion). |
-| GitHub profile | Contribution calendar = a visual identity of consistency. Our version: a "listening calendar". |
-| Steam profile | Level + badges + curated showcases = the strongest "proud to show this off" mechanic. |
-| PlayStation / Xbox | Trophy rarity tiers (common → legendary) make achievements feel valuable. |
-| Strava | Achievements, personal records, dark gradient hero — premium athletic aesthetic. |
-| Last.fm / Letterboxd | Taste profiles: top stations/genres/tracks, recently played. |
-| Foursquare Swarm | Local loyalty badges ("most loyal listener of station X") — extra relevant for local radio. |
+| Reference                                                                                                                                                                       | What to take                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [Spotify Wrapped](https://theconversation.com/the-marketing-genius-of-spotify-wrapped-270135)                                                                                   | Identity + shareability: "belonging vs. standing out". Wrapped-style recap cards create pride moments. |
+| [Duolingo](https://www.hbs.edu/faculty/Pages/item.aspx?num=66865) / [RevenueCat gamification guide](https://www.revenuecat.com/blog/growth/gamification-in-apps-complete-guide) | Streaks, XP, badges; streak is the #1 retention lever. Make the streak feel precious (loss aversion).  |
+| GitHub profile                                                                                                                                                                  | Contribution calendar = a visual identity of consistency. Our version: a "listening calendar".         |
+| Steam profile                                                                                                                                                                   | Level + badges + curated showcases = the strongest "proud to show this off" mechanic.                  |
+| PlayStation / Xbox                                                                                                                                                              | Trophy rarity tiers (common → legendary) make achievements feel valuable.                              |
+| Strava                                                                                                                                                                          | Achievements, personal records, dark gradient hero — premium athletic aesthetic.                       |
+| Last.fm / Letterboxd                                                                                                                                                            | Taste profiles: top stations/genres/tracks, recently played.                                           |
+| Foursquare Swarm                                                                                                                                                                | Local loyalty badges ("most loyal listener of station X") — extra relevant for local radio.            |
 
 **Psychology levers mapped to features:**
 
@@ -88,12 +88,12 @@ Deliverables:
 - Extend `/settings/profile` with identity sections (avatar, banner, bio, handle,
   visibility toggle).
 - Public profile page `GET /x/{username}` rendering:
-  - hero (banner, avatar, handle, bio, join date, level badge)
-  - stats strip (level/XP ring, points, streak, listening time, sessions)
-  - recently played **stations** (already computable from `xlocal_listening_sessions`)
-  - **favorite stations grid** (reuses the existing `radio_station_follows` heart
-    system — no new table)
-  - reward history (reuse `xlocal_reward_events`)
+    - hero (banner, avatar, handle, bio, join date, level badge)
+    - stats strip (level/XP ring, points, streak, listening time, sessions)
+    - recently played **stations** (already computable from `xlocal_listening_sessions`)
+    - **favorite stations grid** (reuses the existing `radio_station_follows` heart
+      system — no new table)
+    - reward history (reuse `xlocal_reward_events`)
 - Shared identity: `auth.user.profile` Inertia prop; "My Profile" in the user menu;
   level chip in the header/sidebar.
 - i18n (`profile.json` in `en/` + `id/`), PHPUnit + Vitest coverage, all CI gates.
@@ -112,9 +112,9 @@ Deliverables:
 - `xlocal_user_play_events` in the Radio module (user + station + track + artwork
   snapshot + timestamp), written by the player on track change (throttled /
   idempotent per track+station+day). Powers:
-  - recently played tracks
-  - top tracks / genres / stations
-  - listening calendar (GitHub-style heatmap)
+    - recently played tracks
+    - top tracks / genres / stations
+    - listening calendar (GitHub-style heatmap)
 - Badge engine in the Profile module: `xlocal_badges` (key, i18n name/description,
   icon, rarity) + `xlocal_user_badges` (earned_at). `XLocalBadgeService` awards
   badges from Reward events and play events.
@@ -175,17 +175,17 @@ modules/Radio/
 
 **`xlocal_user_profiles`** (Profile, M1) — 1:1 with `users`:
 
-| Column | Type | Notes |
-|---|---|---|
-| `user_id` | PK / FK `users` | cascade delete |
-| `username` | string, unique index | `[a-z0-9._-]{3,30}` |
-| `avatar_path` | string, nullable | WebP in `public/profiles/avatars` |
-| `banner_path` | string, nullable | WebP in `public/profiles/banners` |
-| `bio` | text, nullable | max 500 chars |
-| `location` | string, nullable | |
-| `website` | string, nullable | validated URL |
-| `visibility` | enum(`private`,`public`) | default `private` |
-| `created_at` / `updated_at` | timestamps | |
+| Column                      | Type                     | Notes                             |
+| --------------------------- | ------------------------ | --------------------------------- |
+| `user_id`                   | PK / FK `users`          | cascade delete                    |
+| `username`                  | string, unique index     | `[a-z0-9._-]{3,30}`               |
+| `avatar_path`               | string, nullable         | WebP in `public/profiles/avatars` |
+| `banner_path`               | string, nullable         | WebP in `public/profiles/banners` |
+| `bio`                       | text, nullable           | max 500 chars                     |
+| `location`                  | string, nullable         |                                   |
+| `website`                   | string, nullable         | validated URL                     |
+| `visibility`                | enum(`private`,`public`) | default `private`                 |
+| `created_at` / `updated_at` | timestamps               |                                   |
 
 **Favorite stations** (M1): no new table — reuses the existing
 `radio_station_follows` pivot (`User::followedStations()`, `RadioStation::followers()`).
@@ -194,15 +194,15 @@ follow first.
 
 **`xlocal_user_play_events`** (Radio, M2):
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | PK | |
-| `user_id` | FK `users` | cascade delete |
-| `station_id` | FK `radio_stations` | |
-| `track_id` / `track_variant_id` | FK `radio_tracks`, nullable | |
-| `title` / `artist` / `artwork_url` | strings | snapshot at play time |
-| `played_at` | timestamp | index `(user_id, played_at)` |
-| `created_at` | timestamp | |
+| Column                             | Type                        | Notes                        |
+| ---------------------------------- | --------------------------- | ---------------------------- |
+| `id`                               | PK                          |                              |
+| `user_id`                          | FK `users`                  | cascade delete               |
+| `station_id`                       | FK `radio_stations`         |                              |
+| `track_id` / `track_variant_id`    | FK `radio_tracks`, nullable |                              |
+| `title` / `artist` / `artwork_url` | strings                     | snapshot at play time        |
+| `played_at`                        | timestamp                   | index `(user_id, played_at)` |
+| `created_at`                       | timestamp                   |                              |
 
 Idempotency: unique on `(user_id, track_id, station_id, DATE(played_at))` or a
 dedicated `play_key` hash.
@@ -219,11 +219,11 @@ modules stays irrelevant.
 
 ### 6.3 Routes
 
-| Method | URL | Name | Access |
-|---|---|---|---|
-| GET | `/x/{username}` | `profile.show` | public profile → anyone; private → owner only, else 404 |
-| PATCH | `/settings/profile/identity` | `profile.identity.update` | `auth` |
-| POST | `/api/v1/plays` | `api.plays.store` | `auth` (Radio, M2) |
+| Method | URL                          | Name                      | Access                                                  |
+| ------ | ---------------------------- | ------------------------- | ------------------------------------------------------- |
+| GET    | `/x/{username}`              | `profile.show`            | public profile → anyone; private → owner only, else 404 |
+| PATCH  | `/settings/profile/identity` | `profile.identity.update` | `auth`                                                  |
+| POST   | `/api/v1/plays`              | `api.plays.store`         | `auth` (Radio, M2)                                      |
 
 Notes:
 
@@ -414,5 +414,5 @@ Pre-merge gates (from `.github/workflows/tests.yml`), all must pass:
 
 ---
 
-*Prepared by Andoru for the xLocal team. Implementation order: Milestone 1 → 2 → 3,
-with a PR per milestone on the `ongoing` branch.*
+_Prepared by Andoru for the xLocal team. Implementation order: Milestone 1 → 2 → 3,
+with a PR per milestone on the `ongoing` branch._

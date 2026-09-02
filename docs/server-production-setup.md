@@ -44,9 +44,9 @@ Jika tidak memiliki akses root untuk Supervisor, Anda dapat menggunakan menu **S
 2. Buka menu **Scheduled Tasks (Cronjobs)** → Klik **Add Task**.
 3. Pilih **Task Type**: `Run a PHP script` atau `Run a command`.
 4. Command:
-   ```bash
-   /opt/plesk/php/8.4/bin/php /var/www/vhosts/xlocal.id/httpdocs/artisan queue:work database --stop-when-empty --tries=3 --timeout=360
-   ```
+    ```bash
+    /opt/plesk/php/8.4/bin/php /var/www/vhosts/xlocal.id/httpdocs/artisan queue:work database --stop-when-empty --tries=3 --timeout=360
+    ```
 5. Jadwalkan setiap 1-5 menit.
 
 ---
@@ -54,6 +54,7 @@ Jika tidak memiliki akses root untuk Supervisor, Anda dapat menggunakan menu **S
 ## 2. Laravel Task Scheduler (Crontab)
 
 Laravel Scheduler mengatur seluruh jadwal rutin, termasuk:
+
 - **Pembaruan GeoIP otomatis**: Setiap Selasa & Jumat pukul 04:00 UTC (`radio:update-geoip`).
 - **Health monitoring**: Memeriksa kelangsungan stream audio radio.
 - **Harvesting metadata**: Pembersihan cache metadata kadaluwarsa.
@@ -85,9 +86,10 @@ Tambahkan satu baris berikut di baris paling bawah:
 ## 3. Fitur MaxMind GeoIP (Deteksi Lokasi Pendengar)
 
 ### Cara Kerja
+
 1. Admin memasukkan **MaxMind License Key** pada halaman `/admin/radio/settings`.
 2. Admin menekan tombol **Unduh Basis Data** (atau otomatis ter-update via Scheduler).
-3. Backend memvalidasi lisensi ke MaxMind, mengunduh arsip `tar.gz` (32 MB), mengekstrak file `GeoLite2-City.mmdb`, dan memasangnya secara *atomic* ke `storage/app/geoip/GeoLite2-City.mmdb`.
+3. Backend memvalidasi lisensi ke MaxMind, mengunduh arsip `tar.gz` (32 MB), mengekstrak file `GeoLite2-City.mmdb`, dan memasangnya secara _atomic_ ke `storage/app/geoip/GeoLite2-City.mmdb`.
 4. Sistem memiliki mekanisme **Self-Healing Lock**: jika proses unduhan terganggu atau queue worker lambat, status kunci unduhan akan otomatis kadaluwarsa dan pulih dalam 10 menit.
 
 ### Eksekusi Download Manual via CLI (Quick Win)
@@ -102,12 +104,12 @@ sudo -u xlocal.id_kcddhcv802 /opt/plesk/php/8.4/bin/php /var/www/vhosts/xlocal.i
 
 ## 4. Perintah Diagnostik Cepat (Troubleshooting)
 
-| Kebutuhan | Perintah |
-|---|---|
-| **Cek status antrean** | `php artisan queue:monitor database` |
-| **Bersihkan antrean nyangkut** | `php artisan queue:flush` |
-| **Cek jadwal scheduler** | `php artisan schedule:list` |
-| **Jalankan scheduler langsung** | `php artisan schedule:run -v` |
-| **Uji coba update GeoIP** | `php artisan radio:update-geoip --force -v` |
-| **Cek log aplikasi** | `tail -f storage/logs/laravel.log` |
-| **Cek log antrean** | `tail -f storage/logs/queue-worker.log` |
+| Kebutuhan                       | Perintah                                    |
+| ------------------------------- | ------------------------------------------- |
+| **Cek status antrean**          | `php artisan queue:monitor database`        |
+| **Bersihkan antrean nyangkut**  | `php artisan queue:flush`                   |
+| **Cek jadwal scheduler**        | `php artisan schedule:list`                 |
+| **Jalankan scheduler langsung** | `php artisan schedule:run -v`               |
+| **Uji coba update GeoIP**       | `php artisan radio:update-geoip --force -v` |
+| **Cek log aplikasi**            | `tail -f storage/logs/laravel.log`          |
+| **Cek log antrean**             | `tail -f storage/logs/queue-worker.log`     |

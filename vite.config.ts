@@ -42,7 +42,11 @@ export default defineConfig({
     },
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.ts', 'resources/js/maintenance.ts'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.ts',
+                'resources/js/maintenance.ts',
+            ],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
@@ -80,7 +84,10 @@ export default defineConfig({
                         ) {
                             return 'vendor-ui';
                         }
-                        if (id.includes('vue-i18n') || id.includes('@intlify')) {
+                        if (
+                            id.includes('vue-i18n') ||
+                            id.includes('@intlify')
+                        ) {
                             return 'vendor-i18n';
                         }
                         if (id.includes('@material/material-color-utilities')) {

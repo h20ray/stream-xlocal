@@ -1,9 +1,9 @@
 ---
 name: database-development
-description: "Use when working with the database: migrations, models, Eloquent queries, factories, seeders, schema changes, indexes, relationships, or data integrity. Trigger on: migration, migration:fresh, schema, table, column, foreign key, index, model, factory, seeder, Eloquent, query performance, N+1."
+description: 'Use when working with the database: migrations, models, Eloquent queries, factories, seeders, schema changes, indexes, relationships, or data integrity. Trigger on: migration, migration:fresh, schema, table, column, foreign key, index, model, factory, seeder, Eloquent, query performance, N+1.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # Database Development

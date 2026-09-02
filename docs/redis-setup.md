@@ -56,6 +56,7 @@ systemctl status redis-server   # confirm "active (running)"
 ### 3. Install the PHP Redis extension
 
 **Option A — via Plesk UI (recommended):**
+
 - Go to **Tools & Settings** → **PHP Settings** (or **Server Components**)
 - Select your PHP version (8.2+)
 - Click **Extensions** or **Manage Extensions**
@@ -187,9 +188,9 @@ Expected output: `ok`
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `Connection refused` | Redis server isn't running — `systemctl start redis` (or `redis-server`) |
-| `NOAUTH Authentication required` | Redis has a password — set `REDIS_PASSWORD` in `.env` |
-| `Class "Redis" not found` | PHP extension not loaded — install `phpredis` per instructions above |
-| `READONLY You can't write` | Connected to a replica — check `REDIS_HOST` points to the primary node |
+| Symptom                          | Fix                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `Connection refused`             | Redis server isn't running — `systemctl start redis` (or `redis-server`) |
+| `NOAUTH Authentication required` | Redis has a password — set `REDIS_PASSWORD` in `.env`                    |
+| `Class "Redis" not found`        | PHP extension not loaded — install `phpredis` per instructions above     |
+| `READONLY You can't write`       | Connected to a replica — check `REDIS_HOST` points to the primary node   |

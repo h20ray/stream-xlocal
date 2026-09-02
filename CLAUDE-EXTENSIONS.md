@@ -10,10 +10,10 @@ How the agent framework is configured in `stream-xlocal`. Provider-neutral — s
 
 The file that every agent reads on startup — repo rules, conventions, gates.
 
-| Provider | File |
-|---|---|
-| Claude Code | `CLAUDE.md` |
-| Codex (OpenAI) | `AGENTS.md` |
+| Provider             | File        |
+| -------------------- | ----------- |
+| Claude Code          | `CLAUDE.md` |
+| Codex (OpenAI)       | `AGENTS.md` |
 | Antigravity (Google) | `AGENTS.md` |
 
 This project has **`CLAUDE.md`** (Claude) at the repo root. It holds: package versions (Laravel 13, Inertia v3, Vue 3, Tailwind v4…), code-style rules, the test/CI gate table, the branch strategy, and the i18n rule. If you run under Codex/Antigravity you may want an `AGENTS.md` mirror (or a `@codex` / `@antigravity` variant) — consider adding one so the rules apply regardless of provider.
@@ -24,24 +24,25 @@ This project has **`CLAUDE.md`** (Claude) at the repo root. It holds: package ve
 
 Packaged instruction sets auto-loaded when a task matches a trigger. Each is a markdown file with `name` + `description` frontmatter; the agent reads the content and it overrides default behavior for that domain. The description's trigger keywords tell the agent when to load it.
 
-| Concept | Claude Code | Codex | Antigravity |
-|---|---|---|---|
-| Skill | `.claude/skills/<name>/SKILL.md` | `skills/` or custom prompts | similar (prompts / rules) |
+| Concept | Claude Code                      | Codex                       | Antigravity               |
+| ------- | -------------------------------- | --------------------------- | ------------------------- |
+| Skill   | `.claude/skills/<name>/SKILL.md` | `skills/` or custom prompts | similar (prompts / rules) |
 
 In this repo, skills are **checked into git** under `.claude/skills/`. Some are project-authored, most are Laravel-authored. "ACTIVATE" in the description = the trigger phrase for Claude.
 
-| Skill | Auth | Purpose / Trigger |
-|---|---|---|
-| `ci-gates` | project | Run every check from `.github/workflows/tests.yml` + `lint.yml` before merge. Triggers: "merge", "do PR", "CI", wrap-up. |
-| `git-workflow` | project | Two-branch workflow (`ongoing` → `main`), commit/PR conventions, no AI attribution. Triggers: "commit", "push", "PR", "merge", "rebase", "wrap up". |
-| `i18n` | project | Enforce no-hardcoded-strings rule + namespaced `resources/js/locales/{en,id}/`. Triggers: any UI text, "translation", "locale", "Indonesian". |
-| `fortify-development` | laravel | Auth work in Laravel: login, register, password reset, 2FA/TOTP, passkeys, profile updates. Mentions of Fortify / auth. |
-| `inertia-vue-development` | laravel | Inertia.js v3 + Vue 3 client-side: `<Link>`, `useForm`, `useHttp`, deferred props, prefetching, optimistic updates. |
-| `laravel-best-practices` | laravel | Backend PHP: controllers, models, migrations, form requests, policies, jobs, Eloquent queries, N+1, security. |
-| `tailwindcss-development` | laravel | Tailwind utility classes in Vue/Blade: responsive grids, dashboards, dark mode, formatting. |
-| `wayfinder-development` | laravel | Typed functions for Laravel routes/controllers. Frontend calling backend — `@/actions/`, `@/routes/`, `wayfinder:generate`. |
+| Skill                     | Auth    | Purpose / Trigger                                                                                                                                   |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci-gates`                | project | Run every check from `.github/workflows/tests.yml` + `lint.yml` before merge. Triggers: "merge", "do PR", "CI", wrap-up.                            |
+| `git-workflow`            | project | Two-branch workflow (`ongoing` → `main`), commit/PR conventions, no AI attribution. Triggers: "commit", "push", "PR", "merge", "rebase", "wrap up". |
+| `i18n`                    | project | Enforce no-hardcoded-strings rule + namespaced `resources/js/locales/{en,id}/`. Triggers: any UI text, "translation", "locale", "Indonesian".       |
+| `fortify-development`     | laravel | Auth work in Laravel: login, register, password reset, 2FA/TOTP, passkeys, profile updates. Mentions of Fortify / auth.                             |
+| `inertia-vue-development` | laravel | Inertia.js v3 + Vue 3 client-side: `<Link>`, `useForm`, `useHttp`, deferred props, prefetching, optimistic updates.                                 |
+| `laravel-best-practices`  | laravel | Backend PHP: controllers, models, migrations, form requests, policies, jobs, Eloquent queries, N+1, security.                                       |
+| `tailwindcss-development` | laravel | Tailwind utility classes in Vue/Blade: responsive grids, dashboards, dark mode, formatting.                                                         |
+| `wayfinder-development`   | laravel | Typed functions for Laravel routes/controllers. Frontend calling backend — `@/actions/`, `@/routes/`, `wayfinder:generate`.                         |
 
 **How the agent loads a skill (two ways):**
+
 1. User invokes it by name (`/<name>`).
 2. Agent auto-activates when the description's trigger matches the task. Laravel doc lookups go through `search-docs` (see §5), which targets the installed package versions.
 
@@ -51,13 +52,13 @@ In this repo, skills are **checked into git** under `.claude/skills/`. Some are 
 
 Named actions invoked with `/<name>`, gated around pre-PR hygiene. The `/pr`, `/pre-pr`, `/commit` triple is the project's release ritual.
 
-| Command | Action |
-|---|---|
+| Command   | Action                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `/pre-pr` | **Report only.** Bugs, leaks, races, i18n gaps, CI risks on uncommitted changes. Per-finding: file, line, severity, fix. Never edits. |
-| `/pr` | **Full pass.** Review, fix all valid issues, run complete CI-equivalent validation, re-review diff, propose PR title/body. |
-| `/commit` | **Merge.** Review open PRs, report findings, then (only if resolved + CI passes) merge verified PRs into `main`. |
+| `/pr`     | **Full pass.** Review, fix all valid issues, run complete CI-equivalent validation, re-review diff, propose PR title/body.            |
+| `/commit` | **Merge.** Review open PRs, report findings, then (only if resolved + CI passes) merge verified PRs into `main`.                      |
 
-*(Claude Code-specific. Codex/Antigravity expose prompts differently — the project `CLAUDE.md` spells out the same release ritual in prose.)*
+_(Claude Code-specific. Codex/Antigravity expose prompts differently — the project `CLAUDE.md` spells out the same release ritual in prose.)_
 
 ---
 
@@ -65,21 +66,21 @@ Named actions invoked with `/<name>`, gated around pre-PR hygiene. The `/pr`, `/
 
 Persistent, per-project memory that survives between sessions. **Stored outside the repo** (in the user's home config, not git).
 
-| Provider | Location |
-|---|---|
+| Provider    | Location                                    |
+| ----------- | ------------------------------------------- |
 | Claude Code | `~/.claude/projects/<project-path>/memory/` |
-| Codex | `~/.codex/` rollouts / AGENTS.md |
-| Antigravity | project context / memory |
+| Codex       | `~/.codex/` rollouts / AGENTS.md            |
+| Antigravity | project context / memory                    |
 
 In this project, Claude memory lives under `C:/Users/Andoru/.claude/projects/c--GitHub-stream-xlocal/memory/`.
 
 - One file = one fact, with frontmatter `name`, `description`, `metadata.type`.
 - Index file `MEMORY.md` — loaded every session, one line per memory.
 - `metadata.type` meanings:
-  - `user` — who the user is (role, expertise, preferences).
-  - `feedback` — guidance/corrections on how the agent should work (plus **Why** / **How to apply**).
-  - `project` — ongoing work, goals, constraints not derivable from code or git.
-  - `reference` — pointers to external resources (URLs, dashboards, tickets).
+    - `user` — who the user is (role, expertise, preferences).
+    - `feedback` — guidance/corrections on how the agent should work (plus **Why** / **How to apply**).
+    - `project` — ongoing work, goals, constraints not derivable from code or git.
+    - `reference` — pointers to external resources (URLs, dashboards, tickets).
 - **Currently empty** in this project — nothing persisted yet.
 
 **Rule:** never store what the repo already records (code, git history, CLAUDE.md). Update an existing memory over duplicating. A `[[name]]` link to a not-yet-existing memory is fine.
@@ -104,19 +105,19 @@ Built-in subagent types (Claude Code): `claude` (catch-all), `Explore` (read-onl
 
 ### Where each piece lives
 
-| Piece | Location | In git? |
-|---|---|---|
-| Bootstrap rules | `CLAUDE.md` (repo root) | yes |
-| Skills | `./.claude/skills/` | yes |
-| Slash commands | `./.claude/commands/` | yes |
-| Project agents | `./.claude/agents/` | empty |
-| MCP config | `./.claude/settings.local.json` | yes |
-| Memory | `~/.claude/projects/c--GitHub-stream-xlocal/memory/` | no (user home) |
-| User settings | `~/.claude/settings.json` + `RTK.md` + global `CLAUDE.md` | no |
+| Piece           | Location                                                  | In git?        |
+| --------------- | --------------------------------------------------------- | -------------- |
+| Bootstrap rules | `CLAUDE.md` (repo root)                                   | yes            |
+| Skills          | `./.claude/skills/`                                       | yes            |
+| Slash commands  | `./.claude/commands/`                                     | yes            |
+| Project agents  | `./.claude/agents/`                                       | empty          |
+| MCP config      | `./.claude/settings.local.json`                           | yes            |
+| Memory          | `~/.claude/projects/c--GitHub-stream-xlocal/memory/`      | no (user home) |
+| User settings   | `~/.claude/settings.json` + `RTK.md` + global `CLAUDE.md` | no             |
 
 ---
 
-*Flow:*
+_Flow:_
 
 ```
 Bootstrap instructions (CLAUDE.md / AGENTS.md)
@@ -143,4 +144,4 @@ RTK hook compresses Bash command output (Claude Code)
 Per-project memory (empty now) for cross-session facts
 ```
 
-*Temporary — remove when done reading.*
+_Temporary — remove when done reading._
