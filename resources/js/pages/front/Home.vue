@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { MapPin } from '@lucide/vue';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BannerSlider from '@/components/BannerSlider.vue';
 import XLocalStationCard from '@/components/front/XLocalStationCard.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
+import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import type { StationLike } from '@/composables/player/stationToPlayerStation';
 
 type Station = StationLike & {
@@ -19,12 +20,24 @@ export interface DetectedLocation {
     country?: string | null;
 }
 
+export interface NearbyMeta {
+    tier?: string;
+    primary_city?: string | null;
+    region_name?: string | null;
+    included_cities?: string[];
+    browse_city?: string | null;
+    count?: number;
+}
+
+const { t } = useI18n();
+
 const props = withDefaults(
     defineProps<{
         stations?: Station[];
         featured?: Station[];
         latest?: Station[];
         nearbyStations?: Station[];
+        nearbyMeta?: NearbyMeta | null;
         detectedLocation?: DetectedLocation | null;
         isLoading?: boolean;
     }>(),
@@ -33,10 +46,45 @@ const props = withDefaults(
         featured: () => [],
         latest: () => [],
         nearbyStations: () => [],
+        nearbyMeta: null,
         detectedLocation: null,
         isLoading: false,
     },
 );
+
+const nearbySectionTitle = computed(() => {
+    const meta = props.nearbyMeta;
+    const city = meta?.primary_city || props.detectedLocation?.city;
+    const region = meta?.region_name || props.detectedLocation?.region;
+
+    if (meta?.tier === 'province' && region) {
+        return t('front.discovery.nearby_province_title', { province: region });
+    }
+
+    if (meta?.tier === 'radius' && city) {
+        return t('front.discovery.nearby_radius_title', { city });
+    }
+
+    if (city) {
+        return t('front.discovery.nearby_city_title', { city });
+    }
+
+    // Pure radius fill with no resolvable city (coordinates only): use a
+    // distinct label instead of the main "Discover Stations" grid heading.
+    return t('front.discovery.nearby_around_you_title');
+});
+
+const nearbyDiscoveryUrl = computed(() => {
+    // Server-computed browse city: for radius/province tiers it points at the
+    // nearest resolved station's city so "View all" never opens an empty grid.
+    const city = props.nearbyMeta?.browse_city || props.detectedLocation?.city;
+
+    if (city) {
+        return `/discover?city=${encodeURIComponent(city)}`;
+    }
+
+    return '/discover';
+});
 
 // The grid is purely responsive via Tailwind breakpoints — every station the
 // controller sends must be rendered. Never truncate to a full row here, or
@@ -66,49 +114,33 @@ const allStations = computed(() => {
         <!-- Banner Slider (with built-in fallback hero) -->
         <BannerSlider page="home" />
 
-        <!-- Local / Nearby Stations Section (rendered when visitor location matches stations) -->
+        <!-- Local / Nearby Stations Section (auto-filled, clean, and authentic) -->
         <section
-            v-if="
-                !isLoading &&
-                nearbyStations.length > 0 &&
-                detectedLocation?.city
-            "
+            v-if="!isLoading && nearbyStations.length > 0"
             class="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5"
         >
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div
-                        class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm"
+                        class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary shadow-2xs"
                     >
-                        <MapPin class="size-4" />
+                        <StationPlaceholderIcon
+                            class="size-4"
+                            variant="player"
+                        />
                     </div>
                     <div>
                         <h2 class="text-base font-semibold sm:text-lg">
-                            {{
-                                $t('front.discovery.nearby_stations_title', {
-                                    city: detectedLocation.city,
-                                })
-                            }}
+                            {{ nearbySectionTitle }}
                         </h2>
-                        <p
-                            v-if="detectedLocation.region"
-                            class="text-xs text-muted-foreground"
-                        >
-                            {{ detectedLocation.region }},
-                            {{ detectedLocation.country }}
-                        </p>
                     </div>
                 </div>
                 <Link
-                    :href="`/discover?city=${encodeURIComponent(detectedLocation.city)}`"
-                    class="text-xs font-medium text-primary transition-colors hover:underline"
+                    :href="nearbyDiscoveryUrl"
+                    class="flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
                 >
-                    {{
-                        $t('front.discovery.view_all_in_city', {
-                            city: detectedLocation.city,
-                        })
-                    }}
-                    &rarr;
+                    {{ $t('front.discovery.view_all') }}
+                    <span>&rarr;</span>
                 </Link>
             </div>
             <div
