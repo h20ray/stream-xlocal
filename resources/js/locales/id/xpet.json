@@ -126,6 +126,14 @@
         "title": "Pusat Komando GM xPet"
     },
     "coins": "Koin",
+    "context_menu": {
+        "adopt": "Adopsi",
+        "collection": "Koleksi Pet",
+        "garden": "Taman",
+        "reset_position": "Reset",
+        "sanctuary": "Sanctuary",
+        "shop": "Toko"
+    },
     "dex": {
         "details_title": "Detail Skin Pendamping",
         "duplicate_copies": "{count} salinan duplikat tersedia untuk dijual",
@@ -134,6 +142,13 @@
         "filter_all": "Semua",
         "locked": "Terkunci",
         "locked_hint": "Adopsi pendamping ini melalui Gacha atau buka lewat tonggak evolusi organik.",
+        "rarity_common": "Biasa",
+        "rarity_epic": "Epik",
+        "rarity_legendary": "Legendaris",
+        "rarity_mythic": "Mitos",
+        "rarity_rare": "Langka",
+        "rarity_special": "Spesial",
+        "rarity_uncommon": "Tidak Biasa",
         "search_placeholder": "Cari skin berdasarkan nama...",
         "sell_duplicate_btn": "Jual seharga +{amount} Koin",
         "subtitle": "Temukan dan kumpulkan semua 213 variasi pendamping musikal yang unik.",
@@ -162,62 +177,46 @@
         "title": "Evolusi Tercapai!"
     },
     "gacha": {
-        "adopt_button": "Adopsi ({price} Koin)",
-        "boxes": {
-            "common": {
-                "desc": "Pendamping kucing musikal standar.",
-                "title": "Kotak Adopsi Biasa"
-            },
-            "epic": {
-                "desc": "Pendamping berseri yang megah dan memukau.",
-                "title": "Kotak Adopsi Epik"
-            },
-            "legendary": {
-                "desc": "Makhluk audio mistis dengan harmoni murni.",
-                "title": "Kotak Adopsi Legendaris"
-            },
-            "rare": {
-                "desc": "Pendamping yang khas dan merdu.",
-                "title": "Kotak Adopsi Langka"
-            },
-            "uncommon": {
-                "desc": "Pendamping melodis yang ceria dan bersemangat.",
-                "title": "Kotak Adopsi Tidak Biasa"
-            }
-        },
-        "companion_arriving": "Pendamping Anda sedang tiba...",
-        "duplicate_explanation": "Anda sudah memiliki skin ini! Anda dapat menyimpan duplikat atau langsung menjualnya seharga {amount} Koin.",
-        "duplicate_refund_tag": "Pengembalian instan untuk duplikat: {amount} Koin",
+        "adopt_action": "Adopsi",
+        "adopt_desc": "Buka kotak misteri ini untuk mengadopsi companion musik.",
+        "adopt_title": "Adopsi Companion",
+        "cost_label": "Harga",
         "duplicate_tag": "Duplikat",
-        "equip_now": "Pasang Pendamping Sekarang",
-        "error_adopt_failed": "Adopsi gagal. Silakan coba lagi.",
-        "error_equip_failed": "Gagal memasang pendamping ini. Silakan coba lagi.",
-        "error_keep_failed": "Gagal menyimpan duplikat. Silakan coba lagi.",
-        "error_sell_failed": "Gagal menjual duplikat. Silakan coba lagi.",
-        "hero_subtitle": "Panggil dan adopsi pendamping kucing musikal unik menggunakan Koin bersama Anda.",
-        "hero_title": "Suaka Adopsi xPet",
-        "keep_duplicate": "Simpan Duplikat",
-        "new_tag": "Penemuan Baru!",
-        "opening_box": "Membuka Kotak Misteri Adopsi...",
-        "radiance_burst": "Resonansi Harmonik Terdeteksi!",
-        "reveal_subtitle": "Pendamping baru bergabung ke suaka Anda!",
-        "reveal_title": "Penyingkapan Adopsi",
+        "equip_now": "Pasang Sekarang",
+        "error_adopt_failed": "Gagal mengadopsi. Silakan coba lagi.",
+        "error_equip_failed": "Gagal memasang pendamping ini.",
+        "error_keep_failed": "Gagal menyimpan duplikat.",
+        "error_sell_failed": "Gagal mendaur ulang duplikat.",
+        "hero_title": "Adopsi Companion",
+        "new_unlock": "BARU",
+        "opening_box": "Mengadopsi...",
+        "rarity_common": "Biasa",
+        "rarity_epic": "Epik",
+        "rarity_legendary": "Legendaris",
+        "rarity_rare": "Langka",
+        "rarity_special": "Spesial",
+        "rarity_uncommon": "Tidak Biasa",
+        "recycle_duplicate": "Daur Ulang (+{amount} Koin)",
+        "reveal_title": "Hasil Adopsi",
+        "sale_tag": "DISKON",
         "save_to_collection": "Simpan ke Dex",
-        "sell_for_refund": "Jual Duplikat (+{amount} Koin)"
+        "stage_locked": "Terkunci",
+        "tap_to_reveal": "Ketuk untuk membuka"
     },
     "garden": {
         "fetch_error": "Tidak dapat memuat Taman Suaka. Silakan coba lagi.",
         "listeners_tuning_in": "pendengar aktif",
+        "streak_days": "Streak {days}h",
         "subtitle": "Temui sesama pendengar radio dan pendamping musikal mereka yang sedang asyik saat ini.",
         "title": "Taman Suaka",
         "you": "Anda"
     },
     "modal": {
-        "tab_dex": "xPet Dex",
-        "tab_gacha": "Adopsi Kucing",
-        "tab_garden": "Taman Suaka",
-        "tab_shop": "Toko Kosmetik",
-        "tab_wardrobe": "Suaka Saya"
+        "tab_dex": "Pet Dex",
+        "tab_gacha": "Adopsi",
+        "tab_garden": "Taman",
+        "tab_shop": "Toko",
+        "tab_wardrobe": "Suaka"
     },
     "quest": {
         "claim_reward": "Klaim +{coins} Koin & +{exp} EXP",
@@ -237,18 +236,29 @@
     "wardrobe": {
         "bubble_hint": "Ditampilkan saat pendengar lain melihat pendamping Anda di Taman Suaka.",
         "bubble_label": "Gelembung Bicara Kustom",
-        "bubble_placeholder": "mis. Menikmati City Pop! 🎧",
+        "bubble_placeholder": "mis. Menikmati City Pop!",
+        "current_companion": "Pendamping Saat Ini",
         "emotes_tab": "Emotikon",
+        "empty_skins": "Tidak ada skin pendamping yang ditemukan.",
         "equip_skin": "Pasang Skin",
         "equipped": "Terpasang",
+        "equipped_badge": "Terpasang",
         "error_save_failed": "Gagal menyimpan perubahan Anda. Silakan coba lagi.",
         "hats_tab": "Topi",
         "name_label": "Nama Pendamping",
         "name_placeholder": "Beri nama pendamping Anda...",
+        "no_changes_btn": "Terpasang",
         "none": "Tidak Ada",
         "profile_tab": "Profil & Gelembung",
+        "remove_emote": "Lepas Emote",
+        "remove_hat": "Lepas Topi",
+        "save_changes_btn": "Pasang Perubahan",
         "save_outfit": "Simpan & Pasang Pakaian",
         "save_profile": "Simpan Profil & Ucapan",
+        "search_emotes": "Cari emotikon...",
+        "search_hats": "Cari topi...",
+        "search_skins": "Cari skin berdasarkan nama...",
+        "selected_badge": "Dipilih",
         "skins_tab": "Skin"
     }
 }

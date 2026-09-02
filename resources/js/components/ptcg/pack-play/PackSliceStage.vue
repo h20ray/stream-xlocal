@@ -5,10 +5,10 @@ import type { PokemonCardData } from '@/components/pokemon/CardHolo.vue';
 import LightRays from '@/components/pokemon/LightRays.vue';
 
 defineProps<{
-    pack: BoosterPackData | undefined;
-    cards: PokemonCardData[];
-    isPackCut: boolean;
-    isGodPack: boolean;
+    pack?: BoosterPackData | null;
+    cards?: PokemonCardData[];
+    isPackCut?: boolean;
+    isGodPack?: boolean;
 }>();
 
 const emit = defineEmits<{

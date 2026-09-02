@@ -92,7 +92,7 @@ function handleClose() {
 <template>
     <Dialog :open="open" @update:open="handleClose">
         <DialogContent
-            class="max-w-md overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl"
+            class="w-[92vw] max-w-sm overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl sm:max-w-md"
         >
             <!-- Header -->
             <DialogHeader class="border-b border-border bg-muted/20 px-6 py-4">

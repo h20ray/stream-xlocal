@@ -56,10 +56,12 @@ function handleSell() {
 <template>
     <Dialog :open="open" @update:open="(val) => $emit('update:open', val)">
         <DialogContent
-            class="max-w-md overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl"
+            class="w-[92vw] max-w-sm overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl sm:max-w-md"
         >
             <!-- Header -->
-            <DialogHeader class="border-b border-border bg-muted/20 px-6 py-4">
+            <DialogHeader
+                class="border-b border-border bg-muted/20 px-5 py-3.5 sm:px-6 sm:py-4"
+            >
                 <div class="flex items-center gap-3">
                     <div
                         class="flex size-9 items-center justify-center rounded-xl shadow-xs"

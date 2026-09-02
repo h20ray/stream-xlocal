@@ -26,6 +26,7 @@ const props = withDefaults(
         size?: number;
         bob?: boolean;
         interactive?: boolean;
+        showReactions?: boolean;
         assetBasePath?: string;
         hitDuration?: number;
         isPlaying?: boolean;
@@ -39,6 +40,7 @@ const props = withDefaults(
         size: DEFAULT_CAT_SIZE,
         bob: true,
         interactive: true,
+        showReactions: true,
         assetBasePath: '/images/xpet',
         hitDuration: DEFAULT_HIT_DURATION,
         isPlaying: false,
@@ -215,9 +217,9 @@ function spawnParticle(payload: {
     let top: string;
 
     if (payload.type === 'chat') {
-        left = `${18 + Math.random() * 10}%`;
-        rot = `${-(15 + Math.random() * 20)}deg`;
-        dx = -(10 + Math.random() * 15);
+        left = '50%';
+        rot = '0deg';
+        dx = (Math.random() - 0.5) * 16;
         top = '10%';
     } else {
         left = `${45 + (Math.random() - 0.5) * 15}%`;
@@ -240,14 +242,23 @@ function spawnParticle(payload: {
     };
 
     particles.value.push(particle);
+
+    if (particles.value.length > 12) {
+        particles.value.shift();
+    }
+
     const timeoutId = setTimeout(() => {
         particles.value = particles.value.filter((p) => p.id !== id);
         particleTimeouts.delete(timeoutId);
-    }, 1250);
+    }, 1100);
     particleTimeouts.add(timeoutId);
 }
 
 function spawnRandomReaction() {
+    if (!props.showReactions) {
+        return;
+    }
+
     tapCountSinceSpeech++;
 
     if (tapCountSinceSpeech >= nextSpeechThreshold) {
@@ -325,15 +336,59 @@ function triggerPat() {
     }, 600);
 }
 
+let downX = 0;
+let downY = 0;
+let isPointerMoved = false;
+
 function handlePointerDown(e: PointerEvent) {
     if (!props.interactive) {
         return;
     }
 
+    if (e.button !== 0 && e.pointerType === 'mouse') {
+        return;
+    }
+
+    downX = e.clientX;
+    downY = e.clientY;
+    isPointerMoved = false;
+
     triggerPat();
-    triggerTap(null, true);
-    emit('tap', e);
+    triggerTap(null, false);
     emit('punch', { side: farHit.value ? 'left' : 'right' });
+}
+
+function handlePointerMove(e: PointerEvent) {
+    if (!props.interactive || isPointerMoved) {
+        return;
+    }
+
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (dist >= 5) {
+        isPointerMoved = true;
+    }
+}
+
+function handlePointerUp(e: PointerEvent) {
+    if (!props.interactive) {
+        return;
+    }
+
+    if (e.button !== 0 && e.pointerType === 'mouse') {
+        return;
+    }
+
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (!isPointerMoved && dist < 5) {
+        spawnRandomReaction();
+        emit('tap', e);
+    }
+}
+
+function handlePointerCancel() {
+    isPointerMoved = true;
 }
 
 function cleanup() {
@@ -394,6 +449,9 @@ defineExpose({
             class="xpet-sprite-box"
             :class="{ bobbing: bob && !isPlaying, patted: isPatted }"
             @pointerdown="handlePointerDown"
+            @pointermove="handlePointerMove"
+            @pointerup="handlePointerUp"
+            @pointercancel="handlePointerCancel"
         >
             <!-- Layer 1: Body Base (Idle / Punch) -->
             <img
@@ -527,33 +585,29 @@ defineExpose({
 .xpet-particle {
     position: absolute;
     pointer-events: none;
-    animation: particleBurst 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: particleBurst 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+    will-change: transform, opacity;
 }
 
 @keyframes particleBurst {
     0% {
         opacity: 0;
-        transform: translate(-50%, 0) scale(0.6) rotate(var(--rot, 0deg));
+        transform: translate(-50%, 0) scale(0.65);
     }
-    20% {
+    14% {
         opacity: 1;
-        transform: translate(calc(-50% + var(--drift-x, 0px) * 0.3), -20px)
-            scale(1.15) rotate(var(--rot, 0deg));
+        transform: translate(calc(-50% + var(--drift-x, 0px) * 0.15), -16px)
+            scale(1);
     }
-    65% {
+    72% {
         opacity: 1;
-        transform: translate(calc(-50% + var(--drift-x, 0px) * 0.65), -45px)
-            scale(1.02) rotate(calc(var(--rot, 0deg) * 0.25));
-    }
-    85% {
-        opacity: 0.9;
-        transform: translate(calc(-50% + var(--drift-x, 0px) * 0.85), -60px)
-            scale(0.95) rotate(0deg);
+        transform: translate(calc(-50% + var(--drift-x, 0px) * 0.75), -68px)
+            scale(1);
     }
     100% {
         opacity: 0;
-        transform: translate(calc(-50% + var(--drift-x, 0px)), -75px)
-            scale(0.85) rotate(0deg);
+        transform: translate(calc(-50% + var(--drift-x, 0px)), -92px)
+            scale(0.95);
     }
 }
 </style>

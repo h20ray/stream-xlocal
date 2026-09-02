@@ -156,9 +156,9 @@
         }
     },
     {
-        "id": "AttackMechaS.L.A.S.H.",
-        "name": "AttackMechaS.L.A.S.H.",
-        "displayName": "AttackMechaS.L.A.S.H.",
+        "id": "AttackMechaS.L.A.S.H",
+        "name": "AttackMechaS.L.A.S.H",
+        "displayName": "AttackMecha S.L.A.S.H",
         "rarity": "legendary",
         "qualityColor": "#FFB000",
         "frames": {
@@ -1235,9 +1235,9 @@
         }
     },
     {
-        "id": "HealMechaP.U.R.R.",
-        "name": "HealMechaP.U.R.R.",
-        "displayName": "HealMechaP.U.R.R.",
+        "id": "HealMechaP.U.R.R",
+        "name": "HealMechaP.U.R.R",
+        "displayName": "HealMecha P.U.R.R",
         "rarity": "legendary",
         "qualityColor": "#FFB000",
         "frames": {
@@ -1885,9 +1885,9 @@
         }
     },
     {
-        "id": "RangedMechaL.A.S.E.R.",
-        "name": "RangedMechaL.A.S.E.R.",
-        "displayName": "RangedMechaL.A.S.E.R.",
+        "id": "RangedMechaL.A.S.E.R",
+        "name": "RangedMechaL.A.S.E.R",
+        "displayName": "RangedMecha L.A.S.E.R",
         "rarity": "legendary",
         "qualityColor": "#FFB000",
         "frames": {
@@ -2366,9 +2366,9 @@
         }
     },
     {
-        "id": "TankMechaB.O.N.K.",
-        "name": "TankMechaB.O.N.K.",
-        "displayName": "TankMechaB.O.N.K.",
+        "id": "TankMechaB.O.N.K",
+        "name": "TankMechaB.O.N.K",
+        "displayName": "TankMecha B.O.N.K",
         "rarity": "legendary",
         "qualityColor": "#FFB000",
         "frames": {

@@ -7,9 +7,11 @@ import {
     Trophy,
     Users,
     Coins,
+    Flame,
     CheckCircle2,
+    Gift,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -26,13 +28,15 @@ import XPetWardrobe from '@/components/xpet/XPetWardrobe.vue';
 import { useXPetShared } from '@/composables/xpet/useXPet';
 import type { XPetData } from '@/composables/xpet/useXPet';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         open?: boolean;
         pet: XPetData;
+        initialTab?: 'wardrobe' | 'gacha' | 'shop' | 'dex' | 'garden';
     }>(),
     {
         open: false,
+        initialTab: 'wardrobe',
     },
 );
 
@@ -44,8 +48,27 @@ const emit = defineEmits<{
 const { fetchPetData, claimDailyQuest } = useXPetShared();
 
 const activeMainTab = ref<'wardrobe' | 'gacha' | 'shop' | 'dex' | 'garden'>(
-    'wardrobe',
+    props.initialTab,
 );
+
+watch(
+    () => props.open,
+    (isOpen) => {
+        if (isOpen && props.initialTab) {
+            activeMainTab.value = props.initialTab;
+        }
+    },
+);
+
+watch(
+    () => props.initialTab,
+    (newTab) => {
+        if (newTab) {
+            activeMainTab.value = newTab;
+        }
+    },
+);
+
 const isClaimingQuest = ref(false);
 const isRefreshing = ref(false);
 
@@ -83,195 +106,182 @@ async function handleClaimQuest() {
 <template>
     <Dialog :open="open" @update:open="(val) => $emit('update:open', val)">
         <DialogContent
-            class="max-w-4xl overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl"
+            class="flex h-[88dvh] max-h-[760px] w-[95vw] flex-col gap-0 overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl sm:w-[92vw] sm:max-w-4xl md:max-w-5xl lg:max-w-5xl"
         >
-            <!-- Header with Level, Flame Tier & Coins -->
-            <DialogHeader class="border-b border-border bg-muted/20 px-6 py-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
+            <!-- Compact Gamified HUD Header -->
+            <DialogHeader
+                class="shrink-0 border-b border-border bg-muted/20 px-4 py-3 pr-12 sm:px-6 sm:py-3.5 sm:pr-14"
+            >
+                <div
+                    class="flex flex-wrap items-center justify-between gap-2.5"
+                >
+                    <!-- Pet Info & Level Badges -->
+                    <div class="flex min-w-0 items-center gap-2.5">
                         <div
-                            class="flex size-10 items-center justify-center rounded-2xl bg-primary/15 text-primary shadow-xs"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary shadow-xs"
                         >
-                            <Sparkles class="size-5" />
+                            <Sparkles class="size-4.5" />
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <DialogTitle
-                                    class="text-base font-extrabold text-foreground"
+                                    class="truncate text-sm font-extrabold text-foreground sm:text-base"
                                 >
                                     {{ pet.pet_name }}
                                 </DialogTitle>
                                 <span
-                                    class="rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold text-primary"
+                                    class="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary"
                                 >
-                                    Lv. {{ pet.level }}
+                                    Lv.{{ pet.level }}
                                 </span>
                                 <span
-                                    class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-500"
+                                    class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-500"
                                 >
-                                    🔥 {{ pet.current_streak }}d
+                                    <Flame class="size-3" />
+                                    {{ pet.current_streak }}d
                                 </span>
                             </div>
                             <DialogDescription
-                                class="text-xs font-semibold text-muted-foreground"
+                                class="truncate text-[11px] font-semibold text-muted-foreground"
                             >
                                 {{ pet.honor_title }}
                             </DialogDescription>
                         </div>
                     </div>
 
-                    <!-- Coin Counter -->
-                    <div
-                        class="flex items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-1.5 shadow-xs"
-                    >
-                        <Coins class="size-4 text-amber-500" />
-                        <span class="text-xs font-black text-foreground">{{
-                            pet.coins
-                        }}</span>
-                        <span
-                            class="text-[11px] font-semibold text-muted-foreground"
-                            >{{ $t('xpet.coins') }}</span
-                        >
-                    </div>
-                </div>
-
-                <!-- Daily Quest Banner (If available) -->
-                <div
-                    v-if="pet.daily_quest"
-                    class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2 text-xs"
-                >
-                    <div
-                        class="flex items-center gap-2 font-bold text-foreground"
-                    >
-                        <Sparkles class="size-3.5 text-primary" />
-                        <span>
-                            {{
-                                $t('xpet.quest.daily_progress', {
-                                    progress:
-                                        pet.daily_quest.progress_percentage,
-                                })
-                            }}
-                        </span>
-                        <span class="font-normal text-muted-foreground">
-                            ({{
-                                Math.round(
-                                    pet.daily_quest.listened_today_seconds / 60,
-                                )
-                            }}
-                            /
-                            {{
-                                Math.round(pet.daily_quest.target_seconds / 60)
-                            }}
-                            mins)
-                        </span>
-                    </div>
-
+                    <!-- Right Stats HUD: Coins + Daily Quest Action -->
                     <div class="flex items-center gap-2">
-                        <Button
-                            v-if="
-                                pet.daily_quest.is_achieved &&
-                                !pet.daily_quest.is_claimed
-                            "
-                            type="button"
-                            size="sm"
-                            class="h-7 rounded-xl bg-primary px-3 text-[11px] font-extrabold text-primary-foreground shadow-xs hover:bg-primary/90"
-                            :disabled="isClaimingQuest"
-                            @click="handleClaimQuest"
+                        <!-- Daily Quest Pill -->
+                        <div
+                            v-if="pet.daily_quest"
+                            class="flex items-center gap-1.5 rounded-2xl border border-primary/20 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-foreground"
                         >
-                            {{
-                                $t('xpet.quest.claim_reward', {
-                                    coins: pet.daily_quest.reward_coins,
-                                    exp: pet.daily_quest.reward_exp,
-                                })
-                            }}
-                        </Button>
-                        <span
-                            v-else-if="pet.daily_quest.is_claimed"
-                            class="flex items-center gap-1 text-[11px] font-bold text-emerald-500"
+                            <Button
+                                v-if="
+                                    pet.daily_quest.is_achieved &&
+                                    !pet.daily_quest.is_claimed
+                                "
+                                type="button"
+                                size="sm"
+                                class="h-6 gap-1 rounded-xl bg-primary px-2 text-[10px] font-extrabold text-primary-foreground shadow-xs hover:bg-primary/90"
+                                :disabled="isClaimingQuest"
+                                @click="handleClaimQuest"
+                            >
+                                <Gift class="size-3" />
+                                <span>+{{ pet.daily_quest.reward_coins }}</span>
+                            </Button>
+                            <span
+                                v-else-if="pet.daily_quest.is_claimed"
+                                class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500"
+                            >
+                                <CheckCircle2 class="size-3" />
+                                {{ $t('xpet.quest.claimed_today') }}
+                            </span>
+                            <span
+                                v-else
+                                class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground"
+                            >
+                                <Sparkles class="size-3 text-primary" />
+                                {{ pet.daily_quest.progress_percentage }}%
+                            </span>
+                        </div>
+
+                        <!-- Coin Wallet Pill -->
+                        <div
+                            class="flex items-center gap-1.5 rounded-2xl border border-border bg-card px-2.5 py-1 text-xs shadow-xs"
                         >
-                            <CheckCircle2 class="size-3.5" />
-                            {{ $t('xpet.quest.claimed_today') }}
-                        </span>
+                            <Coins class="size-3.5 text-amber-500" />
+                            <span class="font-extrabold text-foreground">{{
+                                pet.coins
+                            }}</span>
+                        </div>
                     </div>
                 </div>
             </DialogHeader>
 
-            <!-- Master Navigation Tabs -->
-            <div class="border-b border-border bg-muted/30 px-6 py-2">
-                <div class="flex items-center gap-1.5 overflow-x-auto">
+            <!-- Responsive Navigation Tabs -->
+            <div
+                class="shrink-0 border-b border-border bg-muted/30 px-3 py-1.5 sm:px-6"
+            >
+                <div
+                    class="thin-scrolling no-scrollbar flex items-center justify-start gap-1 overflow-x-auto sm:justify-start"
+                >
                     <button
                         type="button"
-                        class="flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             activeMainTab === 'wardrobe'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                         "
                         @click="activeMainTab = 'wardrobe'"
                     >
                         <Shirt class="size-3.5" />
-                        {{ $t('xpet.modal.tab_wardrobe') }}
+                        <span>{{ $t('xpet.modal.tab_wardrobe') }}</span>
                     </button>
                     <button
                         type="button"
-                        class="flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             activeMainTab === 'gacha'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                         "
                         @click="activeMainTab = 'gacha'"
                     >
                         <Box class="size-3.5" />
-                        {{ $t('xpet.modal.tab_gacha') }}
+                        <span>{{ $t('xpet.modal.tab_gacha') }}</span>
                     </button>
                     <button
                         type="button"
-                        class="flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             activeMainTab === 'shop'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                         "
                         @click="activeMainTab = 'shop'"
                     >
                         <ShoppingBag class="size-3.5" />
-                        {{ $t('xpet.modal.tab_shop') }}
+                        <span>{{ $t('xpet.modal.tab_shop') }}</span>
                     </button>
                     <button
                         type="button"
-                        class="flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             activeMainTab === 'dex'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                         "
                         @click="activeMainTab = 'dex'"
                     >
                         <Trophy class="size-3.5" />
-                        {{ $t('xpet.modal.tab_dex') }}
+                        <span>{{ $t('xpet.modal.tab_dex') }}</span>
                     </button>
                     <button
                         type="button"
-                        class="flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             activeMainTab === 'garden'
                                 ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                         "
                         @click="activeMainTab = 'garden'"
                     >
                         <Users class="size-3.5" />
-                        {{ $t('xpet.modal.tab_garden') }}
+                        <span>{{ $t('xpet.modal.tab_garden') }}</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Tab Panels -->
-            <div class="p-6">
+            <!-- Scrollable Content Viewport -->
+            <div
+                class="thin-scrolling flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4 sm:p-5"
+            >
                 <XPetWardrobe
                     v-if="activeMainTab === 'wardrobe'"
                     :pet="pet"
+                    class="flex-1"
                     @updated="handleRefresh"
                 />
                 <XPetGacha

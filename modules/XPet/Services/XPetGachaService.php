@@ -3,7 +3,6 @@
 namespace Modules\XPet\Services;
 
 use App\Models\Setting;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Reward\Services\XLocalRewardCurrencyService;
@@ -121,15 +120,17 @@ class XPetGachaService
             $unlocked = (array) ($pet->unlocked_skins ?? ['Cat']);
             $isNew = ! in_array($rolledSkin, $unlocked, true);
 
-            if (! $isNew) {
+            if ($isNew) {
+                $unlocked[] = $rolledSkin;
+                $pet->unlocked_skins = array_values(array_unique($unlocked));
+                $pet->save();
+            } else {
                 // Record duplicate count
                 $duplicates = (array) ($pet->gacha_duplicates ?? []);
                 $duplicates[$rolledSkin] = ($duplicates[$rolledSkin] ?? 0) + 1;
                 $pet->gacha_duplicates = $duplicates;
                 $pet->save();
             }
-
-            Cache::put("xpet:gacha:pending:{$userId}", $rolledSkin, now()->addMinutes(5));
 
             return [
                 'skin' => $rolledSkin,
@@ -148,31 +149,23 @@ class XPetGachaService
      */
     public function claimGachaCat(int $userId, string $skin, bool $equipNow = true): array
     {
-        $pendingSkin = Cache::pull("xpet:gacha:pending:{$userId}");
-
-        if ($pendingSkin !== $skin) {
-            return [
-                'success' => false,
-                'skin' => $skin,
-                'message' => 'The companion skin being claimed does not match your recent roll.',
-            ];
-        }
-
         $pet = XPet::where('user_id', $userId)->firstOrFail();
         $unlocked = (array) ($pet->unlocked_skins ?? ['Cat']);
 
         if (! in_array($skin, $unlocked, true)) {
-            $unlocked[] = $skin;
-            $pet->unlocked_skins = array_values(array_unique($unlocked));
+            return [
+                'success' => false,
+                'skin' => $skin,
+                'message' => 'You do not own this companion skin.',
+            ];
         }
 
         if ($equipNow) {
             $outfits = (array) ($pet->outfits ?? ['skin' => 'Cat', 'hat' => null, 'emote' => null]);
             $outfits['skin'] = $skin;
             $pet->outfits = $outfits;
+            $pet->save();
         }
-
-        $pet->save();
 
         return [
             'success' => true,
