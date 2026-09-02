@@ -331,15 +331,16 @@ Before merging `ongoing` -> `main`, run every check from `.github/workflows/test
 | 1 | `npm run build` | Exit 0 (Vite build succeeds) |
 | 2 | `npm run types:check` | Exit 0 (`vue-tsc --noEmit`) |
 | 3 | `node resources/js/build/audit-translations.js` | `Total: 0 unique missing keys` |
-| 4 | `composer validate` | Exit 0 |
-| 5 | `composer audit` | 0 vulnerabilities |
-| 6 | `composer types:check` | Exit 0 (PHPStan/larastan — **0 errors**) |
-| 7 | `php artisan test` | All passed, 0 failures, 0 errors |
-| 8 | `composer lint` | `PASS` (Pint) — any file you changed MUST be clean |
-| 9 | `npm run format` | Prettier reports no changes to files you touched |
-| 10 | `npm run lint` | Exit 0, no errors (warnings are OK) |
+| 4 | `node resources/js/build/audit-admin-layouts.js` | Exit 0 (0 layout violations) |
+| 5 | `composer validate` | Exit 0 |
+| 6 | `composer audit` | 0 vulnerabilities |
+| 7 | `composer types:check` | Exit 0 (PHPStan/larastan — **0 errors**) |
+| 8 | `php artisan test` | All passed, 0 failures, 0 errors |
+| 9 | `composer lint` | `PASS` (Pint) — any file you changed MUST be clean |
+| 10 | `npm run format` | Prettier reports no changes to files you touched |
+| 11 | `npm run lint` | Exit 0, no errors (warnings are OK) |
 
-Local pre-flight mirrors: `vendor/bin/pint --test` = gate 8, `php artisan test --parallel` = gate 7. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
+Local pre-flight mirrors: `vendor/bin/pint --test` = gate 9, `php artisan test --parallel` = gate 8. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
 
 **Do not run a subset. Do not dismiss failures as pre-existing** unless the file is confirmed untouched by the PR and that check was already failing before your changes. When in doubt, fix it.
 

@@ -70,6 +70,7 @@
             "active_streaks": "Active Streaks",
             "avg_level": "Average Level",
             "avg_streak": "Average Streak",
+            "avg_streak_days": "days",
             "listener_loyalty": "Consecutive days tuning in",
             "listening_today": "Listeners active today",
             "registered_listeners": "All companion owners",

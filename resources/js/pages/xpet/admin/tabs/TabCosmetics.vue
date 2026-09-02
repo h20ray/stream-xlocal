@@ -175,10 +175,10 @@ async function handleSaveMatrix() {
 <template>
     <div class="space-y-6">
         <!-- Adoption Gacha Matrix Configuration -->
-        <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+        <Card class="border-border bg-card shadow-xs">
             <CardHeader class="flex flex-row items-center justify-between pb-3">
                 <div>
-                    <CardTitle class="text-sm font-extrabold text-foreground">
+                    <CardTitle class="text-lg font-semibold">
                         {{ $t('xpet.admin.cosmetics.gacha_matrix_title') }}
                     </CardTitle>
                     <CardDescription class="text-xs text-muted-foreground">
@@ -189,11 +189,11 @@ async function handleSaveMatrix() {
                 <Button
                     type="button"
                     size="sm"
-                    class="rounded-2xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                    class="gap-1.5"
                     :disabled="isSavingMatrix"
                     @click="handleSaveMatrix"
                 >
-                    <Check class="mr-1.5 size-3.5" />
+                    <Check class="size-3.5" />
                     {{
                         matrixSavedNotice
                             ? $t('common.states.saved')
@@ -215,7 +215,7 @@ async function handleSaveMatrix() {
                             'legendary',
                         ]"
                         :key="tier"
-                        class="space-y-2.5 rounded-2xl border border-border/70 bg-muted/20 p-3.5"
+                        class="space-y-2.5 rounded-lg border border-border/70 bg-muted/20 p-3.5"
                     >
                         <div class="flex items-center gap-2">
                             <div
@@ -226,7 +226,7 @@ async function handleSaveMatrix() {
                                 }"
                             />
                             <span
-                                class="text-xs font-black tracking-wider text-foreground uppercase"
+                                class="text-xs font-semibold tracking-wider text-foreground uppercase"
                             >
                                 {{ tier }}
                             </span>
@@ -234,7 +234,7 @@ async function handleSaveMatrix() {
 
                         <div class="space-y-1">
                             <Label
-                                class="text-[10px] font-bold text-muted-foreground"
+                                class="text-[10px] font-semibold text-muted-foreground"
                                 >{{
                                     $t('xpet.admin.cosmetics.box_price')
                                 }}</Label
@@ -247,13 +247,13 @@ async function handleSaveMatrix() {
                                 "
                                 type="number"
                                 min="1"
-                                class="h-8 rounded-xl text-xs font-bold"
+                                class="h-8 text-xs font-semibold"
                             />
                         </div>
 
                         <div class="space-y-1">
                             <Label
-                                class="text-[10px] font-bold text-muted-foreground"
+                                class="text-[10px] font-semibold text-muted-foreground"
                                 >{{
                                     $t('xpet.admin.cosmetics.duplicate_refund')
                                 }}</Label
@@ -266,7 +266,7 @@ async function handleSaveMatrix() {
                                 "
                                 type="number"
                                 min="0"
-                                class="h-8 rounded-xl text-xs font-bold"
+                                class="h-8 text-xs font-semibold"
                             />
                         </div>
                     </div>
@@ -277,16 +277,16 @@ async function handleSaveMatrix() {
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
-            class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
+            class="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive"
         >
             {{ errorMessage }}
         </div>
 
         <!-- Cosmetic Forge Item Catalog -->
-        <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+        <Card class="border-border bg-card shadow-xs">
             <CardHeader class="flex flex-row items-center justify-between pb-3">
                 <div>
-                    <CardTitle class="text-sm font-extrabold text-foreground">
+                    <CardTitle class="text-lg font-semibold">
                         {{ $t('xpet.admin.cosmetics.catalog_title') }}
                     </CardTitle>
                     <CardDescription class="text-xs text-muted-foreground">
@@ -297,10 +297,10 @@ async function handleSaveMatrix() {
                 <Button
                     type="button"
                     size="sm"
-                    class="rounded-2xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                    class="gap-1.5"
                     @click="openCreate"
                 >
-                    <Plus class="mr-1.5 size-3.5" />
+                    <Plus class="size-3.5" />
                     {{ $t('xpet.admin.cosmetics.add_item') }}
                 </Button>
             </CardHeader>
@@ -309,7 +309,7 @@ async function handleSaveMatrix() {
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead
-                            class="border-b border-border/80 bg-muted/40 font-black text-muted-foreground uppercase"
+                            class="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground uppercase"
                         >
                             <tr>
                                 <th class="px-4 py-3">
@@ -358,7 +358,7 @@ async function handleSaveMatrix() {
                                 class="transition-colors hover:bg-muted/20"
                             >
                                 <td class="px-4 py-3">
-                                    <div class="font-bold text-foreground">
+                                    <div class="font-semibold text-foreground">
                                         {{ it.name }}
                                     </div>
                                 </td>
@@ -369,7 +369,7 @@ async function handleSaveMatrix() {
                                 </td>
                                 <td class="px-4 py-3">
                                     <span
-                                        class="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase"
+                                        class="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase"
                                         :style="{
                                             color:
                                                 QUALITY_COLORS[
@@ -381,7 +381,9 @@ async function handleSaveMatrix() {
                                         {{ it.rarity }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 font-bold text-amber-500">
+                                <td
+                                    class="px-4 py-3 font-semibold text-amber-500"
+                                >
                                     {{
                                         $t('xpet.admin.cosmetics.price_value', {
                                             coins: it.price_coins,
@@ -412,7 +414,7 @@ async function handleSaveMatrix() {
                                             type="button"
                                             size="icon-sm"
                                             variant="ghost"
-                                            class="rounded-xl"
+                                            class="rounded-md"
                                             @click="openEdit(it)"
                                         >
                                             <Edit2 class="size-3.5" />
@@ -422,7 +424,7 @@ async function handleSaveMatrix() {
                                             type="button"
                                             size="icon-sm"
                                             variant="ghost"
-                                            class="rounded-xl text-destructive hover:bg-destructive/10"
+                                            class="rounded-md text-destructive hover:bg-destructive/10"
                                             @click="handleDelete(it.id)"
                                         >
                                             <Trash2 class="size-3.5" />

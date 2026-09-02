@@ -1,14 +1,53 @@
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { defineAsyncComponent, defineComponent, h } from 'vue';
 import type { DefineComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import FrontLayout from '@/layouts/FrontLayout.vue';
-import PartnerLayout from '@/layouts/PartnerLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { i18n, restoreSavedLocale } from '@/lib/i18n';
+
+// Layouts are loaded as async components to code-split the app shell per route
+// group. Each gets a lightweight inline fallback so first paint never flashes a
+// fully blank page while a layout chunk resolves (Inertia renders the layout
+// before the page component inside it).
+// Minimal, dependency-free fallback shown while an async layout chunk is being
+// fetched so the shell is never an empty viewport during first paint. It is
+// styled inline (no Tailwind dependency) and renders nothing visual after the
+// layout resolves.
+const LayoutFallback = defineComponent({
+    name: 'LayoutFallback',
+    setup() {
+        return () =>
+            h('div', {
+                style: {
+                    minHeight: '100vh',
+                    width: '100%',
+                    background: 'var(--color-background, #fff)',
+                },
+            });
+    },
+});
+
+const AppLayout = defineAsyncComponent({
+    loader: () => import('@/layouts/AppLayout.vue'),
+    loadingComponent: LayoutFallback,
+});
+const AuthLayout = defineAsyncComponent({
+    loader: () => import('@/layouts/AuthLayout.vue'),
+    loadingComponent: LayoutFallback,
+});
+const FrontLayout = defineAsyncComponent({
+    loader: () => import('@/layouts/FrontLayout.vue'),
+    loadingComponent: LayoutFallback,
+});
+const PartnerLayout = defineAsyncComponent({
+    loader: () => import('@/layouts/PartnerLayout.vue'),
+    loadingComponent: LayoutFallback,
+});
+const SettingsLayout = defineAsyncComponent({
+    loader: () => import('@/layouts/settings/Layout.vue'),
+    loadingComponent: LayoutFallback,
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

@@ -140,24 +140,22 @@ onBeforeUnmount(() => {
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
-            class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
+            class="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive"
         >
             {{ errorMessage }}
         </div>
 
         <!-- Live Operations / Festive Drop Banner -->
-        <Card class="rounded-3xl border-border bg-amber-500/10 shadow-xs">
+        <Card class="border-border bg-amber-500/10 shadow-xs">
             <CardHeader class="flex flex-row items-center justify-between pb-3">
                 <div class="flex items-center gap-3">
                     <div
-                        class="flex size-10 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-500"
+                        class="flex size-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-500"
                     >
                         <PartyPopper class="size-5" />
                     </div>
                     <div>
-                        <CardTitle
-                            class="text-sm font-extrabold text-foreground"
-                        >
+                        <CardTitle class="text-lg font-semibold">
                             {{
                                 $t(
                                     'xpet.admin.settings.festive_operations_title',
@@ -176,20 +174,20 @@ onBeforeUnmount(() => {
 
                 <Button
                     type="button"
-                    class="rounded-2xl bg-amber-500 text-white shadow-xs hover:bg-amber-600"
+                    class="gap-1.5 bg-amber-500 text-white shadow-xs hover:bg-amber-600"
                     @click="showFestiveModal = true"
                 >
-                    <Sparkles class="mr-1.5 size-3.5" />
+                    <Sparkles class="size-3.5" />
                     {{ $t('xpet.admin.settings.launch_festive_drop') }}
                 </Button>
             </CardHeader>
         </Card>
 
         <!-- General Engine Settings -->
-        <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+        <Card class="border-border bg-card shadow-xs">
             <CardHeader class="flex flex-row items-center justify-between pb-3">
                 <div>
-                    <CardTitle class="text-sm font-extrabold text-foreground">
+                    <CardTitle class="text-lg font-semibold">
                         {{ $t('xpet.admin.settings.general_title') }}
                     </CardTitle>
                     <CardDescription class="text-xs text-muted-foreground">
@@ -200,11 +198,11 @@ onBeforeUnmount(() => {
                 <Button
                     type="button"
                     size="sm"
-                    class="rounded-2xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                    class="gap-1.5"
                     :disabled="isSaving"
                     @click="handleSaveSettings"
                 >
-                    <Check class="mr-1.5 size-3.5" />
+                    <Check class="size-3.5" />
                     {{
                         isSavedNotice
                             ? $t('common.states.saved')
@@ -216,7 +214,7 @@ onBeforeUnmount(() => {
             <CardContent class="space-y-6 pt-2">
                 <!-- System Enabled Toggle -->
                 <div
-                    class="flex items-center space-x-3 rounded-2xl border border-border bg-muted/20 p-4"
+                    class="flex items-center space-x-3 rounded-lg border border-border bg-muted/20 p-4"
                 >
                     <Checkbox
                         id="xpet_enabled_toggle"
@@ -225,7 +223,7 @@ onBeforeUnmount(() => {
                     />
                     <Label
                         for="xpet_enabled_toggle"
-                        class="cursor-pointer text-xs font-bold text-foreground"
+                        class="cursor-pointer text-xs font-semibold text-foreground"
                     >
                         {{ $t('xpet.admin.settings.enable_xpet_system') }}
                     </Label>
@@ -234,10 +232,10 @@ onBeforeUnmount(() => {
                 <!-- Neutral Groove BPM Slider -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
-                        <Label class="text-xs font-bold">{{
+                        <Label class="text-xs font-semibold">{{
                             $t('xpet.admin.settings.neutral_bpm')
                         }}</Label>
-                        <span class="text-xs font-black text-primary">{{
+                        <span class="text-xs font-bold text-primary">{{
                             $t('xpet.admin.settings.bpm_value', {
                                 bpm: defaultBpm,
                             })
@@ -258,14 +256,14 @@ onBeforeUnmount(() => {
 
                 <!-- Honor Titles Matrix -->
                 <div class="space-y-3">
-                    <Label class="text-xs font-bold">{{
+                    <Label class="text-xs font-semibold">{{
                         $t('xpet.admin.settings.honor_titles_title')
                     }}</Label>
                     <div class="space-y-2">
                         <div
                             v-for="(ht, idx) in honorTitles"
                             :key="idx"
-                            class="flex items-center gap-3 rounded-2xl border border-border/60 bg-muted/20 p-3"
+                            class="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/20 p-3"
                         >
                             <div class="w-24">
                                 <Label
@@ -278,7 +276,7 @@ onBeforeUnmount(() => {
                                     v-model.number="ht.min_level"
                                     type="number"
                                     min="1"
-                                    class="h-8 rounded-xl text-xs font-bold"
+                                    class="h-8 text-xs font-semibold"
                                 />
                             </div>
                             <div class="flex-1">
@@ -293,7 +291,7 @@ onBeforeUnmount(() => {
                                 <Input
                                     v-model="ht.title"
                                     type="text"
-                                    class="h-8 rounded-xl text-xs font-bold"
+                                    class="h-8 text-xs font-semibold"
                                 />
                             </div>
                         </div>
@@ -302,10 +300,10 @@ onBeforeUnmount(() => {
 
                 <!-- Level Recalculation Engine -->
                 <div
-                    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/20 p-4"
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-4"
                 >
                     <div>
-                        <div class="text-xs font-bold text-foreground">
+                        <div class="text-xs font-semibold text-foreground">
                             {{ $t('xpet.admin.settings.sync_levels_title') }}
                         </div>
                         <div class="text-[11px] text-muted-foreground">
@@ -313,7 +311,7 @@ onBeforeUnmount(() => {
                         </div>
                         <div
                             v-if="recalcNotice"
-                            class="mt-1 text-xs font-bold text-emerald-500"
+                            class="mt-1 text-xs font-semibold text-emerald-500"
                         >
                             {{ recalcNotice }}
                         </div>
@@ -323,11 +321,11 @@ onBeforeUnmount(() => {
                         type="button"
                         size="sm"
                         variant="outline"
-                        class="rounded-2xl text-xs font-bold"
+                        class="gap-1.5 text-xs font-semibold"
                         :disabled="isRecalculating"
                         @click="handleRecalculate"
                     >
-                        <RotateCcw class="mr-1.5 size-3.5" />
+                        <RotateCcw class="size-3.5" />
                         {{ $t('xpet.admin.settings.recalculate_now') }}
                     </Button>
                 </div>

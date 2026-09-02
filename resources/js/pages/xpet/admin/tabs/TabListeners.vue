@@ -98,7 +98,7 @@ function handleSaved() {
 <template>
     <div class="space-y-4">
         <!-- Filter Controls -->
-        <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+        <Card class="border-border bg-card shadow-xs">
             <CardContent class="flex flex-wrap items-center gap-3 p-4">
                 <!-- Search -->
                 <div class="relative min-w-[220px] flex-1">
@@ -111,21 +111,21 @@ function handleSaved() {
                         :placeholder="
                             $t('xpet.admin.listeners.search_placeholder')
                         "
-                        class="h-9 rounded-2xl pl-9 text-xs"
+                        class="h-9 pl-9 text-xs"
                     />
                 </div>
 
                 <!-- Stage Filter -->
                 <div class="w-36">
                     <Select v-model="filterStage">
-                        <SelectTrigger class="h-9 rounded-2xl text-xs">
+                        <SelectTrigger class="h-9 text-xs">
                             <SelectValue
                                 :placeholder="
                                     $t('xpet.admin.listeners.all_stages')
                                 "
                             />
                         </SelectTrigger>
-                        <SelectContent class="rounded-2xl">
+                        <SelectContent>
                             <SelectItem value="all">{{
                                 $t('xpet.admin.listeners.all_stages')
                             }}</SelectItem>
@@ -145,19 +145,17 @@ function handleSaved() {
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
-            class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
+            class="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive"
         >
             {{ errorMessage }}
         </div>
 
         <!-- Roster Table -->
-        <Card
-            class="overflow-hidden rounded-3xl border-border bg-card/60 shadow-xs"
-        >
+        <Card class="overflow-hidden border-border bg-card shadow-xs">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead
-                        class="border-b border-border/80 bg-muted/40 font-black text-muted-foreground uppercase"
+                        class="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground uppercase"
                     >
                         <tr>
                             <th class="px-4 py-3">
@@ -208,7 +206,7 @@ function handleSaved() {
                         >
                             <!-- Listener Name & Email -->
                             <td class="px-4 py-3">
-                                <div class="font-bold text-foreground">
+                                <div class="font-semibold text-foreground">
                                     {{
                                         pet.user?.name ||
                                         $t('xpet.admin.listeners.unknown')
@@ -228,7 +226,9 @@ function handleSaved() {
                                         alt=""
                                     />
                                     <div>
-                                        <div class="font-black text-foreground">
+                                        <div
+                                            class="font-semibold text-foreground"
+                                        >
                                             {{ pet.pet_name }}
                                         </div>
                                         <div
@@ -243,7 +243,7 @@ function handleSaved() {
                             <!-- Stage -->
                             <td class="px-4 py-3">
                                 <span
-                                    class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                                    class="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
                                     :style="{
                                         color:
                                             QUALITY_COLORS[
@@ -259,7 +259,7 @@ function handleSaved() {
 
                             <!-- Level & EXP -->
                             <td class="px-4 py-3">
-                                <div class="font-black text-foreground">
+                                <div class="font-semibold text-foreground">
                                     Lv. {{ pet.level }}
                                 </div>
                                 <div class="text-[10px] text-muted-foreground">
@@ -274,7 +274,7 @@ function handleSaved() {
                             <!-- Streak -->
                             <td class="px-4 py-3">
                                 <span
-                                    class="inline-flex items-center gap-1 rounded-xl bg-amber-500/15 px-2 py-0.5 text-xs font-black text-amber-500"
+                                    class="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-500"
                                 >
                                     <Flame class="size-3.5" />
                                     {{ pet.current_streak }}d
@@ -287,10 +287,10 @@ function handleSaved() {
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    class="rounded-xl text-xs font-bold"
+                                    class="h-8 gap-1.5 text-xs font-semibold"
                                     @click="openInspector(pet)"
                                 >
-                                    <Shield class="mr-1.5 size-3.5" />
+                                    <Shield class="size-3.5" />
                                     {{ $t('xpet.admin.listeners.inspect_btn') }}
                                 </Button>
                             </td>
@@ -302,7 +302,7 @@ function handleSaved() {
             <!-- Pagination -->
             <div
                 v-if="lastPage > 1"
-                class="flex items-center justify-between border-t border-border/80 bg-muted/20 px-4 py-3 text-xs"
+                class="flex items-center justify-between border-t border-border/80 bg-muted/10 px-4 py-3 text-xs"
             >
                 <span class="text-muted-foreground">
                     {{
@@ -319,7 +319,6 @@ function handleSaved() {
                         size="sm"
                         variant="outline"
                         :disabled="currentPage <= 1"
-                        class="rounded-xl"
                         @click="fetchListeners(currentPage - 1)"
                     >
                         {{ $t('common.pagination.previous') }}
@@ -329,7 +328,6 @@ function handleSaved() {
                         size="sm"
                         variant="outline"
                         :disabled="currentPage >= lastPage"
-                        class="rounded-xl"
                         @click="fetchListeners(currentPage + 1)"
                     >
                         {{ $t('common.pagination.next') }}

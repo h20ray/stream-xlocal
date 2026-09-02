@@ -66,4 +66,35 @@ export default defineConfig({
             command: `${findPhpBinary()} artisan wayfinder:generate`,
         }),
     ],
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules')) {
+                        if (
+                            id.includes('reka-ui') ||
+                            id.includes('radix-vue') ||
+                            id.includes('class-variance-authority') ||
+                            id.includes('tailwind-merge') ||
+                            id.includes('clsx')
+                        ) {
+                            return 'vendor-ui';
+                        }
+                        if (id.includes('vue-i18n') || id.includes('@intlify')) {
+                            return 'vendor-i18n';
+                        }
+                        if (id.includes('@material/material-color-utilities')) {
+                            return 'vendor-material';
+                        }
+                        if (id.includes('cropperjs')) {
+                            return 'vendor-cropper';
+                        }
+                        if (id.includes('ogl')) {
+                            return 'vendor-ogl';
+                        }
+                    }
+                },
+            },
+        },
+    },
 });

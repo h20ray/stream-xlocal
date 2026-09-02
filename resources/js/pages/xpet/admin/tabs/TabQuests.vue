@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Radio, Check } from '@lucide/vue';
+import { Check } from '@lucide/vue';
 import { onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
@@ -94,34 +94,25 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="space-y-6">
-        <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+        <Card class="border-border bg-card shadow-xs">
             <CardHeader class="flex flex-row items-center justify-between pb-3">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="flex size-10 items-center justify-center rounded-2xl bg-primary/15 text-primary"
-                    >
-                        <Radio class="size-5" />
-                    </div>
-                    <div>
-                        <CardTitle
-                            class="text-sm font-extrabold text-foreground"
-                        >
-                            {{ $t('xpet.admin.quests.daily_title') }}
-                        </CardTitle>
-                        <CardDescription class="text-xs text-muted-foreground">
-                            {{ $t('xpet.admin.quests.daily_desc') }}
-                        </CardDescription>
-                    </div>
+                <div>
+                    <CardTitle class="text-lg font-semibold">
+                        {{ $t('xpet.admin.quests.daily_title') }}
+                    </CardTitle>
+                    <CardDescription class="text-xs text-muted-foreground">
+                        {{ $t('xpet.admin.quests.daily_desc') }}
+                    </CardDescription>
                 </div>
 
                 <Button
                     type="button"
                     size="sm"
-                    class="rounded-2xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                    class="gap-1.5"
                     :disabled="isSaving"
                     @click="handleSave"
                 >
-                    <Check class="mr-1.5 size-3.5" />
+                    <Check class="size-3.5" />
                     {{
                         isSavedNotice
                             ? $t('common.states.saved')
@@ -132,7 +123,7 @@ onBeforeUnmount(() => {
 
             <div
                 v-if="errorMessage"
-                class="mx-6 mt-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive"
+                class="mx-6 mt-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-semibold text-destructive"
             >
                 {{ errorMessage }}
             </div>
@@ -141,7 +132,7 @@ onBeforeUnmount(() => {
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <!-- Daily Target Minutes -->
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold">{{
+                        <Label class="text-xs font-semibold">{{
                             $t('xpet.admin.quests.target_minutes')
                         }}</Label>
                         <Input
@@ -149,7 +140,6 @@ onBeforeUnmount(() => {
                             type="number"
                             min="1"
                             max="1440"
-                            class="rounded-2xl"
                         />
                         <p class="text-[11px] text-muted-foreground">
                             {{ $t('xpet.admin.quests.target_minutes_hint') }}
@@ -158,14 +148,13 @@ onBeforeUnmount(() => {
 
                     <!-- Daily Reward Coins -->
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold">{{
+                        <Label class="text-xs font-semibold">{{
                             $t('xpet.admin.quests.reward_coins')
                         }}</Label>
                         <Input
                             v-model.number="rewardCoins"
                             type="number"
                             min="1"
-                            class="rounded-2xl"
                         />
                         <p class="text-[11px] text-muted-foreground">
                             {{ $t('xpet.admin.quests.reward_coins_hint') }}
@@ -174,14 +163,13 @@ onBeforeUnmount(() => {
 
                     <!-- Daily Reward EXP -->
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold">{{
+                        <Label class="text-xs font-semibold">{{
                             $t('xpet.admin.quests.reward_exp')
                         }}</Label>
                         <Input
                             v-model.number="rewardExp"
                             type="number"
                             min="1"
-                            class="rounded-2xl"
                         />
                         <p class="text-[11px] text-muted-foreground">
                             {{ $t('xpet.admin.quests.reward_exp_hint') }}
