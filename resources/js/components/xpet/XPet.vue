@@ -365,7 +365,7 @@ function handlePointerMove(e: PointerEvent) {
 
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
 
-    if (dist >= 5) {
+    if (dist >= 10) {
         isPointerMoved = true;
     }
 }
@@ -381,7 +381,7 @@ function handlePointerUp(e: PointerEvent) {
 
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
 
-    if (!isPointerMoved && dist < 5) {
+    if (!isPointerMoved && dist < 10) {
         spawnRandomReaction();
         emit('tap', e);
     }

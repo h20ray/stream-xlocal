@@ -175,16 +175,6 @@ function handleOpenHub() {
 
 function handlePointerDown(e: PointerEvent) {
     startDrag(e);
-
-    const target = e.currentTarget as HTMLElement | null;
-
-    if (target && typeof target.setPointerCapture === 'function') {
-        try {
-            target.setPointerCapture(e.pointerId);
-        } catch {
-            // Ignore pointer capture fallback
-        }
-    }
 }
 </script>
 
