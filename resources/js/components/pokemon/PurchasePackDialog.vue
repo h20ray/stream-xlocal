@@ -17,7 +17,7 @@ const { t } = useI18n();
 
 defineProps<{
     open: boolean;
-    pack: BoosterPackData | null;
+    pack?: BoosterPackData | null;
     packCost: number;
     remainingCoins: number;
     isOpening: boolean;

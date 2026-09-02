@@ -8,7 +8,7 @@ import PokeCoinIcon from '@/components/pokemon/PokeCoinIcon.vue';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{
-    currentPack: BoosterPackData | undefined;
+    currentPack: BoosterPackData | null;
     currentPacks: BoosterPackData[];
     selectedPackId: string;
     isOpening: boolean;

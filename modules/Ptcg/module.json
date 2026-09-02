@@ -2,10 +2,6 @@
     "name": "Ptcg",
     "version": "1.0.0",
     "description": "xLocal Pokémon TCG Pocket Simulation Engine — booster packs, daily coin claims, card binder, and collection tracking.",
-    "providers": [
-        "Modules\\Ptcg\\Providers\\PtcgServiceProvider"
-    ],
-    "dependencies": [
-        "Reward"
-    ]
+    "providers": ["Modules\\Ptcg\\Providers\\PtcgServiceProvider"],
+    "dependencies": ["Reward"]
 }

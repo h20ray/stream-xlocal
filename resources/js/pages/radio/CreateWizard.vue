@@ -395,7 +395,7 @@ onUnmounted(() => {
 <template>
     <Head :title="$t('radio.stations.wizard.title')" />
 
-    <div class="mx-auto max-w-4xl space-y-8 p-6">
+    <div class="space-y-6 p-6">
         <!-- Header -->
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-4">

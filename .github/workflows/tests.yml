@@ -95,6 +95,9 @@ jobs:
       - name: Audit Translations
         run: node resources/js/build/audit-translations.js
 
+      - name: Audit Admin Layouts
+        run: node resources/js/build/audit-admin-layouts.js
+
       - name: Validate Composer
         run: composer validate
 

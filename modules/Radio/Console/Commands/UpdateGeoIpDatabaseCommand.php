@@ -109,6 +109,8 @@ class UpdateGeoIpDatabaseCommand extends Command
 
             // Update metadata timestamps
             Setting::set('geoip_last_updated_at', now()->toIso8601String());
+            Setting::set('geoip_downloading', 'false');
+            Setting::set('geoip_download_started_at', null);
 
             $this->info('✓ MaxMind GeoLite2-City database successfully installed!');
             $this->line("Location: {$destPath}");

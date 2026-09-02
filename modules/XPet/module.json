@@ -1,0 +1,7 @@
+{
+    "name": "XPet",
+    "version": "1.0.0",
+    "description": "Gamified companion pet system with organic evolution, live radio beat syncing, and unified coin economy.",
+    "providers": ["Modules\\XPet\\Providers\\XPetServiceProvider"],
+    "dependencies": ["Core", "Reward"]
+}

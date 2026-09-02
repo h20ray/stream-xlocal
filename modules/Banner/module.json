@@ -2,8 +2,6 @@
     "name": "Banner",
     "version": "1.0.0",
     "description": "Dynamic banner manager for showcasing promotional content on the Home and Discover pages.",
-    "providers": [
-        "Modules\\Banner\\Providers\\BannerServiceProvider"
-    ],
+    "providers": ["Modules\\Banner\\Providers\\BannerServiceProvider"],
     "dependencies": []
 }

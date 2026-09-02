@@ -47,8 +47,11 @@ export function updateTheme(
         return;
     }
 
-    const x = event?.clientX ?? window.innerWidth / 2;
-    const y = event?.clientY ?? window.innerHeight / 2;
+    const x =
+        event?.clientX && event.clientX > 0
+            ? event.clientX
+            : window.innerWidth - 32;
+    const y = event?.clientY && event.clientY > 0 ? event.clientY : 32;
     const endRadius = Math.hypot(
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y),
