@@ -6,7 +6,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import SongRequestPanel from '@/components/SongRequestPanel.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import XPetDock from '@/components/xpet/XPetDock.vue';
 import {
     useArtworkTransition,
     CROSS_FADE_MS,
@@ -18,7 +17,6 @@ import {
 } from '@/composables/usePlayerTheme';
 import { useRequestPlayedNotification } from '@/composables/useRequestPlayedNotification';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
-import { useXPetShared } from '@/composables/xpet/useXPet';
 import LyricView from '@/layouts/front/player/LyricView.vue';
 import PlayerControls from '@/layouts/front/player/PlayerControls.vue';
 import PlayerPlayedModal from '@/layouts/front/player/PlayerPlayedModal.vue';
@@ -44,8 +42,6 @@ const { playedRequest, dismiss: dismissPlayed } =
     useRequestPlayedNotification();
 
 const playerRef = ref<HTMLElement | null>(null);
-
-const { petData: xPetData } = useXPetShared();
 
 let unbindNavigate: (() => void) | null = null;
 
@@ -537,12 +533,6 @@ function handleBarClick(): void {
             :played-request="playedRequest"
             :state="state"
             @dismiss="dismissPlayed"
-        />
-
-        <!-- xPet Gamified Companion Dock -->
-        <XPetDock
-            v-if="xPetData?.is_enabled !== false"
-            :key="xPetData ? 'ready' : 'loading'"
         />
     </div>
 </template>

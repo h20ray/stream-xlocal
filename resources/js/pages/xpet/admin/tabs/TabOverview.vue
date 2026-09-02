@@ -22,23 +22,25 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
     <div class="space-y-6">
         <!-- Sanctuary Pulse Metric Cards -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+            <Card class="border-border bg-card shadow-xs">
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ $t('xpet.admin.overview.total_companions') }}
                     </CardTitle>
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-primary/15 text-primary"
+                        class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
                     >
                         <Users class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-black text-foreground">
+                    <div
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         {{ stats.total_pets || 0 }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -47,23 +49,25 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                 </CardContent>
             </Card>
 
-            <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+            <Card class="border-border bg-card shadow-xs">
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ $t('xpet.admin.overview.active_streaks') }}
                     </CardTitle>
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500"
+                        class="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500"
                     >
                         <Flame class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-black text-foreground">
+                    <div
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         {{ stats.active_streaks || 0 }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -72,26 +76,31 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                 </CardContent>
             </Card>
 
-            <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+            <Card class="border-border bg-card shadow-xs">
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ $t('xpet.admin.overview.avg_streak') }}
                     </CardTitle>
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500"
+                        class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500"
                     >
                         <TrendingUp class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-black text-foreground">
+                    <div
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         {{ stats.avg_streak || 0 }}
-                        <span class="text-xs font-bold text-muted-foreground"
-                            >days</span
+                        <span
+                            class="text-xs font-medium text-muted-foreground"
+                            >{{
+                                $t('xpet.admin.overview.avg_streak_days')
+                            }}</span
                         >
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -100,23 +109,25 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                 </CardContent>
             </Card>
 
-            <Card class="rounded-3xl border-border bg-card/60 shadow-xs">
+            <Card class="border-border bg-card shadow-xs">
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ $t('xpet.admin.overview.avg_level') }}
                     </CardTitle>
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"
+                        class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-500"
                     >
                         <Trophy class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-black text-foreground">
+                    <div
+                        class="text-2xl font-bold tracking-tight text-foreground"
+                    >
                         Lv. {{ stats.avg_level || 1 }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -128,11 +139,9 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <!-- Evolution Stage Distribution -->
-            <Card
-                class="rounded-3xl border-border bg-card/60 shadow-xs lg:col-span-6"
-            >
+            <Card class="border-border bg-card shadow-xs lg:col-span-6">
                 <CardHeader>
-                    <CardTitle class="text-sm font-extrabold text-foreground">
+                    <CardTitle class="text-lg font-semibold">
                         {{ $t('xpet.admin.overview.stage_distribution') }}
                     </CardTitle>
                     <CardDescription class="text-xs text-muted-foreground">
@@ -143,7 +152,7 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                     <div
                         v-for="(count, stage) in stageCounts"
                         :key="stage"
-                        class="flex items-center justify-between rounded-2xl border border-border/60 bg-muted/20 p-3"
+                        class="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 p-3"
                     >
                         <div class="flex items-center gap-2.5">
                             <div
@@ -156,13 +165,13 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                                 }"
                             />
                             <span
-                                class="text-xs font-black text-foreground capitalize"
+                                class="text-xs font-semibold text-foreground capitalize"
                             >
                                 {{ stage }}
                             </span>
                         </div>
                         <span
-                            class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-foreground"
+                            class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
                         >
                             {{ count }}
                         </span>
@@ -171,11 +180,9 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
             </Card>
 
             <!-- Top Streaks Leaderboard -->
-            <Card
-                class="rounded-3xl border-border bg-card/60 shadow-xs lg:col-span-6"
-            >
+            <Card class="border-border bg-card shadow-xs lg:col-span-6">
                 <CardHeader>
-                    <CardTitle class="text-sm font-extrabold text-foreground">
+                    <CardTitle class="text-lg font-semibold">
                         {{ $t('xpet.admin.overview.top_streaks') }}
                     </CardTitle>
                     <CardDescription class="text-xs text-muted-foreground">
@@ -186,17 +193,17 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                     <div
                         v-for="(listener, idx) in topStreaks"
                         :key="listener.id"
-                        class="flex items-center justify-between rounded-2xl border border-border/60 bg-muted/20 p-3"
+                        class="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 p-3"
                     >
                         <div class="flex items-center gap-3">
                             <span
-                                class="flex size-6 items-center justify-center rounded-full bg-primary/20 text-xs font-black text-primary"
+                                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
                             >
                                 #{{ idx + 1 }}
                             </span>
                             <div>
                                 <div
-                                    class="text-xs font-extrabold text-foreground"
+                                    class="text-xs font-semibold text-foreground"
                                 >
                                     {{ listener.user_name }}
                                 </div>
@@ -208,7 +215,7 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                         </div>
 
                         <div
-                            class="flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-2.5 py-1 text-xs font-black text-amber-500"
+                            class="flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-500"
                         >
                             <Flame class="size-3.5" />
                             <span>{{ listener.current_streak }}d</span>
