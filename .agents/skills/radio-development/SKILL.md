@@ -21,19 +21,19 @@ Activate the relevant companion skills rather than duplicating their rules:
 
 Inspect the affected area before editing:
 
-| Concern | Primary location |
-| --- | --- |
-| Module bootstrap, bindings, gates, menus | `modules/Radio/Providers/RadioServiceProvider.php` |
-| Provider abstraction and drivers | `modules/Radio/Contracts/ProviderContract.php`, `modules/Radio/Services/ProviderManager.php`, `modules/Radio/Providers/` |
-| Station use cases | `modules/Radio/Actions/`, `modules/Radio/Services/StationService.php` |
-| Admin HTTP layer | `modules/Radio/Http/Controllers/Admin/`, `modules/Radio/Http/Requests/Admin/` |
-| Public HTTP layer | `modules/Radio/Http/Controllers/Front/`, `modules/Radio/Http/Controllers/PublicApiController.php` |
-| Web and API routes | `modules/Radio/Routes/` |
-| Metadata, artwork, lyrics, health, analytics | `modules/Radio/Services/`, `modules/Radio/Jobs/`, `modules/Radio/Console/` |
-| Persistence | `modules/Radio/Models/`, `modules/Radio/Database/Migrations/` |
-| Radio Vue UI | `resources/js/pages/radio/` |
-| Radio translations | `resources/js/locales/en/radio/`, `resources/js/locales/id/radio/` |
-| Feature coverage | `tests/Feature/Radio/` |
+| Concern                                      | Primary location                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Module bootstrap, bindings, gates, menus     | `modules/Radio/Providers/RadioServiceProvider.php`                                                                       |
+| Provider abstraction and drivers             | `modules/Radio/Contracts/ProviderContract.php`, `modules/Radio/Services/ProviderManager.php`, `modules/Radio/Providers/` |
+| Station use cases                            | `modules/Radio/Actions/`, `modules/Radio/Services/StationService.php`                                                    |
+| Admin HTTP layer                             | `modules/Radio/Http/Controllers/Admin/`, `modules/Radio/Http/Requests/Admin/`                                            |
+| Public HTTP layer                            | `modules/Radio/Http/Controllers/Front/`, `modules/Radio/Http/Controllers/PublicApiController.php`                        |
+| Web and API routes                           | `modules/Radio/Routes/`                                                                                                  |
+| Metadata, artwork, lyrics, health, analytics | `modules/Radio/Services/`, `modules/Radio/Jobs/`, `modules/Radio/Console/`                                               |
+| Persistence                                  | `modules/Radio/Models/`, `modules/Radio/Database/Migrations/`                                                            |
+| Radio Vue UI                                 | `resources/js/pages/radio/`                                                                                              |
+| Radio translations                           | `resources/js/locales/en/radio/`, `resources/js/locales/id/radio/`                                                       |
+| Feature coverage                             | `tests/Feature/Radio/`                                                                                                   |
 
 Read sibling implementations and their tests before introducing a new pattern.
 
@@ -135,52 +135,52 @@ Use the concrete test file that owns the changed component or composable; run `r
 When crawling, compiling, or generating station import datasets (e.g. for Jakarta, Semarang, Bandung, Surabaya, etc.):
 
 1. **Target Audience & Tone (Listener-Centric, Never Bureaucratic)**:
-   - Copywriting MUST be written for actual **xLocal listeners**, not tax or regulatory officers.
-   - **STRICT PROHIBITION**: Never include PT legal entities (`PT Radio ...`), call signs (`PM2...`), building/office addresses, or bureaucratic licensing text in station descriptions.
+    - Copywriting MUST be written for actual **xLocal listeners**, not tax or regulatory officers.
+    - **STRICT PROHIBITION**: Never include PT legal entities (`PT Radio ...`), call signs (`PM2...`), building/office addresses, or bureaucratic licensing text in station descriptions.
 
 2. **Distinct `description` vs `seo_description` (Hard Separation)**:
-   - **`seo_description`**: 140–160 characters optimized for CTR, keyword density (`live streaming`, `[Nama Radio] [Frekuensi] [Kota]`, `online 24 jam`), and social media preview cards (WhatsApp, Twitter/X, Telegram). Branded with `xLocal`.
-   - **`description`**: 2–3 informative, rich, and well-crafted descriptive paragraphs (profile format, not casual blog reviews or dry dictionaries).
-     - Detail music format & playlist character (Top 40 hits, dangdut koplo, pop Indonesia, 90s nostalgia, smooth jazz, kajian dakwah, dll.).
-     - Atmosphere/vibes & show concepts (energizing morning show, weekly top 40 chart, request session, citizen journalism).
-     - Official listener nicknames (*Kawula Muda, Sobat Muda, Sobat Delta, Kawan Suara Surabaya, Teman Hot, Insan Muda Ardan, Baraya Cakra, dll.*).
-     - Contextual listening scenarios (commuting, office work, relaxing, spiritual reflection).
+    - **`seo_description`**: 140–160 characters optimized for CTR, keyword density (`live streaming`, `[Nama Radio] [Frekuensi] [Kota]`, `online 24 jam`), and social media preview cards (WhatsApp, Twitter/X, Telegram). Branded with `xLocal`.
+    - **`description`**: 2–3 informative, rich, and well-crafted descriptive paragraphs (profile format, not casual blog reviews or dry dictionaries).
+        - Detail music format & playlist character (Top 40 hits, dangdut koplo, pop Indonesia, 90s nostalgia, smooth jazz, kajian dakwah, dll.).
+        - Atmosphere/vibes & show concepts (energizing morning show, weekly top 40 chart, request session, citizen journalism).
+        - Official listener nicknames (_Kawula Muda, Sobat Muda, Sobat Delta, Kawan Suara Surabaya, Teman Hot, Insan Muda Ardan, Baraya Cakra, dll._).
+        - Contextual listening scenarios (commuting, office work, relaxing, spiritual reflection).
 
 3. **Anti-Templatic Copywriting & Contextual CTA Guidelines**:
-   - **Varied Entry Points**: Never start all descriptions with the same formula (e.g. `[Nama Radio] adalah stasiun radio...`). Vary openings across playlist character, city information role, broadcast tempo, or community roots.
-   - **Genre-Specific Vocabulary**: Use authentic, tailored terminology suited to each genre (e.g., rhythmic folk-energy for Dangdut, analytical pacing for News/Talk, student dynamic for Campus, relaxing soundscape for Jazz).
-   - **Mandatory Contextual CTA (Call-to-Action)**: Every station description MUST conclude with an organic, contextual closing sentence inviting users to stream on **`xLocal`**.
-     - NEVER use a single copy-pasted CTA sentence across all stations.
-     - Tailor the CTA to the station's core identity (e.g., *"Ikuti ulasan berita terpercaya dan dialog inspiratif [Radio] di xLocal"*, *"Putar dan rasakan kehangatan musik dangdut rakyat [Radio] di xLocal"*, *"Nikmati alunan smooth jazz berkelas bersama [Radio] di xLocal"*).
+    - **Varied Entry Points**: Never start all descriptions with the same formula (e.g. `[Nama Radio] adalah stasiun radio...`). Vary openings across playlist character, city information role, broadcast tempo, or community roots.
+    - **Genre-Specific Vocabulary**: Use authentic, tailored terminology suited to each genre (e.g., rhythmic folk-energy for Dangdut, analytical pacing for News/Talk, student dynamic for Campus, relaxing soundscape for Jazz).
+    - **Mandatory Contextual CTA (Call-to-Action)**: Every station description MUST conclude with an organic, contextual closing sentence inviting users to stream on **`xLocal`**.
+        - NEVER use a single copy-pasted CTA sentence across all stations.
+        - Tailor the CTA to the station's core identity (e.g., _"Ikuti ulasan berita terpercaya dan dialog inspiratif [Radio] di xLocal"_, _"Putar dan rasakan kehangatan musik dangdut rakyat [Radio] di xLocal"_, _"Nikmati alunan smooth jazz berkelas bersama [Radio] di xLocal"_).
 
 4. **Anti-Hallucination & Evergreen Rules**:
-   - **NEVER use transient presenter/announcer names** (e.g. past announcers like Desta Gina, host names that frequently rotate) as they expire quickly. Focus on timeless show concepts (*Morning Show*, *Top 40 Chart*, *Night Shift*).
-   - Cross-check station identities and slogans against verified sources (Radio Garden place API, official station websites, PRSSNI).
+    - **NEVER use transient presenter/announcer names** (e.g. past announcers like Desta Gina, host names that frequently rotate) as they expire quickly. Focus on timeless show concepts (_Morning Show_, _Top 40 Chart_, _Night Shift_).
+    - Cross-check station identities and slogans against verified sources (Radio Garden place API, official station websites, PRSSNI).
 
 5. **12 Standardized Categories**:
-   - Normalize every station into one of 12 standard categories: `Pop & Hits`, `Berita & Informasi`, `Dangdut & Tradisional`, `Religi & Dakwah`, `Rohani Kristen & Katolik`, `Bisnis & Finansial`, `Nostalgia & Tembang Kenangan`, `Rock & Alternatif`, `Jazz & Chillout`, `Dance & Electronic`, `Asian Music & Budaya`, `Komunitas & Kampus`.
-   - Preserve niche keywords (e.g. *koplo*, *betawi*, *lenong*, *murottal*, *top 40*, *j-pop*, *campus*, *ihsg*) in `tags_list`.
+    - Normalize every station into one of 12 standard categories: `Pop & Hits`, `Berita & Informasi`, `Dangdut & Tradisional`, `Religi & Dakwah`, `Rohani Kristen & Katolik`, `Bisnis & Finansial`, `Nostalgia & Tembang Kenangan`, `Rock & Alternatif`, `Jazz & Chillout`, `Dance & Electronic`, `Asian Music & Budaya`, `Komunitas & Kampus`.
+    - Preserve niche keywords (e.g. _koplo_, _betawi_, _lenong_, _murottal_, _top 40_, _j-pop_, _campus_, _ihsg_) in `tags_list`.
 
 6. **Brand & Status Invariants**:
-   - **Brand Copy Casing**: Brand name casing in copy and UI strings MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
-   - **Component & Code Naming Authenticity**: Core shared frontend domain components, player composables, and module services MUST use the **`XLocal`** brand prefix in PascalCase (e.g. `XLocalStationCard.vue`, `XLocalRadioPlayer.vue`, `useXLocalPlayer.ts`, `XLocalListeningRewardService.php`, `XLocalRewardSettings.php`). Do not use generic names like `StationCard.vue` or `RadioPlayer.vue` for shared top-level components.
-   - **Standard import status**: `"status": "published"`, `"visibility": "public"`.
+    - **Brand Copy Casing**: Brand name casing in copy and UI strings MUST be strictly **`xLocal`** (lowercase `x`, capital `L`).
+    - **Component & Code Naming Authenticity**: Core shared frontend domain components, player composables, and module services MUST use the **`XLocal`** brand prefix in PascalCase (e.g. `XLocalStationCard.vue`, `XLocalRadioPlayer.vue`, `useXLocalPlayer.ts`, `XLocalListeningRewardService.php`, `XLocalRewardSettings.php`). Do not use generic names like `StationCard.vue` or `RadioPlayer.vue` for shared top-level components.
+    - **Standard import status**: `"status": "published"`, `"visibility": "public"`.
 
 7. **Station Title (`name`) & Frequency Field Invariants**:
-   - **Clean Station Name**: The `name` field MUST NOT contain frequency numbers (e.g. use `Gajahmada FM`, `Radio Imelda FM`, `X Channel FM`, `Ardan FM`, `Prambors FM` instead of `Gajahmada FM 102.4`, `X Channel FM 102.3`).
-   - **Terrestrial Frequency Priority**: When a station has both a terrestrial frequency and online streaming (e.g. `95.6 FM & Streaming`, `1062 AM & Streaming`), **always prioritize the terrestrial broadcast frequency** (`95.6 FM`, `1062 AM`).
-   - **Online / Digital Fallback**: Only designate `"Streaming Online"` or `"Digital Streaming"` for pure web/digital stations without any terrestrial AM/FM frequency.
+    - **Clean Station Name**: The `name` field MUST NOT contain frequency numbers (e.g. use `Gajahmada FM`, `Radio Imelda FM`, `X Channel FM`, `Ardan FM`, `Prambors FM` instead of `Gajahmada FM 102.4`, `X Channel FM 102.3`).
+    - **Terrestrial Frequency Priority**: When a station has both a terrestrial frequency and online streaming (e.g. `95.6 FM & Streaming`, `1062 AM & Streaming`), **always prioritize the terrestrial broadcast frequency** (`95.6 FM`, `1062 AM`).
+    - **Online / Digital Fallback**: Only designate `"Streaming Online"` or `"Digital Streaming"` for pure web/digital stations without any terrestrial AM/FM frequency.
 
 8. **Radio Garden Authoritative Stream & Identifier Source (Competitor URL Prohibition)**:
-   - Radio Garden (`https://radio.garden/api/ara/content/page/{placeId}/channels`) is the primary discovery source for live station channels and identifiers across all city catalogs.
-   - **Competitor URL Prohibition**: `radio.garden` is a direct competitor directory. We must NEVER expose competitor URLs to users or frontend player widgets.
-     - `stream_url`: MUST ALWAYS resolve the HTTP 302/307 redirect from `https://radio.garden/api/ara/content/listen/{channelId}/channel.mp3` to extract and store the **REAL, native direct audio stream URL** (e.g. Icecast, Shoutcast, AudioPump, Zeno Media, Klikhost, Siar.us, Arenastreaming server endpoint). NEVER leave the Radio Garden redirect masking URL in `stream_url`.
-     - `website`: MUST NEVER point to `https://radio.garden/listen/...` or any `radio.garden` link. Only use official station websites, official social media pages, or `null` if none exists.
-     - `station_identifier`: Store the Radio Garden channel ID (e.g. `6x39dbiY`, `wB3ff7yI`, `ReG0gBdN`, `YZKTp_Qw`) for internal deduplication and track metadata synchronization.
-     - `settings_json.radio_garden_id`: Store the Radio Garden channel ID as an internal setting.
-     - `settings_json.direct_stream_url`: Store the verified native direct stream URL.
+    - Radio Garden (`https://radio.garden/api/ara/content/page/{placeId}/channels`) is the primary discovery source for live station channels and identifiers across all city catalogs.
+    - **Competitor URL Prohibition**: `radio.garden` is a direct competitor directory. We must NEVER expose competitor URLs to users or frontend player widgets.
+        - `stream_url`: MUST ALWAYS resolve the HTTP 302/307 redirect from `https://radio.garden/api/ara/content/listen/{channelId}/channel.mp3` to extract and store the **REAL, native direct audio stream URL** (e.g. Icecast, Shoutcast, AudioPump, Zeno Media, Klikhost, Siar.us, Arenastreaming server endpoint). NEVER leave the Radio Garden redirect masking URL in `stream_url`.
+        - `website`: MUST NEVER point to `https://radio.garden/listen/...` or any `radio.garden` link. Only use official station websites, official social media pages, or `null` if none exists.
+        - `station_identifier`: Store the Radio Garden channel ID (e.g. `6x39dbiY`, `wB3ff7yI`, `ReG0gBdN`, `YZKTp_Qw`) for internal deduplication and track metadata synchronization.
+        - `settings_json.radio_garden_id`: Store the Radio Garden channel ID as an internal setting.
+        - `settings_json.direct_stream_url`: Store the verified native direct stream URL.
 
 9. **Mandatory Province in Collections Mapping (`collections`)**:
-   - Every cataloged station MUST include **at least one valid province collection slug** in its `collections` array matching its geographical location (e.g. `jawa-tengah` for Semarang/Solo/Jepara, `jawa-timur` for Surabaya/Malang, `jawa-barat` for Bandung, `jakarta` for DKI Jakarta, `daerah-istimewa-yogyakarta` for Jogja, `bali` for Denpasar, `sumatera-utara` for Medan, `sulawesi-selatan` for Makassar).
-   - Standard baseline array format: `["<city>-popular", "indonesia-live", "<province-slug>"]` (e.g. `["semarang-popular", "indonesia-live", "jawa-tengah"]`, `["malang-popular", "indonesia-live", "jawa-timur"]`, `["denpasar-popular", "indonesia-live", "bali"]`).
-   - Ensures all imported stations are automatically bound to their respective province in the `radio_collections` taxonomy for regional filtering and discovery across the frontend and API.
+    - Every cataloged station MUST include **at least one valid province collection slug** in its `collections` array matching its geographical location (e.g. `jawa-tengah` for Semarang/Solo/Jepara, `jawa-timur` for Surabaya/Malang, `jawa-barat` for Bandung, `jakarta` for DKI Jakarta, `daerah-istimewa-yogyakarta` for Jogja, `bali` for Denpasar, `sumatera-utara` for Medan, `sulawesi-selatan` for Makassar).
+    - Standard baseline array format: `["<city>-popular", "indonesia-live", "<province-slug>"]` (e.g. `["semarang-popular", "indonesia-live", "jawa-tengah"]`, `["malang-popular", "indonesia-live", "jawa-timur"]`, `["denpasar-popular", "indonesia-live", "bali"]`).
+    - Ensures all imported stations are automatically bound to their respective province in the `radio_collections` taxonomy for regional filtering and discovery across the frontend and API.

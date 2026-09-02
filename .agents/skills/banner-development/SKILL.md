@@ -23,23 +23,23 @@ Activate relevant companion skills instead of duplicating their general guidance
 
 Inspect the affected files and nearby tests before editing:
 
-| Concern | Primary location |
-| --- | --- |
-| Manifest and module registration | `modules/Banner/module.json`, `modules/Banner/Providers/BannerServiceProvider.php` |
-| Defaults and delivery cache TTL | `modules/Banner/Config/banner.php` |
-| Admin CRUD and ordering | `modules/Banner/Http/Controllers/Admin/BannerController.php` |
-| Settings and analytics | `modules/Banner/Http/Controllers/Admin/BannerSettingsController.php` |
-| Public delivery and click tracking | `modules/Banner/Http/Controllers/Front/BannerController.php` |
-| Public response shape | `modules/Banner/Http/Resources/BannerResource.php` |
-| Live/scheduled/placement queries | `modules/Banner/Models/Banner.php` |
-| Click records | `modules/Banner/Models/BannerClickLog.php` |
-| Schema | `modules/Banner/Database/Migrations/` |
-| Admin routes and public API | `modules/Banner/Routes/web.php`, `modules/Banner/Routes/api.php` |
-| Admin Vue pages | `resources/js/pages/banner/` |
-| Public slider composition | Search `resources/js` for `BannerSlider` and Banner API consumers |
-| Frontend translations | `resources/js/locales/en/banner.json`, `resources/js/locales/id/banner.json` |
-| Backend PHP translations | `lang/en/banner.php`, `lang/id/banner.php` when controllers use `__('banner.*')` |
-| Feature coverage | `tests/Feature/Banner/BannerTest.php` |
+| Concern                            | Primary location                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| Manifest and module registration   | `modules/Banner/module.json`, `modules/Banner/Providers/BannerServiceProvider.php` |
+| Defaults and delivery cache TTL    | `modules/Banner/Config/banner.php`                                                 |
+| Admin CRUD and ordering            | `modules/Banner/Http/Controllers/Admin/BannerController.php`                       |
+| Settings and analytics             | `modules/Banner/Http/Controllers/Admin/BannerSettingsController.php`               |
+| Public delivery and click tracking | `modules/Banner/Http/Controllers/Front/BannerController.php`                       |
+| Public response shape              | `modules/Banner/Http/Resources/BannerResource.php`                                 |
+| Live/scheduled/placement queries   | `modules/Banner/Models/Banner.php`                                                 |
+| Click records                      | `modules/Banner/Models/BannerClickLog.php`                                         |
+| Schema                             | `modules/Banner/Database/Migrations/`                                              |
+| Admin routes and public API        | `modules/Banner/Routes/web.php`, `modules/Banner/Routes/api.php`                   |
+| Admin Vue pages                    | `resources/js/pages/banner/`                                                       |
+| Public slider composition          | Search `resources/js` for `BannerSlider` and Banner API consumers                  |
+| Frontend translations              | `resources/js/locales/en/banner.json`, `resources/js/locales/id/banner.json`       |
+| Backend PHP translations           | `lang/en/banner.php`, `lang/id/banner.php` when controllers use `__('banner.*')`   |
+| Feature coverage                   | `tests/Feature/Banner/BannerTest.php`                                              |
 
 Keep Banner backend behavior in the `Modules\Banner` namespace and UI compositions in the Banner feature folders.
 

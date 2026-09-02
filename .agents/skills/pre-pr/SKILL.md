@@ -1,9 +1,9 @@
 ---
 name: pre-pr
-description: "Report-only pre-PR deep code review of uncommitted changes on the active branch. Scans git status to thoroughly inspect Vue, TypeScript, PHP, and Laravel files for bugs, race conditions, memory leaks, unsafe accesses, missing error handling, monolithic files, i18n gaps, and type safety issues. Strictly report-only: no edits, no commits, no automated PR creation."
+description: 'Report-only pre-PR deep code review of uncommitted changes on the active branch. Scans git status to thoroughly inspect Vue, TypeScript, PHP, and Laravel files for bugs, race conditions, memory leaks, unsafe accesses, missing error handling, monolithic files, i18n gaps, and type safety issues. Strictly report-only: no edits, no commits, no automated PR creation.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # Pre-PR: Read-Only Code Review & Audit
@@ -15,8 +15,8 @@ metadata:
 - **Report-only**: Does not modify files, stage changes, commit, or push.
 - **Deep code review**: Thoroughly audits every changed/added file for bugs, memory leaks, unhandled promises, lifecycle issues, monolithic structures, accessibility, and type safety.
 - **Workflow separation**:
-  - `/pre-pr`: Read-only deep code quality review & findings report.
-  - `/pr`: Execute full quality gates suite (Pint, Prettier, TypeScript, PHPStan, Tests, Build), apply verified fixes, and prepare/open the PR.
+    - `/pre-pr`: Read-only deep code quality review & findings report.
+    - `/pr`: Execute full quality gates suite (Pint, Prettier, TypeScript, PHPStan, Tests, Build), apply verified fixes, and prepare/open the PR.
 
 ## Review Criteria
 
@@ -41,20 +41,25 @@ Report findings ranked by severity (**HIGH** → **MED** → **LOW**), followed 
 ### 🔍 Pre-PR Code Review Report
 
 #### 🚨 High Severity
+
 - **[file.ext:L123](file:///path/to/file.ext#L123)**: One-line issue description.
-  - *Impact*: Why this is a bug or problem.
-  - *Recommendation*: Concrete suggested fix.
+    - _Impact_: Why this is a bug or problem.
+    - _Recommendation_: Concrete suggested fix.
 
 #### ⚠️ Medium Severity
+
 - **[file.ext:L45](file:///path/to/file.ext#L45)**: One-line issue description.
-  - *Impact*: Why this is a potential issue.
-  - *Recommendation*: Concrete suggested fix.
+    - _Impact_: Why this is a potential issue.
+    - _Recommendation_: Concrete suggested fix.
 
 #### 💡 Low Severity / Suggestions
+
 - **[file.ext:L88](file:///path/to/file.ext#L88)**: Minor cleanup, naming, or optimization suggestion.
 
 ---
+
 ### Summary & Next Steps
+
 - Brief summary of code health and architectural cleanliness.
 - If approved, use `/pr` to run the CI gate suite and prepare the PR.
 ```

@@ -1,9 +1,9 @@
 ---
 name: i18n
-description: "ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/locales/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure."
+description: 'ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/locales/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # i18n: No Hardcoded User-Facing Strings
@@ -43,10 +43,10 @@ resources/js/locales/
 
 Key format: **`$t('namespace.key')`**. The first segment before `.` is either the filename (`{namespace}.json`) or root subfolder (`radio/{domain}.json` -> `radio.{domain}.*`), the rest is the JSON path. Examples:
 
-| `$t()` call | File resolved | JSON path |
-|---|---|---|
-| `$t('menu.home')` | `en/menu.json` | `.home` |
-| `$t('front.chart.title')` | `en/front.json` | `.chart.title` |
+| `$t()` call                          | File resolved           | JSON path         |
+| ------------------------------------ | ----------------------- | ----------------- |
+| `$t('menu.home')`                    | `en/menu.json`          | `.home`           |
+| `$t('front.chart.title')`            | `en/front.json`         | `.chart.title`    |
 | `$t('radio.plugins.top_chart.desc')` | `en/radio/plugins.json` | `.top_chart.desc` |
 
 ## Adding a New Key
@@ -65,6 +65,7 @@ node resources/js/build/audit-translations.js
 **Expected output:** `Total: 0 unique missing keys`. If the audit reports missing keys, fix them before marking the task complete. This catches keys used in code but absent from the locale files.
 
 The audit also reports:
+
 - **Dynamic keys** — flagged for manual review (patterns like `$t('menu.' + item.language)` can't be statically verified).
 - **Dead keys** — keys in locale files never referenced in code. Advisory only; many are accessed dynamically via configs or database records.
 

@@ -1,9 +1,9 @@
 ---
 name: testing
-description: "Use when writing or running tests, adding test coverage, or debugging a failing test. Trigger on: test, unit test, feature test, phpunit, vitest, describe, it, coverage, regression, assertion, factory, mock."
+description: 'Use when writing or running tests, adding test coverage, or debugging a failing test. Trigger on: test, unit test, feature test, phpunit, vitest, describe, it, coverage, regression, assertion, factory, mock.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # Testing

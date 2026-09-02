@@ -1,9 +1,9 @@
 ---
 name: i18n
-description: "ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/languages/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure."
+description: 'ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/languages/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure.'
 license: MIT
 metadata:
-  author: project
+    author: project
 ---
 
 # i18n: No Hardcoded User-Facing Strings
@@ -29,11 +29,11 @@ resources/js/languages/
 
 Key format: **`$t('namespace.key')`**. The first segment before `.` is the filename (`{namespace}.json`), the rest is the JSON path into that file. Examples:
 
-| `$t()` call | File resolved | JSON path |
-|---|---|---|
-| `$t('menu.home')` | `en/menu.json` | `.home` |
-| `$t('attendance.help.overview')` | `en/attendance.json` | `.help.overview` |
-| `$t('cog_help.ingredients.faqs.0.q')` | `en/cog_help.json` | `.ingredients.faqs[0].q` |
+| `$t()` call                           | File resolved        | JSON path                |
+| ------------------------------------- | -------------------- | ------------------------ |
+| `$t('menu.home')`                     | `en/menu.json`       | `.home`                  |
+| `$t('attendance.help.overview')`      | `en/attendance.json` | `.help.overview`         |
+| `$t('cog_help.ingredients.faqs.0.q')` | `en/cog_help.json`   | `.ingredients.faqs[0].q` |
 
 ## Adding a New Key
 
@@ -51,6 +51,7 @@ node resources/js/build/audit-translations.js
 **Expected output:** `Total: 0 unique missing keys`. If the audit reports missing keys, fix them before marking the task complete. This catches keys used in code but absent from the locale files.
 
 The audit also reports:
+
 - **Dynamic keys** — flagged for manual review (patterns like `$t('menu.' + item.language)` can't be statically verified).
 - **Dead keys** — keys in locale files never referenced in code. Advisory only; many are accessed dynamically via configs or database records.
 

@@ -77,9 +77,7 @@ Every module root contains `module.json` with the observed shape:
     "name": "Example",
     "version": "1.0.0",
     "description": "A concise module description.",
-    "providers": [
-        "Modules\\Example\\Providers\\ExampleServiceProvider"
-    ],
+    "providers": ["Modules\\Example\\Providers\\ExampleServiceProvider"],
     "dependencies": []
 }
 ```

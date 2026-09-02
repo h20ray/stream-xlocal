@@ -25,25 +25,25 @@ Before changing framework behavior, use the project's version-aware documentatio
 
 Inspect the affected path and its tests before editing:
 
-| Concern | Primary locations |
-| --- | --- |
-| Global/station manifest generation | `app/Http/Controllers/Pwa/PwaManifestController.php` |
-| Public facade and icon endpoints | `app/Http/Controllers/PwaController.php`, `app/Http/Controllers/Pwa/PwaIconController.php` |
-| Icon resizing and maskable rendering | `app/Services/Pwa/IconGeneratorService.php` |
-| Admin PWA persistence and uploads | `app/Http/Controllers/Admin/PwaSettingsController.php` |
-| Admin global theme persistence | `app/Http/Controllers/Admin/ThemeSettingsController.php` |
-| Server-side theme compiler | `app/Services/ThemeService.php` |
-| Client palette data and live compiler | `resources/js/lib/themes-data.ts`, `resources/js/composables/useTheme.ts` |
-| Appearance preference | `app/Http/Middleware/HandleAppearance.php`, `resources/js/composables/useAppearance.ts` |
-| Initial document head and no-flash theme | `resources/views/app.blade.php`, `app/Providers/AppServiceProvider.php` |
-| Shared Inertia PWA/theme props | `app/Http/Middleware/HandleInertiaRequests.php` |
-| Runtime station/global PWA head sync | `resources/js/composables/usePwaInstall.ts`, `resources/js/layouts/FrontLayout.vue` |
-| Admin pages | `resources/js/pages/admin/settings/Pwa.vue`, `resources/js/pages/admin/settings/Theme.vue` |
-| Tailwind v4 token bridge and defaults | `resources/css/app.css` |
-| Service worker and offline document | `public/sw.js`, `resources/views/offline.blade.php` |
-| Routes | `routes/admin.php`, `routes/web.php` |
-| Translations | `resources/js/locales/en/settings.json`, `resources/js/locales/id/settings.json`, PHP `lang` files used by Blade/controllers |
-| Focused feature coverage | `tests/Feature/PwaTest.php`, `tests/Feature/Settings/ThemeSettingsTest.php` |
+| Concern                                  | Primary locations                                                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Global/station manifest generation       | `app/Http/Controllers/Pwa/PwaManifestController.php`                                                                         |
+| Public facade and icon endpoints         | `app/Http/Controllers/PwaController.php`, `app/Http/Controllers/Pwa/PwaIconController.php`                                   |
+| Icon resizing and maskable rendering     | `app/Services/Pwa/IconGeneratorService.php`                                                                                  |
+| Admin PWA persistence and uploads        | `app/Http/Controllers/Admin/PwaSettingsController.php`                                                                       |
+| Admin global theme persistence           | `app/Http/Controllers/Admin/ThemeSettingsController.php`                                                                     |
+| Server-side theme compiler               | `app/Services/ThemeService.php`                                                                                              |
+| Client palette data and live compiler    | `resources/js/lib/themes-data.ts`, `resources/js/composables/useTheme.ts`                                                    |
+| Appearance preference                    | `app/Http/Middleware/HandleAppearance.php`, `resources/js/composables/useAppearance.ts`                                      |
+| Initial document head and no-flash theme | `resources/views/app.blade.php`, `app/Providers/AppServiceProvider.php`                                                      |
+| Shared Inertia PWA/theme props           | `app/Http/Middleware/HandleInertiaRequests.php`                                                                              |
+| Runtime station/global PWA head sync     | `resources/js/composables/usePwaInstall.ts`, `resources/js/layouts/FrontLayout.vue`                                          |
+| Admin pages                              | `resources/js/pages/admin/settings/Pwa.vue`, `resources/js/pages/admin/settings/Theme.vue`                                   |
+| Tailwind v4 token bridge and defaults    | `resources/css/app.css`                                                                                                      |
+| Service worker and offline document      | `public/sw.js`, `resources/views/offline.blade.php`                                                                          |
+| Routes                                   | `routes/admin.php`, `routes/web.php`                                                                                         |
+| Translations                             | `resources/js/locales/en/settings.json`, `resources/js/locales/id/settings.json`, PHP `lang` files used by Blade/controllers |
+| Focused feature coverage                 | `tests/Feature/PwaTest.php`, `tests/Feature/Settings/ThemeSettingsTest.php`                                                  |
 
 There are currently no dedicated PWA or theme Form Requests: both admin controllers validate inline. Follow the existing scope unless the task explicitly calls for extracting requests; if extracting one, preserve every rule and add multipart boolean normalization where needed.
 
