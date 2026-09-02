@@ -67,6 +67,7 @@ class UpdateGeoIpDatabaseJob implements ShouldQueue
             }
         } finally {
             Setting::set('geoip_downloading', 'false');
+            Setting::set('geoip_download_started_at', null);
         }
     }
 
@@ -75,6 +76,9 @@ class UpdateGeoIpDatabaseJob implements ShouldQueue
      */
     public function failed(?Throwable $e): void
     {
+        Setting::set('geoip_downloading', 'false');
+        Setting::set('geoip_download_started_at', null);
+
         Log::error('MaxMind GeoIP update job failed.', [
             'exception' => $e?->getMessage(),
         ]);

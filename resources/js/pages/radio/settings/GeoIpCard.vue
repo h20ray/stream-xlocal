@@ -5,9 +5,11 @@ import {
     Download,
     Globe,
     Loader2,
-    Search,
+    MapPin,
+    RefreshCw,
 } from '@lucide/vue';
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,6 +17,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    download as geoipDownload,
+    status as geoipStatus,
+    test as geoipTest,
+} from '@/routes/admin/radio/geoip';
 
 export interface GeoIpDatabaseInfo {
     exists: boolean;
@@ -37,9 +44,13 @@ export interface GeoIpTestResult {
         country_code?: string | null;
         latitude?: number | null;
         longitude?: number | null;
+        time_zone?: string | null;
+        source?: string;
     } | null;
     error?: string | null;
 }
+
+const { t } = useI18n();
 
 const props = defineProps<{
     form: any;
@@ -49,11 +60,29 @@ const props = defineProps<{
 const currentDbInfo = ref<GeoIpDatabaseInfo | undefined>(props.geoipDatabase);
 const isDownloading = ref(false);
 const downloadMessage = ref<string | null>(null);
+const downloadInfo = ref<string | null>(null);
 const downloadError = ref<string | null>(null);
 
 const testIpInput = ref('');
 const isTesting = ref(false);
 const testResult = ref<GeoIpTestResult | null>(null);
+
+let statusPollTimer: ReturnType<typeof setTimeout> | null = null;
+let pollAttempts = 0;
+let isMounted = false;
+const MAX_POLL_ATTEMPTS = 30;
+const POLL_INTERVAL_MS = 2500;
+
+// Keep local database state in sync if the parent re-renders with fresh info
+// (e.g. after saving settings and being re-served a new GeoLite2 database).
+watch(
+    () => props.geoipDatabase,
+    (db) => {
+        if (db) {
+            currentDbInfo.value = db;
+        }
+    },
+);
 
 function csrfToken(): string {
     return (
@@ -88,13 +117,33 @@ function errorMessage(e: unknown, fallback: string): string {
     return fallback;
 }
 
+function stopStatusPolling() {
+    if (statusPollTimer) {
+        clearTimeout(statusPollTimer);
+        statusPollTimer = null;
+    }
+}
+
+function scheduleNextStatusPoll(pollTick: () => void) {
+    if (!isMounted || pollAttempts >= MAX_POLL_ATTEMPTS) {
+        return;
+    }
+
+    statusPollTimer = setTimeout(pollTick, POLL_INTERVAL_MS);
+}
+
 async function downloadGeoIpDatabase() {
+    if (isDownloading.value) {
+        return;
+    }
+
     isDownloading.value = true;
     downloadMessage.value = null;
+    downloadInfo.value = null;
     downloadError.value = null;
 
     try {
-        const response = await fetch('/admin/radio/geoip/download', {
+        const response = await fetch(geoipDownload.url(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -110,50 +159,59 @@ async function downloadGeoIpDatabase() {
 
         const data = (await response.json()) as DownloadResponse;
 
+        // 409 means a download is already running (e.g. started in another tab).
+        if (response.status === 409) {
+            downloadInfo.value = t('radio.settings.geoip_download_in_progress');
+            isDownloading.value = false;
+
+            return;
+        }
+
         if (response.ok && data.success) {
-            downloadMessage.value = data.message || '';
+            downloadInfo.value = t('radio.settings.geoip_download_queued');
 
             if (data.database) {
                 currentDbInfo.value = data.database;
             }
 
-            // The download runs as a queued job; poll status until the
-            // `downloading` flag clears, keeping the button disabled meanwhile.
             await pollDownloadStatus();
         } else {
             downloadError.value =
-                data.output || data.message || 'Failed to download database.';
+                data.message ||
+                data.output ||
+                t('radio.settings.geoip_download_error');
+            isDownloading.value = false;
         }
     } catch (e: unknown) {
-        downloadError.value = errorMessage(e, 'Network request failed.');
-    } finally {
+        downloadError.value = errorMessage(
+            e,
+            t('radio.settings.geoip_download_error'),
+        );
         isDownloading.value = false;
-        stopStatusPolling();
     }
 }
 
-let statusPollTimer: ReturnType<typeof setInterval> | null = null;
-
-function stopStatusPolling() {
-    if (statusPollTimer) {
-        clearInterval(statusPollTimer);
-        statusPollTimer = null;
-    }
-}
-
-/**
- * Poll the GeoIP status endpoint until the queued download finishes.
- *
- * Returns a promise that resolves when the job completes (or is cancelled),
- * so the caller can keep the button disabled for the whole duration.
- */
 function pollDownloadStatus(): Promise<void> {
-    stopStatusPolling();
+    pollAttempts = 0;
 
     return new Promise((resolve) => {
-        statusPollTimer = setInterval(async () => {
+        let settled = false;
+
+        const finish = () => {
+            if (settled) {
+                return;
+            }
+
+            settled = true;
+            stopStatusPolling();
+            resolve();
+        };
+
+        const pollTick = async () => {
+            pollAttempts++;
+
             try {
-                const response = await fetch('/admin/radio/geoip/status', {
+                const response = await fetch(geoipStatus.url(), {
                     method: 'GET',
                     headers: {
                         Accept: 'application/json',
@@ -165,40 +223,81 @@ function pollDownloadStatus(): Promise<void> {
 
                 const data = (await response.json()) as StatusResponse;
 
-                if (data.downloading === false) {
-                    stopStatusPolling();
-                    downloadMessage.value = 'Database update complete.';
-
-                    if (data.database) {
-                        currentDbInfo.value = data.database;
-                    }
-
-                    resolve();
+                // Guard against resolving after the component unmounted.
+                if (!isMounted) {
+                    finish();
 
                     return;
                 }
 
-                downloadMessage.value = 'Downloading database...';
+                if (data.downloading === false) {
+                    isDownloading.value = false;
+                    downloadInfo.value = null;
+
+                    if (data.database?.exists) {
+                        downloadMessage.value = t(
+                            'radio.settings.geoip_download_success',
+                        );
+                        currentDbInfo.value = data.database;
+                    }
+
+                    finish();
+
+                    return;
+                }
+
+                if (pollAttempts >= MAX_POLL_ATTEMPTS) {
+                    isDownloading.value = false;
+                    downloadInfo.value = null;
+                    downloadMessage.value = t(
+                        'radio.settings.geoip_download_timeout',
+                    );
+                    finish();
+
+                    return;
+                }
             } catch (e: unknown) {
-                stopStatusPolling();
-                downloadError.value = errorMessage(
-                    e,
-                    'Failed to check download status.',
-                );
-                resolve();
+                if (isMounted) {
+                    isDownloading.value = false;
+                    downloadInfo.value = null;
+                    downloadError.value = errorMessage(
+                        e,
+                        t('radio.settings.geoip_download_error'),
+                    );
+                }
+
+                finish();
+
+                return;
             }
-        }, 3000);
+
+            // Still downloading and under the attempt cap -> poll again.
+            scheduleNextStatusPoll(pollTick);
+        };
+
+        scheduleNextStatusPoll(pollTick);
     });
 }
 
-onBeforeUnmount(stopStatusPolling);
+onMounted(() => {
+    isMounted = true;
+});
+
+onBeforeUnmount(() => {
+    isMounted = false;
+    stopStatusPolling();
+});
 
 async function runIpTest() {
+    if (isTesting.value) {
+        return;
+    }
+
     isTesting.value = true;
     testResult.value = null;
 
     try {
-        const response = await fetch('/admin/radio/geoip/test', {
+        const response = await fetch(geoipTest.url(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -219,18 +318,50 @@ async function runIpTest() {
             ip: '',
             is_public: false,
             success: false,
-            error: errorMessage(e, 'Failed to perform lookup test.'),
+            error: errorMessage(e, t('radio.settings.geoip_test_empty')),
         };
     } finally {
         isTesting.value = false;
     }
+}
+
+function formatLocationName(
+    location: NonNullable<GeoIpTestResult['location']>,
+): string {
+    const parts = [
+        location.city_name,
+        location.region_name,
+        location.country_name || location.country_code,
+    ].filter(Boolean);
+
+    return parts.length > 0
+        ? parts.join(', ')
+        : t('radio.settings.geoip_test_resolved_location');
+}
+
+function getTestErrorMessage(res: GeoIpTestResult): string {
+    if (!res.is_public) {
+        return t('radio.settings.geoip_test_private');
+    }
+
+    if (
+        res.error &&
+        (res.error.includes('not installed') ||
+            res.error.includes('not available'))
+    ) {
+        return t('radio.settings.geoip_test_not_installed');
+    }
+
+    return res.error || t('radio.settings.geoip_test_empty');
 }
 </script>
 
 <template>
     <Card class="border-border bg-card lg:col-span-2">
         <CardHeader>
-            <div class="flex items-center justify-between">
+            <div
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div class="space-y-1">
                     <CardTitle class="flex items-center gap-2">
                         <Globe class="size-5 text-primary" />
@@ -241,20 +372,33 @@ async function runIpTest() {
                     </p>
                 </div>
                 <Badge
-                    :variant="currentDbInfo?.exists ? 'default' : 'destructive'"
-                    class="flex items-center gap-1.5"
+                    :variant="currentDbInfo?.exists ? 'default' : 'secondary'"
+                    class="flex w-fit items-center gap-1.5"
+                    :class="{
+                        'bg-emerald-600 text-white hover:bg-emerald-600 dark:bg-emerald-600':
+                            currentDbInfo?.exists && !isDownloading,
+                    }"
                 >
+                    <Loader2
+                        v-if="isDownloading"
+                        class="size-3.5 animate-spin text-primary"
+                    />
                     <CheckCircle2
-                        v-if="currentDbInfo?.exists"
+                        v-else-if="currentDbInfo?.exists"
                         class="size-3.5"
                     />
-                    <AlertCircle v-else class="size-3.5" />
+                    <AlertCircle
+                        v-else
+                        class="size-3.5 text-muted-foreground"
+                    />
                     {{
-                        currentDbInfo?.exists
-                            ? $t('radio.settings.geoip_status_installed', {
-                                  size: currentDbInfo.size_formatted,
-                              })
-                            : $t('radio.settings.geoip_status_missing')
+                        isDownloading
+                            ? $t('radio.settings.geoip_status_downloading')
+                            : currentDbInfo?.exists
+                              ? $t('radio.settings.geoip_status_installed', {
+                                    size: currentDbInfo.size_formatted,
+                                })
+                              : $t('radio.settings.geoip_status_missing')
                     }}
                 </Badge>
             </div>
@@ -262,7 +406,7 @@ async function runIpTest() {
         <CardContent class="space-y-6">
             <!-- Enable Geolocation Toggle -->
             <div
-                class="flex items-start gap-3 rounded-lg border p-4 hover:bg-muted/10"
+                class="flex items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/10"
             >
                 <Checkbox
                     id="radio_geoip_enabled"
@@ -310,7 +454,7 @@ async function runIpTest() {
                 <div class="flex flex-col justify-end md:col-span-4">
                     <Button
                         type="button"
-                        variant="outline"
+                        :variant="currentDbInfo?.exists ? 'outline' : 'default'"
                         class="flex w-full items-center justify-center gap-2"
                         :disabled="isDownloading"
                         @click="downloadGeoIpDatabase"
@@ -319,34 +463,50 @@ async function runIpTest() {
                             v-if="isDownloading"
                             class="size-4 animate-spin"
                         />
+                        <RefreshCw
+                            v-else-if="currentDbInfo?.exists"
+                            class="size-4"
+                        />
                         <Download v-else class="size-4" />
                         {{
                             isDownloading
                                 ? $t('radio.settings.geoip_downloading')
-                                : $t('radio.settings.geoip_download_btn')
+                                : currentDbInfo?.exists
+                                  ? $t('radio.settings.geoip_update_btn')
+                                  : $t('radio.settings.geoip_download_btn')
                         }}
                     </Button>
                 </div>
             </div>
 
+            <!-- Notification / Status Banner -->
             <div
                 v-if="downloadMessage"
-                class="rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400"
+                class="flex items-start gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3.5 text-sm text-emerald-600 dark:text-emerald-400"
             >
-                {{ downloadMessage }}
+                <CheckCircle2 class="mt-0.5 size-4 shrink-0" />
+                <span>{{ downloadMessage }}</span>
+            </div>
+            <div
+                v-if="downloadInfo"
+                class="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/10 p-3.5 text-sm text-primary"
+            >
+                <Loader2 class="mt-0.5 size-4 shrink-0 animate-spin" />
+                <span>{{ downloadInfo }}</span>
             </div>
             <div
                 v-if="downloadError"
-                class="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+                class="flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive/10 p-3.5 text-sm text-destructive"
             >
-                {{ downloadError }}
+                <AlertCircle class="mt-0.5 size-4 shrink-0" />
+                <span>{{ downloadError }}</span>
             </div>
 
-            <!-- Test IP Geolocation Diagnostic Tool -->
-            <div class="space-y-4 rounded-lg border bg-muted/20 p-4">
+            <!-- Test Location Detection Tool -->
+            <div class="space-y-4 rounded-lg border bg-muted/15 p-4">
                 <div class="space-y-1">
                     <h4 class="flex items-center gap-1.5 text-sm font-semibold">
-                        <Search class="size-4 text-muted-foreground" />
+                        <MapPin class="size-4 text-primary" />
                         {{ $t('radio.settings.geoip_test_title') }}
                     </h4>
                     <p class="text-xs text-muted-foreground">
@@ -383,57 +543,51 @@ async function runIpTest() {
                     </Button>
                 </div>
 
-                <!-- Diagnostic Result Table / Chips -->
-                <div v-if="testResult" class="mt-3 space-y-2 text-xs">
+                <!-- Test Result Presentation -->
+                <div v-if="testResult" class="space-y-2">
                     <div
                         v-if="testResult.success && testResult.location"
-                        class="grid grid-cols-2 gap-2 rounded border bg-card p-3 sm:grid-cols-4"
+                        class="space-y-2 rounded-lg border bg-card p-3.5 text-sm shadow-xs"
                     >
-                        <div>
-                            <span class="block text-muted-foreground">{{
-                                $t('radio.settings.geoip_test_resolved_city')
-                            }}</span>
-                            <span class="font-medium text-foreground">{{
-                                testResult.location.city_name || '-'
-                            }}</span>
-                        </div>
-                        <div>
-                            <span class="block text-muted-foreground">{{
-                                $t('radio.settings.geoip_test_resolved_region')
-                            }}</span>
-                            <span class="font-medium text-foreground">{{
-                                testResult.location.region_name || '-'
+                        <div
+                            class="flex items-center gap-2 font-medium text-foreground"
+                        >
+                            <MapPin class="size-4 shrink-0 text-primary" />
+                            <span>{{
+                                formatLocationName(testResult.location)
                             }}</span>
                         </div>
-                        <div>
-                            <span class="block text-muted-foreground">{{
-                                $t('radio.settings.geoip_test_resolved_country')
-                            }}</span>
-                            <span class="font-medium text-foreground">{{
-                                testResult.location.country_name ||
-                                testResult.location.country_code ||
-                                '-'
-                            }}</span>
-                        </div>
-                        <div>
-                            <span class="block text-muted-foreground">{{
-                                $t('radio.settings.geoip_test_resolved_coords')
-                            }}</span>
-                            <span class="font-mono text-muted-foreground">
-                                {{
-                                    testResult.location.latitude &&
-                                    testResult.location.longitude
-                                        ? `${testResult.location.latitude}, ${testResult.location.longitude}`
-                                        : '-'
-                                }}
+                        <div
+                            class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                        >
+                            <span v-if="testResult.ip">
+                                {{ $t('radio.settings.geoip_test_ip_label') }}:
+                                <strong class="font-mono text-foreground">{{
+                                    testResult.ip
+                                }}</strong>
+                            </span>
+                            <span v-if="testResult.location.time_zone">
+                                {{ $t('radio.settings.geoip_test_timezone') }}:
+                                <strong class="text-foreground">{{
+                                    testResult.location.time_zone
+                                }}</strong>
+                            </span>
+                            <span v-if="testResult.location.source">
+                                {{ $t('radio.settings.geoip_test_source') }}:
+                                <strong class="text-foreground capitalize">{{
+                                    testResult.location.source
+                                }}</strong>
                             </span>
                         </div>
                     </div>
                     <div
-                        v-else-if="testResult.error"
-                        class="rounded border border-destructive/30 bg-destructive/10 p-2 text-destructive"
+                        v-else
+                        class="flex items-center gap-2 rounded-lg border border-muted bg-muted/40 p-3 text-xs text-muted-foreground"
                     >
-                        {{ testResult.error }}
+                        <AlertCircle
+                            class="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <span>{{ getTestErrorMessage(testResult) }}</span>
                     </div>
                 </div>
             </div>
