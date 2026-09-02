@@ -1,9 +1,6 @@
 ---
 name: code-review
-description: >
-Use when reviewing a diff, PR, or change for correctness, security, or
-quality. Trigger on: review, code review, diff, pull request review, PR review,
-bug, security issue, race condition, N+1, regression, cleanliness.
+description: "Use when reviewing a diff, PR, or change for correctness, security, or quality. Trigger on: review, code review, diff, pull request review, PR review, bug, security issue, race condition, N+1, regression, cleanliness."
 license: MIT
 metadata:
   author: project

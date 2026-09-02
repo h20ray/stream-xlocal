@@ -1,9 +1,6 @@
 ---
 name: ui-design-system
-description: >
-Use when designing or building user-facing UI, screens, layouts, or visual
-patterns. Trigger on: UI, design, layout, screen, page, dashboard, responsive,
-theme, dark mode, design token, spacing, component (visual).
+description: "Use when designing or building user-facing UI, screens, layouts, or visual patterns. Trigger on: UI, design, layout, screen, page, dashboard, responsive, theme, dark mode, design token, spacing, component (visual)."
 license: MIT
 metadata:
   author: project
