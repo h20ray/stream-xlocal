@@ -44,7 +44,7 @@ const hasPortalSwitch = computed(() => {
                 size="lg"
                 class="cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-                <AppLogo />
+                <AppLogo :badge="isOnDashboard ? 'admin' : 'day'" />
                 <ChevronsUpDown class="ml-auto size-4 shrink-0 opacity-50" />
             </SidebarMenuButton>
         </DropdownMenuTrigger>
@@ -83,7 +83,7 @@ const hasPortalSwitch = computed(() => {
     <!-- Guest on frontend: direct home link -->
     <SidebarMenuButton v-else size="lg" as-child class="cursor-pointer">
         <Link href="/">
-            <AppLogo />
+            <AppLogo badge="day" />
         </Link>
     </SidebarMenuButton>
 </template>

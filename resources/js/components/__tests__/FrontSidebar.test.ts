@@ -98,10 +98,12 @@ describe('FrontSidebar navigation tooltips', () => {
                 'Home',
                 'Discover',
                 'Top Chart',
-                'Stations',
                 'Log In',
                 'Sign Up',
             ]),
         );
+        expect(tooltips).not.toContain('Stations');
+        expect(tooltips).not.toContain('Points & Quests');
+        expect(tooltips).not.toContain('My Profile');
     });
 });
