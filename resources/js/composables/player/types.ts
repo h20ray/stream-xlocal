@@ -12,13 +12,17 @@ export function toRelativeUrl(url: string | null): string | null {
             const currentOrigin =
                 typeof window !== 'undefined' ? window.location.origin : null;
 
-            // Only convert to relative URL if the origin matches the current host.
+            // Only convert to relative URL if the origin matches the current host
+            // or shares the same domain (e.g. radio.xlocal.id and xlocal.id).
             // If pointing to external production storage or CDN, preserve full URL.
-            if (
+            const isSameSite =
                 currentOrigin &&
-                parsed.origin === currentOrigin &&
-                parsed.pathname.includes('/storage/')
-            ) {
+                (parsed.origin === currentOrigin ||
+                    parsed.hostname === new URL(currentOrigin).hostname ||
+                    (parsed.hostname.endsWith('xlocal.id') &&
+                        new URL(currentOrigin).hostname.endsWith('xlocal.id')));
+
+            if (isSameSite && parsed.pathname.includes('/storage/')) {
                 return parsed.pathname;
             }
 

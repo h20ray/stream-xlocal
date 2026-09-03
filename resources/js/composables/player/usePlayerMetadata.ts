@@ -24,6 +24,7 @@ function debugLog(...args: unknown[]): void {
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let closeRealtime: (() => void) | null = null;
 let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let realtimeRetryCount = 0;
 let mediaSessionHandlersRegistered = false;
 // Stops the playbackState watcher when tracking is torn down. Without it the
 // watcher (and the state it captured) would outlive a station switch.
@@ -99,6 +100,8 @@ export function usePlayerMetadata() {
             clearTimeout(realtimeRetryTimer);
             realtimeRetryTimer = null;
         }
+
+        realtimeRetryCount = 0;
     }
 
     function stopMetadata(): void {
@@ -368,7 +371,9 @@ export function usePlayerMetadata() {
         }
 
         const isGenericArt =
-            data.artworkUrl && data.artworkUrl.includes('album_art.');
+            !data.artworkUrl ||
+            data.artworkUrl.includes('album_art.') ||
+            data.artworkUrl.includes('generic_song');
 
         if (isGenericArt && state.station?.id) {
             fetchMetadata(state.station.id, state, getAudio, onPlayRequested);
@@ -662,6 +667,16 @@ export function usePlayerMetadata() {
     ): void {
         stopRealtimeRetry();
 
+        if (realtimeRetryCount >= 1) {
+            debugLog('real-time retry cap reached; staying on polling floor', {
+                stationId: station.id,
+            });
+
+            return;
+        }
+
+        realtimeRetryCount++;
+
         realtimeRetryTimer = setTimeout(() => {
             realtimeRetryTimer = null;
 
@@ -686,13 +701,20 @@ export function usePlayerMetadata() {
         stopMetadata();
         isTracking = true;
         currentTrackingStationId = station.id;
+        realtimeRetryCount = 0;
 
-        // Seed the proxy guard with the currently displayed artwork so a fresh
-        // play never re-proxies the same URL on the first poll/event.
-        lastProxyArtworkByStation.set(
-            station.id,
-            state.metadata.artworkUrl ?? '',
-        );
+        // Seed the proxy guard with the currently displayed artwork only if it
+        // is genuine artwork (not the station fallback logo), so an external
+        // artwork URL is not re-proxied, but incoming real artwork is never blocked.
+        if (
+            state.metadata.artworkUrl &&
+            state.metadata.artworkUrl !== station.logoUrl
+        ) {
+            lastProxyArtworkByStation.set(
+                station.id,
+                state.metadata.artworkUrl,
+            );
+        }
 
         const metadataMethod = station.metadataMethod || 'auto';
 
@@ -799,7 +821,7 @@ export function usePlayerMetadata() {
 
         try {
             const url = lyricsRoute.url(state.station.id, {
-                query: { title, artist },
+                query: { title, artist, force: '1' },
             });
             const res = await fetch(url);
 

@@ -34,7 +34,7 @@ class LyricsService
      *
      * @return array{lyrics: ?string, source: ?string}
      */
-    public function getLyricsWithSource(RadioStation $station, string $title, string $artist): array
+    public function getLyricsWithSource(RadioStation $station, string $title, string $artist, bool $force = false): array
     {
         $title = trim($title);
         $artist = trim($artist);
@@ -80,7 +80,9 @@ class LyricsService
             // 4. Fetch from provider upstream in sequence (smart fallback), skipping providers with a negative cache entry
             foreach ($chain as $p) {
                 $pNegativeCacheKey = $this->negativeCacheKey($p, $titleNorm, $artistNorm);
-                if (Cache::has($pNegativeCacheKey)) {
+                if ($force) {
+                    Cache::forget($pNegativeCacheKey);
+                } elseif (Cache::has($pNegativeCacheKey)) {
                     continue;
                 }
 
@@ -135,7 +137,10 @@ class LyricsService
         }
 
         // 4. Skip external upstream fetch if negative cached
-        if (Cache::has($this->negativeCacheKey($provider, $titleNorm, $artistNorm))) {
+        $pNegativeCacheKey = $this->negativeCacheKey($provider, $titleNorm, $artistNorm);
+        if ($force) {
+            Cache::forget($pNegativeCacheKey);
+        } elseif (Cache::has($pNegativeCacheKey)) {
             return ['lyrics' => null, 'source' => 'negative-cache'];
         }
 
