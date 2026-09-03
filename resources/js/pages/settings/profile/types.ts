@@ -1,4 +1,5 @@
 export type ProfileIdentityData = {
+    name?: string;
     username: string;
     bio: string | null;
     location: string | null;

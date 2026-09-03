@@ -115,4 +115,53 @@ class SecurityTest extends TestCase
             ->assertSessionHasErrors('current_password')
             ->assertRedirect(route('security.edit'));
     }
+
+    public function test_google_user_without_password_can_access_security_page_without_confirmation()
+    {
+        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+
+        Features::twoFactorAuthentication([
+            'confirm' => true,
+            'confirmPassword' => true,
+        ]);
+
+        $googleUser = User::factory()->create([
+            'password' => null,
+            'google_id' => '123456789',
+        ]);
+
+        $this->actingAs($googleUser)
+            ->get(route('security.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/Security')
+                ->where('hasPassword', false)
+                ->where('hasGoogleAccount', true)
+                ->where('canManageTwoFactor', false)
+            );
+    }
+
+    public function test_google_user_without_password_can_set_initial_password_without_current_password()
+    {
+        $googleUser = User::factory()->create([
+            'password' => null,
+            'google_id' => '123456789',
+        ]);
+
+        $response = $this
+            ->actingAs($googleUser)
+            ->from(route('security.edit'))
+            ->put(route('user-password.update'), [
+                'password' => 'new-secret-password',
+                'password_confirmation' => 'new-secret-password',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('security.edit'));
+
+        $googleUser->refresh();
+        $this->assertTrue($googleUser->hasPassword());
+        $this->assertTrue(Hash::check('new-secret-password', $googleUser->password));
+    }
 }

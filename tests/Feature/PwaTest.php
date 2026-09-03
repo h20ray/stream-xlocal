@@ -115,7 +115,13 @@ class PwaTest extends TestCase
         $this->assertEquals($json['start_url'], $json['id']);
         $this->assertEquals($json['start_url'], $json['scope']);
         $this->assertEquals(['music', 'entertainment'], $json['categories']);
-        $this->assertEquals('https://example.com/logo.png', $json['icons'][0]['src']);
+        $this->assertCount(5, $json['icons']);
+        $this->assertEquals(route('pwa.station-icon', ['station' => $station->id, 'size' => 192]), $json['icons'][0]['src']);
+        $this->assertEquals('192x192', $json['icons'][0]['sizes']);
+        $this->assertEquals('any', $json['icons'][0]['purpose']);
+        $this->assertEquals(route('pwa.station-icon-maskable', ['station' => $station->id, 'size' => 192]), $json['icons'][1]['src']);
+        $this->assertEquals('maskable', $json['icons'][1]['purpose']);
+        $this->assertEquals('https://example.com/logo.png', $json['icons'][4]['src']);
     }
 
     public function test_manifest_ignores_non_premium_station(): void
@@ -145,7 +151,11 @@ class PwaTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'image/png');
 
-        // Test maskable icon endpoint
+        // Test maskable icon endpoint (192 and 512)
+        $response192 = $this->get('/pwa-maskable-icon-192.png');
+        $response192->assertStatus(200);
+        $response192->assertHeader('Content-Type', 'image/png');
+
         $response = $this->get('/pwa-maskable-icon-512.png');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'image/png');

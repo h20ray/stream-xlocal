@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { Palette, ShieldCheck, UserRound } from '@lucide/vue';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -10,35 +13,39 @@ import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: editProfile(),
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-    },
-];
-
+const { t } = useI18n();
 const { isCurrentOrParentUrl } = useCurrentUrl();
+
+const sidebarNavItems = computed<NavItem[]>(() => [
+    {
+        title: t('settings.profile.title'),
+        href: editProfile(),
+        icon: UserRound,
+    },
+    {
+        title: t('settings.security.title'),
+        href: editSecurity(),
+        icon: ShieldCheck,
+    },
+    {
+        title: t('settings.appearance.title'),
+        href: editAppearance(),
+        icon: Palette,
+    },
+]);
 </script>
 
 <template>
-    <div class="px-4 py-6">
+    <div class="space-y-6">
         <Heading
-            title="Settings"
-            description="Manage your profile and account settings"
+            :title="$t('settings.title')"
+            :description="$t('settings.description')"
         />
 
-        <div class="flex flex-col lg:flex-row lg:space-x-12">
-            <aside class="w-full max-w-xl lg:w-48">
+        <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
+            <aside class="w-full shrink-0 lg:w-56">
                 <nav
-                    class="flex flex-col space-y-1 space-x-0"
+                    class="flex flex-row gap-1 overflow-x-auto pb-2 lg:flex-col lg:pb-0"
                     aria-label="Settings"
                 >
                     <Button
@@ -46,23 +53,31 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[
-                            'w-full justify-start',
-                            { 'bg-muted': isCurrentOrParentUrl(item.href) },
+                            'justify-start gap-2.5 font-medium whitespace-nowrap',
+                            {
+                                'bg-muted font-semibold text-foreground shadow-xs':
+                                    isCurrentOrParentUrl(item.href),
+                                'text-muted-foreground hover:text-foreground':
+                                    !isCurrentOrParentUrl(item.href),
+                            },
                         ]"
                         as-child
                     >
                         <Link :href="item.href">
-                            <component :is="item.icon" class="h-4 w-4" />
-                            {{ item.title }}
+                            <component
+                                :is="item.icon"
+                                class="size-4 shrink-0"
+                            />
+                            <span>{{ item.title }}</span>
                         </Link>
                     </Button>
                 </nav>
             </aside>
 
-            <Separator class="my-6 lg:hidden" />
+            <Separator class="lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+            <div class="min-w-0 flex-1">
+                <section class="max-w-3xl space-y-6">
                     <slot />
                 </section>
             </div>
