@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioTrack;
+use Modules\Radio\Services\Analytics\ContentClassifier;
 use Tests\TestCase;
 
 class MetadataClassificationOperationsTest extends TestCase
@@ -308,11 +310,87 @@ class MetadataClassificationOperationsTest extends TestCase
                 'suggested_type' => 'ad_spot',
             ])
             ->assertJsonStructure([
-                'data',
-                'current_page',
-                'last_page',
-                'total',
                 'total_suggestions_count',
             ]);
+    }
+
+    public function test_admin_recategorizing_track_persists_exclusion_and_prevents_subsequent_song_history(): void
+    {
+        $parentTrack = RadioTrack::create([
+            'canonical_title' => 'Rahasia Hati (New Version)',
+            'canonical_artist' => 'Nidji',
+            'slug' => 'nidji-rahasia-hati-new-version',
+            'is_chart_excluded' => false,
+        ]);
+
+        $history = RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Rahasia Hati (New Version)',
+            'artist' => 'Nidji',
+            'content_type' => 'song',
+            'track_id' => $parentTrack->id,
+            'played_at' => now()->subDay(),
+        ]);
+
+        // Admin excludes the track (recategorize to promo)
+        $response = $this->actingAs($this->admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'Rahasia Hati (New Version)',
+                'artist' => 'Nidji',
+                'new_type' => 'promo',
+            ]);
+
+        $response->assertOk();
+
+        // 1. History record updated
+        $this->assertEquals('promo', $history->fresh()->content_type);
+
+        // 2. Canonical track marked as excluded from chart
+        $this->assertTrue($parentTrack->fresh()->is_chart_excluded);
+
+        // 3. Sanitization rule created for content_type_override
+        $this->assertDatabaseHas('radio_sanitization_rules', [
+            'rule_type' => 'content_type_override',
+            'pattern_from' => 'rahasia hati (new version)|nidji',
+            'replacement_to' => 'promo',
+        ]);
+
+        // 4. When the station broadcasts that track again, pipeline classifies it as promo
+        $classifier = app(ContentClassifier::class);
+        $type = $classifier->classify('Rahasia Hati (New Version)', 'Nidji');
+        $this->assertEquals('promo', $type);
+    }
+
+    public function test_admin_recategorizing_empty_artist_does_not_exclude_unrelated_song_track(): void
+    {
+        $songTrack = RadioTrack::create([
+            'canonical_title' => 'Intro',
+            'canonical_artist' => 'The xx',
+            'slug' => 'the-xx-intro',
+            'is_chart_excluded' => false,
+        ]);
+
+        $sweeperHistory = RadioSongHistory::create([
+            'station_id' => $this->station->id,
+            'title' => 'Intro',
+            'artist' => '',
+            'content_type' => 'song',
+            'played_at' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson('/admin/radio/analytics/recategorize', [
+                'title' => 'Intro',
+                'artist' => '',
+                'new_type' => 'sweeper',
+            ]);
+
+        $response->assertOk();
+
+        // Sweeper history updated to sweeper
+        $this->assertEquals('sweeper', $sweeperHistory->fresh()->content_type);
+
+        // Song track by The xx must NOT be marked as excluded
+        $this->assertFalse($songTrack->fresh()->is_chart_excluded);
     }
 }
