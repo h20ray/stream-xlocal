@@ -581,20 +581,35 @@ class StationAnalyticsController extends Controller
             });
 
             $parentTrack = RadioTrack::where('canonical_title', $title)
-                ->when(! empty($artist), fn ($q) => $q->where('canonical_artist', $artist))
+                ->when(
+                    ! empty($artist),
+                    fn ($q) => $q->where('canonical_artist', $artist),
+                    fn ($q) => $q->where(fn ($sub) => $sub->whereNull('canonical_artist')->orWhere('canonical_artist', ''))
+                )
                 ->first();
 
             if ($parentTrack) {
                 $query->orWhere('track_id', $parentTrack->id);
+
+                $parentTrack->update([
+                    'is_chart_excluded' => $validated['new_type'] !== 'song',
+                ]);
             }
 
             $count = $query->update(['content_type' => $validated['new_type']]);
 
-            if (in_array($validated['new_type'], ['song', 'sweeper'], true)) {
+            $cleanTitleKey = mb_strtolower(trim($title));
+            $pairKey = ! empty($artist) ? "{$cleanTitleKey}|".mb_strtolower(trim($artist)) : $cleanTitleKey;
+
+            if ($validated['new_type'] === 'song') {
+                RadioSanitizationRule::where('rule_type', 'content_type_override')
+                    ->whereIn('pattern_from', [$pairKey, $cleanTitleKey])
+                    ->delete();
+
                 RadioSanitizationRule::updateOrCreate(
                     [
                         'rule_type' => 'track_variant',
-                        'pattern_from' => mb_strtolower($title),
+                        'pattern_from' => $cleanTitleKey,
                     ],
                     [
                         'replacement_to' => $title,
@@ -602,14 +617,40 @@ class StationAnalyticsController extends Controller
                         'notes' => "Re-categorized to {$validated['new_type']} by admin",
                     ]
                 );
+            } else {
+                RadioSanitizationRule::updateOrCreate(
+                    [
+                        'rule_type' => 'content_type_override',
+                        'pattern_from' => $pairKey,
+                    ],
+                    [
+                        'replacement_to' => $validated['new_type'],
+                        'is_active' => true,
+                        'notes' => "Excluded/Re-categorized to {$validated['new_type']} by admin",
+                    ]
+                );
+
+                if ($validated['new_type'] === 'sweeper') {
+                    RadioSanitizationRule::updateOrCreate(
+                        [
+                            'rule_type' => 'track_variant',
+                            'pattern_from' => $cleanTitleKey,
+                        ],
+                        [
+                            'replacement_to' => $title,
+                            'is_active' => true,
+                            'notes' => "Re-categorized to {$validated['new_type']} by admin",
+                        ]
+                    );
+                }
             }
 
             return $count;
         });
 
-        // Invalidate Top Chart cached rankings across all limits so changes
-        // reflect immediately and movement comparisons never mix sanitization
-        // rule sets across cache generations.
+        // Invalidate dynamic sanitization rules and Top Chart cached rankings
+        // so changes reflect immediately.
+        TrackSanitizer::flushCache();
         TopChartService::flushCache();
 
         return response()->json([

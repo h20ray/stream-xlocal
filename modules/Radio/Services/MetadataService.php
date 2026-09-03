@@ -388,10 +388,22 @@ class MetadataService
 
             $trackChanged = ($cache->title !== $cleanTitle || $cache->artist !== $cleanArtist);
 
+            // Debounce / Anti-Spam protection: if a stream metadata is stuck or flapping
+            // (e.g. dropping to offline/jingle and bouncing back to the same song within < 180s),
+            // do not create duplicate history records or inflate track play counts.
+            $isSpamOrFlapping = false;
+            if ($trackChanged && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
+                $isSpamOrFlapping = RadioSongHistory::where('station_id', $station->id)
+                    ->where('title', $cleanTitle)
+                    ->where('artist', $cleanArtist)
+                    ->where('played_at', '>=', now()->subSeconds(180))
+                    ->exists();
+            }
+
             // Count a play only when the station actually switched to this song.
             // The resolver runs on every sync tick; without this gate a single
             // song playing for minutes would accrue dozens of phantom plays.
-            if ($trackChanged && $pipelineResult->parentTrack !== null) {
+            if ($trackChanged && ! $isSpamOrFlapping && $pipelineResult->parentTrack !== null) {
                 $pipelineResult->parentTrack->increment('play_count');
                 if ($pipelineResult->trackVariant !== null) {
                     $pipelineResult->trackVariant->increment('play_count');
@@ -448,8 +460,8 @@ class MetadataService
                 config('radio.cache_ttl', 3)
             );
 
-            // Write song history if track changed
-            if ($trackChanged && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
+            // Write song history if track changed and not a flapping repeat
+            if ($trackChanged && ! $isSpamOrFlapping && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
                 RadioSongHistory::create([
                     'station_id' => $station->id,
                     'content_type' => $pipelineResult->contentType,
