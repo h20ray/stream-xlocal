@@ -107,7 +107,7 @@ class IconGeneratorService
         }
 
         $settings = $station->settings_json ?? [];
-        $iconPath = $settings['pwa_icon_url'] ?? null;
+        $iconPath = $settings['pwa_icon_url'] ?? $station->logo_url ?? null;
 
         if ($iconPath && function_exists('imagecreatetruecolor')) {
             $path = str_replace(Storage::url(''), '', $iconPath);

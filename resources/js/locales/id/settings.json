@@ -166,6 +166,23 @@
         "user": "Pengguna"
     },
     "security": {
+        "advanced_security_note_description": "Untuk mengaktifkan Autentikasi Dua Faktor (2FA) atau Passkey, harap atur kata sandi untuk akun Anda terlebih dahulu.",
+        "advanced_security_note_title": "Opsi Keamanan Tambahan",
+        "change_password_description": "Pastikan akun Anda menggunakan kata sandi yang panjang dan acak agar tetap aman.",
+        "change_password_title": "Ubah kata sandi",
+        "confirm_password_label": "Konfirmasi kata sandi",
+        "confirm_password_placeholder": "Konfirmasi kata sandi",
+        "connected": "Terhubung",
+        "connected_accounts_description": "Akun sosial yang terhubung ke profil xLocal Anda.",
+        "connected_accounts_title": "Akun Terhubung",
+        "current_password_label": "Kata sandi saat ini",
+        "current_password_placeholder": "Kata sandi saat ini",
+        "new_password_label": "Kata sandi baru",
+        "new_password_placeholder": "Kata sandi baru",
+        "page_title": "Pengaturan keamanan",
+        "set_password_button": "Atur kata sandi",
+        "set_password_description": "Saat ini Anda masuk menggunakan Google. Atur kata sandi jika Anda juga ingin masuk dengan email dan kata sandi.",
+        "set_password_title": "Atur kata sandi",
         "title": "Keamanan"
     },
     "theme": {

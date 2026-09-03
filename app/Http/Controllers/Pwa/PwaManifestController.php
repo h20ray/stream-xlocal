@@ -37,6 +37,64 @@ class PwaManifestController extends Controller
         $pwaIcon = Setting::get('pwa_icon') ?: Setting::get('site_icon');
         $icons = [];
 
+        if ($pwaIcon) {
+            $icons[] = [
+                'src' => route('pwa.icon', ['size' => 192]),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.maskable-icon', ['size' => 192]),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+            $icons[] = [
+                'src' => route('pwa.icon', ['size' => 512]),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.maskable-icon', ['size' => 512]),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+            $icons[] = [
+                'src' => $pwaIcon,
+                'sizes' => 'any',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+        } else {
+            $icons[] = [
+                'src' => asset('icon-192.png'),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => asset('icon-192-maskable.png'),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+            $icons[] = [
+                'src' => asset('icon-512.png'),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => asset('icon-512-maskable.png'),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+        }
+
         $iconPath = (string) (parse_url($pwaIcon ?? '', PHP_URL_PATH) ?? '');
         if ($pwaIcon && str_ends_with(strtolower($iconPath), '.svg')) {
             $icons[] = [
@@ -51,58 +109,6 @@ class PwaManifestController extends Controller
                 'sizes' => 'any',
                 'type' => 'image/svg+xml',
                 'purpose' => 'any',
-            ];
-        }
-
-        if ($pwaIcon) {
-            $icons[] = [
-                'src' => $pwaIcon,
-                'sizes' => 'any',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
-            $icons[] = [
-                'src' => route('pwa.icon', ['size' => 192]),
-                'sizes' => '192x192',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
-            $icons[] = [
-                'src' => route('pwa.icon', ['size' => 512]),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
-            $icons[] = [
-                'src' => route('pwa.maskable-icon', ['size' => 512]),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'maskable',
-            ];
-        } else {
-            $icons[] = [
-                'src' => asset('icon-192.png'),
-                'sizes' => '192x192',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
-            $icons[] = [
-                'src' => asset('icon-512.png'),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
-            $icons[] = [
-                'src' => asset('icon-192-maskable.png'),
-                'sizes' => '192x192',
-                'type' => 'image/png',
-                'purpose' => 'maskable',
-            ];
-            $icons[] = [
-                'src' => asset('icon-512-maskable.png'),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'maskable',
             ];
         }
 
@@ -161,18 +167,18 @@ class PwaManifestController extends Controller
         }
 
         $icons = [];
-        if ($customIconUrl) {
-            $icons[] = [
-                'src' => $customIconUrl,
-                'sizes' => 'any',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ];
+        if ($customIconUrl || $logo) {
             $icons[] = [
                 'src' => route('pwa.station-icon', ['station' => $station->id, 'size' => 192]),
                 'sizes' => '192x192',
                 'type' => 'image/png',
                 'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.station-icon-maskable', ['station' => $station->id, 'size' => 192]),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
             ];
             $icons[] = [
                 'src' => route('pwa.station-icon', ['station' => $station->id, 'size' => 512]),
@@ -186,11 +192,21 @@ class PwaManifestController extends Controller
                 'type' => 'image/png',
                 'purpose' => 'maskable',
             ];
-        } elseif ($logo) {
+            $iconTarget = $customIconUrl ?: $logo;
+            $iconPath = (string) (parse_url($iconTarget, PHP_URL_PATH) ?? '');
+            $iconType = 'image/png';
+            if (str_ends_with(strtolower($iconPath), '.svg')) {
+                $iconType = 'image/svg+xml';
+            } elseif (str_ends_with(strtolower($iconPath), '.webp')) {
+                $iconType = 'image/webp';
+            } elseif (str_ends_with(strtolower($iconPath), '.jpg') || str_ends_with(strtolower($iconPath), '.jpeg')) {
+                $iconType = 'image/jpeg';
+            }
+
             $icons[] = [
-                'src' => $logo,
+                'src' => $iconTarget,
                 'sizes' => 'any',
-                'type' => 'image/png',
+                'type' => $iconType,
                 'purpose' => 'any',
             ];
         } else {
@@ -201,10 +217,22 @@ class PwaManifestController extends Controller
                 'purpose' => 'any',
             ];
             $icons[] = [
+                'src' => route('pwa.maskable-icon', ['size' => 192]),
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ];
+            $icons[] = [
                 'src' => route('pwa.icon', ['size' => 512]),
                 'sizes' => '512x512',
                 'type' => 'image/png',
                 'purpose' => 'any',
+            ];
+            $icons[] = [
+                'src' => route('pwa.maskable-icon', ['size' => 512]),
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
             ];
         }
 
