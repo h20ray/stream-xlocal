@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toRef } from 'vue';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useAndoruM3Studio } from '@/pages/radio/composables/useAndoruM3Studio';
 import StudioBrandSyncCard from './andoruM3/StudioBrandSyncCard.vue';
@@ -35,9 +36,9 @@ const emit = defineEmits<{
 
 const studio = useAndoruM3Studio(
     {
-        open: props.open,
-        initialImage: props.initialImage,
-        initialSeedColor: props.initialSeedColor,
+        open: toRef(props, 'open'),
+        initialImage: toRef(props, 'initialImage'),
+        initialSeedColor: toRef(props, 'initialSeedColor'),
     },
     {
         applyBanner: (data) => {
@@ -75,7 +76,12 @@ const studio = useAndoruM3Studio(
                     @reset="studio.handleReset"
                 >
                     <canvas
-                        ref="studio.previewCanvasRef"
+                        :ref="
+                            (el) => {
+                                studio.previewCanvasRef.value =
+                                    el as HTMLCanvasElement | null;
+                            }
+                        "
                         class="size-full object-contain"
                         role="img"
                         :aria-label="$t('radio.stations.m3_preview_canvas')"

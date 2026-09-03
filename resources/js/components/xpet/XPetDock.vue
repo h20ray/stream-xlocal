@@ -170,7 +170,8 @@ function handlePointerLeave(e: PointerEvent) {
     }
 }
 
-const LONG_PRESS_DURATION = 450;
+const LONG_PRESS_DURATION = 400;
+const LONG_PRESS_SLOP = 18;
 let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 let touchDownX = 0;
 let touchDownY = 0;
@@ -232,7 +233,7 @@ function handlePointerMove(e: PointerEvent) {
     if (longPressTimer) {
         const dist = Math.hypot(e.clientX - touchDownX, e.clientY - touchDownY);
 
-        if (dist > 8) {
+        if (dist > LONG_PRESS_SLOP) {
             cancelLongPress();
         }
     }
@@ -240,6 +241,34 @@ function handlePointerMove(e: PointerEvent) {
 
 function handlePointerUp() {
     cancelLongPress();
+}
+
+function handleContextMenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelLongPress();
+
+    if (!isAuthenticated.value || isDragging.value) {
+        return;
+    }
+
+    didLongPress.value = true;
+    cancelDrag();
+
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+            navigator.vibrate(40);
+        } catch {
+            // ignore vibration errors
+        }
+    }
+
+    if (contextMenuRef.value) {
+        contextMenuRef.value.openMenu({
+            clientX: e.clientX,
+            clientY: e.clientY,
+        });
+    }
 }
 
 function handlePetTap() {
@@ -306,7 +335,10 @@ function handleOpenHub() {
                         isContextMenuOpen = true;
                         isBadgeVisible = false;
                     "
-                    @close="isContextMenuOpen = false"
+                    @close="
+                        isContextMenuOpen = false;
+                        didLongPress = false;
+                    "
                 >
                     <!-- Draggable Wrapper Container -->
                     <div
@@ -315,12 +347,14 @@ function handleOpenHub() {
                             'cursor-grab': !isDragging,
                             'cursor-grabbing': isDragging,
                         }"
+                        style="touch-action: none; -webkit-touch-callout: none"
                         @pointerdown="handlePointerDown"
                         @pointermove="handlePointerMove"
                         @pointerup="handlePointerUp"
                         @pointercancel="handlePointerUp"
                         @pointerenter="handlePointerEnter"
                         @pointerleave="handlePointerLeave"
+                        @contextmenu="handleContextMenu"
                     >
                         <!-- Quick Hub Launch Trigger Button (Fades out when inactive) -->
                         <button

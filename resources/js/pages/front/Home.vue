@@ -122,10 +122,10 @@ const allStations = computed(() => {
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div
-                        class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary shadow-2xs"
+                        class="relative flex size-7 items-end justify-start overflow-hidden rounded-lg bg-primary/10 text-primary shadow-2xs"
                     >
                         <StationPlaceholderIcon
-                            class="size-4"
+                            class="size-5"
                             variant="player"
                         />
                     </div>

@@ -32,7 +32,7 @@ export interface AndoruM3WallpaperOptions {
     customWidth?: number;
     customHeight?: number;
     seed?: number;
-    grainIntensity?: number; // 0.0 to 0.5
+    grainIntensity?: number; // 0.0 to 0.05
     blurAmount?: number; // 0 to 80
     logoImage?: HTMLImageElement | HTMLCanvasElement | null;
     includeLogo?: boolean;
@@ -106,8 +106,11 @@ export function renderAndoruM3WallpaperToCanvas(
         }
     }
 
-    // 3. Apply Tactile Dual-Pass Film Grain Texture
-    const grainIntensity = options.grainIntensity ?? 0.05;
+    // 3. Apply Tactile Dual-Pass Film Grain Texture (capped at 5% max)
+    const grainIntensity = Math.min(
+        0.05,
+        Math.max(0, options.grainIntensity ?? 0),
+    );
     applyAndoruM3FilmGrain(ctx, width, height, grainIntensity, prng);
 
     // 4. Composite Logo on Top Layer

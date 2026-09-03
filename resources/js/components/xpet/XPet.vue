@@ -517,7 +517,8 @@ defineExpose({
     height: var(--xpet-size, 180px);
     user-select: none;
     -webkit-user-select: none;
-    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    touch-action: none;
 }
 
 .xpet-sprite-box {
@@ -527,6 +528,8 @@ defineExpose({
     cursor: pointer;
     transform-origin: 50% calc(100% * (1 - 59 / 256));
     transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    -webkit-touch-callout: none;
+    touch-action: none;
 }
 
 .xpet-sprite-box:active {
