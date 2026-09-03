@@ -229,6 +229,12 @@ export function useArtworkTransition(
         if (fb) {
             displayUrl.value = fb;
         }
+
+        const currentSource = sourceUrl.value;
+
+        if (currentSource && currentSource !== fb) {
+            loadAndTransition(currentSource);
+        }
     }
 
     /**

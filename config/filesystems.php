@@ -77,5 +77,5 @@ return [
         public_path('storage') => storage_path('app/public'),
     ],
 
-    'production_storage_url' => env('PRODUCTION_STORAGE_URL', 'https://radio.xlocal.id'),
+    'production_storage_url' => env('PRODUCTION_STORAGE_URL', null),
 ];
