@@ -271,6 +271,7 @@ function handleBarClick(): void {
 <template>
     <div
         ref="playerRef"
+        data-slot="radio-player"
         :class="[
             isFullscreen
                 ? 'absolute inset-x-0 top-16 bottom-0 z-40 flex flex-col overflow-hidden bg-background/98 backdrop-blur-xl transition-[height,top,left,right,bottom] duration-300 md:rounded-b-xl'

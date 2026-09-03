@@ -425,7 +425,71 @@ defineExpose({
 
 <template>
     <div class="xpet-container" :style="containerStyle">
-        <!-- Floating Particles & Emoji Overlay -->
+        <!-- 4-Layer Sprite Renderer Box -->
+        <div
+            class="xpet-sprite-box"
+            :class="{ bobbing: bob && !isPlaying, patted: isPatted }"
+            @pointerdown="handlePointerDown"
+            @pointermove="handlePointerMove"
+            @pointerup="handlePointerUp"
+            @pointercancel="handlePointerCancel"
+        >
+            <!-- Layer 1: Body Base (Idle / Punch) -->
+            <img
+                :src="getSkinUrl('left')"
+                :style="bodyIdleStyle"
+                class="xpet-layer body"
+                :class="{ hidden: farHit }"
+                alt=""
+                loading="eager"
+                decoding="async"
+            />
+            <img
+                :src="getSkinUrl('left_punch')"
+                :style="bodyPunchStyle"
+                class="xpet-layer body punch"
+                :class="{ hidden: !farHit }"
+                alt=""
+                loading="eager"
+                decoding="async"
+            />
+
+            <!-- Layer 2: Hat / Accessory (Middle Layer) -->
+            <img
+                v-if="hat && hatStyle"
+                :src="getHatUrl(hat)"
+                :style="hatStyle"
+                class="xpet-layer hat"
+                alt=""
+                loading="eager"
+                decoding="async"
+            />
+
+            <!-- Layer 3: Body Front / Near Paw (Top Layer) -->
+            <img
+                :src="getSkinUrl('right')"
+                :style="frontIdleStyle"
+                class="xpet-layer front"
+                :class="{ hidden: nearHit }"
+                alt=""
+                loading="eager"
+                decoding="async"
+            />
+            <img
+                :src="getSkinUrl('right_punch')"
+                :style="frontPunchStyle"
+                class="xpet-layer front punch"
+                :class="{ hidden: !nearHit }"
+                alt=""
+                loading="eager"
+                decoding="async"
+            />
+        </div>
+
+        <!-- Slot for badge / overlay buttons (rendered above cat sprite) -->
+        <slot />
+
+        <!-- Floating Particles & Emoji Overlay (rendered above badge and sprite) -->
         <div class="xpet-particles">
             <div
                 v-for="p in particles"
@@ -447,62 +511,6 @@ defineExpose({
                 </div>
             </div>
         </div>
-
-        <!-- 4-Layer Sprite Renderer Box -->
-        <div
-            class="xpet-sprite-box"
-            :class="{ bobbing: bob && !isPlaying, patted: isPatted }"
-            @pointerdown="handlePointerDown"
-            @pointermove="handlePointerMove"
-            @pointerup="handlePointerUp"
-            @pointercancel="handlePointerCancel"
-        >
-            <!-- Layer 1: Body Base (Idle / Punch) -->
-            <img
-                :src="getSkinUrl('left')"
-                :style="bodyIdleStyle"
-                class="xpet-layer body"
-                :class="{ hidden: farHit }"
-                alt=""
-                decoding="async"
-            />
-            <img
-                :src="getSkinUrl('left_punch')"
-                :style="bodyPunchStyle"
-                class="xpet-layer body punch"
-                :class="{ hidden: !farHit }"
-                alt=""
-                decoding="async"
-            />
-
-            <!-- Layer 2: Hat / Accessory (Middle Layer) -->
-            <img
-                v-if="hat && hatStyle"
-                :src="getHatUrl(hat)"
-                :style="hatStyle"
-                class="xpet-layer hat"
-                alt=""
-                decoding="async"
-            />
-
-            <!-- Layer 3: Body Front / Near Paw (Top Layer) -->
-            <img
-                :src="getSkinUrl('right')"
-                :style="frontIdleStyle"
-                class="xpet-layer front"
-                :class="{ hidden: nearHit }"
-                alt=""
-                decoding="async"
-            />
-            <img
-                :src="getSkinUrl('right_punch')"
-                :style="frontPunchStyle"
-                class="xpet-layer front punch"
-                :class="{ hidden: !nearHit }"
-                alt=""
-                decoding="async"
-            />
-        </div>
     </div>
 </template>
 
@@ -517,7 +525,8 @@ defineExpose({
     height: var(--xpet-size, 180px);
     user-select: none;
     -webkit-user-select: none;
-    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    touch-action: none;
 }
 
 .xpet-sprite-box {
@@ -527,6 +536,8 @@ defineExpose({
     cursor: pointer;
     transform-origin: 50% calc(100% * (1 - 59 / 256));
     transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    -webkit-touch-callout: none;
+    touch-action: none;
 }
 
 .xpet-sprite-box:active {
@@ -583,7 +594,7 @@ defineExpose({
     inset: 0;
     pointer-events: none;
     overflow: visible;
-    z-index: 40;
+    z-index: 50;
 }
 
 .xpet-particle {

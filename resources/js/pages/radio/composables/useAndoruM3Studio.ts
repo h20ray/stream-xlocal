@@ -1,4 +1,13 @@
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    toValue,
+    watch,
+} from 'vue';
+import type { MaybeRefOrGetter } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { analyzeAndoruM3Image } from '@/lib/andoruM3/andoruM3ColorExtractor';
@@ -22,9 +31,9 @@ import type {
 import { revokeIfBlob } from '@/lib/blobUrl';
 
 export interface UseAndoruM3StudioOptions {
-    initialImage?: string | null;
-    initialSeedColor?: string | null;
-    open?: boolean;
+    initialImage?: MaybeRefOrGetter<string | null | undefined>;
+    initialSeedColor?: MaybeRefOrGetter<string | null | undefined>;
+    open?: MaybeRefOrGetter<boolean | undefined>;
 }
 
 export interface UseAndoruM3StudioEmits {
@@ -58,13 +67,14 @@ export function useAndoruM3Studio(
     const isDark = ref(true);
     const variant = ref<AndoruM3Variant>('expressive');
     const composition = ref<AndoruM3WallpaperComposition>('fluid_blobs');
+    const initialSeed = toValue(options.initialSeedColor);
     const selectedSeedHex = ref<string>(
-        options.initialSeedColor && HEX_RE.test(options.initialSeedColor)
-            ? options.initialSeedColor
+        initialSeed && HEX_RE.test(initialSeed)
+            ? initialSeed
             : DEFAULT_SEED_HEX,
     );
     const randomSeed = ref<number>(Math.floor(Math.random() * 100000));
-    const grainIntensity = ref<number>(0.05);
+    const grainIntensity = ref<number>(0);
     const blurAmount = ref<number>(0);
 
     // Logo overlay
@@ -74,7 +84,8 @@ export function useAndoruM3Studio(
     const syncBrandColor = ref<boolean>(true);
 
     // Image analysis
-    const logoPreviewSrc = ref<string | null>(options.initialImage || null);
+    const initialImg = toValue(options.initialImage);
+    const logoPreviewSrc = ref<string | null>(initialImg || null);
     const logoImageEl = ref<HTMLImageElement | null>(null);
     const extractedColors = ref<AndoruM3ExtractedColor[]>([]);
     const hasTransparency = ref<boolean>(false);
@@ -296,7 +307,7 @@ export function useAndoruM3Studio(
     }
 
     function handleReset(): void {
-        grainIntensity.value = 0.05;
+        grainIntensity.value = 0;
         blurAmount.value = 0;
         composition.value = 'fluid_blobs';
         variant.value = 'expressive';
@@ -307,13 +318,12 @@ export function useAndoruM3Studio(
         logoElevation.value = 3;
         randomSeed.value = Math.floor(Math.random() * 100000);
 
+        const initialSeed = toValue(options.initialSeedColor);
+
         if (extractedColors.value.length > 0) {
             selectedSeedHex.value = extractedColors.value[0].hex;
-        } else if (
-            options.initialSeedColor &&
-            HEX_RE.test(options.initialSeedColor)
-        ) {
-            selectedSeedHex.value = options.initialSeedColor;
+        } else if (initialSeed && HEX_RE.test(initialSeed)) {
+            selectedSeedHex.value = initialSeed;
         } else {
             selectedSeedHex.value = DEFAULT_SEED_HEX;
         }
@@ -558,17 +568,25 @@ export function useAndoruM3Studio(
 
     // Re-render whenever the dialog opens (canvas mounts lazily)
     watch(
-        () => options.open,
-        (isOpen) => {
+        () => toValue(options.open),
+        async (isOpen) => {
             if (isOpen) {
+                await nextTick();
                 triggerCanvasRender();
             }
         },
     );
 
+    // Watch previewCanvasRef so whenever canvas element mounts, we render immediately
+    watch(previewCanvasRef, (canvas) => {
+        if (canvas) {
+            triggerCanvasRender();
+        }
+    });
+
     // React to dialog opening and initial image changes
     watch(
-        () => options.initialImage,
+        () => toValue(options.initialImage),
         async (initialSrc) => {
             if (disposed) {
                 return;

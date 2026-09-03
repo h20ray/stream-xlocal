@@ -1,4 +1,10 @@
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import {
+    ref,
+    computed,
+    onMounted,
+    onBeforeUnmount,
+    getCurrentInstance,
+} from 'vue';
 
 export function useXPetPhysics() {
     const offsetX = ref(0);
@@ -18,28 +24,31 @@ export function useXPetPhysics() {
     let smoothVx = 0;
     let bounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const DRAG_THRESHOLD = 4;
+    const DRAG_THRESHOLD_MOUSE = 4;
+    const DRAG_THRESHOLD_TOUCH = 18;
     const STORAGE_KEY = 'xpet_dock_offset_v2';
 
-    onMounted(() => {
-        // Clear legacy centered storage offset
-        localStorage.removeItem('xpet_dock_offset_x');
+    if (getCurrentInstance()) {
+        onMounted(() => {
+            // Clear legacy centered storage offset
+            localStorage.removeItem('xpet_dock_offset_x');
 
-        const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = localStorage.getItem(STORAGE_KEY);
 
-        if (saved !== null && !isNaN(parseFloat(saved))) {
-            const val = parseFloat(saved);
-            const bounds = getBounds();
+            if (saved !== null && !isNaN(parseFloat(saved))) {
+                const val = parseFloat(saved);
+                const bounds = getBounds();
 
-            if (val >= bounds.min && val <= bounds.max) {
-                offsetX.value = val;
-            } else {
-                offsetX.value = 0;
+                if (val >= bounds.min && val <= bounds.max) {
+                    offsetX.value = val;
+                } else {
+                    offsetX.value = 0;
+                }
             }
-        }
 
-        window.addEventListener('resize', handleResize, { passive: true });
-    });
+            window.addEventListener('resize', handleResize, { passive: true });
+        });
+    }
 
     function handleResize() {
         const bounds = getBounds();
@@ -53,12 +62,46 @@ export function useXPetPhysics() {
 
     function getBounds(): { min: number; max: number } {
         if (typeof window === 'undefined') {
-            return { min: -600, max: 16 };
+            return { min: -260, max: 12 };
         }
 
-        const maxLeft = Math.max(160, window.innerWidth - 120);
+        const PET_SIZE = 100;
+        const RESTING_RIGHT = 28; // Matches right: 1.75rem in XPetDock.vue
+        const PADDING = 12;
 
-        return { min: -maxLeft, max: 16 };
+        // Strictly constrain dragging inside the active player bar or inset content area
+        const container =
+            document.querySelector<HTMLElement>('[data-slot="radio-player"]') ||
+            document.querySelector<HTMLElement>('[data-slot="sidebar-inset"]');
+
+        if (container) {
+            const rect = container.getBoundingClientRect();
+
+            if (rect.width > 0) {
+                const maxRight =
+                    rect.right - PADDING - window.innerWidth + RESTING_RIGHT;
+                const minLeft =
+                    rect.left +
+                    PADDING -
+                    window.innerWidth +
+                    RESTING_RIGHT +
+                    PET_SIZE;
+                const safeMin = Math.min(minLeft, maxRight);
+                const safeMax = Math.max(minLeft, maxRight);
+
+                return {
+                    min: Math.min(0, Math.round(safeMin)),
+                    max: Math.max(0, Math.round(safeMax)),
+                };
+            }
+        }
+
+        const safeWidth = Math.min(window.innerWidth, 480);
+
+        return {
+            min: -Math.round(safeWidth - PET_SIZE - RESTING_RIGHT),
+            max: 12,
+        };
     }
 
     /**
@@ -104,8 +147,12 @@ export function useXPetPhysics() {
         lastTime = now;
 
         const totalDelta = e.clientX - startX;
+        const threshold =
+            e.pointerType === 'mouse'
+                ? DRAG_THRESHOLD_MOUSE
+                : DRAG_THRESHOLD_TOUCH;
 
-        if (!isDragging.value && Math.abs(totalDelta) >= DRAG_THRESHOLD) {
+        if (!isDragging.value && Math.abs(totalDelta) >= threshold) {
             isDragging.value = true;
         }
 
@@ -263,9 +310,11 @@ export function useXPetPhysics() {
         cancelDrag();
     }
 
-    onBeforeUnmount(() => {
-        cleanup();
-    });
+    if (getCurrentInstance()) {
+        onBeforeUnmount(() => {
+            cleanup();
+        });
+    }
 
     return {
         offsetX,

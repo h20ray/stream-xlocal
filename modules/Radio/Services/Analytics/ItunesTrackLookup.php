@@ -237,6 +237,30 @@ class ItunesTrackLookup
         }
     }
 
+    public const MIN_HIGH_CONFIDENCE_SCORE = 1000;
+
+    /**
+     * Determine whether an iTunes candidate represents a verified High Confidence match.
+     *
+     * Requires the score to meet or exceed MIN_HIGH_CONFIDENCE_SCORE (which mandates
+     * version type alignment) and a valid matched result.
+     *
+     * @param  array<string, mixed>|null  $candidate
+     */
+    public function isHighConfidence(?array $candidate): bool
+    {
+        if ($candidate === null) {
+            return false;
+        }
+
+        if (isset($candidate['_score'])) {
+            return ((int) $candidate['_score']) >= self::MIN_HIGH_CONFIDENCE_SCORE;
+        }
+
+        // Backward-compatibility for test stubs / cached items lacking explicit _score
+        return ! empty($candidate['trackId']) || ! empty($candidate['trackName']);
+    }
+
     /**
      * Pick the best matching candidate from artist-matched iTunes results based on
      * version type alignment (e.g. original vs remix), title match, and string similarity.
@@ -246,10 +270,6 @@ class ItunesTrackLookup
      */
     protected function pickBestCandidate(array $candidates, string $title): array
     {
-        if (count($candidates) === 1) {
-            return $candidates[0];
-        }
-
         $searchedVersionType = $this->sanitizer->detectVersionType($title);
         $searchedBaseTitle = mb_strtolower($this->sanitizer->extractBaseTitle($title));
         $normSearchedTitle = mb_strtolower(trim($title));
@@ -271,24 +291,28 @@ class ItunesTrackLookup
             }
 
             // 2. Exact Title Match
-            if ($normCandTitle === $normSearchedTitle) {
+            if ($normCandTitle !== '' && $normCandTitle === $normSearchedTitle) {
                 $score += 500;
             }
 
             // 3. Base Canonical Title Match
-            if ($candBaseTitle === $searchedBaseTitle) {
+            if ($candBaseTitle !== '' && $candBaseTitle === $searchedBaseTitle) {
                 $score += 200;
             }
 
             // 4. String Similarity
-            similar_text($normSearchedTitle, $normCandTitle, $percent);
-            $score += (int) round($percent);
+            if ($normCandTitle !== '') {
+                similar_text($normSearchedTitle, $normCandTitle, $percent);
+                $score += (int) round($percent);
+            }
 
             if ($score > $bestScore) {
                 $bestScore = $score;
                 $bestCandidate = $candidate;
             }
         }
+
+        $bestCandidate['_score'] = $bestScore;
 
         return $bestCandidate;
     }

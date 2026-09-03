@@ -145,8 +145,8 @@ const dailyClaimed = ref(false);
 const TOTAL_CYCLE_SECONDS = 86400; // 24 hours cooldown
 const localClaimTimestamp = ref<number | null>(null);
 
-const handleClaimDaily = async (): Promise<void> => {
-    await claimDailyCoins();
+const handleClaimDaily = async (event?: MouseEvent): Promise<void> => {
+    await claimDailyCoins(event);
 
     if (!claimSucceeded.value) {
         return;

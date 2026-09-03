@@ -600,4 +600,82 @@ class TopChartTest extends TestCase
                 )
             );
     }
+
+    public function test_top_chart_filters_out_candidates_that_fail_high_confidence_apple_music_lookup(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+
+        // Track 1: Highly played radio jingle (no match in iTunes)
+        for ($i = 0; $i < 15; $i++) {
+            $this->logPlay($station, 'Promo Ramadhan 98.7', 'Gen FM', now()->subDays(1));
+        }
+
+        // Track 2: Real hit song 1 (matches iTunes with High Confidence >= 1000)
+        for ($i = 0; $i < 10; $i++) {
+            $this->logPlay($station, 'Yellow', 'Coldplay', now()->subDays(2));
+        }
+
+        // Track 3: Real hit song 2 (matches iTunes with High Confidence >= 1000)
+        for ($i = 0; $i < 5; $i++) {
+            $this->logPlay($station, 'Viva La Vida', 'Coldplay', now()->subDays(3));
+        }
+
+        Http::fake([
+            'itunes.apple.com/*' => function ($request) {
+                $url = (string) $request->url();
+
+                if (str_contains($url, 'Promo%20Ramadhan') || str_contains($url, 'Gen%20FM')) {
+                    return Http::response(['resultCount' => 0, 'results' => []], 200);
+                }
+
+                if (str_contains($url, 'Yellow')) {
+                    return Http::response([
+                        'resultCount' => 1,
+                        'results' => [
+                            [
+                                'artistName' => 'Coldplay',
+                                'trackName' => 'Yellow',
+                                'previewUrl' => 'https://example.com/yellow.m4a',
+                                'trackId' => 11111,
+                                'artworkUrl100' => 'https://example.com/yellow.jpg',
+                            ],
+                        ],
+                    ], 200);
+                }
+
+                if (str_contains($url, 'Viva%20La%20Vida')) {
+                    return Http::response([
+                        'resultCount' => 1,
+                        'results' => [
+                            [
+                                'artistName' => 'Coldplay',
+                                'trackName' => 'Viva La Vida',
+                                'previewUrl' => 'https://example.com/vivalavida.m4a',
+                                'trackId' => 22222,
+                                'artworkUrl100' => 'https://example.com/vivalavida.jpg',
+                            ],
+                        ],
+                    ], 200);
+                }
+
+                return Http::response(['resultCount' => 0, 'results' => []], 200);
+            },
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 2)
+                    ->where('tracks.0.title', 'Yellow')
+                    ->where('tracks.0.rank', 1)
+                    ->where('tracks.1.title', 'Viva La Vida')
+                    ->where('tracks.1.rank', 2)
+                )
+            );
+    }
 }
