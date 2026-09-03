@@ -103,6 +103,19 @@
             </div>
         </div>
 
+        <noscript>
+            <div style="padding: 24px; text-align: center; font-family: system-ui, -apple-system, sans-serif;">
+                <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 8px;">xLocal</h1>
+                <p style="font-size: 16px; color: #64748b; margin-bottom: 16px;">
+                    Listen to live radio stations across Indonesia. Discover streaming music, talk shows, and local broadcasts.
+                </p>
+                <p style="font-size: 14px;">
+                    <a href="/privacy" style="color: #4f46e5; text-decoration: underline;">Privacy Policy</a> &bull;
+                    <a href="/terms" style="color: #4f46e5; text-decoration: underline;">Terms of Service</a>
+                </p>
+            </div>
+        </noscript>
+
         <x-inertia::app />
     </body>
 </html>
