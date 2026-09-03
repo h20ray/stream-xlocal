@@ -9,9 +9,7 @@ import {
     PackageOpen,
     Radio,
     Settings,
-    Star,
     TrendingUp,
-    UserRound,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -39,7 +37,6 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { useProfile } from '@/composables/useProfile';
 import {
     canAccessDashboard as canAccessDashboardRole,
     canAccessRadio as canAccessRadioRole,
@@ -55,7 +52,6 @@ import type { NavItem } from '@/types';
 const page = usePage();
 const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
 const { t } = useI18n();
-const { profileUrl } = useProfile();
 
 const userRole = computed(() => {
     return (page.props.auth?.user as { role?: string } | undefined)?.role;
@@ -72,12 +68,6 @@ const isAdmin = computed(() => {
 const canAccessRadio = computed(() => {
     return canAccessRadioRole(userRole.value);
 });
-
-const isRewardPluginEnabled = computed(
-    () =>
-        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
-            ?.reward_plugin_enabled ?? false,
-);
 
 const isTopChartEnabled = computed(
     () =>
@@ -373,20 +363,6 @@ const hasActiveChild = (items: any[]) => {
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
-                        <SidebarMenuItem v-if="isRewardPluginEnabled">
-                            <SidebarMenuButton
-                                as-child
-                                :tooltip="$t('rewards.nav.my_rewards')"
-                                :is-active="isCurrentUrl('/rewards')"
-                            >
-                                <Link href="/rewards">
-                                    <Star class="size-4" />
-                                    <span>{{
-                                        $t('rewards.nav.my_rewards')
-                                    }}</span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
                     </SidebarMenu>
                 </SidebarGroup>
 
@@ -427,23 +403,6 @@ const hasActiveChild = (items: any[]) => {
                         $t('menu.settings')
                     }}</SidebarGroupLabel>
                     <SidebarMenu>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton
-                                as-child
-                                :tooltip="$t('profile.nav.my_profile')"
-                                :is-active="
-                                    isCurrentUrl(profileUrl) ||
-                                    isCurrentUrl('/profile')
-                                "
-                            >
-                                <Link :href="profileUrl">
-                                    <UserRound class="size-4" />
-                                    <span>{{
-                                        $t('profile.nav.my_profile')
-                                    }}</span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuButton
                                 as-child

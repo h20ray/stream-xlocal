@@ -6,11 +6,8 @@ import {
     Layers,
     LogIn,
     PackageOpen,
-    Radio,
-    Star,
     TrendingUp,
     UserPlus,
-    UserRound,
     X,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -29,20 +26,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { useProfile } from '@/composables/useProfile';
 import { usePwaInstall } from '@/composables/usePwaInstall';
 
 const page = usePage();
 const { t } = useI18n();
 const { showIosPrompt, closeIosPrompt } = usePwaInstall();
-const { profileUrl } = useProfile();
 
 const isLoggedIn = computed(() => !!page.props.auth?.user);
-const isRewardPluginEnabled = computed(
-    () =>
-        (page.props.siteSettings as { reward_plugin_enabled?: boolean })
-            ?.reward_plugin_enabled ?? false,
-);
 const isTopChartEnabled = computed(
     () =>
         !!(page.props.siteSettings as { top_chart_enabled?: boolean })
@@ -91,17 +81,6 @@ const isPtcgPluginEnabled = computed(
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            as-child
-                            :tooltip="t('front.browse.stations')"
-                        >
-                            <Link href="/radio">
-                                <Radio class="size-4" />
-                                <span>{{ t('front.browse.stations') }}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
                     <SidebarMenuItem v-if="isTopChartEnabled">
                         <SidebarMenuButton
                             as-child
@@ -110,28 +89,6 @@ const isPtcgPluginEnabled = computed(
                             <Link href="/top-chart">
                                 <TrendingUp class="size-4" />
                                 <span>{{ t('front.nav.top_chart') }}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem v-if="isLoggedIn && isRewardPluginEnabled">
-                        <SidebarMenuButton
-                            as-child
-                            :tooltip="t('rewards.nav.my_rewards')"
-                        >
-                            <Link href="/rewards">
-                                <Star class="size-4" />
-                                <span>{{ t('rewards.nav.my_rewards') }}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem v-if="isLoggedIn">
-                        <SidebarMenuButton
-                            as-child
-                            :tooltip="t('profile.nav.my_profile')"
-                        >
-                            <Link :href="profileUrl">
-                                <UserRound class="size-4" />
-                                <span>{{ t('profile.nav.my_profile') }}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -169,23 +126,6 @@ const isPtcgPluginEnabled = computed(
 
         <SidebarFooter>
             <SidebarTools />
-            <div
-                class="flex items-center justify-center gap-2 px-2 py-1 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden"
-            >
-                <Link
-                    href="/privacy"
-                    class="transition-colors hover:text-foreground hover:underline"
-                >
-                    {{ t('front.footer.privacy') }}
-                </Link>
-                <span>&bull;</span>
-                <Link
-                    href="/terms"
-                    class="transition-colors hover:text-foreground hover:underline"
-                >
-                    {{ t('front.footer.terms') }}
-                </Link>
-            </div>
             <template v-if="isLoggedIn">
                 <NavUser />
             </template>
@@ -215,6 +155,23 @@ const isPtcgPluginEnabled = computed(
                     </SidebarMenuItem>
                 </SidebarMenu>
             </template>
+            <div
+                class="flex items-center justify-center gap-2 px-2 py-1 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden"
+            >
+                <Link
+                    href="/privacy"
+                    class="transition-colors hover:text-foreground hover:underline"
+                >
+                    {{ t('front.footer.privacy') }}
+                </Link>
+                <span>&bull;</span>
+                <Link
+                    href="/terms"
+                    class="transition-colors hover:text-foreground hover:underline"
+                >
+                    {{ t('front.footer.terms') }}
+                </Link>
+            </div>
         </SidebarFooter>
     </Sidebar>
 
