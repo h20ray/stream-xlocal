@@ -678,4 +678,89 @@ class TopChartTest extends TestCase
                 )
             );
     }
+
+    public function test_top_chart_excludes_tracks_marked_as_chart_excluded(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->fakeItunesPreview();
+
+        $excludedTrack = RadioTrack::create([
+            'canonical_title' => 'Excluded Song',
+            'canonical_artist' => 'Excluded Artist',
+            'slug' => 'excluded-artist-excluded-song',
+            'is_chart_excluded' => true,
+        ]);
+
+        $includedTrack = RadioTrack::create([
+            'canonical_title' => 'Included Song',
+            'canonical_artist' => 'Included Artist',
+            'slug' => 'included-artist-included-song',
+            'is_chart_excluded' => false,
+        ]);
+
+        $this->logPlay($station, 'Excluded Song', 'Excluded Artist', now()->subDays(1));
+        RadioSongHistory::where('title', 'Excluded Song')->update(['track_id' => $excludedTrack->id]);
+
+        $this->logPlay($station, 'Included Song', 'Included Artist', now()->subDays(1));
+        RadioSongHistory::where('title', 'Included Song')->update(['track_id' => $includedTrack->id]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', 'Included Song')
+                )
+            );
+    }
+
+    public function test_top_chart_uses_history_artwork_when_itunes_lookup_has_no_art(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+        Storage::fake('public');
+
+        $station = $this->createStation();
+
+        $track = RadioTrack::create([
+            'canonical_title' => 'History Art Song',
+            'canonical_artist' => 'History Artist',
+            'slug' => 'history-artist-history-art-song',
+            'is_chart_excluded' => false,
+        ]);
+
+        $this->logPlay($station, 'History Art Song', 'History Artist', now()->subDays(1));
+        RadioSongHistory::where('title', 'History Art Song')->update([
+            'track_id' => $track->id,
+            'artwork_url' => '/storage/artwork/persisted-album-cover.jpg',
+        ]);
+
+        // iTunes lookup returns track without artworkUrl100
+        Http::fake([
+            'itunes.apple.com/*' => Http::response([
+                'resultCount' => 1,
+                'results' => [
+                    [
+                        'artistName' => 'History Artist',
+                        'trackName' => 'History Art Song',
+                        'previewUrl' => 'https://example.com/preview.m4a',
+                        'trackId' => 99999,
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->where('tracks.0.artwork_url', '/storage/artwork/persisted-album-cover.jpg')
+                )
+            );
+    }
 }

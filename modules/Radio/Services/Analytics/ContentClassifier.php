@@ -70,7 +70,10 @@ class ContentClassifier
 
     public function __construct(
         protected ItunesTrackLookup $trackLookup,
-    ) {}
+        protected ?TrackSanitizer $sanitizer = null,
+    ) {
+        $this->sanitizer ??= app(TrackSanitizer::class);
+    }
 
     /**
      * Classify incoming radio metadata into a content type.
@@ -87,6 +90,11 @@ class ContentClassifier
         // 1. Generic / Offline check
         if (empty($cleanTitle) || in_array($upperTitle, ['OFFLINE', 'UNKNOWN', 'STATION STREAM'], true)) {
             return 'unknown';
+        }
+
+        // 2. Persistent Content Type Override / Exclude check
+        if ($override = $this->sanitizer->getContentTypeOverride($cleanTitle, $cleanArtist)) {
+            return $override;
         }
 
         // 2. Automation Cue Code / Numeric ID Check (e.g. Title: MUDE, Artist: 001)

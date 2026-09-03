@@ -9,6 +9,19 @@ use Modules\Radio\Models\RadioSanitizationRule;
 class TrackSanitizer
 {
     /**
+     * Cache key used for dynamic sanitization rules.
+     */
+    public const CACHE_KEY = 'radio_sanitization_rules_cached';
+
+    /**
+     * Flush the cached sanitization rules.
+     */
+    public static function flushCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
      * Acronyms and special tokens that should remain UPPERCASE.
      *
      * @var list<string>
@@ -247,12 +260,12 @@ class TrackSanitizer
     /**
      * Retrieve cached dynamic sanitization rules from DB with fallback.
      *
-     * @return array{artist_variants?: array<string, string>, track_variants?: array<string, string>, noise_patterns?: list<string>, preserve_acronyms?: list<string>}
+     * @return array{artist_variants?: array<string, string>, track_variants?: array<string, string>, noise_patterns?: list<string>, preserve_acronyms?: list<string>, content_type_overrides?: array<string, string>}
      */
     protected function getDynamicRules(): array
     {
         try {
-            return Cache::remember('radio_sanitization_rules_cached', now()->addHours(24), function () {
+            return Cache::remember(self::CACHE_KEY, now()->addHours(24), function () {
                 if (! Schema::hasTable('radio_sanitization_rules')) {
                     return [];
                 }
@@ -263,6 +276,7 @@ class TrackSanitizer
                 $trackVariants = [];
                 $noisePatterns = [];
                 $preserveAcronyms = [];
+                $contentTypeOverrides = [];
 
                 foreach ($rules as $rule) {
                     switch ($rule->rule_type) {
@@ -278,6 +292,9 @@ class TrackSanitizer
                         case 'preserve_acronym':
                             $preserveAcronyms[] = $rule->pattern_from;
                             break;
+                        case 'content_type_override':
+                            $contentTypeOverrides[$rule->pattern_from] = (string) $rule->replacement_to;
+                            break;
                     }
                 }
 
@@ -286,11 +303,40 @@ class TrackSanitizer
                     'track_variants' => $trackVariants,
                     'noise_patterns' => $noisePatterns,
                     'preserve_acronyms' => $preserveAcronyms,
+                    'content_type_overrides' => $contentTypeOverrides,
                 ];
             });
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Check if a track or artist has a persistent content type override rule.
+     */
+    public function getContentTypeOverride(string $title, string $artist): ?string
+    {
+        $rules = $this->getDynamicRules();
+        $overrides = $rules['content_type_overrides'] ?? [];
+        if ($overrides === []) {
+            return null;
+        }
+
+        $cleanTitle = mb_strtolower(trim($title));
+        $cleanArtist = mb_strtolower(trim($artist));
+
+        if ($cleanArtist !== '') {
+            $pairKey = "{$cleanTitle}|{$cleanArtist}";
+            if (isset($overrides[$pairKey])) {
+                return $overrides[$pairKey];
+            }
+        }
+
+        if ($cleanTitle !== '' && isset($overrides[$cleanTitle])) {
+            return $overrides[$cleanTitle];
+        }
+
+        return null;
     }
 
     /**

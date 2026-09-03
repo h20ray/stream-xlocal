@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Radio\Models\RadioSongHistory;
+use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Artwork\ArtworkStorageService;
 
 class TopChartService
@@ -15,7 +16,10 @@ class TopChartService
         protected TrackLinkResolver $linkResolver,
         protected ItunesTrackLookup $lookup,
         protected ArtworkStorageService $artworkStorage,
-    ) {}
+        protected ?ArtworkResolverManager $artworkResolverManager = null,
+    ) {
+        $this->artworkResolverManager ??= app(ArtworkResolverManager::class);
+    }
 
     /**
      * Determine whether the Top Chart plugin is available.
@@ -106,6 +110,7 @@ class TopChartService
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
+                    'artwork_url' => $item['artwork_url'],
                     'play_count' => (int) $item['play_count'],
                     'previous_rank' => $previousRanks[$this->songKey($sanitized['title'], $sanitized['artist'])] ?? null,
                 ];
@@ -150,7 +155,8 @@ class TopChartService
                 $verifiedTracks = array_slice($candidateTracks, 0, $limit);
             }
 
-            $artworks = $this->resolveArtworkMany($verifiedLookupResults);
+            $fallbackArtworks = array_map(fn (array $row) => $row['artwork_url'] ?? null, $verifiedRows);
+            $artworks = $this->resolveArtworkMany($verifiedLookupResults, $fallbackArtworks, $verifiedTracks);
             $links = $this->linkResolver->resolveMany($verifiedTracks);
 
             $chart = [];
@@ -207,10 +213,13 @@ class TopChartService
 
         // Canonical rows group by track_id (canonical text wins the display);
         // track_id-less legacy rows group by their raw (title, artist) pair.
-        // Grouping by the COALESCE tuple keeps the key collision-free without
-        // CONCAT_WS, which MySQL supports but SQLite (the test driver) does not.
+        // Exclude any canonical tracks marked as is_chart_excluded.
         $records = $query
             ->leftJoin('radio_tracks', 'radio_tracks.id', '=', 'radio_song_history.track_id')
+            ->where(function ($q) {
+                $q->whereNull('radio_tracks.is_chart_excluded')
+                    ->orWhere('radio_tracks.is_chart_excluded', false);
+            })
             ->select(
                 DB::raw('COALESCE(MAX(radio_tracks.canonical_title), MAX(radio_song_history.title)) as title'),
                 DB::raw('COALESCE(MAX(radio_tracks.canonical_artist), MAX(radio_song_history.artist)) as artist'),
@@ -263,19 +272,46 @@ class TopChartService
      *
      * iTunes Search API results (already fetched by the caller's pooled lookup)
      * are upgraded to 600×600, downloaded concurrently, and stored locally so
-     * charts never hot-link an external CDN.
+     * charts never hot-link an external CDN. Falls back to pre-stored artwork
+     * or the multi-strategy iTunes resolver if available.
      *
      * @param  array<int, array<string, mixed>|null>  $results  Keyed by original track index.
+     * @param  array<int, string|null>  $fallbackArtworks  Artwork URLs already recorded in song history.
+     * @param  list<array{title: string, artist: string}>  $tracks  Track details for multi-strategy fallback.
      * @return array<int, string>
      */
-    public function resolveArtworkMany(array $results): array
+    public function resolveArtworkMany(array $results, array $fallbackArtworks = [], array $tracks = []): array
     {
         $artworks = [];
         $remoteUrlsToDownload = [];
+        $resolver = null;
 
         foreach ($results as $index => $result) {
             if (is_array($result) && ! empty($result['artworkUrl100'])) {
                 $remoteUrlsToDownload[$index] = $this->lookup->upgradeArtworkUrl((string) $result['artworkUrl100']);
+            } elseif (! empty($fallbackArtworks[$index]) && ! str_contains((string) $fallbackArtworks[$index], 'album_art.')) {
+                $fallback = (string) $fallbackArtworks[$index];
+                if (str_starts_with($fallback, 'http://') || str_starts_with($fallback, 'https://')) {
+                    $remoteUrlsToDownload[$index] = $fallback;
+                } else {
+                    $artworks[$index] = $fallback;
+                }
+            } elseif (! empty($tracks[$index]['title']) && ! empty($tracks[$index]['artist']) && trim($tracks[$index]['title']) !== '' && trim($tracks[$index]['artist']) !== '') {
+                try {
+                    $resolver ??= $this->artworkResolverManager?->driver('itunes');
+                    $resolved = $resolver?->resolve($tracks[$index]['title'], $tracks[$index]['artist']);
+                    if (! empty($resolved) && ! str_contains($resolved, 'album_art.')) {
+                        if (str_starts_with($resolved, 'http://') || str_starts_with($resolved, 'https://')) {
+                            $remoteUrlsToDownload[$index] = $resolved;
+                        } else {
+                            $artworks[$index] = $resolved;
+                        }
+                    } else {
+                        $artworks[$index] = $this->brandFallback();
+                    }
+                } catch (\Throwable) {
+                    $artworks[$index] = $this->brandFallback();
+                }
             } else {
                 $artworks[$index] = $this->brandFallback();
             }
