@@ -11,7 +11,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 use Throwable;
 
@@ -31,67 +34,82 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         try {
-            $googleUser = Socialite::driver('google')->user();
-        } catch (Throwable $e) {
-            return redirect()->route('login')->with('error', __('auth.google_auth_failed'));
-        }
+            $driver = Socialite::driver('google');
 
-        $googleId = $googleUser->getId();
-        if (empty($googleId)) {
-            return redirect()->route('login')->with('error', __('auth.google_auth_failed'));
-        }
-
-        $email = $googleUser->getEmail();
-        $name = $googleUser->getName() ?: $googleUser->getNickname() ?: 'Google User';
-        $avatar = $googleUser->getAvatar();
-
-        $user = User::where('google_id', $googleId)->first();
-
-        if (! $user && $email) {
-            $user = User::where('email', $email)->first();
-
-            if ($user) {
-                $user->google_id = $googleId;
-
-                if (! $user->avatar && $avatar) {
-                    $user->avatar = $avatar;
+            try {
+                $googleUser = $driver->user();
+            } catch (InvalidStateException $e) {
+                // Fallback to stateless if session state was lost during cross-site redirect
+                if ($driver instanceof AbstractProvider) {
+                    $googleUser = $driver->stateless()->user();
+                } else {
+                    throw $e;
                 }
-
-                if (! $user->email_verified_at) {
-                    $user->email_verified_at = Carbon::now();
-                }
-
-                $user->save();
             }
-        }
 
-        if (! $user) {
-            if (! $email) {
+            $googleId = $googleUser->getId();
+            if (empty($googleId)) {
                 return redirect()->route('login')->with('error', __('auth.google_auth_failed'));
             }
 
-            $defaultRoleValue = Setting::get('new_user_default_role', UserRole::User->value) ?? UserRole::User->value;
-            $role = UserRole::tryFrom($defaultRoleValue) ?? UserRole::User;
+            $email = $googleUser->getEmail();
+            $name = $googleUser->getName() ?: $googleUser->getNickname() ?: 'Google User';
+            $avatar = $googleUser->getAvatar();
 
-            $user = new User([
-                'name' => $name,
-                'email' => $email,
-                'google_id' => $googleId,
-                'avatar' => $avatar,
-                'password' => null,
-                'password_changed_at' => Carbon::now(),
+            $user = User::where('google_id', $googleId)->first();
+
+            if (! $user && $email) {
+                $user = User::where('email', $email)->first();
+
+                if ($user) {
+                    $user->google_id = $googleId;
+
+                    if (! $user->avatar && $avatar) {
+                        $user->avatar = $avatar;
+                    }
+
+                    if (! $user->email_verified_at) {
+                        $user->email_verified_at = Carbon::now();
+                    }
+
+                    $user->save();
+                }
+            }
+
+            if (! $user) {
+                if (! $email) {
+                    return redirect()->route('login')->with('error', __('auth.google_auth_failed'));
+                }
+
+                $defaultRoleValue = Setting::get('new_user_default_role', UserRole::User->value) ?? UserRole::User->value;
+                $role = UserRole::tryFrom($defaultRoleValue) ?? UserRole::User;
+
+                $user = new User([
+                    'name' => $name,
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $avatar,
+                    'password' => null,
+                    'password_changed_at' => Carbon::now(),
+                ]);
+                $user->role = $role;
+                $user->email_verified_at = Carbon::now();
+                $user->save();
+
+                event(new Registered($user));
+            }
+
+            Auth::login($user, remember: true);
+
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('dashboard', absolute: false));
+        } catch (Throwable $e) {
+            Log::error('Google OAuth callback failed: '.$e->getMessage(), [
+                'exception' => $e,
             ]);
-            $user->role = $role;
-            $user->email_verified_at = Carbon::now();
-            $user->save();
 
-            event(new Registered($user));
+            return redirect()->route('login')->with('error', __('auth.google_auth_failed'));
         }
-
-        Auth::login($user, remember: true);
-
-        $request->session()->regenerate();
-
-        return redirect()->intended(route('dashboard', absolute: false));
     }
 }
