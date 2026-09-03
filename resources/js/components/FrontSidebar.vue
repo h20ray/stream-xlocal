@@ -169,6 +169,23 @@ const isPtcgPluginEnabled = computed(
 
         <SidebarFooter>
             <SidebarTools />
+            <div
+                class="flex items-center justify-center gap-2 px-2 py-1 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden"
+            >
+                <Link
+                    href="/privacy"
+                    class="transition-colors hover:text-foreground hover:underline"
+                >
+                    {{ t('front.footer.privacy') }}
+                </Link>
+                <span>&bull;</span>
+                <Link
+                    href="/terms"
+                    class="transition-colors hover:text-foreground hover:underline"
+                >
+                    {{ t('front.footer.terms') }}
+                </Link>
+            </div>
             <template v-if="isLoggedIn">
                 <NavUser />
             </template>
