@@ -103,7 +103,11 @@ class GoogleAuthController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard', absolute: false));
+            $targetRoute = $user->canAccessDashboard()
+                ? route('dashboard', absolute: false)
+                : route('home', absolute: false);
+
+            return redirect()->intended($targetRoute);
         } catch (Throwable $e) {
             Log::error('Google OAuth callback failed: '.$e->getMessage(), [
                 'exception' => $e,

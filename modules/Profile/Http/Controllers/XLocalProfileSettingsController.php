@@ -33,7 +33,12 @@ class XLocalProfileSettingsController extends Controller
         $newBannerPath = null;
 
         try {
-            DB::transaction(function () use ($profile, $data, $request, $avatarService, &$newAvatarPath, &$newBannerPath): void {
+            DB::transaction(function () use ($user, $profile, $data, $request, $avatarService, &$newAvatarPath, &$newBannerPath): void {
+                if (isset($data['name']) && $user) {
+                    $user->name = $data['name'];
+                    $user->save();
+                }
+
                 $profile->username = XLocalUsernameService::normalize($data['username']);
                 $profile->bio = $data['bio'] ?? null;
                 $profile->location = $data['location'] ?? null;

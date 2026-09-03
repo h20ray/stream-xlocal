@@ -28,7 +28,11 @@ vi.mock('@/routes', () => ({
 }));
 
 vi.mock('@/components/AppLogo.vue', () => ({
-    default: { name: 'AppLogo', template: '<span />' },
+    default: {
+        name: 'AppLogo',
+        props: ['badge'],
+        template: '<span data-test="app-logo" :data-badge="badge" />',
+    },
 }));
 
 vi.mock('@/components/ui/dropdown-menu', () => ({
@@ -137,5 +141,31 @@ describe('NavLogoDropdown', () => {
             false,
         );
         expect(wrapper.find('a').attributes('href')).toBe('/');
+    });
+
+    it('passes "day" badge to AppLogo on frontend and "admin" badge on dashboard', () => {
+        page.url = '/';
+        page.props.auth.user = null;
+
+        const frontWrapper = mount(NavLogoDropdown, {
+            global: { plugins: [i18n] },
+        });
+
+        expect(
+            frontWrapper
+                .find('[data-test="app-logo"]')
+                .attributes('data-badge'),
+        ).toBe('day');
+
+        page.url = '/dashboard';
+        page.props.auth.user = loggedInUser();
+
+        const dashWrapper = mount(NavLogoDropdown, {
+            global: { plugins: [i18n] },
+        });
+
+        expect(
+            dashWrapper.find('[data-test="app-logo"]').attributes('data-badge'),
+        ).toBe('admin');
     });
 });

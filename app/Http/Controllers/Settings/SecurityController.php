@@ -18,11 +18,15 @@ class SecurityController extends Controller
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        $user = $request->user();
+        $hasPassword = $user->hasPassword();
+        $canManageTwoFactor = Features::canManageTwoFactorAuthentication() && $hasPassword;
+
         $props = [
-            'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
-            'canManagePasskeys' => Features::canManagePasskeys(),
+            'canManageTwoFactor' => $canManageTwoFactor,
+            'canManagePasskeys' => Features::canManagePasskeys() && $hasPassword,
             'passkeys' => Features::canManagePasskeys()
-                ? $request->user()
+                ? $user
                     ->passkeys()
                     ->select(['id', 'name', 'credential', 'created_at', 'last_used_at'])
                     ->latest()
@@ -38,12 +42,14 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'hasPassword' => $hasPassword,
+            'hasGoogleAccount' => $user->hasGoogleAccount(),
         ];
 
-        if (Features::canManageTwoFactorAuthentication()) {
+        if ($canManageTwoFactor) {
             $request->ensureStateIsValid();
 
-            $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
+            $props['twoFactorEnabled'] = $user->hasEnabledTwoFactorAuthentication();
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
@@ -59,6 +65,8 @@ class SecurityController extends Controller
             'password' => $request->password,
             'password_changed_at' => now(),
         ]);
+
+        $request->session()->put('auth.password_confirmed_at', time());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

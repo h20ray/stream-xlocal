@@ -14,3 +14,8 @@ Route::middleware('web')
 Route::middleware(['web', 'auth'])
     ->patch('settings/profile/identity', [XLocalProfileSettingsController::class, 'update'])
     ->name('profile.identity.update');
+
+// Redirect authenticated user to their own unified profile.
+Route::middleware(['web', 'auth'])
+    ->get('profile', [XLocalProfileController::class, 'me'])
+    ->name('profile.me');
