@@ -30,10 +30,10 @@ const emit = defineEmits<{
             <StudioSlider
                 :label="$t('radio.stations.m3_grain_intensity')"
                 :min="0"
-                :max="0.4"
-                :step="0.01"
+                :max="0.05"
+                :step="0.005"
                 :model-value="grainIntensity"
-                :value-text="`${Math.round(grainIntensity * 100)}%`"
+                :value-text="`${Number((grainIntensity * 100).toFixed(1))}%`"
                 @update:model-value="emit('update:grainIntensity', $event)"
             />
 

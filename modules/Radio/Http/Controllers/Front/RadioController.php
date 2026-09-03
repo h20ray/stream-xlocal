@@ -37,7 +37,7 @@ class RadioController extends Controller
         ] : null;
 
         // 1. Resolve Smart Nearby Stations with Auto-Fill
-        $proximity = $proximityResolver->resolve($geo, 12);
+        $proximity = $proximityResolver->resolve($geo, ProximityStationResolver::DEFAULT_TARGET_COUNT);
 
         // Keep nearby stations out of the general feed below, otherwise the
         // auto-filled proximity set (which now reaches across cities/regions)

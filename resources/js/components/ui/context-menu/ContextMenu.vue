@@ -40,6 +40,7 @@ const isVisible = ref(false);
 const position = ref({ x: 0, y: 0 });
 const triggerRef = ref<HTMLElement | null>(null);
 const menuRef = ref<HTMLElement | null>(null);
+let openedAt = 0;
 
 function openMenu(
     coords?: { clientX: number; clientY: number },
@@ -109,6 +110,7 @@ function openMenu(
 
     position.value = { x, y };
     isVisible.value = true;
+    openedAt = typeof window !== 'undefined' ? window.performance.now() : 0;
     emit('open');
 }
 
@@ -145,8 +147,32 @@ function handleItemClick(item: ContextMenuItem) {
     }
 }
 
+function handleBackdropPointerDown() {
+    if (!isVisible.value) {
+        return;
+    }
+
+    if (
+        typeof window !== 'undefined' &&
+        window.performance.now() - openedAt < 200
+    ) {
+        return;
+    }
+
+    close();
+}
+
 function handleDocumentPointerDown(e: PointerEvent) {
     if (!isVisible.value) {
+        return;
+    }
+
+    // Ignore pointer events fired right as or immediately after the menu opened
+    // (e.g. from the same touch gesture releasing or micro-jitter)
+    if (
+        typeof window !== 'undefined' &&
+        window.performance.now() - openedAt < 200
+    ) {
         return;
     }
 
@@ -154,6 +180,21 @@ function handleDocumentPointerDown(e: PointerEvent) {
     if (menuRef.value && !menuRef.value.contains(target)) {
         close();
     }
+}
+
+function handleScroll() {
+    if (!isVisible.value) {
+        return;
+    }
+
+    if (
+        typeof window !== 'undefined' &&
+        window.performance.now() - openedAt < 200
+    ) {
+        return;
+    }
+
+    close();
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -168,14 +209,14 @@ onMounted(() => {
     });
     window.addEventListener('keydown', handleKeydown);
     window.addEventListener('resize', close, { passive: true });
-    window.addEventListener('scroll', close, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', handleDocumentPointerDown);
     window.removeEventListener('keydown', handleKeydown);
     window.removeEventListener('resize', close);
-    window.removeEventListener('scroll', close);
+    window.removeEventListener('scroll', handleScroll);
 });
 
 defineExpose({
@@ -192,6 +233,17 @@ defineExpose({
         <slot />
 
         <Teleport to="body">
+            <!-- Fullscreen transparent backdrop that dismisses on any outside touch/click -->
+            <div
+                v-if="isVisible"
+                class="fixed inset-0 z-[99] bg-transparent"
+                aria-hidden="true"
+                @pointerdown.stop.prevent="handleBackdropPointerDown"
+                @touchstart.stop.prevent="handleBackdropPointerDown"
+                @click.stop.prevent="handleBackdropPointerDown"
+                @contextmenu.prevent="close"
+            />
+
             <Transition
                 enter-active-class="transition-all duration-150 ease-out"
                 enter-from-class="opacity-0 scale-95 -translate-y-1"

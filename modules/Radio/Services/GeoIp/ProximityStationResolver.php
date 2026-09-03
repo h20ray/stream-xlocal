@@ -14,9 +14,9 @@ use Modules\Radio\Models\RadioStation;
 class ProximityStationResolver
 {
     /**
-     * Default target count to cleanly fill responsive grid rows (divisible by 2, 3, 4, 6).
+     * Default target count to cleanly fill responsive grid rows (divisible by 2, 3, 4, 6, 8).
      */
-    public const DEFAULT_TARGET_COUNT = 12;
+    public const DEFAULT_TARGET_COUNT = 24;
 
     /**
      * Maximum proximity search radius in kilometers.

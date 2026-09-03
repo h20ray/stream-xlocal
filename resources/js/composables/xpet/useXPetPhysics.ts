@@ -18,7 +18,8 @@ export function useXPetPhysics() {
     let smoothVx = 0;
     let bounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const DRAG_THRESHOLD = 4;
+    const DRAG_THRESHOLD_MOUSE = 4;
+    const DRAG_THRESHOLD_TOUCH = 18;
     const STORAGE_KEY = 'xpet_dock_offset_v2';
 
     onMounted(() => {
@@ -104,8 +105,12 @@ export function useXPetPhysics() {
         lastTime = now;
 
         const totalDelta = e.clientX - startX;
+        const threshold =
+            e.pointerType === 'mouse'
+                ? DRAG_THRESHOLD_MOUSE
+                : DRAG_THRESHOLD_TOUCH;
 
-        if (!isDragging.value && Math.abs(totalDelta) >= DRAG_THRESHOLD) {
+        if (!isDragging.value && Math.abs(totalDelta) >= threshold) {
             isDragging.value = true;
         }
 
