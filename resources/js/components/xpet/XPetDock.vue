@@ -107,7 +107,21 @@ const shouldLoadPet = computed(
 
 const isElevatorBouncing = ref(false);
 const elevatorDirection = ref<'up' | 'down'>('up');
+const elevatorKey = ref(0);
 let elevatorTimer: ReturnType<typeof setTimeout> | null = null;
+
+function preloadDefaultCatSprites() {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const frames = ['left', 'left_punch', 'right', 'right_punch'];
+
+    for (const frame of frames) {
+        const img = new Image();
+        img.src = `/images/xpet/skins/Cat/${frame}.png`;
+    }
+}
 
 watch(
     () => playerState.isExpanded,
@@ -117,6 +131,7 @@ watch(
         }
 
         elevatorDirection.value = expanded ? 'up' : 'down';
+        elevatorKey.value++;
         isElevatorBouncing.value = true;
 
         if (elevatorTimer) {
@@ -131,6 +146,8 @@ watch(
 );
 
 onMounted(() => {
+    preloadDefaultCatSprites();
+
     if (shouldLoadPet.value) {
         fetchPetData();
     }
@@ -170,7 +187,8 @@ function handlePointerLeave(e: PointerEvent) {
     }
 }
 
-const LONG_PRESS_DURATION = 450;
+const LONG_PRESS_DURATION = 400;
+const LONG_PRESS_SLOP = 18;
 let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 let touchDownX = 0;
 let touchDownY = 0;
@@ -232,7 +250,7 @@ function handlePointerMove(e: PointerEvent) {
     if (longPressTimer) {
         const dist = Math.hypot(e.clientX - touchDownX, e.clientY - touchDownY);
 
-        if (dist > 8) {
+        if (dist > LONG_PRESS_SLOP) {
             cancelLongPress();
         }
     }
@@ -240,6 +258,34 @@ function handlePointerMove(e: PointerEvent) {
 
 function handlePointerUp() {
     cancelLongPress();
+}
+
+function handleContextMenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelLongPress();
+
+    if (!isAuthenticated.value || isDragging.value) {
+        return;
+    }
+
+    didLongPress.value = true;
+    cancelDrag();
+
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+            navigator.vibrate(40);
+        } catch {
+            // ignore vibration errors
+        }
+    }
+
+    if (contextMenuRef.value) {
+        contextMenuRef.value.openMenu({
+            clientX: e.clientX,
+            clientY: e.clientY,
+        });
+    }
 }
 
 function handlePetTap() {
@@ -306,7 +352,10 @@ function handleOpenHub() {
                         isContextMenuOpen = true;
                         isBadgeVisible = false;
                     "
-                    @close="isContextMenuOpen = false"
+                    @close="
+                        isContextMenuOpen = false;
+                        didLongPress = false;
+                    "
                 >
                     <!-- Draggable Wrapper Container -->
                     <div
@@ -315,33 +364,18 @@ function handleOpenHub() {
                             'cursor-grab': !isDragging,
                             'cursor-grabbing': isDragging,
                         }"
+                        style="touch-action: none; -webkit-touch-callout: none"
                         @pointerdown="handlePointerDown"
                         @pointermove="handlePointerMove"
                         @pointerup="handlePointerUp"
                         @pointercancel="handlePointerUp"
                         @pointerenter="handlePointerEnter"
                         @pointerleave="handlePointerLeave"
+                        @contextmenu="handleContextMenu"
                     >
-                        <!-- Quick Hub Launch Trigger Button (Fades out when inactive) -->
-                        <button
-                            v-if="isAuthenticated && petData"
-                            type="button"
-                            class="absolute -top-3.5 z-50 flex items-center gap-1 rounded-full border border-primary/30 bg-card/90 px-2 py-0.5 text-[9px] font-bold text-primary shadow-xs backdrop-blur-md transition-all duration-300 hover:scale-105"
-                            :class="[
-                                isBadgeVisible && !isContextMenuOpen
-                                    ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-                                    : 'pointer-events-none -translate-y-1 scale-95 opacity-0 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
-                            ]"
-                            @click.stop="handleOpenHub"
-                        >
-                            <span>{{ petData.pet_name }}</span>
-                            <span class="opacity-70"
-                                >Lv.{{ petData.level }}</span
-                            >
-                        </button>
-
                         <!-- Elastic Jelly Physics Sprite Wrapper -->
                         <div
+                            :key="`elevator-${elevatorKey}`"
                             class="relative flex flex-col items-center justify-center select-none"
                             :class="{
                                 'animate-xpet-jelly-wobble': isSlimeBouncing,
@@ -372,7 +406,26 @@ function handleOpenHub() {
                                 :interactive="true"
                                 :is-playing="Boolean(playerState.isPlaying)"
                                 @tap="handlePetTap"
-                            />
+                            >
+                                <!-- Quick Hub Launch Trigger Button (Fades out when inactive, sits below floating chat/emojis) -->
+                                <button
+                                    v-if="isAuthenticated && petData"
+                                    type="button"
+                                    class="absolute -top-3.5 z-[35] flex items-center gap-1 rounded-full border border-primary/30 bg-card/90 px-2 py-0.5 text-[9px] font-bold text-primary shadow-xs backdrop-blur-md transition-all duration-300 hover:scale-105"
+                                    :class="[
+                                        isBadgeVisible && !isContextMenuOpen
+                                            ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                                            : 'pointer-events-none -translate-y-1 scale-95 opacity-0 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
+                                    ]"
+                                    @pointerdown.stop
+                                    @click.stop="handleOpenHub"
+                                >
+                                    <span>{{ petData.pet_name }}</span>
+                                    <span class="opacity-70"
+                                        >Lv.{{ petData.level }}</span
+                                    >
+                                </button>
+                            </XPet>
                         </div>
                     </div>
                 </XPetContextMenu>
@@ -401,7 +454,7 @@ function handleOpenHub() {
 .xpet-dock-root {
     touch-action: none;
     transform-origin: 50% calc(100% * (1 - 59 / 256));
-    transition: bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .xpet-dock-root.is-dragging {

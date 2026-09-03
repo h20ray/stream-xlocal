@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BadgeCheck, Gem, Loader2, Pause, Play } from '@lucide/vue';
+import { BadgeCheck, Loader2, Pause, Play } from '@lucide/vue';
 import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { stationToPlayerStation } from '@/composables/player/stationToPlayerStation';
@@ -129,10 +129,6 @@ function handlePlayClick(e: MouseEvent): void {
                 <BadgeCheck
                     v-if="station.is_verified"
                     class="size-3.5 shrink-0 text-blue-500"
-                />
-                <Gem
-                    v-else-if="station.is_premium"
-                    class="size-3.5 shrink-0 text-amber-500"
                 />
             </div>
             <div class="mt-0.5 flex items-center gap-1.5 overflow-hidden">

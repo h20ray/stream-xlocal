@@ -122,10 +122,39 @@ describe('useAndoruM3Studio', () => {
 
         studio.handleReset();
 
-        expect(studio.grainIntensity.value).toBe(0.05);
+        expect(studio.grainIntensity.value).toBe(0);
         expect(studio.blurAmount.value).toBe(0);
         expect(studio.variant.value).toBe('expressive');
         expect(studio.selectedSeedHex.value).toBe('#123456');
+    });
+
+    it('triggers canvas render when previewCanvasRef is assigned', async () => {
+        const { renderAndoruM3WallpaperToCanvas } =
+            await import('@/lib/andoruM3/andoruM3WallpaperEngine');
+        vi.mocked(renderAndoruM3WallpaperToCanvas).mockClear();
+
+        const studio = useAndoruM3Studio(
+            { open: true },
+            {
+                applyBanner: () => {},
+                applyLogo: () => {},
+                applyBoth: () => {},
+                syncColor: () => {},
+            },
+        );
+
+        const canvas = document.createElement('canvas');
+        studio.previewCanvasRef.value = canvas;
+
+        await new Promise((r) => setTimeout(r, 60));
+
+        expect(renderAndoruM3WallpaperToCanvas).toHaveBeenCalledWith(
+            canvas,
+            expect.objectContaining({
+                isDark: true,
+                composition: 'fluid_blobs',
+            }),
+        );
     });
 });
 
