@@ -41,22 +41,23 @@ const position = ref({ x: 0, y: 0 });
 const triggerRef = ref<HTMLElement | null>(null);
 const menuRef = ref<HTMLElement | null>(null);
 
-function handleContextMenu(e: MouseEvent) {
+function openMenu(
+    coords?: { clientX: number; clientY: number },
+    target?: HTMLElement | null,
+) {
     if (props.disabled) {
         return;
     }
-
-    e.preventDefault();
-    e.stopPropagation();
 
     const menuWidth = 230;
     const menuHeight = props.items.length * 42 + 20;
 
     const targetElement = (
-        (e.target as HTMLElement)?.closest?.(
+        target ||
+        triggerRef.value?.querySelector?.(
             '.xpet-dock-root, .sidebar-streak-pet-wrapper, .fixed',
         ) ||
-        e.currentTarget ||
+        triggerRef.value?.firstElementChild ||
         triggerRef.value
     ) as HTMLElement | null;
 
@@ -81,13 +82,16 @@ function handleContextMenu(e: MouseEvent) {
         if (y < props.collisionPadding) {
             y = rect.bottom + props.sideOffset;
         }
-    } else {
-        x = e.clientX - menuWidth / 2;
-        y = e.clientY - menuHeight - props.sideOffset;
+    } else if (coords) {
+        x = coords.clientX - menuWidth / 2;
+        y = coords.clientY - menuHeight - props.sideOffset;
 
         if (y < props.collisionPadding) {
-            y = e.clientY + props.sideOffset;
+            y = coords.clientY + props.sideOffset;
         }
+    } else {
+        x = window.innerWidth / 2 - menuWidth / 2;
+        y = window.innerHeight / 2 - menuHeight / 2;
     }
 
     // Clamp horizontally and vertically inside viewport
@@ -106,6 +110,25 @@ function handleContextMenu(e: MouseEvent) {
     position.value = { x, y };
     isVisible.value = true;
     emit('open');
+}
+
+function handleContextMenu(e: MouseEvent) {
+    if (props.disabled) {
+        return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const targetElement = (
+        (e.target as HTMLElement)?.closest?.(
+            '.xpet-dock-root, .sidebar-streak-pet-wrapper, .fixed',
+        ) ||
+        e.currentTarget ||
+        triggerRef.value
+    ) as HTMLElement | null;
+
+    openMenu({ clientX: e.clientX, clientY: e.clientY }, targetElement);
 }
 
 function close() {
@@ -158,6 +181,7 @@ onBeforeUnmount(() => {
 defineExpose({
     isVisible,
     position,
+    openMenu,
     close,
     handleItemClick,
 });

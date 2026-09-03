@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Box, RotateCcw, Shirt, ShoppingBag, Trophy, Users } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ContextMenu } from '@/components/ui/context-menu';
 import type { ContextMenuItem } from '@/components/ui/context-menu';
@@ -22,9 +22,28 @@ const emit = defineEmits<{
         tab: 'wardrobe' | 'gacha' | 'shop' | 'dex' | 'garden',
     ): void;
     (e: 'reset-position'): void;
+    (e: 'open'): void;
+    (e: 'close'): void;
 }>();
 
 const { t } = useI18n();
+const menuRef = ref<InstanceType<typeof ContextMenu> | null>(null);
+
+function openMenu(
+    coords?: { clientX: number; clientY: number },
+    target?: HTMLElement | null,
+) {
+    menuRef.value?.openMenu(coords, target);
+}
+
+function close() {
+    menuRef.value?.close();
+}
+
+defineExpose({
+    openMenu,
+    close,
+});
 
 const menuItems = computed<ContextMenuItem[]>(() => {
     const items: ContextMenuItem[] = [
@@ -81,11 +100,14 @@ const menuItems = computed<ContextMenuItem[]>(() => {
 
 <template>
     <ContextMenu
+        ref="menuRef"
         :items="menuItems"
         :disabled="disabled"
         align="center"
         :side-offset="14"
         :collision-padding="16"
+        @open="emit('open')"
+        @close="emit('close')"
     >
         <slot />
     </ContextMenu>
