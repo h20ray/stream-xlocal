@@ -1,11 +1,25 @@
 <?php
 
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\ForcePasswordChangeController;
 use App\Http\Controllers\RouteAliasController;
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\Front\RadioController;
 
 Route::get('/', [RadioController::class, 'home'])->name('home');
+
+Route::middleware(['guest', 'throttle:20,1'])->group(function () {
+    Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->name('auth.google.redirect');
+    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
+});
+
+// Legal pages
+Route::inertia('privacy', 'front/PrivacyPolicy')->name('legal.privacy');
+Route::redirect('privacy-policy', '/privacy');
+Route::inertia('terms', 'front/TermsOfService')->name('legal.terms');
+Route::redirect('terms-of-service', '/terms');
 
 Route::middleware('auth')->group(function () {
     Route::get('force-password-change', [ForcePasswordChangeController::class, 'edit'])
