@@ -8,7 +8,6 @@ import {
     Pause,
     Headphones,
     BadgeCheck,
-    Gem,
     Loader2,
     CornerDownLeft,
     SlidersHorizontal,
@@ -503,11 +502,6 @@ onUnmounted(() => {
                                             :title="
                                                 $t('front.station.verified')
                                             "
-                                        />
-                                        <Gem
-                                            v-if="station.is_premium"
-                                            class="size-3.5 shrink-0 text-amber-500"
-                                            :title="$t('front.station.premium')"
                                         />
                                     </div>
 

@@ -1,9 +1,121 @@
 import { router, usePage } from '@inertiajs/vue3';
-import { computed, onScopeDispose, ref } from 'vue';
+import confetti from 'canvas-confetti';
+import { computed, getCurrentScope, onScopeDispose, ref } from 'vue';
 import { translate } from '@/lib/i18n';
 import { ptcgRoutes } from '@/lib/ptcg/routes';
 
 const MESSAGE_DURATION = 3000;
+
+function resolveOrigin(
+    targetOrEvent?: MouseEvent | HTMLElement | Event | null,
+): { x: number; y: number } | undefined {
+    if (typeof window === 'undefined') {
+        return undefined;
+    }
+
+    let el: HTMLElement | null = null;
+
+    if (
+        targetOrEvent &&
+        typeof (targetOrEvent as any).getBoundingClientRect === 'function'
+    ) {
+        el = targetOrEvent as HTMLElement;
+    } else if (
+        targetOrEvent &&
+        'currentTarget' in targetOrEvent &&
+        targetOrEvent.currentTarget &&
+        typeof (targetOrEvent.currentTarget as any).getBoundingClientRect ===
+            'function'
+    ) {
+        el = targetOrEvent.currentTarget as HTMLElement;
+    } else if (
+        targetOrEvent &&
+        'target' in targetOrEvent &&
+        targetOrEvent.target &&
+        typeof (targetOrEvent.target as any).getBoundingClientRect ===
+            'function'
+    ) {
+        el = targetOrEvent.target as HTMLElement;
+    }
+
+    if (el && typeof el.getBoundingClientRect === 'function') {
+        const rect = el.getBoundingClientRect();
+
+        if (rect.width > 0 && rect.height > 0) {
+            return {
+                x: Math.max(
+                    0,
+                    Math.min(
+                        1,
+                        (rect.left + rect.width / 2) / window.innerWidth,
+                    ),
+                ),
+                y: Math.max(
+                    0,
+                    Math.min(
+                        1,
+                        (rect.top + rect.height / 2) / window.innerHeight,
+                    ),
+                ),
+            };
+        }
+    }
+
+    if (
+        targetOrEvent &&
+        'clientX' in targetOrEvent &&
+        typeof (targetOrEvent as MouseEvent).clientX === 'number' &&
+        (targetOrEvent as MouseEvent).clientX > 0
+    ) {
+        return {
+            x: Math.max(
+                0,
+                Math.min(
+                    1,
+                    (targetOrEvent as MouseEvent).clientX / window.innerWidth,
+                ),
+            ),
+            y: Math.max(
+                0,
+                Math.min(
+                    1,
+                    (targetOrEvent as MouseEvent).clientY / window.innerHeight,
+                ),
+            ),
+        };
+    }
+
+    return undefined;
+}
+
+function triggerClaimConfetti(origin?: { x: number; y: number }): void {
+    try {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        const x = origin?.x ?? 0.5;
+        const y = origin?.y ?? 0.5;
+
+        void confetti({
+            particleCount: 75,
+            spread: 65,
+            startVelocity: 26,
+            origin: { x, y },
+            zIndex: 99999,
+            colors: [
+                '#F59E0B',
+                '#EAB308',
+                '#10B981',
+                '#3B82F6',
+                '#8B5CF6',
+                '#EC4899',
+            ],
+        });
+    } catch {
+        // graceful fallback if canvas is restricted
+    }
+}
 
 /** Interpolate a `{token}` placeholder with the given value. */
 const interpolate = (
@@ -37,10 +149,14 @@ export function useClaimDailyCoins() {
         }, MESSAGE_DURATION);
     };
 
-    const claimDailyCoins = async () => {
+    const claimDailyCoins = async (
+        triggerOrEvent?: MouseEvent | HTMLElement | Event | null,
+    ) => {
         if (isClaiming.value) {
             return;
         }
+
+        const confettiOrigin = resolveOrigin(triggerOrEvent);
 
         isClaiming.value = true;
         claimSucceeded.value = false;
@@ -80,6 +196,7 @@ export function useClaimDailyCoins() {
                 ),
             );
             claimSucceeded.value = true;
+            triggerClaimConfetti(confettiOrigin);
             router.reload({ only: ['auth'] });
         } catch (e) {
             console.error(e);
@@ -89,12 +206,14 @@ export function useClaimDailyCoins() {
         }
     };
 
-    onScopeDispose(() => {
-        if (timer !== null) {
-            clearTimeout(timer);
-            timer = null;
-        }
-    });
+    if (getCurrentScope()) {
+        onScopeDispose(() => {
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        });
+    }
 
     return {
         auth,

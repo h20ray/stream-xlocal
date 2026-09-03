@@ -83,8 +83,11 @@ class TopChartService
     public function getChart(int $limit = 40): array
     {
         return Cache::remember("radio.top_chart.v2.{$limit}", now()->addHour(), function () use ($limit) {
-            $current = $this->aggregateWindow(now()->subDays(7), null, $limit);
-            $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $limit);
+            // Over-sample candidate pool from database so that after filtering out
+            // unverified or low-confidence tracks, the final chart still fulfills $limit.
+            $candidateLimit = max($limit * 2, 80);
+            $current = $this->aggregateWindow(now()->subDays(7), null, $candidateLimit);
+            $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $candidateLimit);
 
             // Map previous-window ranking by sanitized song key for movement comparison.
             $previousRanks = [];
@@ -96,11 +99,10 @@ class TopChartService
             // Sanitize first, then resolve every track's artwork, links, and
             // genre in batch pools so cold-cache lookups fan out concurrently
             // instead of serially.
-            $rows = [];
-            foreach ($current as $index => $item) {
+            $candidateRows = [];
+            foreach ($current as $item) {
                 $sanitized = $this->sanitizer->sanitize($item['title'], $item['artist']);
-                $rows[] = [
-                    'rank' => $index + 1,
+                $candidateRows[] = [
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
@@ -109,30 +111,62 @@ class TopChartService
                 ];
             }
 
-            $tracks = array_map(
+            $candidateTracks = array_map(
                 fn (array $row) => ['title' => $row['title'], 'artist' => $row['artist']],
-                $rows,
+                $candidateRows,
             );
 
-            // One pooled iTunes lookup feeds both artwork resolution and the
-            // link resolver (whose second fan-out is served from this cache).
-            $lookupResults = $this->lookup->lookupMany($tracks);
-            $artworks = $this->resolveArtworkMany($lookupResults);
-            $links = $this->linkResolver->resolveMany($tracks);
+            // One pooled iTunes lookup feeds artwork resolution, link resolver, and
+            // the high-confidence verification gate.
+            $lookupResults = $this->lookup->lookupMany($candidateTracks);
+
+            // Gate: Require High Confidence Apple Music match (score >= 1000)
+            $verifiedRows = [];
+            $verifiedLookupResults = [];
+            $verifiedTracks = [];
+
+            foreach ($candidateRows as $index => $row) {
+                $lookupResult = $lookupResults[$index] ?? null;
+
+                if (! $this->lookup->isHighConfidence($lookupResult)) {
+                    continue;
+                }
+
+                $verifiedRows[] = $row;
+                $verifiedLookupResults[] = $lookupResult;
+                $verifiedTracks[] = $candidateTracks[$index];
+
+                if (count($verifiedRows) >= $limit) {
+                    break;
+                }
+            }
+
+            // Fallback: If no candidates met High Confidence (e.g. external iTunes service
+            // outage, rate-limited, or offline test environment), fall back to top candidates
+            // using brand icon fallback so the public page never crashes with an empty chart.
+            if ($verifiedRows === [] && $candidateRows !== []) {
+                $verifiedRows = array_slice($candidateRows, 0, $limit);
+                $verifiedLookupResults = array_slice($lookupResults, 0, $limit);
+                $verifiedTracks = array_slice($candidateTracks, 0, $limit);
+            }
+
+            $artworks = $this->resolveArtworkMany($verifiedLookupResults);
+            $links = $this->linkResolver->resolveMany($verifiedTracks);
 
             $chart = [];
-            foreach ($rows as $index => $row) {
-                [$movement, $delta] = $this->resolveMovement($row['rank'], $row['previous_rank']);
+            foreach ($verifiedRows as $index => $row) {
+                $rank = $index + 1;
+                [$movement, $delta] = $this->resolveMovement($rank, $row['previous_rank']);
 
                 // Fill a missing DB genre from the iTunes lookup when available.
                 $genre = $row['genre'];
-                $lookupResult = $lookupResults[$index] ?? null;
+                $lookupResult = $verifiedLookupResults[$index] ?? null;
                 if ($genre === null && is_array($lookupResult) && ! empty($lookupResult['primaryGenreName'])) {
                     $genre = (string) $lookupResult['primaryGenreName'];
                 }
 
                 $chart[] = [
-                    'rank' => $row['rank'],
+                    'rank' => $rank,
                     'title' => $row['title'],
                     'artist' => $row['artist'],
                     'genre' => $genre,
