@@ -43,6 +43,7 @@ class XLocalProfileIdentityRequest extends FormRequest
         $userId = $this->user()?->id;
 
         return [
+            'name' => ['sometimes', 'string', 'max:255'],
             'username' => [
                 'required',
                 'string',

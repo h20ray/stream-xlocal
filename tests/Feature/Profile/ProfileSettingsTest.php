@@ -37,7 +37,23 @@ class ProfileSettingsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('settings/Profile')
+                ->where('profileIdentity.name', 'Andoru')
                 ->where('profileIdentity.username', 'andoru'));
+    }
+
+    public function test_identity_update_can_update_user_name(): void
+    {
+        $this->actingAs($this->user)
+            ->patch(route('profile.identity.update'), [
+                'name' => 'Andoru Ray',
+                'username' => 'andoru-fm',
+                'visibility' => 'public',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $this->user->refresh();
+        $this->assertSame('Andoru Ray', $this->user->name);
     }
 
     public function test_identity_can_be_updated(): void

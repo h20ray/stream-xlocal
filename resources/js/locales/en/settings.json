@@ -7,6 +7,7 @@
         "system": "System",
         "title": "Appearance"
     },
+    "description": "Manage your profile and account settings",
     "general": {
         "crop_apply": "Apply Crop",
         "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
@@ -64,12 +65,16 @@
         "title": "Password"
     },
     "profile": {
-        "avatar_crop_description": "Adjust the crop area to select a square portion of your image for your profile photo.",
+        "account_description": "Manage your email address and credentials.",
+        "account_title": "Account & Login",
+        "avatar_change": "Change photo",
+        "avatar_crop_description": "Adjust the crop area to select a square portion of your image for your avatar.",
         "avatar_crop_title": "Crop Profile Photo",
         "avatar_hint": "Square image, recommended 512×512.",
         "avatar_label": "Profile Photo",
         "avatar_remove": "Remove photo",
         "avatar_upload": "Upload photo",
+        "banner_change": "Change cover",
         "banner_crop_description": "Adjust the crop area to select a wide portion of your image for your cover banner.",
         "banner_crop_title": "Crop Cover Banner",
         "banner_hint": "Wide image, recommended 1600×533.",
@@ -78,6 +83,7 @@
         "banner_upload": "Upload banner",
         "bio_label": "Bio",
         "bio_placeholder": "Tell listeners a bit about yourself",
+        "characters_left": "{count} characters left",
         "description": "Update your name and email address",
         "email_label": "Email address",
         "email_placeholder": "Email address",
@@ -97,10 +103,14 @@
         "title": "Profile",
         "unverified": "Your email address is unverified.",
         "verification_sent": "A new verification link has been sent to your email address.",
+        "verified": "Verified",
+        "view_public_profile": "View Public Profile",
         "visibility_description": "Private profiles are only visible to you. Make it public to share your listening identity with everyone.",
         "visibility_label": "Who can see your profile",
         "visibility_private": "Private — only you",
+        "visibility_private_desc": "Only visible to you while logged in",
         "visibility_public": "Public — anyone can view",
+        "visibility_public_desc": "Visible to everyone across the radio hub",
         "visibility_title": "Profile Visibility",
         "website_label": "Website",
         "website_placeholder": "https://example.com"
@@ -154,6 +164,9 @@
         "editor": "Editor",
         "super_admin": "Super Admin",
         "user": "User"
+    },
+    "security": {
+        "title": "Security"
     },
     "theme": {
         "title": "Theme Settings",

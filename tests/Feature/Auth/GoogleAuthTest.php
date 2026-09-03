@@ -49,7 +49,7 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('home', absolute: false));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -76,7 +76,7 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('home', absolute: false));
         $this->assertAuthenticatedAs($user);
 
         $user->refresh();
@@ -105,7 +105,7 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('home', absolute: false));
 
         $this->assertDatabaseHas('users', [
             'email' => 'newuser@example.com',
@@ -210,7 +210,33 @@ class GoogleAuthTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('home', absolute: false));
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_callback_redirects_staff_to_dashboard(): void
+    {
+        $admin = User::factory()->create([
+            'google_id' => 'google-staff-123',
+            'email' => 'staff@example.com',
+            'role' => UserRole::Admin->value,
+        ]);
+
+        $abstractUser = Mockery::mock(SocialiteUserContract::class);
+        $abstractUser->shouldReceive('getId')->andReturn('google-staff-123');
+        $abstractUser->shouldReceive('getEmail')->andReturn('staff@example.com');
+        $abstractUser->shouldReceive('getName')->andReturn('Staff Member');
+        $abstractUser->shouldReceive('getNickname')->andReturn('staff');
+        $abstractUser->shouldReceive('getAvatar')->andReturn(null);
+
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andReturn($abstractUser);
+
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($admin);
     }
 }

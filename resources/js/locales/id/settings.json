@@ -7,6 +7,7 @@
         "system": "Sistem",
         "title": "Tampilan"
     },
+    "description": "Kelola profil dan pengaturan akun Anda",
     "general": {
         "crop_apply": "Terapkan Pangkas",
         "crop_description": "Sesuaikan area pangkas untuk memilih bagian persegi dari gambar Anda untuk favicon.",
@@ -64,12 +65,16 @@
         "title": "Kata Sandi"
     },
     "profile": {
+        "account_description": "Kelola alamat email dan kredensial Anda.",
+        "account_title": "Akun & Masuk",
+        "avatar_change": "Ubah foto",
         "avatar_crop_description": "Sesuaikan area potong untuk memilih bagian persegi dari gambar sebagai foto profil Anda.",
         "avatar_crop_title": "Potong Foto Profil",
         "avatar_hint": "Gambar persegi, disarankan 512×512.",
         "avatar_label": "Foto Profil",
         "avatar_remove": "Hapus foto",
         "avatar_upload": "Unggah foto",
+        "banner_change": "Ubah sampul",
         "banner_crop_description": "Sesuaikan area potong untuk memilih bagian lebar dari gambar sebagai banner sampul Anda.",
         "banner_crop_title": "Potong Banner Sampul",
         "banner_hint": "Gambar lebar, disarankan 1600×533.",
@@ -78,6 +83,7 @@
         "banner_upload": "Unggah banner",
         "bio_label": "Bio",
         "bio_placeholder": "Ceritakan sedikit tentang diri Anda",
+        "characters_left": "{count} karakter tersisa",
         "description": "Perbarui nama dan alamat email Anda",
         "email_label": "Alamat email",
         "email_placeholder": "Alamat email",
@@ -97,10 +103,14 @@
         "title": "Profil",
         "unverified": "Alamat email Anda belum terverifikasi.",
         "verification_sent": "Tautan verifikasi baru telah dikirim ke alamat email Anda.",
+        "verified": "Terverifikasi",
+        "view_public_profile": "Lihat Profil Publik",
         "visibility_description": "Profil pribadi hanya terlihat oleh Anda. Jadikan publik untuk membagikan identitas mendengarkan Anda kepada semua orang.",
         "visibility_label": "Siapa yang dapat melihat profil Anda",
         "visibility_private": "Pribadi — hanya Anda",
+        "visibility_private_desc": "Hanya terlihat oleh Anda saat masuk",
         "visibility_public": "Publik — semua orang dapat melihat",
+        "visibility_public_desc": "Terlihat oleh semua orang di seluruh radio hub",
         "visibility_title": "Visibilitas Profil",
         "website_label": "Situs Web",
         "website_placeholder": "https://contoh.com"
@@ -154,6 +164,9 @@
         "editor": "Editor",
         "super_admin": "Super Admin",
         "user": "Pengguna"
+    },
+    "security": {
+        "title": "Keamanan"
     },
     "theme": {
         "accent_color": "Warna Aksen",
