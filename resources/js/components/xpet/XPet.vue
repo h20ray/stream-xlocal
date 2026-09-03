@@ -338,6 +338,7 @@ function triggerPat() {
 
 let downX = 0;
 let downY = 0;
+let downTime = 0;
 let isPointerMoved = false;
 
 function handlePointerDown(e: PointerEvent) {
@@ -351,6 +352,7 @@ function handlePointerDown(e: PointerEvent) {
 
     downX = e.clientX;
     downY = e.clientY;
+    downTime = window.performance.now();
     isPointerMoved = false;
 
     triggerPat();
@@ -380,8 +382,10 @@ function handlePointerUp(e: PointerEvent) {
     }
 
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    const pressDuration = window.performance.now() - downTime;
 
-    if (!isPointerMoved && dist < 10) {
+    // Held for 450ms+ means a hold/long-press, not a tap
+    if (!isPointerMoved && dist < 10 && pressDuration < 450) {
         spawnRandomReaction();
         emit('tap', e);
     }

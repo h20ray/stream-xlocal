@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import {
+    DESKTOP_PLAYER_BOTTOM_OFFSET,
     DOCKED_PLAYER_BAR_HEIGHT,
     EXPANDED_PLAYER_HEIGHT,
     SPRITE_BASELINE_OFFSET,
@@ -22,11 +24,14 @@ const { petData, fetchPetData, interact } = useXPetShared();
 const {
     offsetX,
     startDrag,
+    cancelDrag,
     isDragging,
     isSlimeBouncing,
     slimeTransformStyle,
     resetPosition,
 } = useXPetPhysics();
+
+const isDesktop = useMediaQuery('(min-width: 768px)');
 
 const PET_DOCK_SIZE = 100;
 const PAW_OVERLAP_PX = 6;
@@ -39,19 +44,31 @@ const activePlayerHeight = computed(() => {
     return DOCKED_PLAYER_BAR_HEIGHT;
 });
 
+// Player bar bottom elevation: 8px on desktop (from SidebarInset's md:peer-data-[variant=inset]:m-2), 0px on mobile
+const playerBottomElevation = computed(() =>
+    isDesktop.value ? DESKTOP_PLAYER_BOTTOM_OFFSET : 0,
+);
+
 // Automatically compute exact baseline alignment so paws rest and tap ON TOP of player bar:
-// bottom = activePlayerHeight - bottomPadding + PAW_OVERLAP_PX
+// Note: On desktop (>=768px), the player bar is elevated by DESKTOP_PLAYER_BOTTOM_OFFSET (8px) via SidebarInset m-2.
+// On mobile (<768px), SidebarInset has no margin (0px) and the player bar rests flush against the bottom edge.
 const dockBottomPosition = computed(() => {
     const bottomPadding =
         (PET_DOCK_SIZE * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE;
     const calculatedPx = Math.round(
-        activePlayerHeight.value - bottomPadding + PAW_OVERLAP_PX,
+        activePlayerHeight.value +
+            playerBottomElevation.value -
+            bottomPadding +
+            PAW_OVERLAP_PX -
+            DESKTOP_PLAYER_BOTTOM_OFFSET,
     );
 
     return `${calculatedPx}px`;
 });
 
 const petRef = ref<InstanceType<typeof XPet> | null>(null);
+const contextMenuRef = ref<InstanceType<typeof XPetContextMenu> | null>(null);
+const isContextMenuOpen = ref(false);
 const showModal = ref(false);
 const selectedHubTab = ref<'wardrobe' | 'gacha' | 'shop' | 'dex' | 'garden'>(
     'wardrobe',
@@ -141,7 +158,97 @@ function showBadgeTemporarily() {
     }, 2800);
 }
 
+function handlePointerEnter(e: PointerEvent) {
+    if (e.pointerType === 'mouse') {
+        isBadgeVisible.value = true;
+    }
+}
+
+function handlePointerLeave(e: PointerEvent) {
+    if (e.pointerType === 'mouse') {
+        isBadgeVisible.value = false;
+    }
+}
+
+const LONG_PRESS_DURATION = 450;
+let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+let touchDownX = 0;
+let touchDownY = 0;
+const didLongPress = ref(false);
+
+function cancelLongPress() {
+    if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+    }
+}
+
+function handlePointerDown(e: PointerEvent) {
+    cancelLongPress();
+    didLongPress.value = false;
+
+    // Show badge stably on touch start and refresh inactivity timer
+    if (e.pointerType !== 'mouse') {
+        showBadgeTemporarily();
+    }
+
+    startDrag(e);
+
+    // On touch/pen, detect touch-and-hold (long-press) to reveal context menu
+    if (e.pointerType !== 'mouse' && isAuthenticated.value) {
+        touchDownX = e.clientX;
+        touchDownY = e.clientY;
+
+        longPressTimer = setTimeout(() => {
+            longPressTimer = null;
+
+            if (!isDragging.value) {
+                didLongPress.value = true;
+                cancelDrag();
+
+                if (
+                    typeof navigator !== 'undefined' &&
+                    'vibrate' in navigator
+                ) {
+                    try {
+                        navigator.vibrate(40);
+                    } catch {
+                        // ignore vibration errors
+                    }
+                }
+
+                if (contextMenuRef.value) {
+                    contextMenuRef.value.openMenu({
+                        clientX: touchDownX,
+                        clientY: touchDownY,
+                    });
+                }
+            }
+        }, LONG_PRESS_DURATION);
+    }
+}
+
+function handlePointerMove(e: PointerEvent) {
+    if (longPressTimer) {
+        const dist = Math.hypot(e.clientX - touchDownX, e.clientY - touchDownY);
+
+        if (dist > 8) {
+            cancelLongPress();
+        }
+    }
+}
+
+function handlePointerUp() {
+    cancelLongPress();
+}
+
 function handlePetTap() {
+    if (didLongPress.value) {
+        didLongPress.value = false;
+
+        return;
+    }
+
     if (isAuthenticated.value) {
         interact();
         showBadgeTemporarily();
@@ -149,6 +256,8 @@ function handlePetTap() {
 }
 
 onBeforeUnmount(() => {
+    cancelLongPress();
+
     if (elevatorTimer) {
         clearTimeout(elevatorTimer);
         elevatorTimer = null;
@@ -172,10 +281,6 @@ function handleOpenHubTab(
 function handleOpenHub() {
     handleOpenHubTab('wardrobe');
 }
-
-function handlePointerDown(e: PointerEvent) {
-    startDrag(e);
-}
 </script>
 
 <template>
@@ -192,10 +297,16 @@ function handlePointerDown(e: PointerEvent) {
                 }"
             >
                 <XPetContextMenu
+                    ref="contextMenuRef"
                     :disabled="!isAuthenticated || isDragging"
                     :has-custom-offset="Math.abs(offsetX) > 5"
                     @open-tab="handleOpenHubTab"
                     @reset-position="resetPosition"
+                    @open="
+                        isContextMenuOpen = true;
+                        isBadgeVisible = false;
+                    "
+                    @close="isContextMenuOpen = false"
                 >
                     <!-- Draggable Wrapper Container -->
                     <div
@@ -205,8 +316,11 @@ function handlePointerDown(e: PointerEvent) {
                             'cursor-grabbing': isDragging,
                         }"
                         @pointerdown="handlePointerDown"
-                        @pointerenter="isBadgeVisible = true"
-                        @pointerleave="isBadgeVisible = false"
+                        @pointermove="handlePointerMove"
+                        @pointerup="handlePointerUp"
+                        @pointercancel="handlePointerUp"
+                        @pointerenter="handlePointerEnter"
+                        @pointerleave="handlePointerLeave"
                     >
                         <!-- Quick Hub Launch Trigger Button (Fades out when inactive) -->
                         <button
@@ -214,7 +328,7 @@ function handlePointerDown(e: PointerEvent) {
                             type="button"
                             class="absolute -top-3.5 z-50 flex items-center gap-1 rounded-full border border-primary/30 bg-card/90 px-2 py-0.5 text-[9px] font-bold text-primary shadow-xs backdrop-blur-md transition-all duration-300 hover:scale-105"
                             :class="[
-                                isBadgeVisible
+                                isBadgeVisible && !isContextMenuOpen
                                     ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
                                     : 'pointer-events-none -translate-y-1 scale-95 opacity-0 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100',
                             ]"
