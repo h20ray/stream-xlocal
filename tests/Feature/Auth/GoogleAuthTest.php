@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Event;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
+use Laravel\Socialite\Two\InvalidStateException;
 use Mockery;
 use Tests\TestCase;
 
@@ -183,5 +185,32 @@ class GoogleAuthTest extends TestCase
         $response->assertRedirect(route('login'));
         $response->assertSessionHas('error', __('auth.google_auth_failed'));
         $this->assertGuest();
+    }
+
+    public function test_callback_falls_back_to_stateless_on_invalid_state_exception(): void
+    {
+        $user = User::factory()->create([
+            'google_id' => 'google-fallback-123',
+            'email' => 'fallback@example.com',
+        ]);
+
+        $abstractUser = Mockery::mock(SocialiteUserContract::class);
+        $abstractUser->shouldReceive('getId')->andReturn('google-fallback-123');
+        $abstractUser->shouldReceive('getEmail')->andReturn('fallback@example.com');
+        $abstractUser->shouldReceive('getName')->andReturn('Fallback User');
+        $abstractUser->shouldReceive('getNickname')->andReturn('fallback');
+        $abstractUser->shouldReceive('getAvatar')->andReturn(null);
+
+        $provider = Mockery::mock(AbstractProvider::class);
+        $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
+        $provider->shouldReceive('stateless')->once()->andReturnSelf();
+        $provider->shouldReceive('user')->once()->andReturn($abstractUser);
+
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
     }
 }
