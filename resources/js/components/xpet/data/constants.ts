@@ -77,6 +77,12 @@ export const DOCKED_PLAYER_BAR_HEIGHT = 56;
 export const EXPANDED_PLAYER_HEIGHT = 380;
 
 /**
+ * Bottom elevation in pixels added by SidebarInset on desktop (md:peer-data-[variant=inset]:m-2 = 0.5rem = 8px).
+ * On mobile (<md), SidebarInset has no margin (0px) and the player bar rests flush against the viewport bottom.
+ */
+export const DESKTOP_PLAYER_BOTTOM_OFFSET = 8;
+
+/**
  * Baseline offset from bottom edge in 256x256 sprite canvas (paws contact line = 56.03)
  */
 export const SPRITE_BASELINE_OFFSET = 56.03;

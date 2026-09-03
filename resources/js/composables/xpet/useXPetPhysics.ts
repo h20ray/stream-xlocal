@@ -240,6 +240,19 @@ export function useXPetPhysics() {
         }, 650);
     }
 
+    function cancelDrag() {
+        if (isTracking) {
+            isTracking = false;
+            isDragging.value = false;
+            window.removeEventListener('pointermove', onDrag);
+            window.removeEventListener('pointerup', endDrag);
+            window.removeEventListener('pointercancel', endDrag);
+            currentScaleX.value = 1;
+            currentScaleY.value = 1;
+            currentSkewX.value = 0;
+        }
+    }
+
     function cleanup() {
         if (bounceTimer) {
             clearTimeout(bounceTimer);
@@ -247,14 +260,7 @@ export function useXPetPhysics() {
         }
 
         window.removeEventListener('resize', handleResize);
-
-        if (isTracking) {
-            isTracking = false;
-            isDragging.value = false;
-            window.removeEventListener('pointermove', onDrag);
-            window.removeEventListener('pointerup', endDrag);
-            window.removeEventListener('pointercancel', endDrag);
-        }
+        cancelDrag();
     }
 
     onBeforeUnmount(() => {
@@ -267,6 +273,7 @@ export function useXPetPhysics() {
         isSlimeBouncing,
         slimeTransformStyle,
         startDrag,
+        cancelDrag,
         resetPosition,
         cleanup,
     };
