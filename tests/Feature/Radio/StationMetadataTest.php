@@ -13,6 +13,7 @@ use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioTrack;
 use Modules\Radio\Services\Analytics\MetadataPipeline;
 use Modules\Radio\Services\Artwork\ArtworkResolverManager;
 use Modules\Radio\Services\Artwork\ArtworkStorageService;
@@ -533,5 +534,55 @@ class StationMetadataTest extends TestCase
 
         // data: URIs are never fetched — the original value is preserved.
         $this->assertSame('data:image/jpeg;base64,/9j/4AAQSkZJRg==', $cache->artwork_url);
+    }
+
+    public function test_metadata_service_debounces_flapping_and_stuck_stream_metadata_within_cooldown(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Debounce FM',
+            'slug' => 'debounce-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'api_base_url' => 'https://demo.azuracast.com',
+            'station_identifier' => 'debounce_station',
+        ]);
+
+        $service = app(MetadataService::class);
+
+        // 1. First play: "Starlight" by "Muse"
+        $metaInfo1 = new MetadataInfo(
+            title: 'Starlight',
+            artist: 'Muse',
+            listeners: 15
+        );
+        $service->processMetadataUpdate($station, $metaInfo1);
+
+        $this->assertEquals(1, RadioSongHistory::where('station_id', $station->id)->count());
+
+        $track = RadioTrack::where('canonical_title', 'Starlight')->first();
+        $this->assertNotNull($track);
+        $this->assertEquals(1, $track->play_count);
+
+        // 2. Stream flaps: drops to "Station Jingle" / "Offline"
+        $metaInfoFlap = new MetadataInfo(
+            title: 'Debounce FM Station ID',
+            artist: 'Debounce FM',
+            listeners: 15
+        );
+        $service->processMetadataUpdate($station, $metaInfoFlap);
+
+        // 3. Stream bounces back to "Starlight" by "Muse" within 30 seconds
+        $metaInfo2 = new MetadataInfo(
+            title: 'Starlight',
+            artist: 'Muse',
+            listeners: 15
+        );
+        $service->processMetadataUpdate($station, $metaInfo2);
+
+        // History record count for "Starlight" must NOT increase because < 180s cooldown
+        $this->assertEquals(1, RadioSongHistory::where('station_id', $station->id)->where('title', 'Starlight')->count());
+        $this->assertEquals(1, $track->fresh()->play_count);
     }
 }
