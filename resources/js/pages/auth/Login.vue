@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import GoogleSignInButton from '@/components/GoogleSignInButton.vue';
 import InputError from '@/components/InputError.vue';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
@@ -22,6 +24,7 @@ defineOptions({
 
 defineProps<{
     status?: string;
+    error?: string;
     canResetPassword: boolean;
 }>();
 </script>
@@ -36,7 +39,30 @@ defineProps<{
         {{ status }}
     </div>
 
-    <PasskeyVerify />
+    <div
+        v-if="error"
+        role="alert"
+        aria-live="polite"
+        class="mb-4 text-center text-sm font-medium text-destructive"
+    >
+        {{ error }}
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <GoogleSignInButton :show-divider="false" />
+        <PasskeyVerify :show-separator="false" />
+    </div>
+
+    <div class="relative my-6">
+        <div class="absolute inset-0 flex items-center">
+            <Separator class="w-full" />
+        </div>
+        <div class="relative flex justify-center text-xs uppercase">
+            <span class="bg-background px-2 text-muted-foreground">
+                {{ $t('auth.or_continue_with') }}
+            </span>
+        </div>
+    </div>
 
     <Form
         :action="store().url"
