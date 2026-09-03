@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { AlertCircle, BadgeCheck, Gem } from '@lucide/vue';
+import { AlertCircle, BadgeCheck } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
@@ -166,10 +166,6 @@ const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
                                 v-if="isStationVerified"
                                 class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"
                             />
-                            <Gem
-                                v-else-if="isStationPremium"
-                                class="size-3.5 shrink-0 text-purple-600 dark:text-purple-400"
-                            />
                         </template>
                     </AndoruTextEffect>
                 </Link>
@@ -186,10 +182,6 @@ const { titleEffect, titleEffectTrigger } = useStationTitleEffect(
                     <BadgeCheck
                         v-if="isStationVerified"
                         class="size-3.5 shrink-0 text-blue-600 dark:text-blue-400"
-                    />
-                    <Gem
-                        v-else-if="isStationPremium"
-                        class="size-3.5 shrink-0 text-purple-600 dark:text-purple-400"
                     />
                 </template>
             </div>

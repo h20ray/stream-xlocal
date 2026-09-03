@@ -52,7 +52,7 @@ defineProps<{
 const emit = defineEmits<{
     'select-expansion': [value: unknown];
     'select-pack': [packId: string];
-    'claim-daily': [];
+    'claim-daily': [event?: MouseEvent];
 }>();
 
 const { t } = useI18n();
@@ -342,7 +342,7 @@ const formatCountdown = (totalSeconds: number): string => {
                         <Button
                             class="h-8 w-full cursor-pointer gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 px-3 text-xs font-black tracking-wider text-emerald-950 uppercase shadow-[0_0_12px_rgba(16,185,129,0.3)] transition-all hover:from-emerald-400 hover:to-teal-300 active:scale-95"
                             :disabled="isClaiming"
-                            @click="emit('claim-daily')"
+                            @click="emit('claim-daily', $event)"
                         >
                             <Loader2
                                 v-if="isClaiming"
