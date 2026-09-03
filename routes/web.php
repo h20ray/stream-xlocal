@@ -28,7 +28,7 @@ Route::middleware('auth')->group(function () {
         ->name('force-password-change.update');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'dashboard.access'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 });
 

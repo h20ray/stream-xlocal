@@ -3,11 +3,13 @@
 namespace Modules\Profile\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Profile\Models\XLocalUserProfile;
 use Modules\Profile\Services\XLocalProfileAggregatorService;
+use Modules\Profile\Services\XLocalUsernameService;
 
 /**
  * @author Andoru
@@ -17,6 +19,21 @@ class XLocalProfileController extends Controller
     public function __construct(
         protected XLocalProfileAggregatorService $aggregator
     ) {}
+
+    /**
+     * Redirect the currently authenticated user to their own unified profile.
+     */
+    public function me(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        $profile = app(XLocalUsernameService::class)->ensureFor($user);
+
+        return redirect()->route('profile.show', ['username' => $profile->username]);
+    }
 
     /**
      * Display a user's unified profile page at /x/{username}.

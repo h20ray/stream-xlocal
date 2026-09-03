@@ -28,6 +28,7 @@ class ForcePasswordChangeTest extends TestCase
     public function test_user_with_password_changed_at_can_proceed(): void
     {
         $user = User::factory()->create([
+            'role' => UserRole::Admin,
             'password_changed_at' => now(),
         ]);
 

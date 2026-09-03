@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCanAccessDashboard;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsRadioManager;
@@ -30,7 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Public banner API endpoints are called via fetch() without CSRF tokens
         $middleware->validateCsrfTokens(except: ['api/v1/banners/*']);
 
-        $middleware->alias(['admin' => EnsureUserIsAdmin::class, 'staff' => EnsureUserIsStaff::class, 'radio-manager' => EnsureUserIsRadioManager::class]);
+        $middleware->alias([
+            'admin' => EnsureUserIsAdmin::class,
+            'staff' => EnsureUserIsStaff::class,
+            'radio-manager' => EnsureUserIsRadioManager::class,
+            'dashboard.access' => EnsureCanAccessDashboard::class,
+        ]);
 
         $middleware->web(prepend: [
             RedirectIfNotInstalled::class,

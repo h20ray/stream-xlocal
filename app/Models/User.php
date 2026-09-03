@@ -101,4 +101,17 @@ class User extends Authenticatable implements PasskeyUser
             UserRole::Editor,
         ], true);
     }
+
+    /**
+     * Whether this user may access the staff dashboard.
+     */
+    public function canAccessDashboard(): bool
+    {
+        return in_array($this->role, [
+            UserRole::SuperAdmin,
+            UserRole::Admin,
+            UserRole::RadioManager,
+            UserRole::Editor,
+        ], true);
+    }
 }
