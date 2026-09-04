@@ -368,7 +368,9 @@ export function usePlayerMetadata() {
         }
 
         const isGenericArt =
-            data.artworkUrl && data.artworkUrl.includes('album_art.');
+            !data.artworkUrl ||
+            data.artworkUrl.includes('album_art.') ||
+            data.artworkUrl.includes('generic_song');
 
         if (isGenericArt && state.station?.id) {
             fetchMetadata(state.station.id, state, getAudio, onPlayRequested);
@@ -687,12 +689,18 @@ export function usePlayerMetadata() {
         isTracking = true;
         currentTrackingStationId = station.id;
 
-        // Seed the proxy guard with the currently displayed artwork so a fresh
-        // play never re-proxies the same URL on the first poll/event.
-        lastProxyArtworkByStation.set(
-            station.id,
-            state.metadata.artworkUrl ?? '',
-        );
+        // Seed the proxy guard with the currently displayed artwork only if it
+        // is genuine artwork (not the station fallback logo), so an external
+        // artwork URL is not re-proxied, but incoming real artwork is never blocked.
+        if (
+            state.metadata.artworkUrl &&
+            state.metadata.artworkUrl !== station.logoUrl
+        ) {
+            lastProxyArtworkByStation.set(
+                station.id,
+                state.metadata.artworkUrl,
+            );
+        }
 
         const metadataMethod = station.metadataMethod || 'auto';
 
@@ -799,7 +807,7 @@ export function usePlayerMetadata() {
 
         try {
             const url = lyricsRoute.url(state.station.id, {
-                query: { title, artist },
+                query: { title, artist, force: '1' },
             });
             const res = await fetch(url);
 

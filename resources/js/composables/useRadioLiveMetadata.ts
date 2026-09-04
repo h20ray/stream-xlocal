@@ -171,7 +171,7 @@ export function hasDirectRealtimeFeed(
 ): boolean {
     return (
         isAzuraCastStation(provider, apiBaseUrl) &&
-        Boolean(apiBaseUrl && stationIdentifier)
+        Boolean(apiBaseUrl?.trim() && stationIdentifier?.trim())
     );
 }
 
