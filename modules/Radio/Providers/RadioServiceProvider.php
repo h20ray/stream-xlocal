@@ -15,6 +15,7 @@ use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\HarvestMetadataCommand;
 use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Console\Commands\UpdateGeoIpDatabaseCommand;
+use Modules\Radio\Console\Commands\WarmTopChartCommand;
 use Modules\Radio\Contracts\ProviderContract;
 use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Models\RadioStation;
@@ -132,6 +133,7 @@ class RadioServiceProvider extends ServiceProvider
             HarvestMetadataCommand::class,
             PruneAnalyticsCommand::class,
             UpdateGeoIpDatabaseCommand::class,
+            WarmTopChartCommand::class,
         ]);
 
         // Register authorization gates

@@ -245,4 +245,121 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Burung (Ostrich Tales)', $s4['title']);
         $this->assertSame('Penyanyi', $s4['artist']);
     }
+
+    public function test_strips_radio_automation_cue_and_custom_metadata_tags(): void
+    {
+        // User example: intro duration + mood + category and glued release year
+        $s1 = $this->sanitizer->sanitize('Lesung Pipi (0.20.M.pop Indo)2023', 'Raim Laode');
+        $this->assertSame('Lesung Pipi', $s1['title']);
+        $this->assertSame('Raim Laode', $s1['artist']);
+
+        // Intro duration + mood + dangdut category
+        $s2 = $this->sanitizer->sanitize('Rungkad (0.15.F.Dangdut)', 'Happy Asmara');
+        $this->assertSame('Rungkad', $s2['title']);
+        $this->assertSame('Happy Asmara', $s2['artist']);
+
+        // Intro duration only in parens
+        $s3 = $this->sanitizer->sanitize('Komang (0.20)', 'Raim Laode');
+        $this->assertSame('Komang', $s3['title']);
+
+        $s4 = $this->sanitizer->sanitize('Komang (0:20)', 'Raim Laode');
+        $this->assertSame('Komang', $s4['title']);
+
+        // Intro cue markers with seconds
+        $s5 = $this->sanitizer->sanitize('Tak Ingin Usai (Intro 0:15)', 'Keisya Levronka');
+        $this->assertSame('Tak Ingin Usai', $s5['title']);
+
+        $s6 = $this->sanitizer->sanitize('Tak Ingin Usai (Intro 15s)', 'Keisya Levronka');
+        $this->assertSame('Tak Ingin Usai', $s6['title']);
+
+        // Playout markers (Cold End, Fade Out, Intro)
+        $s7 = $this->sanitizer->sanitize('Hati-Hati di Jalan (Cold End)', 'Tulus');
+        $this->assertSame('Hati-Hati di Jalan', $s7['title']);
+
+        $s8 = $this->sanitizer->sanitize('Hati-Hati di Jalan (Fade Out)', 'Tulus');
+        $this->assertSame('Hati-Hati di Jalan', $s8['title']);
+
+        // Category/rotation tags without intro duration
+        $s9 = $this->sanitizer->sanitize('Membasuh (M.Pop Indo)2023', 'Hindia');
+        $this->assertSame('Membasuh', $s9['title']);
+
+        $s10 = $this->sanitizer->sanitize('Jiwa Yang Bersedih (Pop Indo)', 'Ghea Indrawari');
+        $this->assertSame('Jiwa Yang Bersedih', $s10['title']);
+
+        // Preserves musical version tags while stripping glued year
+        $s11 = $this->sanitizer->sanitize('Die For You (Remix)2023', 'The Weeknd');
+        $this->assertSame('Die For You (Remix)', $s11['title']);
+
+        // Western / Barat category tags
+        $s12 = $this->sanitizer->sanitize('Flowers (Barat)', 'Miley Cyrus');
+        $this->assertSame('Flowers', $s12['title']);
+
+        // Preserves directional words that contain barat
+        $s13 = $this->sanitizer->sanitize('Kembara (Barat Daya)', 'Penyanyi');
+        $this->assertSame('Kembara (Barat Daya)', $s13['title']);
+    }
+
+    public function test_duration_cue_never_swallows_a_version_qualifier(): void
+    {
+        // Regression: the automation-cue pattern used to swallow anything after the
+        // duration, collapsing "(0.15 Slow Remix)" to the base title so the remix
+        // silently merged into the original's chart row. A duration is only a cue
+        // when followed by a station category token — a version qualifier survives
+        // (as "(Slow Remix)"), so distinct versions stay distinct chart entries.
+        $s1 = $this->sanitizer->sanitize('Berlari (0.15 Slow Remix)', 'Avicii');
+        $this->assertSame('Berlari (Slow Remix)', $s1['title']);
+        $this->assertSame('remix', $this->sanitizer->detectVersionType($s1['title']));
+
+        $s2 = $this->sanitizer->sanitize('Kill Bill (0.05 remix)', 'SZA');
+        $this->assertSame('Kill Bill (remix)', $s2['title']);
+        $this->assertSame('remix', $this->sanitizer->detectVersionType($s2['title']));
+
+        $s3 = $this->sanitizer->sanitize('Anthem (0.10 Live)', 'Example');
+        $this->assertSame('Anthem (Live)', $s3['title']);
+        $this->assertSame('live', $this->sanitizer->detectVersionType($s3['title']));
+
+        // A named remix with an artist prefix is preserved whole.
+        $s4 = $this->sanitizer->sanitize('Die For You (0.15 T. Williams Remix)', 'The Weeknd');
+        $this->assertSame('Die For You (T. Williams Remix)', $s4['title']);
+        $this->assertSame('remix', $this->sanitizer->detectVersionType($s4['title']));
+    }
+
+    public function test_category_tag_is_not_stripped_when_part_of_genuine_title_content(): void
+    {
+        // Regression: the "(Barat)"/"(Pop Indo)" category pattern once matched any
+        // token sharing the prefix, over-stripping e.g. "(K-POP Version)". The tag
+        // vocabulary is bounded, so these genuine parenthetical contents survive.
+        $s1 = $this->sanitizer->sanitize('Dynamite (K-POP Version)', 'BTS');
+        $this->assertSame('Dynamite (K-Pop Version)', $s1['title']);
+        $this->assertSame('BTS', $s1['artist']);
+
+        $s2 = $this->sanitizer->sanitize('Three Little Birds (Barat Barat)', 'Penyanyi');
+        $this->assertSame('Three Little Birds (Barat Barat)', $s2['title']);
+
+        // Sanity guard: K-pop followed by nothing is a legit single word, not a category.
+        $s3 = $this->sanitizer->sanitize('Kpop Music (Dangdut)', 'Penyanyi');
+        $this->assertSame('Kpop Music', $s3['title']);
+    }
+
+    public function test_bare_playout_markers_preserve_album_cut_meanings(): void
+    {
+        // Bare "(Fade)" / "(Outro)" / "(Intro)" are ambiguous and often carry real
+        // album-cut meaning — only time-stamped or explicit cold/hot markers strip.
+        $s1 = $this->sanitizer->sanitize('Island (Outro)', 'Artist');
+        $this->assertSame('Island (Outro)', $s1['title']);
+
+        $s2 = $this->sanitizer->sanitize('Lights Out (Intro)', 'Artist');
+        $this->assertSame('Lights Out (Intro)', $s2['title']);
+
+        $s3 = $this->sanitizer->sanitize('A Sky Full of Stars (Fade)', 'Artist');
+        $this->assertSame('A Sky Full of Stars (Fade)', $s3['title']);
+
+        // Time-stamped markers are unambiguous automation cues and still strip.
+        $s4 = $this->sanitizer->sanitize('Island (Outro 20s)', 'Artist');
+        $this->assertSame('Island', $s4['title']);
+
+        // Explicit "Fade In"/"Fade Out"/"Cold End" still strip.
+        $s5 = $this->sanitizer->sanitize('Island (Fade In)', 'Artist');
+        $this->assertSame('Island', $s5['title']);
+    }
 }
