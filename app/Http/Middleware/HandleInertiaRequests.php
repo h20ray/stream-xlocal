@@ -112,6 +112,12 @@ class HandleInertiaRequests extends Middleware
                         // shared so the client UI can mirror it without duplicating roles.
                         'manage' => $user->isRadioManager(),
                     ],
+                    'reward' => [
+                        // Authoritative server gates for the Reward module, shared so
+                        // the client can mirror them without duplicating role lists.
+                        'view' => $user->can('reward.view'),
+                        'manage' => $user->can('reward.manage'),
+                    ],
                 ] : null,
             ],
             'siteSettings' => $siteSettings,

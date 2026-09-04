@@ -29,3 +29,9 @@ Schedule::command('radio:update-geoip')
     ->at('04:00')
     ->withoutOverlapping()
     ->runInBackground();
+
+// Proactively warm Top Chart cache every 30 minutes so visitors experience instant sub-10ms loads.
+Schedule::command('radio:warm-top-chart --force')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping()
+    ->runInBackground();

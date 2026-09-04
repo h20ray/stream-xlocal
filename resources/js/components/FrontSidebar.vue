@@ -86,7 +86,11 @@ const isPtcgPluginEnabled = computed(
                             as-child
                             :tooltip="t('front.nav.top_chart')"
                         >
-                            <Link href="/top-chart">
+                            <Link
+                                href="/top-chart"
+                                prefetch="hover"
+                                :cache-for="['30s', '1m']"
+                            >
                                 <TrendingUp class="size-4" />
                                 <span>{{ t('front.nav.top_chart') }}</span>
                             </Link>

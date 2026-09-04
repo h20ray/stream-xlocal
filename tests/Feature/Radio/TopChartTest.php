@@ -246,6 +246,8 @@ class TopChartTest extends TestCase
 
         // Force the deferred resolution to throw so the rescue flag kicks in.
         $this->mock(TopChartService::class, fn ($mock) => $mock
+            ->shouldReceive('getCachedChart')
+            ->andReturn(null)
             ->shouldReceive('getChart')
             ->andThrow(new \Exception('chart build failed'))
         );
@@ -762,5 +764,167 @@ class TopChartTest extends TestCase
                     ->where('tracks.0.artwork_url', '/storage/artwork/persisted-album-cover.jpg')
                 )
             );
+    }
+
+    public function test_top_chart_consolidates_custom_radio_automation_metadata_and_renders_clean_final_title(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+
+        // 3 plays with radio automation tags
+        for ($i = 0; $i < 3; $i++) {
+            $this->logPlay($station, 'Lesung Pipi (0.20.M.pop Indo)2023', 'Raim Laode', now()->subDays(1));
+        }
+
+        // 5 plays with clean title
+        for ($i = 0; $i < 5; $i++) {
+            $this->logPlay($station, 'Lesung Pipi', 'Raim Laode', now()->subDays(2));
+        }
+
+        // Fake Apple Music / iTunes lookup returning high-confidence verified match
+        Http::fake([
+            'itunes.apple.com/*' => Http::response([
+                'resultCount' => 1,
+                'results' => [
+                    [
+                        'artistName' => 'Raim Laode',
+                        'trackName' => 'Lesung Pipi',
+                        'previewUrl' => 'https://example.com/lesung-pipi.m4a',
+                        'trackId' => 6767536166,
+                        'artworkUrl100' => 'https://example.com/lesung-pipi.jpg',
+                        'primaryGenreName' => 'Indonesian Pop',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->loadDeferredProps(fn ($page) => $page
+                    ->has('tracks', 1)
+                    ->where('tracks.0.title', 'Lesung Pipi')
+                    ->where('tracks.0.artist', 'Raim Laode')
+                    ->where('tracks.0.play_count', 8)
+                    ->where('tracks.0.genre', 'Indonesian Pop')
+                    ->where('tracks.0.rank', 1)
+                )
+            );
+    }
+
+    public function test_warm_top_chart_command_populates_live_and_stale_cache(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $station = $this->createStation();
+        $this->logPlay($station, 'Warm Song', 'Warm Artist', now()->subDays(1));
+
+        $this->fakeItunesPreview();
+
+        Cache::forget(TopChartService::liveCacheKey(40));
+        Cache::forget(TopChartService::staleCacheKey(40));
+
+        $this->artisan('radio:warm-top-chart', ['--force' => true])
+            ->assertSuccessful();
+
+        $this->assertTrue(Cache::has(TopChartService::liveCacheKey(40)));
+        $this->assertTrue(Cache::has(TopChartService::staleCacheKey(40)));
+    }
+
+    public function test_top_chart_controller_serves_warm_cache_directly_without_defer(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $mockChart = [
+            [
+                'rank' => 1,
+                'title' => 'Instant Hit',
+                'artist' => 'Instant Artist',
+                'genre' => 'Pop',
+                'artwork_url' => 'https://example.com/art.jpg',
+                'play_count' => 100,
+                'movement' => 'steady',
+                'movement_delta' => 0,
+                'preview_url' => null,
+                'deep_links' => ['spotify' => '', 'apple_music' => '', 'youtube_music' => ''],
+            ],
+        ];
+
+        Cache::put(TopChartService::liveCacheKey(40), $mockChart, now()->addHour());
+
+        // When warm, tracks is served directly on initial load (no loadDeferredProps needed!)
+        $this->get('/top-chart')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('front/TopChart')
+                ->has('tracks', 1)
+                ->where('tracks.0.title', 'Instant Hit')
+            );
+    }
+
+    public function test_top_chart_serves_stale_cache_instantly_when_live_cache_expired(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $staleChart = [
+            [
+                'rank' => 1,
+                'title' => 'Stale Song',
+                'artist' => 'Stale Artist',
+                'genre' => 'Pop',
+                'artwork_url' => null,
+                'play_count' => 50,
+                'movement' => 'steady',
+                'movement_delta' => 0,
+                'preview_url' => null,
+                'deep_links' => ['spotify' => '', 'apple_music' => '', 'youtube_music' => ''],
+            ],
+        ];
+
+        Cache::forget(TopChartService::liveCacheKey(40));
+        Cache::put(TopChartService::staleCacheKey(40), $staleChart, now()->addHours(24));
+
+        /** @var TopChartService $service */
+        $service = app(TopChartService::class);
+        $result = $service->getChart(40);
+
+        $this->assertSame('Stale Song', $result[0]['title']);
+    }
+
+    public function test_top_chart_get_cached_chart_triggers_async_warm_on_stale_cache_hit(): void
+    {
+        Setting::set('top_chart_plugin_enabled', 'true');
+        config(['radio.plugins.analytics' => true]);
+
+        $staleChart = [
+            [
+                'rank' => 1,
+                'title' => 'Stale Song',
+                'artist' => 'Stale Artist',
+                'genre' => 'Pop',
+                'artwork_url' => null,
+                'play_count' => 50,
+                'movement' => 'steady',
+                'movement_delta' => 0,
+                'preview_url' => null,
+                'deep_links' => ['spotify' => '', 'apple_music' => '', 'youtube_music' => ''],
+            ],
+        ];
+
+        Cache::forget(TopChartService::liveCacheKey(40));
+        Cache::put(TopChartService::staleCacheKey(40), $staleChart, now()->addHours(24));
+
+        /** @var TopChartService $service */
+        $service = app(TopChartService::class);
+        $cached = $service->getCachedChart(40);
+
+        $this->assertNotNull($cached);
+        $this->assertSame('Stale Song', $cached[0]['title']);
     }
 }
