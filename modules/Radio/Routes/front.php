@@ -14,6 +14,8 @@ Route::middleware('web')->group(function () {
     Route::get('discover', [RadioController::class, 'discover'])->name('discover');
     Route::get('radio', [RadioController::class, 'discover'])->name('radio');
     Route::get('stations', [RadioController::class, 'discover'])->name('stations');
+    Route::get('city/{city}', [RadioController::class, 'city'])->name('city');
+    Route::get('genre/{genre}', [RadioController::class, 'genre'])->name('genre');
     Route::get('top-chart', [TopChartController::class, 'index'])->name('top-chart');
 });
 

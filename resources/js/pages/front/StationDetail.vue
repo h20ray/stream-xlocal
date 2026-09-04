@@ -9,6 +9,7 @@ import {
     applyAndoruInkTokens,
     resolveStationSeedColor,
 } from '@/lib/andoruColorSystem';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 import type { SocialLink } from '@/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
@@ -55,6 +56,16 @@ watch(
 const isCurrentLoading = computed(() => isStationLoading(props.station.id));
 const page = usePage();
 const siteSettings = computed(() => (page.props.siteSettings as any) || {});
+const origin = computed(() => {
+    if (typeof window !== 'undefined' && window.location.origin) {
+        return window.location.origin;
+    }
+
+    return (siteSettings.value?.app_url as string) || 'https://xlocal.id';
+});
+const canonicalUrl = computed(
+    () => origin.value + getPublicStationUrl(props.station),
+);
 const detailContainerRef = ref<HTMLElement | null>(null);
 
 function updateStationColor() {
@@ -236,7 +247,13 @@ function handleRequestClick(): void {
 <template>
     <div ref="detailContainerRef">
         <Head>
-            <title>{{ station.seo_title || station.name }}</title>
+            <title>
+                {{
+                    station.seo_title ||
+                    `${station.name} - Live Radio ${station.city || 'Indonesia'} | ${siteSettings.site_title || 'xLocal'}`
+                }}
+            </title>
+            <link rel="canonical" :href="canonicalUrl" />
             <meta
                 name="description"
                 :content="

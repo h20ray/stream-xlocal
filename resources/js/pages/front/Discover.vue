@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { Loader2, MapPin, Radio, Search, X } from '@lucide/vue';
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BannerSlider from '@/components/BannerSlider.vue';
 import XLocalStationCard from '@/components/front/XLocalStationCard.vue';
 import type { StationItem } from '@/components/front/XLocalStationCard.vue';
@@ -178,10 +179,86 @@ onBeforeUnmount(() => {
 
     isSearching.value = false;
 });
+
+const page = usePage();
+const { t } = useI18n();
+
+const siteSettings = computed(
+    () => (page.props.siteSettings as Record<string, any>) || {},
+);
+
+const siteTitle = computed(() => siteSettings.value.site_title || 'xLocal');
+
+const pageTitle = computed(() => {
+    if (props.filters.q) {
+        return `Cari: "${props.filters.q}" - ${siteTitle.value}`;
+    }
+
+    if (props.filters.city && !props.filters.genre) {
+        const cityTitle =
+            props.filters.city.charAt(0).toUpperCase() +
+            props.filters.city.slice(1);
+
+        return `Stasiun Radio di ${cityTitle} - Live Streaming | ${siteTitle.value}`;
+    }
+
+    if (props.filters.genre && !props.filters.city) {
+        const genreTitle =
+            props.filters.genre.charAt(0).toUpperCase() +
+            props.filters.genre.slice(1);
+
+        return `Radio ${genreTitle} Indonesia - Streaming Online | ${siteTitle.value}`;
+    }
+
+    if (props.filters.city && props.filters.genre) {
+        const cityTitle =
+            props.filters.city.charAt(0).toUpperCase() +
+            props.filters.city.slice(1);
+        const genreTitle =
+            props.filters.genre.charAt(0).toUpperCase() +
+            props.filters.genre.slice(1);
+
+        return `Radio ${genreTitle} di ${cityTitle} - Live Streaming | ${siteTitle.value}`;
+    }
+
+    if (page.url.startsWith('/stations')) {
+        return `Direktori Stasiun Radio Indonesia - Streaming Live | ${siteTitle.value}`;
+    }
+
+    return t('front.discovery.title');
+});
+
+const origin = computed(() => {
+    if (typeof window !== 'undefined' && window.location.origin) {
+        return window.location.origin;
+    }
+
+    return (siteSettings.value.app_url as string) || 'https://xlocal.id';
+});
+
+const canonicalUrl = computed(() => {
+    if (props.filters.city && !props.filters.genre && !props.filters.q) {
+        return `${origin.value}/city/${encodeURIComponent(props.filters.city.toLowerCase())}`;
+    }
+
+    if (props.filters.genre && !props.filters.city && !props.filters.q) {
+        return `${origin.value}/genre/${encodeURIComponent(props.filters.genre.toLowerCase())}`;
+    }
+
+    if (page.url.startsWith('/stations') && !props.filters.q) {
+        return `${origin.value}/stations`;
+    }
+
+    return `${origin.value}/discover`;
+});
 </script>
 
 <template>
-    <Head :title="$t('front.discovery.title')" />
+    <Head>
+        <title>{{ pageTitle }}</title>
+        <link rel="canonical" :href="canonicalUrl" />
+        <meta v-if="filters.q" name="robots" content="noindex, follow" />
+    </Head>
 
     <div class="space-y-6">
         <!-- Banner Promotion Slider -->

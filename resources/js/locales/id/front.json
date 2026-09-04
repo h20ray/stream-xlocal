@@ -62,9 +62,15 @@
     },
     "footer": {
         "about": "Tentang",
+        "about_text": "xLocal adalah direktori streaming radio langsung di Indonesia, menghadirkan siaran lokal, musik, berita, dan hiburan dari seluruh penjuru nusantara.",
+        "all_stations": "Semua Stasiun",
+        "cities_title": "Kota Populer",
         "contact": "Kontak",
         "copyright": "© {year} Hak cipta dilindungi.",
+        "explore_title": "Jelajahi",
+        "genres_title": "Genre Populer",
         "privacy": "Kebijakan Privasi",
+        "tagline": "Direktori streaming radio langsung untuk Indonesia.",
         "terms": "Syarat & Ketentuan"
     },
     "hero": {

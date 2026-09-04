@@ -399,4 +399,34 @@ class RadioStation extends Model
             get: fn (?string $value) => $this->resolveStorageUrl($value),
         );
     }
+
+    /**
+     * Get the authoritative public relative path for the station.
+     */
+    public function publicPath(): string
+    {
+        if ($this->isPremium()) {
+            $alias = $this->routeAlias?->alias ?: ($this->custom_slug ?: $this->slug);
+
+            return '/'.ltrim($alias, '/');
+        }
+
+        if ($this->routeAlias) {
+            return '/'.ltrim($this->routeAlias->alias, '/');
+        }
+
+        $country = strtolower(trim((string) ($this->country ?: 'intl')));
+
+        return '/radio/'.rawurlencode($country).'/'.rawurlencode($this->slug);
+    }
+
+    /**
+     * Get the authoritative canonical public URL for the station.
+     */
+    public function publicUrl(): string
+    {
+        $appUrl = rtrim((string) config('app.url', url('/')), '/');
+
+        return $appUrl.$this->publicPath();
+    }
 }

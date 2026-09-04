@@ -62,9 +62,15 @@
     },
     "footer": {
         "about": "About",
+        "about_text": "xLocal is Indonesia's live radio streaming directory, bringing you local broadcasts, music, news, and entertainment from across the archipelago.",
+        "all_stations": "All Stations",
+        "cities_title": "Popular Cities",
         "contact": "Contact",
         "copyright": "© {year} All rights reserved.",
+        "explore_title": "Explore",
+        "genres_title": "Top Genres",
         "privacy": "Privacy Policy",
+        "tagline": "Live streaming radio directory for Indonesia.",
         "terms": "Terms of Service"
     },
     "hero": {

@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch, watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
+import FrontFooter from '@/components/front/FrontFooter.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
@@ -74,6 +75,13 @@ watchEffect(() => {
                 :class="isPtcgPage ? 'min-h-0' : 'gap-6 p-6'"
             >
                 <slot />
+                <FrontFooter
+                    v-if="
+                        !isPtcgPage &&
+                        !isPremiumPwa &&
+                        !page.url.startsWith('/settings')
+                    "
+                />
             </div>
 
             <!--
