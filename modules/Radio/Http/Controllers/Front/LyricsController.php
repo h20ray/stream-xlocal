@@ -49,7 +49,8 @@ class LyricsController extends Controller
             return response()->json(['lyrics' => null, 'error' => 'Missing title or artist'], 422);
         }
 
-        $result = $this->lyricsService->getLyricsWithSource($station, $title, $artist);
+        $force = $request->boolean('force');
+        $result = $this->lyricsService->getLyricsWithSource($station, $title, $artist, $force);
 
         return response()->json([
             'lyrics' => $result['lyrics'],

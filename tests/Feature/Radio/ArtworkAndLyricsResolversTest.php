@@ -249,4 +249,47 @@ class ArtworkAndLyricsResolversTest extends TestCase
         $this->assertSame('database', $result['source']);
         $this->assertStringContainsString("I'll feel the fear for you", $result['lyrics']);
     }
+
+    public function test_lyrics_force_retry_bypasses_negative_cache(): void
+    {
+        Storage::fake('local');
+        Cache::flush();
+
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Test Hits FM',
+            'slug' => 'test-hits-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'settings_json' => [
+                'lyrics_enabled' => true,
+                'lyrics_provider' => 'chartlyrics',
+            ],
+        ]);
+
+        // First call fails upstream -> stores negative cache entry
+        Http::fake([
+            'http://api.chartlyrics.com/apiv1.asmx/SearchLyricDirect*' => Http::sequence()
+                ->push('<GetLyricResult></GetLyricResult>', 200) // Empty = failure
+                ->push('<GetLyricResult><Lyric>Retried lyrics content found</Lyric></GetLyricResult>', 200),
+        ]);
+
+        $service = app(LyricsService::class);
+
+        // Initial lookup fails and gets negative cached
+        $initial = $service->getLyricsWithSource($station, 'Test Song', 'Test Artist', false);
+        $this->assertNull($initial['lyrics']);
+
+        // Subsequent lookup without force hits negative cache (does not make HTTP call)
+        $cachedMiss = $service->getLyricsWithSource($station, 'Test Song', 'Test Artist', false);
+        $this->assertNull($cachedMiss['lyrics']);
+        $this->assertSame('negative-cache', $cachedMiss['source']);
+
+        // With force=1 via controller endpoint, negative cache is cleared and upstream retry succeeds
+        $response = $this->getJson("/radio/{$station->id}/lyrics?title=Test+Song&artist=Test+Artist&force=1");
+        $response->assertOk();
+        $response->assertJsonPath('lyrics_source', 'chartlyrics');
+        $this->assertStringContainsString('Retried lyrics content found', (string) $response->json('lyrics'));
+    }
 }
