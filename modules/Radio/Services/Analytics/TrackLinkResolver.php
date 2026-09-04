@@ -40,9 +40,21 @@ class TrackLinkResolver
     {
         $results = $this->lookup->lookupMany($tracks);
 
+        return $this->resolveManyFromResults($tracks, $results);
+    }
+
+    /**
+     * Resolve previews + deep links for tracks using pre-resolved iTunes lookup results.
+     *
+     * @param  list<array{title: string, artist: string}>  $tracks
+     * @param  array<int, array<string, mixed>|null>  $lookupResults
+     * @return list<array{preview_url: string|null, itunes_track_id: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}>
+     */
+    public function resolveManyFromResults(array $tracks, array $lookupResults): array
+    {
         $resolved = [];
         foreach ($tracks as $index => $track) {
-            $result = $results[$index] ?? null;
+            $result = $lookupResults[$index] ?? null;
 
             $resolved[] = [
                 'preview_url' => isset($result['previewUrl']) ? (string) $result['previewUrl'] : null,

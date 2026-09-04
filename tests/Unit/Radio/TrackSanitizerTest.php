@@ -245,4 +245,57 @@ class TrackSanitizerTest extends TestCase
         $this->assertSame('Burung (Ostrich Tales)', $s4['title']);
         $this->assertSame('Penyanyi', $s4['artist']);
     }
+
+    public function test_strips_radio_automation_cue_and_custom_metadata_tags(): void
+    {
+        // User example: intro duration + mood + category and glued release year
+        $s1 = $this->sanitizer->sanitize('Lesung Pipi (0.20.M.pop Indo)2023', 'Raim Laode');
+        $this->assertSame('Lesung Pipi', $s1['title']);
+        $this->assertSame('Raim Laode', $s1['artist']);
+
+        // Intro duration + mood + dangdut category
+        $s2 = $this->sanitizer->sanitize('Rungkad (0.15.F.Dangdut)', 'Happy Asmara');
+        $this->assertSame('Rungkad', $s2['title']);
+        $this->assertSame('Happy Asmara', $s2['artist']);
+
+        // Intro duration only in parens
+        $s3 = $this->sanitizer->sanitize('Komang (0.20)', 'Raim Laode');
+        $this->assertSame('Komang', $s3['title']);
+
+        $s4 = $this->sanitizer->sanitize('Komang (0:20)', 'Raim Laode');
+        $this->assertSame('Komang', $s4['title']);
+
+        // Intro cue markers with seconds
+        $s5 = $this->sanitizer->sanitize('Tak Ingin Usai (Intro 0:15)', 'Keisya Levronka');
+        $this->assertSame('Tak Ingin Usai', $s5['title']);
+
+        $s6 = $this->sanitizer->sanitize('Tak Ingin Usai (Intro 15s)', 'Keisya Levronka');
+        $this->assertSame('Tak Ingin Usai', $s6['title']);
+
+        // Playout markers (Cold End, Fade Out, Intro)
+        $s7 = $this->sanitizer->sanitize('Hati-Hati di Jalan (Cold End)', 'Tulus');
+        $this->assertSame('Hati-Hati di Jalan', $s7['title']);
+
+        $s8 = $this->sanitizer->sanitize('Hati-Hati di Jalan (Fade Out)', 'Tulus');
+        $this->assertSame('Hati-Hati di Jalan', $s8['title']);
+
+        // Category/rotation tags without intro duration
+        $s9 = $this->sanitizer->sanitize('Membasuh (M.Pop Indo)2023', 'Hindia');
+        $this->assertSame('Membasuh', $s9['title']);
+
+        $s10 = $this->sanitizer->sanitize('Jiwa Yang Bersedih (Pop Indo)', 'Ghea Indrawari');
+        $this->assertSame('Jiwa Yang Bersedih', $s10['title']);
+
+        // Preserves musical version tags while stripping glued year
+        $s11 = $this->sanitizer->sanitize('Die For You (Remix)2023', 'The Weeknd');
+        $this->assertSame('Die For You (Remix)', $s11['title']);
+
+        // Western / Barat category tags
+        $s12 = $this->sanitizer->sanitize('Flowers (Barat)', 'Miley Cyrus');
+        $this->assertSame('Flowers', $s12['title']);
+
+        // Preserves directional words that contain barat
+        $s13 = $this->sanitizer->sanitize('Kembara (Barat Daya)', 'Penyanyi');
+        $this->assertSame('Kembara (Barat Daya)', $s13['title']);
+    }
 }
