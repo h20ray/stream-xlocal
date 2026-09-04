@@ -118,15 +118,24 @@ class IconGeneratorService
 
             if (! $fileContents) {
                 try {
+                    $prodFileUrl = null;
+
                     if (str_starts_with($iconPath, 'http://') || str_starts_with($iconPath, 'https://')) {
                         $prodFileUrl = $iconPath;
                     } else {
                         $prodUrl = config('filesystems.production_storage_url');
-                        $prodFileUrl = rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
+                        if (! empty($prodUrl)) {
+                            $prodFileUrl = rtrim((string) $prodUrl, '/').'/storage/'.ltrim($path, '/');
+                        }
                     }
-                    $response = Http::timeout(4)->get($prodFileUrl);
-                    if ($response->successful()) {
-                        $fileContents = $response->body();
+
+                    // Nothing to fetch (e.g. no production storage URL configured
+                    // for a missing local icon) — leave the placeholder null.
+                    if ($prodFileUrl !== null) {
+                        $response = Http::timeout(4)->get($prodFileUrl);
+                        if ($response->successful()) {
+                            $fileContents = $response->body();
+                        }
                     }
                 } catch (\Throwable) {
                     // ignore
