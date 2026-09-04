@@ -57,3 +57,11 @@ Keep working on `ongoing` for the next PR.
 - **Never** open a PR from any branch other than `ongoing`.
 - **Never** merge a PR unless explicitly asked.
 - Always confirm the current branch is `ongoing` before committing.
+
+## Encoding & Terminal Safety (Windows / PowerShell)
+
+- **Pure ASCII / Conventional Commits**: Keep commit messages, titles, and PR descriptions in pure ASCII. Avoid inserting unescaped emojis (e.g., 🔍, 🛡️, 🚀), typographic quotes (`“`, `”`), or dashes (`—`) directly in shell inline arguments (`git commit -m "..."`, `gh pr create --body "..."`), which Windows PowerShell can mangle into `??` or mojibake.
+- **No Unix Pipes in Windows Shell**: Never pipe Git output to Unix utilities (`head`, `tail`, `grep`). Use Git's native arguments (e.g., `git log -n 5`, `git diff -U3`) or PowerShell cmdlets (e.g., `Select-Object -First 10`).
+- **Clean Tree Before Rebase**: Always check `git status --short` and ensure unstaged changes are stashed or committed before running `git pull --rebase` to prevent rebase collision errors.
+- **Git Config Prerequisites**: Ensure `core.quotepath false` (readable UTF-8 paths), `core.autocrlf input` (no CRLF conversion conflicts with repo `.gitattributes`), and UTF-8 encoding (`i18n.commitEncoding utf-8`).
+
