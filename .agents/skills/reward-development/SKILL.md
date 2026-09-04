@@ -1,6 +1,6 @@
 ---
 name: reward-development
-description: "Develop and review this project's Reward and loyalty domain. Activate for listening sessions or heartbeats, points/XP awards, reward ledger events, balances, levels, streaks, anti-abuse limits, reward settings or plugin enablement, Reward admin/session monitoring, the listener Rewards Hub, or changes under modules/Reward, resources/js/pages/reward, resources/js/pages/front/RewardsHub.vue, resources/js/composables/player/useListeningSession.ts, resources/js/locales/*/reward*.json, and tests/Feature/Reward."
+description: "Develop and review this project's Reward and loyalty domain. Activate for listening sessions or heartbeats, points/XP/coins awards, reward ledger events, balances, levels, streaks, anti-abuse limits, coin wallet and currency service, reward settings or plugin enablement, Reward admin/session monitoring, the listener Rewards Hub, the Ptcg/XPet coin consumers, or changes under modules/Reward, resources/js/pages/reward, resources/js/pages/front/RewardsHub.vue, resources/js/composables/player/useListeningSession.ts, resources/js/locales/*/reward*.json, and tests/Feature/Reward."
 ---
 
 # Reward Development
@@ -33,6 +33,8 @@ Inspect the affected implementation and nearby tests before editing.
 | Chunk payout and projections                             | `modules/Reward/Services/XLocalListeningRewardService.php`                                                            |
 | Level curve and progression                              | `modules/Reward/Services/XLocalLevelProgressionService.php`                                                           |
 | DB-backed runtime settings                               | `modules/Reward/Services/XLocalRewardSettings.php`                                                                    |
+| Coin wallet (ledger-backed currency)                     | `modules/Reward/Services/XLocalRewardCurrencyService.php`                                                             |
+| Currency/domain exceptions                               | `modules/Reward/Exceptions/` (e.g. `InsufficientCoinsException`)                                                      |
 | Models and schema                                        | `modules/Reward/Models/`, `modules/Reward/Database/Migrations/`                                                       |
 | Listener and admin HTTP endpoints                        | `modules/Reward/Http/Controllers/`, `modules/Reward/Routes/`                                                          |
 | Reward admin UI                                          | `resources/js/pages/reward/admin/`                                                                                    |
@@ -62,7 +64,13 @@ Inspect the affected implementation and nearby tests before editing.
 - Preserve API throttling and CSRF protection. `useListeningSession.ts` reads `<meta name="csrf-token">` and sends `X-CSRF-TOKEN`; `XLocalRewardCsrfMetaTest` protects this integration.
 - Treat all timing and accounting fields as server-owned. The start endpoint accepts only a valid `station_id`; heartbeat accepts only an optional non-negative `sequence`. Never trust client-supplied eligible seconds, rewarded seconds, points, XP, levels, timestamps, or user IDs.
 - `reward_plugin_enabled` is shared through `HandleInertiaRequests`, toggled from Radio's plugin page, and checked by the session start endpoint. Preserve the current integration when changing plugin behavior, and explicitly test what happens to already-open sessions when disabling it.
-- Validate manual adjustments strictly: existing users only, currency limited to `points` or `xp`, nonzero integer amount, and a bounded reason. Keep the acting admin ID and reason in event metadata.
+- Validate manual adjustments strictly: existing users only, currency limited to `points`, `xp`, or `coins` (`XLocalRewardEvent::CURRENCY_COINS`), nonzero integer amount, and a bounded reason. Keep the acting admin ID and reason in event metadata.
+
+## Coin Currency and Cross-Module Consumers
+
+- Beyond `points` and `xp`, the ledger supports a third currency: **`coins`**. `modules/Reward/Services/XLocalRewardCurrencyService.php` implements a ledger-backed coin wallet — locking balance reads, idempotent credit/spend keyed on the same idempotency discipline, and `InsufficientCoinsException` (in `modules/Reward/Exceptions/`) on overdraft. Route coin changes through this service; never write coin events/balances directly.
+- The Ptcg module consumes coins through the app-shell bridge `app/Services/Ptcg/RewardTrainerWallet.php` (registered in `AppServiceProvider`): pack opening spends `config('xlocal-ptcg.pack_cost')` coins, and daily claims credit coins (`ptcg.currency.claim-daily`). The XPet module consumes coins/exp for daily listening rewards (`xpet.php`: `daily_listening_reward_coins`, `daily_listening_reward_exp`).
+- When changing coin accounting, update and test both consumers (`tests/Feature/Ptcg/RewardCurrencyServiceTest.php`, `WalletBridgeTest.php`, `DailyClaimTest.php`, and XPet tests) — the ledger invariants above apply to coins identically.
 
 ## Listening Session Rules
 
@@ -94,7 +102,7 @@ Inspect the affected implementation and nearby tests before editing.
 
 - Defaults live in `modules/Reward/Config/xlocal_reward.php`; admin overrides are string values in the shared `settings` table.
 - `XLocalRewardSettings::get($key)` reads `xlocal_reward_{$key}` and falls back to config/default when missing or when the settings table is unavailable.
-- Keep controller field names, persisted keys, service lookup keys, and config keys aligned. Existing service lookups intentionally map `interval_seconds` to `xlocal_reward_interval_seconds` and `min_streak_seconds` to `xlocal_reward_min_streak_seconds`; do not rename only one side.
+- Keep controller field names, persisted keys, service lookup keys, and config keys aligned. Actual config keys include `reward_interval_seconds`, `heartbeat_interval_seconds`, `min_streak_qualifying_seconds`, `max_daily_eligible_seconds`, `max_heartbeat_delta_seconds`, `coins_per_chunk`, and `max_daily_listening_coins`; the settings service maps lookup aliases to `xlocal_reward_{key}` (e.g. `interval_seconds` → `xlocal_reward_interval_seconds`). Do not rename only one side of an alias pair.
 - Some configured/admin fields are consumed directly from config in current accounting paths. When making a setting live-adjustable, update every reader and add a test proving a DB override changes behavior; do not assume saving the admin form alone affects the engine.
 - Level milestones are stored as JSON in `xlocal_reward_levels_json`, sorted by level on read/write, with module config as fallback. Validate the full curve semantics when tightening rules, including uniqueness, ordering, and the level-1 baseline.
 

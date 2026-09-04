@@ -344,10 +344,11 @@ Before merging `ongoing` -> `main`, run every check from `.github/workflows/test
 | 5   | `composer validate`                              | Exit 0                                             |
 | 6   | `composer audit`                                 | 0 vulnerabilities                                  |
 | 7   | `composer types:check`                           | Exit 0 (PHPStan/larastan — **0 errors**)           |
-| 8   | `php artisan test`                               | All passed, 0 failures, 0 errors                   |
-| 9   | `composer lint`                                  | `PASS` (Pint) — any file you changed MUST be clean |
-| 10  | `npm run format`                                 | Prettier reports no changes to files you touched   |
-| 11  | `npm run lint`                                   | Exit 0, no errors (warnings are OK)                |
+| 8   | `npm run test:frontend`                          | All Vitest frontend tests pass                     |
+| 9   | `php artisan test`                               | All passed, 0 failures, 0 errors                   |
+| 10  | `composer lint`                                  | `PASS` (Pint) — any file you changed MUST be clean |
+| 11  | `npm run format:check`                           | Prettier reports no changes to files you touched   |
+| 12  | `npm run lint:check`                             | Exit 0, no errors (warnings are OK)                |
 
 Local pre-flight mirrors: `vendor/bin/pint --test` = gate 9, `php artisan test --parallel` = gate 8. **Do not forget `composer types:check`** — hard gate, frequent red (e.g. `Collection::map()->all()` infers `array<int,...>` not `list<...>`; build with `foreach` for a `list` return type).
 

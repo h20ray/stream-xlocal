@@ -9,7 +9,6 @@ on:
       - '.agent/**'
       - '.agents/**'
       - '.claude/**'
-      - '.kiro/**'
       - 'docs/**'
   pull_request:
     branches:
@@ -19,7 +18,6 @@ on:
       - '.agent/**'
       - '.agents/**'
       - '.claude/**'
-      - '.kiro/**'
       - 'docs/**'
   workflow_dispatch:
 
