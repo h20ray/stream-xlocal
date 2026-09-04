@@ -53,6 +53,16 @@ class TopChartService
         return [20, 40, 50, 100];
     }
 
+    public static function liveCacheKey(int $limit = 40): string
+    {
+        return "radio.top_chart.v2.{$limit}";
+    }
+
+    public static function staleCacheKey(int $limit = 40): string
+    {
+        return "radio.top_chart.v2.stale.{$limit}";
+    }
+
     /**
      * Forget every cached chart ranking.
      *
@@ -63,13 +73,84 @@ class TopChartService
     public static function flushCache(): void
     {
         foreach (self::cacheableLimits() as $limit) {
-            Cache::forget("radio.top_chart.v2.{$limit}");
+            Cache::forget(self::liveCacheKey($limit));
+            Cache::forget(self::staleCacheKey($limit));
         }
     }
 
     /**
-     * Build the site-wide Top Chart: the most-played songs across all stations
-     * over the last 7 days, deduped by song, with rank movement vs the prior week.
+     * Retrieve the currently cached chart without triggering a fresh build.
+     * Checks the live 1-hour cache first, falling back to the 24-hour stale cache.
+     *
+     * @return list<array{
+     *     rank: int,
+     *     title: string,
+     *     artist: string,
+     *     genre: string|null,
+     *     artwork_url: string|null,
+     *     play_count: int,
+     *     movement: 'up'|'down'|'new'|'steady',
+     *     movement_delta: int,
+     *     preview_url: string|null,
+     *     deep_links: array{spotify: string, apple_music: string, youtube_music: string}
+     * }>|null
+     */
+    public function getCachedChart(int $limit = 40): ?array
+    {
+        $live = Cache::get(self::liveCacheKey($limit));
+        if (is_array($live) && $live !== []) {
+            /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $live */
+            return $live;
+        }
+
+        $stale = Cache::get(self::staleCacheKey($limit));
+        if (is_array($stale) && $stale !== []) {
+            $this->triggerAsyncWarm($limit);
+
+            /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $stale */
+            return $stale;
+        }
+
+        return null;
+    }
+
+    /**
+     * Proactively build and warm the chart cache in the background.
+     * Writes to both the 1-hour live cache and 24-hour stale cache.
+     *
+     * @return list<array{
+     *     rank: int,
+     *     title: string,
+     *     artist: string,
+     *     genre: string|null,
+     *     artwork_url: string|null,
+     *     play_count: int,
+     *     movement: 'up'|'down'|'new'|'steady',
+     *     movement_delta: int,
+     *     preview_url: string|null,
+     *     deep_links: array{spotify: string, apple_music: string, youtube_music: string}
+     * }>
+     */
+    public function warmCache(int $limit = 40, bool $force = false): array
+    {
+        if (! $force) {
+            $existing = Cache::get(self::liveCacheKey($limit));
+            if (is_array($existing) && $existing !== []) {
+                /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $existing */
+                return $existing;
+            }
+        }
+
+        $chart = $this->buildChart($limit);
+
+        Cache::put(self::liveCacheKey($limit), $chart, now()->addHour());
+        Cache::put(self::staleCacheKey($limit), $chart, now()->addHours(24));
+
+        return $chart;
+    }
+
+    /**
+     * Build or retrieve the site-wide Top Chart with Stale-While-Revalidate support.
      *
      * @return list<array{
      *     rank: int,
@@ -86,107 +167,218 @@ class TopChartService
      */
     public function getChart(int $limit = 40): array
     {
-        return Cache::remember("radio.top_chart.v2.{$limit}", now()->addHour(), function () use ($limit) {
-            // Over-sample candidate pool from database so that after filtering out
-            // unverified or low-confidence tracks, the final chart still fulfills $limit.
-            $candidateLimit = max($limit * 2, 80);
-            $current = $this->aggregateWindow(now()->subDays(7), null, $candidateLimit);
-            $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $candidateLimit);
+        // 1. Live Cache Hit (0ms)
+        $live = Cache::get(self::liveCacheKey($limit));
+        if (is_array($live) && $live !== []) {
+            /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $live */
+            return $live;
+        }
 
-            // Map previous-window ranking by sanitized song key for movement comparison.
-            $previousRanks = [];
-            foreach ($previous as $index => $item) {
-                $sanitizedPrev = $this->sanitizer->sanitize($item['title'], $item['artist']);
-                $previousRanks[$this->songKey($sanitizedPrev['title'], $sanitizedPrev['artist'])] = $index + 1;
+        // 2. Stale-While-Revalidate: return stale cache instantly & trigger background warm
+        $stale = Cache::get(self::staleCacheKey($limit));
+        if (is_array($stale) && $stale !== []) {
+            $this->triggerAsyncWarm($limit);
+
+            /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $stale */
+            return $stale;
+        }
+
+        // 3. Cold build fallback
+        return $this->warmCache($limit, true);
+    }
+
+    /**
+     * Trigger opportunistic background warming if lock acquired.
+     */
+    protected function triggerAsyncWarm(int $limit = 40): void
+    {
+        try {
+            $lock = Cache::lock("radio.top_chart.warm_lock.{$limit}", 60);
+            if ($lock->get()) {
+                dispatch(function () use ($limit, $lock) {
+                    try {
+                        app(TopChartService::class)->warmCache($limit, true);
+                    } finally {
+                        $lock->release();
+                    }
+                })->afterResponse();
             }
+        } catch (\Throwable) {
+            // fail-silent
+        }
+    }
 
-            // Sanitize first, then resolve every track's artwork, links, and
-            // genre in batch pools so cold-cache lookups fan out concurrently
-            // instead of serially.
-            $candidateRows = [];
-            foreach ($current as $item) {
-                $sanitized = $this->sanitizer->sanitize($item['title'], $item['artist']);
-                $candidateRows[] = [
+    /**
+     * Build the site-wide Top Chart fresh from database and external lookup.
+     *
+     * @return list<array{
+     *     rank: int,
+     *     title: string,
+     *     artist: string,
+     *     genre: string|null,
+     *     artwork_url: string|null,
+     *     play_count: int,
+     *     movement: 'up'|'down'|'new'|'steady',
+     *     movement_delta: int,
+     *     preview_url: string|null,
+     *     deep_links: array{spotify: string, apple_music: string, youtube_music: string}
+     * }>
+     */
+    public function buildChart(int $limit = 40): array
+    {
+        // Over-sample candidate pool from database so that after filtering out
+        // unverified or low-confidence tracks, the final chart still fulfills $limit.
+        $candidateLimit = max($limit * 2, 80);
+        $current = $this->aggregateWindow(now()->subDays(7), null, $candidateLimit);
+        $previous = $this->aggregateWindow(now()->subDays(14), now()->subDays(7), $candidateLimit);
+
+        // Map previous-window ranking by sanitized song key for movement comparison.
+        $previousAgg = [];
+        foreach ($previous as $item) {
+            $sanitizedPrev = $this->sanitizer->sanitize($item['title'], $item['artist']);
+            $key = $this->songKey($sanitizedPrev['title'], $sanitizedPrev['artist']);
+            $previousAgg[$key] = ($previousAgg[$key] ?? 0) + (int) $item['play_count'];
+        }
+        arsort($previousAgg);
+        $previousRanks = [];
+        $pRank = 1;
+        foreach ($previousAgg as $key => $count) {
+            $previousRanks[$key] = $pRank++;
+        }
+
+        // Sanitize first and merge any variants sharing the same sanitized song key,
+        // summing up their play counts so different station formats for the same track
+        // consolidate into one chart entry.
+        $candidateMap = [];
+        foreach ($current as $item) {
+            $sanitized = $this->sanitizer->sanitize($item['title'], $item['artist']);
+            $key = $this->songKey($sanitized['title'], $sanitized['artist']);
+
+            if (isset($candidateMap[$key])) {
+                $candidateMap[$key]['play_count'] += (int) $item['play_count'];
+                if (empty($candidateMap[$key]['artwork_url']) && ! empty($item['artwork_url'])) {
+                    $candidateMap[$key]['artwork_url'] = $item['artwork_url'];
+                }
+                if (empty($candidateMap[$key]['genre']) && ! empty($item['genre'])) {
+                    $candidateMap[$key]['genre'] = $item['genre'];
+                }
+            } else {
+                $candidateMap[$key] = [
                     'title' => $sanitized['title'],
                     'artist' => $sanitized['artist'],
                     'genre' => $item['genre'],
                     'artwork_url' => $item['artwork_url'],
                     'play_count' => (int) $item['play_count'],
-                    'previous_rank' => $previousRanks[$this->songKey($sanitized['title'], $sanitized['artist'])] ?? null,
+                    'previous_rank' => $previousRanks[$key] ?? null,
                 ];
             }
+        }
 
-            $candidateTracks = array_map(
-                fn (array $row) => ['title' => $row['title'], 'artist' => $row['artist']],
-                $candidateRows,
-            );
+        usort($candidateMap, fn ($a, $b) => $b['play_count'] <=> $a['play_count'] ?: strcmp($a['title'], $b['title']));
+        $candidateRows = $candidateMap;
 
-            // One pooled iTunes lookup feeds artwork resolution, link resolver, and
-            // the high-confidence verification gate.
-            $lookupResults = $this->lookup->lookupMany($candidateTracks);
+        $candidateTracks = array_map(
+            fn (array $row) => ['title' => $row['title'], 'artist' => $row['artist']],
+            $candidateRows,
+        );
 
-            // Gate: Require High Confidence Apple Music match (score >= 1000)
-            $verifiedRows = [];
-            $verifiedLookupResults = [];
-            $verifiedTracks = [];
+        // One pooled iTunes lookup feeds artwork resolution, link resolver, and
+        // the high-confidence verification gate.
+        $lookupResults = $this->lookup->lookupMany($candidateTracks);
 
-            foreach ($candidateRows as $index => $row) {
-                $lookupResult = $lookupResults[$index] ?? null;
+        // Gate: Require High Confidence Apple Music match (score >= 1000)
+        $verifiedRows = [];
+        $verifiedLookupResults = [];
+        $verifiedTracks = [];
 
-                if (! $this->lookup->isHighConfidence($lookupResult)) {
-                    continue;
+        foreach ($candidateRows as $index => $row) {
+            $lookupResult = $lookupResults[$index] ?? null;
+
+            if (! $this->lookup->isHighConfidence($lookupResult)) {
+                continue;
+            }
+
+            $verifiedRows[] = $row;
+            $verifiedLookupResults[] = $lookupResult;
+            $verifiedTracks[] = $candidateTracks[$index];
+
+            if (count($verifiedRows) >= $limit) {
+                break;
+            }
+        }
+
+        // Fallback: If no candidates met High Confidence (e.g. external iTunes service
+        // outage, rate-limited, or offline test environment), fall back to top candidates
+        // using brand icon fallback so the public page never crashes with an empty chart.
+        if ($verifiedRows === [] && $candidateRows !== []) {
+            $verifiedRows = array_slice($candidateRows, 0, $limit);
+            $verifiedLookupResults = array_slice($lookupResults, 0, $limit);
+            $verifiedTracks = array_slice($candidateTracks, 0, $limit);
+        }
+
+        // Adopt verified clean title & artist from Apple Music/iTunes for verified tracks
+        // while preserving version type alignment, then sanitize final presentation.
+        $finalTracks = [];
+        foreach ($verifiedRows as $index => $row) {
+            $lookupResult = $verifiedLookupResults[$index] ?? null;
+            $finalTitle = $row['title'];
+            $finalArtist = $row['artist'];
+
+            if (is_array($lookupResult)) {
+                if (! empty($lookupResult['trackName'])) {
+                    $candidateTitle = (string) $lookupResult['trackName'];
+                    if ($this->sanitizer->detectVersionType($candidateTitle) === $this->sanitizer->detectVersionType($row['title'])) {
+                        $finalTitle = $this->sanitizer->formatCasing($candidateTitle);
+                    }
                 }
 
-                $verifiedRows[] = $row;
-                $verifiedLookupResults[] = $lookupResult;
-                $verifiedTracks[] = $candidateTracks[$index];
-
-                if (count($verifiedRows) >= $limit) {
-                    break;
+                if (! empty($lookupResult['artistName'])) {
+                    $finalArtist = $this->sanitizer->formatCasing((string) $lookupResult['artistName']);
                 }
             }
 
-            // Fallback: If no candidates met High Confidence (e.g. external iTunes service
-            // outage, rate-limited, or offline test environment), fall back to top candidates
-            // using brand icon fallback so the public page never crashes with an empty chart.
-            if ($verifiedRows === [] && $candidateRows !== []) {
-                $verifiedRows = array_slice($candidateRows, 0, $limit);
-                $verifiedLookupResults = array_slice($lookupResults, 0, $limit);
-                $verifiedTracks = array_slice($candidateTracks, 0, $limit);
+            $sanitizedFinal = $this->sanitizer->sanitize($finalTitle, $finalArtist);
+            $finalTracks[] = [
+                'title' => $sanitizedFinal['title'],
+                'artist' => $sanitizedFinal['artist'],
+            ];
+
+            if (is_array($lookupResult)) {
+                $this->lookup->remember($sanitizedFinal['title'], $sanitizedFinal['artist'], $lookupResult);
+            }
+        }
+
+        $fallbackArtworks = array_map(fn (array $row) => $row['artwork_url'] ?? null, $verifiedRows);
+        $artworks = $this->resolveArtworkMany($verifiedLookupResults, $fallbackArtworks, $finalTracks);
+        $links = $this->linkResolver->resolveManyFromResults($finalTracks, $verifiedLookupResults);
+
+        $chart = [];
+        foreach ($verifiedRows as $index => $row) {
+            $rank = $index + 1;
+            [$movement, $delta] = $this->resolveMovement($rank, $row['previous_rank']);
+
+            // Fill a missing DB genre from the iTunes lookup when available.
+            $genre = $row['genre'];
+            $lookupResult = $verifiedLookupResults[$index] ?? null;
+            if ($genre === null && is_array($lookupResult) && ! empty($lookupResult['primaryGenreName'])) {
+                $genre = (string) $lookupResult['primaryGenreName'];
             }
 
-            $fallbackArtworks = array_map(fn (array $row) => $row['artwork_url'] ?? null, $verifiedRows);
-            $artworks = $this->resolveArtworkMany($verifiedLookupResults, $fallbackArtworks, $verifiedTracks);
-            $links = $this->linkResolver->resolveMany($verifiedTracks);
+            $chart[] = [
+                'rank' => $rank,
+                'title' => $finalTracks[$index]['title'],
+                'artist' => $finalTracks[$index]['artist'],
+                'genre' => $genre,
+                'artwork_url' => $artworks[$index] ?? $this->brandFallback(),
+                'play_count' => $row['play_count'],
+                'movement' => $movement,
+                'movement_delta' => $delta,
+                'preview_url' => $links[$index]['preview_url'],
+                'deep_links' => $links[$index]['deep_links'],
+            ];
+        }
 
-            $chart = [];
-            foreach ($verifiedRows as $index => $row) {
-                $rank = $index + 1;
-                [$movement, $delta] = $this->resolveMovement($rank, $row['previous_rank']);
-
-                // Fill a missing DB genre from the iTunes lookup when available.
-                $genre = $row['genre'];
-                $lookupResult = $verifiedLookupResults[$index] ?? null;
-                if ($genre === null && is_array($lookupResult) && ! empty($lookupResult['primaryGenreName'])) {
-                    $genre = (string) $lookupResult['primaryGenreName'];
-                }
-
-                $chart[] = [
-                    'rank' => $rank,
-                    'title' => $row['title'],
-                    'artist' => $row['artist'],
-                    'genre' => $genre,
-                    'artwork_url' => $artworks[$index] ?? $this->brandFallback(),
-                    'play_count' => $row['play_count'],
-                    'movement' => $movement,
-                    'movement_delta' => $delta,
-                    'preview_url' => $links[$index]['preview_url'],
-                    'deep_links' => $links[$index]['deep_links'],
-                ];
-            }
-
-            return $chart;
-        });
+        return $chart;
     }
 
     /**

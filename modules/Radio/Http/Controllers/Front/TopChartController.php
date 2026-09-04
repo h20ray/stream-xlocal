@@ -22,8 +22,12 @@ class TopChartController extends Controller
     {
         abort_unless(TopChartService::isAvailable(), 404);
 
+        $cached = $this->topChart->getCachedChart();
+
         return Inertia::render('front/TopChart', [
-            'tracks' => Inertia::defer(fn () => app(TopChartService::class)->getChart(), rescue: true),
+            'tracks' => $cached !== null
+                ? $cached
+                : Inertia::defer(fn () => $this->topChart->getChart(), rescue: true),
         ]);
     }
 }
