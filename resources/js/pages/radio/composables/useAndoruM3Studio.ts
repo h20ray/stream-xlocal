@@ -19,6 +19,10 @@ import type {
     AndoruM3Variant,
 } from '@/lib/andoruM3/andoruM3Scheme';
 import {
+    normalizeSvgString,
+    svgStringToDataUrl,
+} from '@/lib/andoruM3/andoruM3SvgNormalizer';
+import {
     generateAndoruM3WallpaperBlob,
     generateAndoruM3WallpaperFile,
     renderAndoruM3WallpaperToCanvas,
@@ -89,6 +93,7 @@ export function useAndoruM3Studio(
     const logoImageEl = ref<HTMLImageElement | null>(null);
     const extractedColors = ref<AndoruM3ExtractedColor[]>([]);
     const hasTransparency = ref<boolean>(false);
+    const isCanvasTainted = ref<boolean>(false);
 
     // Async lifecycle guards
     let renderRaf: number | null = null;
@@ -110,7 +115,7 @@ export function useAndoruM3Studio(
             : currentTheme.value.light;
     });
 
-    // Whether a logo is available to composite (M3: banner never composites it).
+    // Whether a logo is loaded and available to composite.
     const hasLogo = computed<boolean>(() => !!logoImageEl.value);
 
     function abortPendingReader(): void {
@@ -155,13 +160,23 @@ export function useAndoruM3Studio(
         logoImageEl.value = null;
 
         if (!src) {
+            isCanvasTainted.value = false;
+
             return Promise.resolve(null);
         }
 
         return new Promise((resolve) => {
             const img = new Image();
             pendingImage = img;
-            img.crossOrigin = 'anonymous';
+
+            const isDataOrBlob =
+                src.startsWith('data:') || src.startsWith('blob:');
+
+            if (!isDataOrBlob) {
+                img.crossOrigin = 'anonymous';
+            } else {
+                isCanvasTainted.value = false;
+            }
 
             img.onload = () => {
                 if (disposed) {
@@ -176,6 +191,14 @@ export function useAndoruM3Studio(
             };
 
             img.onerror = () => {
+                if (img.crossOrigin) {
+                    img.crossOrigin = null;
+                    isCanvasTainted.value = true;
+                    img.src = src;
+
+                    return;
+                }
+
                 if (!disposed) {
                     toast.error(t('radio.stations.m3_image_load_failed'));
                 }
@@ -241,6 +264,10 @@ export function useAndoruM3Studio(
         const reader = new FileReader();
         pendingReader = reader;
 
+        const isSvg =
+            file.type === 'image/svg+xml' ||
+            file.name.toLowerCase().endsWith('.svg');
+
         reader.onload = async (e) => {
             pendingReader = null;
 
@@ -248,10 +275,25 @@ export function useAndoruM3Studio(
                 return;
             }
 
-            const dataUrl = e.target.result as string;
-            logoPreviewSrc.value = dataUrl;
-            await loadLogoElement(dataUrl);
-            await runImageAnalysis(dataUrl);
+            try {
+                let dataUrl: string;
+
+                if (isSvg && typeof e.target.result === 'string') {
+                    const normalized = normalizeSvgString(e.target.result);
+                    dataUrl = svgStringToDataUrl(normalized);
+                } else {
+                    dataUrl = e.target.result as string;
+                }
+
+                isCanvasTainted.value = false;
+                logoPreviewSrc.value = dataUrl;
+                await loadLogoElement(dataUrl);
+                await runImageAnalysis(dataUrl);
+            } catch {
+                if (!disposed) {
+                    toast.error(t('radio.stations.m3_upload_failed'));
+                }
+            }
         };
 
         reader.onerror = () => {
@@ -262,7 +304,12 @@ export function useAndoruM3Studio(
             }
         };
 
-        reader.readAsDataURL(file);
+        if (isSvg) {
+            reader.readAsText(file);
+        } else {
+            reader.readAsDataURL(file);
+        }
+
         input.value = '';
     }
 
@@ -330,6 +377,12 @@ export function useAndoruM3Studio(
     }
 
     async function handleApplyBanner(): Promise<void> {
+        if (includeLogo.value && logoImageEl.value && isCanvasTainted.value) {
+            toast.error(t('radio.stations.m3_cors_export_failed'));
+
+            return;
+        }
+
         isExporting.value = true;
 
         try {
@@ -341,7 +394,10 @@ export function useAndoruM3Studio(
                 seed: randomSeed.value,
                 grainIntensity: grainIntensity.value,
                 blurAmount: blurAmount.value,
-                includeLogo: false,
+                logoImage: logoImageEl.value,
+                includeLogo: includeLogo.value && !!logoImageEl.value,
+                logoScale: logoScale.value,
+                logoElevation: logoElevation.value,
             };
 
             const file = await generateAndoruM3WallpaperFile(
@@ -358,9 +414,16 @@ export function useAndoruM3Studio(
             if (syncBrandColor.value) {
                 emit.syncColor(currentRoles.value.primary.hex);
             }
-        } catch {
+        } catch (err) {
             if (!disposed) {
-                toast.error(t('radio.stations.m3_export_failed'));
+                if (
+                    err instanceof DOMException &&
+                    err.name === 'SecurityError'
+                ) {
+                    toast.error(t('radio.stations.m3_cors_export_failed'));
+                } else {
+                    toast.error(t('radio.stations.m3_export_failed'));
+                }
             }
         } finally {
             if (!disposed) {
@@ -370,6 +433,12 @@ export function useAndoruM3Studio(
     }
 
     async function handleApplyLogo(): Promise<void> {
+        if (includeLogo.value && logoImageEl.value && isCanvasTainted.value) {
+            toast.error(t('radio.stations.m3_cors_export_failed'));
+
+            return;
+        }
+
         isExporting.value = true;
 
         try {
@@ -401,9 +470,16 @@ export function useAndoruM3Studio(
             if (syncBrandColor.value) {
                 emit.syncColor(currentRoles.value.primary.hex);
             }
-        } catch {
+        } catch (err) {
             if (!disposed) {
-                toast.error(t('radio.stations.m3_export_failed'));
+                if (
+                    err instanceof DOMException &&
+                    err.name === 'SecurityError'
+                ) {
+                    toast.error(t('radio.stations.m3_cors_export_failed'));
+                } else {
+                    toast.error(t('radio.stations.m3_export_failed'));
+                }
             }
         } finally {
             if (!disposed) {
@@ -413,6 +489,12 @@ export function useAndoruM3Studio(
     }
 
     async function handleApplyBoth(): Promise<void> {
+        if (includeLogo.value && logoImageEl.value && isCanvasTainted.value) {
+            toast.error(t('radio.stations.m3_cors_export_failed'));
+
+            return;
+        }
+
         isExporting.value = true;
 
         try {
@@ -424,7 +506,10 @@ export function useAndoruM3Studio(
                 seed: randomSeed.value,
                 grainIntensity: grainIntensity.value,
                 blurAmount: blurAmount.value,
-                includeLogo: false,
+                logoImage: logoImageEl.value,
+                includeLogo: includeLogo.value && !!logoImageEl.value,
+                logoScale: logoScale.value,
+                logoElevation: logoElevation.value,
             };
             const bannerFile = await generateAndoruM3WallpaperFile(
                 bannerOptions,
@@ -467,9 +552,16 @@ export function useAndoruM3Studio(
             if (syncBrandColor.value) {
                 emit.syncColor(currentRoles.value.primary.hex);
             }
-        } catch {
+        } catch (err) {
             if (!disposed) {
-                toast.error(t('radio.stations.m3_export_failed'));
+                if (
+                    err instanceof DOMException &&
+                    err.name === 'SecurityError'
+                ) {
+                    toast.error(t('radio.stations.m3_cors_export_failed'));
+                } else {
+                    toast.error(t('radio.stations.m3_export_failed'));
+                }
             }
         } finally {
             if (!disposed) {
@@ -479,6 +571,12 @@ export function useAndoruM3Studio(
     }
 
     async function handleDownloadWebp(): Promise<void> {
+        if (includeLogo.value && logoImageEl.value && isCanvasTainted.value) {
+            toast.error(t('radio.stations.m3_cors_export_failed'));
+
+            return;
+        }
+
         isExporting.value = true;
 
         try {
@@ -514,9 +612,16 @@ export function useAndoruM3Studio(
             window.setTimeout(() => {
                 URL.revokeObjectURL(url);
             }, 0);
-        } catch {
+        } catch (err) {
             if (!disposed) {
-                toast.error(t('radio.stations.m3_export_failed'));
+                if (
+                    err instanceof DOMException &&
+                    err.name === 'SecurityError'
+                ) {
+                    toast.error(t('radio.stations.m3_cors_export_failed'));
+                } else {
+                    toast.error(t('radio.stations.m3_export_failed'));
+                }
             }
         } finally {
             if (!disposed) {
@@ -630,6 +735,7 @@ export function useAndoruM3Studio(
         previewCanvasRef,
         isAnalyzing,
         isExporting,
+        isCanvasTainted,
         activeAspect,
         isDark,
         variant,

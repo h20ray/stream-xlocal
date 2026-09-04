@@ -77,4 +77,29 @@ describe('andoruM3WallpaperEngine', () => {
         });
         expect(lightCanvas.width).toBe(160);
     });
+
+    it('renders logo overlay onto wallpaper when includeLogo is true', () => {
+        const theme = generateAndoruM3Theme('#7c3aed', 'expressive');
+        const canvas = document.createElement('canvas');
+
+        const logoCanvas = document.createElement('canvas');
+        logoCanvas.width = 100;
+        logoCanvas.height = 100;
+
+        const result = renderAndoruM3WallpaperToCanvas(canvas, {
+            theme,
+            composition: 'fluid_blobs',
+            aspectRatio: 'banner',
+            customWidth: 320,
+            customHeight: 180,
+            includeLogo: true,
+            logoImage: logoCanvas,
+            logoScale: 0.5,
+            logoElevation: 3,
+        });
+
+        expect(result).toBe(canvas);
+        expect(canvas.width).toBe(320);
+        expect(canvas.height).toBe(180);
+    });
 });

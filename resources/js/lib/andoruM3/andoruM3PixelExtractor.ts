@@ -27,14 +27,27 @@ export function extractPixelsAndTransparency(
         };
     }
 
-    const naturalWidth =
+    let naturalWidth =
         source instanceof HTMLImageElement
             ? source.naturalWidth || source.width
             : source.width;
-    const naturalHeight =
+    let naturalHeight =
         source instanceof HTMLImageElement
             ? source.naturalHeight || source.height
             : source.height;
+
+    if (
+        (!naturalWidth || !naturalHeight) &&
+        source instanceof HTMLImageElement &&
+        source.complete &&
+        (source.naturalWidth > 0 ||
+            source.naturalHeight > 0 ||
+            source.width > 0 ||
+            source.height > 0)
+    ) {
+        naturalWidth = naturalWidth || naturalHeight || 512;
+        naturalHeight = naturalHeight || naturalWidth || 512;
+    }
 
     if (!naturalWidth || !naturalHeight) {
         return {
