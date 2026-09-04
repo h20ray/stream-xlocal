@@ -24,14 +24,24 @@ defineOptions({
     },
 });
 
+interface ActivityItem {
+    id: string;
+    initials: string;
+    user_name: string;
+    time_ago: string;
+    badge: string;
+    type: string;
+}
+
 defineProps<{
+    rewardVisible: boolean;
     summary: {
         radio: {
             total_stations: number;
             online_stations: number;
             active_listeners: number;
             plays_24h: number;
-            growth_pct: number;
+            growth_pct: number | null;
             top_genres: Array<{
                 id: number;
                 name: string;
@@ -52,7 +62,7 @@ defineProps<{
             active_banners: number;
             total_clicks: number;
             clicks_7d: number;
-            growth_pct: number;
+            growth_pct: number | null;
         };
         gamification: {
             active_sessions: number;
@@ -65,11 +75,11 @@ defineProps<{
             monthly_xp_goal: number;
             current_month_xp: number;
             monthly_progress_pct: number;
-            growth_pct: number;
+            growth_pct: number | null;
         };
         platform: {
             total_audience: number;
-            growth_pct: number;
+            growth_pct: number | null;
             distribution: {
                 radio: number;
                 banner: number;
@@ -77,22 +87,8 @@ defineProps<{
             };
         };
         activity_streams: {
-            row_one: Array<{
-                id: string;
-                initials: string;
-                user_name: string;
-                time_ago: string;
-                badge: string;
-                type: string;
-            }>;
-            row_two: Array<{
-                id: string;
-                initials: string;
-                user_name: string;
-                time_ago: string;
-                badge: string;
-                type: string;
-            }>;
+            row_one: ActivityItem[];
+            row_two: ActivityItem[];
         };
     };
 }>();
@@ -129,12 +125,12 @@ const handleRefresh = () => {
                     </h1>
                     <Badge
                         variant="outline"
-                        class="gap-1.5 border-primary/20 bg-primary/10 text-primary"
+                        class="gap-1.5 border-border/60 bg-background/40"
                     >
                         <span
-                            class="size-1.5 animate-pulse rounded-full bg-primary"
+                            class="size-1.5 rounded-full bg-muted-foreground/50"
                         />
-                        {{ t('dashboard.online_now') }}
+                        {{ t('dashboard.overview_badge') }}
                     </Badge>
                 </div>
                 <p class="text-sm text-muted-foreground">
@@ -164,17 +160,23 @@ const handleRefresh = () => {
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             <!-- Column 1 -->
             <div class="flex flex-col gap-6">
-                <BentoProductReach :platform="summary.platform" />
+                <BentoProductReach
+                    :reward-visible="rewardVisible"
+                    :platform="summary.platform"
+                />
                 <BentoTargetedVisibility :genres="summary.radio.top_genres" />
             </div>
 
             <!-- Column 2 -->
             <div class="flex flex-col gap-6">
-                <BentoGoalsTargets :gamification="summary.gamification" />
+                <template v-if="rewardVisible">
+                    <BentoGoalsTargets :gamification="summary.gamification" />
+                </template>
                 <BentoPerformanceGrowth
                     :radio-plays="summary.radio.plays_24h"
                     :banner-clicks="summary.banner.total_clicks"
                     :reward-coins="summary.gamification.total_coins"
+                    :reward-visible="rewardVisible"
                     :growth="{
                         total_pct: summary.platform.growth_pct,
                         radio_pct: summary.radio.growth_pct,
@@ -192,10 +194,12 @@ const handleRefresh = () => {
                     :active-listeners="summary.radio.active_listeners"
                     :live-stations="summary.radio.live_stations"
                 />
-                <BentoActivityLedger
-                    :stream-one="summary.activity_streams.row_one"
-                    :stream-two="summary.activity_streams.row_two"
-                />
+                <template v-if="rewardVisible">
+                    <BentoActivityLedger
+                        :stream-one="summary.activity_streams.row_one"
+                        :stream-two="summary.activity_streams.row_two"
+                    />
+                </template>
             </div>
         </div>
     </div>

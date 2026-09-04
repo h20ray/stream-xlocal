@@ -166,7 +166,7 @@ const { t } = useI18n();
                         >
                             {{
                                 station.status === 'online'
-                                    ? t('dashboard.online_now')
+                                    ? t('dashboard.status_online')
                                     : station.status === 'warning'
                                       ? t('dashboard.status_warning')
                                       : t('dashboard.status_offline')
@@ -192,6 +192,9 @@ const { t } = useI18n();
             </h3>
             <p class="text-sm text-muted-foreground">
                 {{ t('dashboard.regular_updates_desc') }}
+            </p>
+            <p class="text-xs text-muted-foreground/80">
+                {{ t('dashboard.updated_snapshot') }}
             </p>
         </CardContent>
     </Card>

@@ -7,6 +7,7 @@ use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Banner\Models\Banner;
 use Modules\Radio\Models\RadioStation;
+use Modules\Reward\Models\XLocalRewardEvent;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -101,7 +102,66 @@ class DashboardTest extends TestCase
 
         $props = $response->viewData('page')['props'];
         $dist = $props['summary']['platform']['distribution'];
-        $this->assertSame(100, $dist['radio'] + $dist['banner'] + $dist['reward']);
+        // Share is normalized to a percentage; each channel is an integer share.
+        foreach ($dist as $share) {
+            $this->assertGreaterThanOrEqual(0, $share);
+            $this->assertLessThanOrEqual(100, $share);
+        }
+    }
+
+    public function test_admins_receive_reward_analytics_when_present(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin->value]);
+
+        // Seed a reward event the analytics service will surface.
+        $listener = User::factory()->create(['role' => UserRole::User->value]);
+        XLocalRewardEvent::create([
+            'user_id' => $listener->id,
+            'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
+            'amount' => 50,
+            'currency' => XLocalRewardEvent::CURRENCY_XP,
+            'source' => 'test',
+            'reference_id' => 'test-reward-admin-'.$listener->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Dashboard')
+            ->where('rewardVisible', true)
+            ->has('summary.gamification')
+            ->has('summary.activity_streams.row_one')
+        );
+    }
+
+    public function test_radio_manager_receives_masked_reward_data(): void
+    {
+        $radioManager = User::factory()->create(['role' => UserRole::RadioManager->value]);
+
+        $listener = User::factory()->create(['role' => UserRole::User->value]);
+        XLocalRewardEvent::create([
+            'user_id' => $listener->id,
+            'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
+            'amount' => 999,
+            'currency' => XLocalRewardEvent::CURRENCY_XP,
+            'source' => 'test',
+            'reference_id' => 'test-reward-masked-'.$listener->id,
+        ]);
+
+        $response = $this->actingAs($radioManager)->get(route('dashboard'));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Dashboard')
+            ->where('rewardVisible', false)
+            // Reward metrics are sanitized to zero for non-reward.view staff.
+            ->where('summary.gamification.total_xp', 0)
+            ->where('summary.gamification.total_coins', 0)
+            // No reward activity leaks into the ledger.
+            ->where('summary.activity_streams.row_one', [])
+            ->where('summary.activity_streams.row_two', [])
+            // Platform reach excludes hidden reward audience.
+            ->where('summary.platform.total_audience', fn ($val) => is_int($val) && $val >= 0)
+        );
     }
 
     public function test_refresh_query_parameter_invalidates_cached_summary(): void

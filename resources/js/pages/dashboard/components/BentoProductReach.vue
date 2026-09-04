@@ -10,9 +10,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { analytics } from '@/routes/admin/radio';
 
 const props = defineProps<{
+    rewardVisible?: boolean;
     platform: {
         total_audience: number;
-        growth_pct: number;
+        growth_pct: number | null;
         distribution: {
             radio: number;
             banner: number;
@@ -32,6 +33,14 @@ const formattedAudience = computed(() => {
 
     return val.toString();
 });
+
+const formatPct = (value: number | null) => {
+    if (value === null) {
+        return t('dashboard.not_applicable');
+    }
+
+    return `+${value}%`;
+};
 </script>
 
 <template>
@@ -75,7 +84,7 @@ const formattedAudience = computed(() => {
                         variant="outline"
                         class="border-primary/20 bg-primary/10 text-xs font-semibold text-primary"
                     >
-                        +{{ platform.growth_pct }}%
+                        {{ formatPct(platform.growth_pct) }}
                     </Badge>
                 </div>
             </div>
@@ -136,8 +145,11 @@ const formattedAudience = computed(() => {
                     </div>
                 </div>
 
-                <!-- Reward Channel -->
-                <div class="flex grow flex-col gap-2 px-3 py-1">
+                <!-- Reward Channel (visible only to reward.view staff) -->
+                <div
+                    v-if="rewardVisible"
+                    class="flex grow flex-col gap-2 px-3 py-1"
+                >
                     <span class="text-xs font-medium text-muted-foreground">
                         {{ t('dashboard.channel_gamification') }}
                     </span>
@@ -174,12 +186,18 @@ const formattedAudience = computed(() => {
                         <Sparkles class="size-4" />
                     </AvatarFallback>
                 </Avatar>
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p
+                    v-if="platform.growth_pct !== null"
+                    class="text-xs leading-relaxed text-muted-foreground"
+                >
                     {{
                         t('dashboard.engagement_improved', {
                             pct: platform.growth_pct,
                         })
                     }}
+                </p>
+                <p v-else class="text-xs leading-relaxed text-muted-foreground">
+                    {{ t('dashboard.no_trend_data') }}
                 </p>
             </div>
         </CardContent>

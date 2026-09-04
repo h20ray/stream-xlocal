@@ -68,13 +68,23 @@ class TrackSanitizer
         '/\s*[\(\[]\s*(?:(?:19|20)\d{2}\s+)?remaster(?:ed)?(?:\s+(?:19|20)\d{2})?\s*[\)\]]/iu',
         '/\s*-\s*(?:(?:19|20)\d{2}\s+)?remaster(?:ed)?(?:\s+(?:19|20)\d{2})?\b/iu',
         '/\s*[\(\[]\s*[\'’]?(?:19|20)\d{2}\s*[\)\]]/iu',
-        // Radio automation / playout cue: intro duration, mood/gender, category/genre, and glued year
-        // e.g. "(0.20.M.pop Indo)2023", "(0:20.Slow)", "[0.15.F.Dangdut]", "(0.20)", "(0:20)"
-        '/\s*[\(\[]\s*(?:intro\s*)?\d{1,2}[\.:]\d{2}(?:\s*s(?:ec)?)?(?:[\.\-\s\/]+[^\)\]]+)?[\)\]]\s*(?:[\'’]?(?:19|20)\d{2}\b)?/iu',
-        // Radio playout cue markers e.g. "(Intro 0:15)", "(Intro 15s)", "(Intro)", "(Outro)", "(Cold End)", "(Fade Out)"
-        '/\s*[\(\[]\s*(?:intro|outro|cold\s+end|fade\s+out|fade)(?:\s*[:\-]?\s*\d{1,2}(?:[\.:]\d{2}|\s*s(?:ec)?)?)?\s*[\)\]]/iu',
-        // Station library rotation & category tags e.g. "(M.Pop Indo)2023", "(Pop Indo)", "(Dangdut Koplo)", "(Indo Hits)"
-        '/\s*[\(\[]\s*(?:[MFSU]\.)?(?:pop\s+indo|indo\s+pop|dangdut(?:\s+koplo)?|pop\s+barat|barat(?!\s+(?:daya|laut))\b|indo\s+hits|asia\s+pop|k-?pop|j-?pop|mandarin)\b[^\)\]]*[\)\]]\s*(?:[\'’]?(?:19|20)\d{2}\b)?/iu',
+        // Radio automation / playout cue: a duration followed by a dot/space-joined chain of
+        // station category tokens (genre/mood) and an optional glued release year. The tail is a
+        // bounded vocabulary, so a genuine version qualifier after the duration (e.g. "Slow Remix",
+        // "Live", "Radio Edit") is never swallowed — distinct versions must stay distinct chart rows.
+        // e.g. "(0.20.M.pop Indo)2023", "(0.15.F.Dangdut)", "[0.20 Slow]"
+        '/\s*[\(\[]\s*(?:intro\s+)?\d{1,2}[\.:]\d{2}(?:\s*[\s\.\-]+[MFSU]?\.?\s*(?:pop|dangdut|koplo|barat|indo|hits|slow|melayu|mandarin|k-?pop|j-?pop))+[\)\]]\s*(?:[\'’]?(?:19|20)\d{2}\b)?/iu',
+        // Bare duration cue with no trailing category text e.g. "(0.20)", "(0:20)", "(Intro 0:15)"
+        '/\s*[\(\[]\s*(?:intro\s*)?\d{1,2}[\.:]\d{2}\s*[\)\]]\s*(?:[\'’]?(?:19|20)\d{2}\b)?/iu',
+        // Duration prefix that precedes a preserved version qualifier, e.g. "(0.15 Slow Remix)" -> "(Slow Remix)"
+        '/(?<=[\(\[])\s*(?:intro\s+)?\d{1,2}[\.:]\d{2}\s*[\s\.\-]*(?=[^\)\]]*\b(?:remix|radio\s+edit|radio\s+mix|club\s+mix|acoustic|unplugged|extended|live|clean|instrumental|karaoke|feat\.?|ft\.?|version)\b)/iu',
+        // Playout cue markers that carry an explicit time e.g. "(Intro 0:15)", "(Intro 15s)", "(Fade 5s)"
+        '/\s*[\(\[]\s*(?:intro|outro|cold\s+end|hot\s+end|fade(?:\s+(?:in|out))?)\s*[:\-]?\s*\d{1,2}(?:[\.:]\d{2}|\s*s(?:ec)?)?\s*[\)\]]/iu',
+        // Unambiguous bare playout markers e.g. "(Cold End)", "(Fade Out)". Bare "(Intro)",
+        // "(Outro)" or "(Fade)" are left untouched — they often carry real album-cut meaning.
+        '/\s*[\(\[]\s*(?:cold\s+end|hot\s+end|fade\s+(?:in|out))\s*[\)\]]/iu',
+        // Station library rotation & category tags e.g. "(M.Pop Indo)2023", "(Pop Indo)", "(Dangdut Koplo)"
+        '/\s*[\(\[]\s*(?:[MFSU]\.\s*)?(?:pop\s+indo|indo\s+pop|dangdut(?:\s+koplo)?|pop\s+barat|barat(?!\s*(?:daya|laut))\b|indo\s+hits|asia\s+pop|k-?pop\b|j-?pop\b|mandarin|melayu|slow)\s*[\)\]]\s*(?:[\'’]?(?:19|20)\d{2}\b)?/iu',
         // Glued release year immediately following a closing bracket e.g. "Song (Live)2023" -> "Song (Live)"
         '/(?<=[\)\]])\s*[\'’]?(?:19|20)\d{2}\b/iu',
     ];

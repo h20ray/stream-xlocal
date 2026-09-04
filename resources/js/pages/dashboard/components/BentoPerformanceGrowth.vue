@@ -13,18 +13,29 @@ const props = defineProps<{
     radioPlays: number;
     bannerClicks: number;
     rewardCoins: number;
+    rewardVisible?: boolean;
     growth?: {
-        total_pct: number;
-        radio_pct: number;
-        banner_pct: number;
-        reward_pct: number;
+        total_pct: number | null;
+        radio_pct: number | null;
+        banner_pct: number | null;
+        reward_pct: number | null;
     };
 }>();
 
 const { t } = useI18n();
 
+const formatPct = (value: number | null | undefined) => {
+    if (value === null || value === undefined) {
+        return t('dashboard.not_applicable');
+    }
+
+    return `+${value}%`;
+};
+
 const totalInteractions = computed(() => {
-    return props.radioPlays + props.bannerClicks + props.rewardCoins;
+    const reward = props.rewardVisible ? props.rewardCoins : 0;
+
+    return props.radioPlays + props.bannerClicks + reward;
 });
 
 const formattedTotal = computed(() => {
@@ -79,7 +90,7 @@ const formattedTotal = computed(() => {
                         variant="outline"
                         class="border-primary/20 bg-primary/10 text-xs font-semibold text-primary"
                     >
-                        +{{ growth?.total_pct ?? 12.6 }}%
+                        {{ formatPct(growth?.total_pct) }}
                     </Badge>
                 </div>
             </div>
@@ -100,9 +111,9 @@ const formattedTotal = computed(() => {
                         <span class="font-semibold text-foreground">{{
                             radioPlays
                         }}</span>
-                        <span class="text-xs font-medium text-primary"
-                            >+{{ growth?.radio_pct ?? 14.5 }}%</span
-                        >
+                        <span class="text-xs font-medium text-primary">{{
+                            formatPct(growth?.radio_pct)
+                        }}</span>
                     </div>
                 </div>
 
@@ -120,14 +131,17 @@ const formattedTotal = computed(() => {
                         <span class="font-semibold text-foreground">{{
                             bannerClicks
                         }}</span>
-                        <span class="text-xs font-medium text-primary"
-                            >+{{ growth?.banner_pct ?? 8.2 }}%</span
-                        >
+                        <span class="text-xs font-medium text-primary">{{
+                            formatPct(growth?.banner_pct)
+                        }}</span>
                     </div>
                 </div>
 
-                <!-- Loyalty Rewards Awarded -->
-                <div class="flex items-center justify-between py-2.5">
+                <!-- Loyalty Rewards Awarded (visible only to reward.view staff) -->
+                <div
+                    v-if="rewardVisible"
+                    class="flex items-center justify-between py-2.5"
+                >
                     <div
                         class="flex items-center gap-2.5 text-muted-foreground"
                     >
@@ -140,9 +154,9 @@ const formattedTotal = computed(() => {
                         <span class="font-semibold text-foreground">{{
                             rewardCoins
                         }}</span>
-                        <span class="text-xs font-medium text-primary"
-                            >+{{ growth?.reward_pct ?? 19.0 }}%</span
-                        >
+                        <span class="text-xs font-medium text-primary">{{
+                            formatPct(growth?.reward_pct)
+                        }}</span>
                     </div>
                 </div>
             </div>
