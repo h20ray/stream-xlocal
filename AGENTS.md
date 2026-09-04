@@ -362,6 +362,11 @@ Local pre-flight mirrors: `vendor/bin/pint --test` = gate 9, `php artisan test -
 - **Commit on `ongoing`.** Push and open a PR: `git push origin ongoing && gh pr create --base main --head ongoing --title "..." --body "..."`. **Do NOT merge** — "do PR" means create it only. Stay on `ongoing`; the user merges.
 - **After the user merges:** rebase `ongoing` onto main: `git checkout ongoing && git fetch origin main && git rebase origin/main && git push origin ongoing --force-with-lease`.
 - **Every PR needs a descriptive title** (conventional, e.g. `fix(player): ...`) and a concise body. **Merge title must be the PR title**, never `Merge pull request #N from h20ray/ongoing` (use `gh pr merge <n> --merge --subject "<title>"`).
+- **Encoding & Terminal Safety (Windows / PowerShell):**
+    - Use pure ASCII in inline CLI commit arguments and PR bodies; avoid unescaped emojis or typographic quotes/dashes that mangle into `??` or mojibake under PowerShell.
+    - Never pipe Git output to Unix utilities like `head` or `tail`. Use Git's native options (`git log -n 5`) or PowerShell's `Select-Object -First N`.
+    - Ensure Git environment consistency: `core.quotepath false` (unmangled UTF-8 paths) and `core.autocrlf input` (prevents CRLF/LF churn against repo `.gitattributes`).
+    - Always verify a clean working tree before running `git pull --rebase`.
 
 === skills ===
 
