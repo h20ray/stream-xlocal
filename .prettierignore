@@ -14,8 +14,8 @@ package-lock.json
 .claude
 .cursor
 .codex
-.kiro
 .agents
+docs
 
 resources/js/components/ui/*
 resources/views/mail/*
