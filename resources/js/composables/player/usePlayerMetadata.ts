@@ -24,7 +24,6 @@ function debugLog(...args: unknown[]): void {
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let closeRealtime: (() => void) | null = null;
 let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
-let realtimeRetryCount = 0;
 let mediaSessionHandlersRegistered = false;
 // Stops the playbackState watcher when tracking is torn down. Without it the
 // watcher (and the state it captured) would outlive a station switch.
@@ -100,8 +99,6 @@ export function usePlayerMetadata() {
             clearTimeout(realtimeRetryTimer);
             realtimeRetryTimer = null;
         }
-
-        realtimeRetryCount = 0;
     }
 
     function stopMetadata(): void {
@@ -667,16 +664,6 @@ export function usePlayerMetadata() {
     ): void {
         stopRealtimeRetry();
 
-        if (realtimeRetryCount >= 1) {
-            debugLog('real-time retry cap reached; staying on polling floor', {
-                stationId: station.id,
-            });
-
-            return;
-        }
-
-        realtimeRetryCount++;
-
         realtimeRetryTimer = setTimeout(() => {
             realtimeRetryTimer = null;
 
@@ -701,7 +688,6 @@ export function usePlayerMetadata() {
         stopMetadata();
         isTracking = true;
         currentTrackingStationId = station.id;
-        realtimeRetryCount = 0;
 
         // Seed the proxy guard with the currently displayed artwork only if it
         // is genuine artwork (not the station fallback logo), so an external

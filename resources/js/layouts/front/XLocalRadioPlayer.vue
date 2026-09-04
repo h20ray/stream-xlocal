@@ -64,6 +64,7 @@ onUnmounted(() => {
 
     if (unbindNavigate) {
         unbindNavigate();
+        unbindNavigate = null;
     }
 });
 
@@ -240,11 +241,6 @@ onUnmounted(() => {
     if (skeletonTimer) {
         clearTimeout(skeletonTimer);
         skeletonTimer = null;
-    }
-
-    if (unbindNavigate) {
-        unbindNavigate();
-        unbindNavigate = null;
     }
 });
 
