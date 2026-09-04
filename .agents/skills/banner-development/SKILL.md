@@ -38,7 +38,7 @@ Inspect the affected files and nearby tests before editing:
 | Admin Vue pages                    | `resources/js/pages/banner/`                                                       |
 | Public slider composition          | Search `resources/js` for `BannerSlider` and Banner API consumers                  |
 | Frontend translations              | `resources/js/locales/en/banner.json`, `resources/js/locales/id/banner.json`       |
-| Backend PHP translations           | `lang/en/banner.php`, `lang/id/banner.php` when controllers use `__('banner.*')`   |
+| Backend PHP translations           | `__('banner.*')` keys are used by controllers but `lang/{en,id}/banner.php` do NOT exist yet — these strings are currently untranslated; add both files when touching banner backend text |
 | Feature coverage                   | `tests/Feature/Banner/BannerTest.php`                                              |
 
 Keep Banner backend behavior in the `Modules\Banner` namespace and UI compositions in the Banner feature folders.
@@ -105,7 +105,7 @@ Keep Banner backend behavior in the `Modules\Banner` namespace and UI compositio
 - Use the project Checkbox's `v-model:checked`/`:checked` contract with a reactive `:key`.
 - Administrative pages use the established left-aligned `space-y-6 p-6`, Card-based layout, and top-right primary actions.
 - Put every frontend heading, label, placeholder, alt text, dialog description, filter, status, and accessible name in both Banner JSON locale files.
-- PHP `__()` does not load the frontend JSON namespace files. Backend validation, flash, and controller messages using `__('banner.*')` require matching PHP translation entries in `lang/en/banner.php` and `lang/id/banner.php`; add those files when needed rather than assuming the Vue translations are available server-side.
+- PHP `__()` does not load the frontend JSON namespace files. Backend controllers (e.g. `BannerController`, `BannerSettingsController`) currently use `__('banner.*')` keys while `lang/en/banner.php` and `lang/id/banner.php` do not exist — those messages fall back to the raw keys. If you touch banner backend text, create both PHP files with the used keys rather than assuming the Vue translations are available server-side.
 
 ## Testing and Validation
 

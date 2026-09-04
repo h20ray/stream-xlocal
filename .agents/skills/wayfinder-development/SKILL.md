@@ -16,7 +16,7 @@ Use `search-docs` for detailed Wayfinder patterns and documentation.
 
 ### Generate Routes
 
-Run after route changes if Vite plugin isn't installed:
+**This repo has `@laravel/vite-plugin-wayfinder` installed** (wired in `vite.config.ts`), so Wayfinder output is regenerated automatically during `npm run dev`/`npm run build` — no manual step needed for normal work. CI's lint workflow also runs `wayfinder:generate` explicitly. Only run the command by hand when debugging generation:
 
 ```bash
 php artisan wayfinder:generate --no-interaction

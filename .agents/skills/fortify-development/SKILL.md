@@ -36,6 +36,14 @@ Enable in `config/fortify.php` features array:
 
 > Use `search-docs` for feature configuration options and customization patterns.
 
+## Project-Specific Notes (stream-xlocal)
+
+- `app/Actions/Fortify/` contains only `CreateNewUser.php` and `ResetUserPassword.php`. There is NO `UpdateUserProfileInformation.php` — profile updates live in `app/Http/Controllers/Settings/ProfileController.php` (see also the `profile` routes group).
+- **Google OAuth sign-in** is a first-class auth flow via Socialite: `app/Http/Controllers/Auth/GoogleAuthController.php`, `config/services.php`, frontend `resources/js/components/GoogleSignInButton.vue`, `google_id` column on users (migration `2026_09_03_add_google_id_to_users_table.php`), coverage in `tests/Feature/Auth/GoogleAuthTest.php`. OAuth-created accounts use an initial-password setting. Do NOT re-implement this with Fortify actions.
+- **Forced password change**: `app/Http/Controllers/ForcePasswordChangeController.php` + `EnsurePasswordIsChanged` middleware (routes/web.php force-password-change route), covered by `tests/Feature/Auth/ForcePasswordChangeTest.php`.
+- Enabled features in `config/fortify.php`: registration, resetPasswords, emailVerification, twoFactorAuthentication (confirm + confirmPassword), passkeys (confirmPassword). 2FA/passkey UI: `resources/js/components/settings/ManageTwoFactor.vue`, `ManagePasskeys.vue`, `TwoFactorRecoveryCodes.vue` (`@laravel/passkeys` present).
+- Auth tests live under `tests/Feature/Auth/` (8 files).
+
 ## Setup Workflows
 
 ### Two-Factor Authentication Setup

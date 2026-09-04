@@ -40,7 +40,9 @@ Inspect the affected path and its tests before editing:
 | Runtime station/global PWA head sync     | `resources/js/composables/usePwaInstall.ts`, `resources/js/layouts/FrontLayout.vue`                                          |
 | Admin pages                              | `resources/js/pages/admin/settings/Pwa.vue`, `resources/js/pages/admin/settings/Theme.vue`                                   |
 | Tailwind v4 token bridge and defaults    | `resources/css/app.css`                                                                                                      |
-| Service worker and offline document      | `public/sw.js`, `resources/views/offline.blade.php`                                                                          |
+| Andoru design system (M3 expressive)     | `resources/css/andoru-text-effects.css` (imported by `app.css`), `resources/js/lib/andoruColorSystem.ts`, `resources/js/lib/andoruTextFxCatalog.ts`, `resources/js/lib/andoruM3/`, `resources/js/lib/colorPalette.ts` |
+| Player-specific theming                  | `resources/js/composables/usePlayerTheme.ts` (consumed by `resources/js/layouts/front/XLocalRadioPlayer.vue`)                 |
+| Service worker and offline document      | `public/sw.js`, `resources/views/offline.blade.php`                                                                           |
 | Routes                                   | `routes/admin.php`, `routes/web.php`                                                                                         |
 | Translations                             | `resources/js/locales/en/settings.json`, `resources/js/locales/id/settings.json`, PHP `lang` files used by Blade/controllers |
 | Focused feature coverage                 | `tests/Feature/PwaTest.php`, `tests/Feature/Settings/ThemeSettingsTest.php`                                                  |
@@ -98,6 +100,10 @@ When adding or changing a theme option, update all of these together:
 4. `Theme.vue` options and previews.
 5. English and Indonesian `settings.theme.presets` translations.
 6. Focused validation and generated-CSS tests.
+
+### Andoru Design System
+
+The "Andoru" system sits alongside the global theme pipeline and is **separate** from admin `Theme.vue` palettes: expressive text effects (`resources/css/andoru-text-effects.css`), its own color system/catalog libs (`andoruColorSystem.ts`, `andoruTextFxCatalog.ts`, `lib/andoruM3/`, `colorPalette.ts`), and player-scoped theming via `usePlayerTheme.ts` for `XLocalRadioPlayer.vue`. Changes there do not need `ThemeService`/`themes-data.ts` updates unless a palette is deliberately bridged into the global theme; do not mix the two token sources in one component.
 
 Keep the PHP and TypeScript palette maps semantically identical. Server CSS in `resources/views/app.blade.php` prevents a hydration flash; `useTheme()` rewrites the same `#dynamic-theme-vars` element for live preview. A mismatch causes first-load/live-preview drift.
 
