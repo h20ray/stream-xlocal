@@ -65,4 +65,12 @@ Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 Route::redirect('packs', '/ptcg/packs');
 Route::redirect('binder', '/ptcg/binder');
 
+use App\Http\Controllers\SitemapController;
+
+// Sitemap XML routes
+Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('sitemap-static.xml', [SitemapController::class, 'staticPages'])->name('sitemap.static');
+Route::get('sitemap-categories.xml', [SitemapController::class, 'categories'])->name('sitemap.categories');
+Route::get('sitemap-stations.xml', [SitemapController::class, 'stations'])->name('sitemap.stations');
+
 Route::fallback(RouteAliasController::class);
