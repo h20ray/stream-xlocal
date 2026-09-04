@@ -476,6 +476,26 @@ G --> H["Return success and re-render"]
 - [resources/js/pages/admin/settings/Pwa.vue](file://resources/js/pages/admin/settings/Pwa.vue)
 - [database/migrations/2026_07_15_033557_create_settings_table.php](file://database/migrations/2026_07_15_033557_create_settings_table.php)
 
+### Bento Cross-Module Analytics Dashboard (September 2026)
+
+The authenticated `dashboard` route (middleware `auth`, `verified`, `dashboard.access`) renders a bento-style cross-module analytics dashboard implemented in `app/Http/Controllers/DashboardController.php` and `resources/js/pages/Dashboard.vue` with six bento cards under `resources/js/pages/dashboard/components/`:
+
+| Card | Focus |
+| --- | --- |
+| `BentoPerformanceGrowth.vue` | Radio performance and growth trends |
+| `BentoProductReach.vue` | Station/product reach (listeners, genres, categories) |
+| `BentoActivityLedger.vue` | Recent reward ledger activity |
+| `BentoGoalsTargets.vue` | Goals and targets |
+| `BentoTargetedVisibility.vue` | Banner visibility/placement metrics |
+| `BentoRealtimeUpdates.vue` | Live update feed |
+
+Data flow and rules:
+
+- `DashboardController` caches the Radio/Banner core payload under a shared cache key with a 30-second TTL; a `Cache::forget` hook flushes it when underlying data changes.
+- Reward-facing stats and activity come from `Modules\Reward\Services\XLocalRewardAnalyticsService` (`getQuickStats()`, `getRecentActivity(int $limit = 8)`).
+- Access control: `dashboard.access` is aliased to `App\Http\Middleware\EnsureCanAccessDashboard` (`bootstrap/app.php`), which uses `User::canAccessDashboard()`. Regular listeners are smoothly redirected to their listener profile (`profile.me`) instead of receiving a 403.
+- The Top Chart powering the visibility/product cards is cache-warmed by the `radio:warm-top-chart` console command (`{--limit=40}` `{--force}`), which skips warming when the Top Chart plugin is disabled.
+
 ## Dependency Analysis
 - Routing and Access Control
   - Admin routes are protected by middleware ensuring only authorized users can access sensitive features.

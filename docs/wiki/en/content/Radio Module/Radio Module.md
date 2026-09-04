@@ -526,7 +526,7 @@ Upstream stream URLs are never exposed to clients. `Http/Controllers/Front/Strea
 
 ### GeoIp and Localized Discovery
 
-`Services/GeoIp/` (built on `geoip2`) resolves visitor location for localized discovery and proximity station ranking (`ProximityStationResolver`). The MaxMind database is refreshed by `UpdateGeoIpDatabaseJob` and the scheduled `radio:update-geoip` command (Tue/Fri 04:00 UTC); admin endpoints live in `Admin/GeoIpAdminController.php`.
+`Services/GeoIp/` (built on `geoip2`) resolves visitor location for localized discovery and proximity station ranking (`ProximityStationResolver`). The Top Chart cache is proactively rebuilt by `Console/Commands/WarmTopChartCommand.php` (`radio:warm-top-chart {--limit=40} {--force}`, skipped when the Top Chart plugin is disabled). The MaxMind database is refreshed by `UpdateGeoIpDatabaseJob` and the scheduled `radio:update-geoip` command (Tue/Fri 04:00 UTC); admin endpoints live in `Admin/GeoIpAdminController.php`.
 
 ### Realtime Metadata Transport
 
