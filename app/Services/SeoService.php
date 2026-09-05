@@ -13,6 +13,23 @@ use Modules\Radio\Models\RadioStation;
 class SeoService
 {
     /**
+     * Request-scoped memo of setting lookups to avoid re-querying the same
+     * setting key several times per page render. Each HTTP request is its own
+     * PHP process, so the cache never grows stale within a request.
+     *
+     * @var array<string, string|null>
+     */
+    private static array $settingCache = [];
+
+    /**
+     * Read a setting once per request, cached for subsequent reads.
+     */
+    protected static function setting(string $key, ?string $default = null): ?string
+    {
+        return self::$settingCache[$key] ??= Setting::get($key, $default);
+    }
+
+    /**
      * Share SEO view variables for the application homepage.
      *
      * @param  Collection<int, RadioStation>|null  $featuredStations
@@ -21,19 +38,19 @@ class SeoService
     public static function forHome(?Collection $featuredStations = null, ?Collection $latestStations = null): void
     {
         $appUrl = self::getAuthoritativeAppUrl();
-        $siteTitle = Setting::get('site_title', config('app.name', 'xLocal'));
+        $siteTitle = self::setting('site_title', config('app.name', 'xLocal'));
 
-        $seoTitle = Setting::get('radio_seo_default_title')
+        $seoTitle = self::setting('radio_seo_default_title')
             ?: "{$siteTitle} - Dengarkan Radio Streaming Indonesia Terlengkap & Live";
 
-        $seoDescription = Setting::get('radio_seo_default_description')
+        $seoDescription = self::setting('radio_seo_default_description')
             ?: 'Dengarkan siaran live streaming radio favorit dari seluruh kota di Indonesia secara gratis. Streaming lancar, suara jernih, dan pilihan stasiun terlengkap di xLocal.';
 
-        $seoKeywords = Setting::get('radio_seo_meta_keywords', 'radio streaming, radio indonesia, live radio, radio online, xlocal');
-        $seoOgImage = self::resolveOgImage(Setting::get('radio_seo_default_og_image'));
+        $seoKeywords = self::setting('radio_seo_meta_keywords', 'radio streaming, radio indonesia, live radio, radio online, xlocal');
+        $seoOgImage = self::resolveOgImage(self::setting('radio_seo_default_og_image'));
         $canonicalUrl = $appUrl.'/';
 
-        $siteIcon = Setting::get('site_icon');
+        $siteIcon = self::setting('site_icon');
         $logoUrl = $siteIcon ? url($siteIcon) : ($seoOgImage ?: null);
 
         $jsonLd = [
@@ -80,7 +97,7 @@ class SeoService
     public static function forStation(RadioStation $station): void
     {
         $appUrl = self::getAuthoritativeAppUrl();
-        $siteTitle = Setting::get('site_title', config('app.name', 'xLocal'));
+        $siteTitle = self::setting('site_title', config('app.name', 'xLocal'));
         $canonicalUrl = $station->publicUrl();
 
         // 1. Detect active track from metadata cache if available
@@ -113,7 +130,7 @@ class SeoService
         }
 
         // 4. Resolve og:image
-        $rawImage = $station->banner_url ?: ($station->cover_url ?: ($station->logo_url ?: Setting::get('radio_seo_default_og_image', '')));
+        $rawImage = $station->banner_url ?: ($station->cover_url ?: ($station->logo_url ?: self::setting('radio_seo_default_og_image', '')));
         $seoOgImage = self::resolveOgImage($rawImage);
 
         // 5. Keywords
@@ -124,12 +141,12 @@ class SeoService
             $station->genre ? "radio {$station->genre}" : null,
             'radio streaming',
             'live streaming',
-            Setting::get('radio_seo_meta_keywords'),
+            self::setting('radio_seo_meta_keywords'),
         ]);
         $seoKeywords = implode(', ', array_unique($keywords));
 
         // 6. Schema.org JSON-LD
-        $rawLogo = $station->logo_url ?: Setting::get('site_icon');
+        $rawLogo = $station->logo_url ?: self::setting('site_icon');
         $logoUrl = self::resolveOgImage($rawLogo);
 
         $jsonLd = [
@@ -213,8 +230,8 @@ class SeoService
         ?int $total = null,
     ): void {
         $appUrl = self::getAuthoritativeAppUrl();
-        $siteTitle = Setting::get('site_title', config('app.name', 'xLocal'));
-        $seoOgImage = self::resolveOgImage(Setting::get('radio_seo_default_og_image'));
+        $siteTitle = self::setting('site_title', config('app.name', 'xLocal'));
+        $seoOgImage = self::resolveOgImage(self::setting('radio_seo_default_og_image'));
 
         // If on the /stations directory route without query parameters
         if (request()->routeIs('stations') && empty($query) && empty($city) && empty($genre)) {
@@ -275,7 +292,7 @@ class SeoService
         self::share([
             'seoTitle' => $seoTitle,
             'seoDescription' => $seoDescription,
-            'seoKeywords' => Setting::get('radio_seo_meta_keywords', 'discover radio, radio streaming, cari radio'),
+            'seoKeywords' => self::setting('radio_seo_meta_keywords', 'discover radio, radio streaming, cari radio'),
             'seoOgImage' => $seoOgImage,
             'seoOgType' => 'website',
             'seoCanonical' => $canonicalUrl,
@@ -295,14 +312,14 @@ class SeoService
         string $robots = 'index, follow',
     ): void {
         $appUrl = self::getAuthoritativeAppUrl();
-        $siteTitle = Setting::get('site_title', config('app.name', 'xLocal'));
+        $siteTitle = self::setting('site_title', config('app.name', 'xLocal'));
         $canonicalUrl = $canonicalPath ? $appUrl.'/'.ltrim($canonicalPath, '/') : $appUrl.'/'.ltrim(request()->path(), '/');
 
         self::share([
             'seoTitle' => "{$title} - {$siteTitle}",
             'seoDescription' => $description,
-            'seoKeywords' => Setting::get('radio_seo_meta_keywords', 'radio, live streaming'),
-            'seoOgImage' => self::resolveOgImage(Setting::get('radio_seo_default_og_image')),
+            'seoKeywords' => self::setting('radio_seo_meta_keywords', 'radio, live streaming'),
+            'seoOgImage' => self::resolveOgImage(self::setting('radio_seo_default_og_image')),
             'seoOgType' => 'website',
             'seoCanonical' => $canonicalUrl,
             'seoUrl' => $canonicalUrl,

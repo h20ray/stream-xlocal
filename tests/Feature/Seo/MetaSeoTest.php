@@ -140,11 +140,14 @@ class MetaSeoTest extends TestCase
 
     public function test_robots_txt_contains_sitemap_directive_and_protected_routes(): void
     {
-        $robotsContent = file_get_contents(public_path('robots.txt'));
+        $response = $this->get('/robots.txt');
 
-        $this->assertIsString($robotsContent);
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'text/plain; charset=utf-8');
+        $robotsContent = (string) $response->getContent();
+
         $this->assertStringContainsString('Allow: /', $robotsContent);
-        $this->assertStringContainsString('Sitemap: https://xlocal.id/sitemap.xml', $robotsContent);
+        $this->assertStringContainsString('Sitemap: '.url('/sitemap.xml'), $robotsContent);
         $this->assertStringContainsString('Disallow: /admin/', $robotsContent);
         $this->assertStringContainsString('Disallow: /partner/', $robotsContent);
     }

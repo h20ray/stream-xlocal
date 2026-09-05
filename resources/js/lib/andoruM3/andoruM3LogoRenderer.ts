@@ -32,8 +32,15 @@ export function renderLogoOverlay(
             img.width > 0 ||
             img.height > 0)
     ) {
-        imgW = imgW || imgH || 512;
-        imgH = imgH || imgW || 512;
+        // Default only the missing axis instead of copying the known one,
+        // which would fabricate a square and distort the logo's aspect ratio.
+        if (!imgW) {
+            imgW = 512;
+        }
+
+        if (!imgH) {
+            imgH = 512;
+        }
     }
 
     if (!imgW || !imgH) {
