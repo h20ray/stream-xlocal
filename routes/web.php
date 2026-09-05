@@ -52,6 +52,7 @@ Route::withoutMiddleware([
 });
 
 use App\Http\Controllers\PwaController;
+use App\Http\Controllers\RobotsController;
 
 // PWA routes
 Route::get('manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
@@ -64,5 +65,16 @@ Route::get('offline', [PwaController::class, 'offline'])->name('pwa.offline');
 // PTCG convenience redirect routes
 Route::redirect('packs', '/ptcg/packs');
 Route::redirect('binder', '/ptcg/binder');
+
+use App\Http\Controllers\SitemapController;
+
+// Sitemap XML routes
+Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+Route::get('sitemap-static.xml', [SitemapController::class, 'staticPages'])->name('sitemap.static');
+Route::get('sitemap-categories.xml', [SitemapController::class, 'categories'])->name('sitemap.categories');
+Route::get('sitemap-stations.xml', [SitemapController::class, 'stations'])->name('sitemap.stations');
+
+// robots.txt served dynamically so the sitemap directive follows config('app.url')
+Route::get('robots.txt', RobotsController::class)->name('robots');
 
 Route::fallback(RouteAliasController::class);

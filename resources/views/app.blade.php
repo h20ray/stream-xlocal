@@ -40,28 +40,45 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta id="pwa-apple-title" name="apple-mobile-web-app-title" content="{{ $pwaTitle ?? $siteTitle ?? config('app.name', 'Stream xLocal') }}">
 
+        @php
+            $gscCode = \App\Models\Setting::get('google_search_console_verification', config('services.google.site_verification'));
+        @endphp
+        @if(!empty($gscCode))
+        <meta name="google-site-verification" content="{{ $gscCode }}">
+        @endif
+        <link rel="canonical" href="{{ $seoCanonical ?? $seoUrl ?? request()->url() }}">
+        <meta name="robots" content="{{ $seoRobots ?? 'index, follow' }}">
+
         <!-- SEO Metadata -->
-        <meta name="description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        <meta name="description" content="{{ $seoDescription ?? 'Dengarkan siaran live streaming radio favorit dari seluruh kota di Indonesia secara gratis di xLocal.' }}">
         @if(!empty($seoKeywords))
         <meta name="keywords" content="{{ $seoKeywords }}">
         @endif
 
         <!-- Open Graph / Facebook -->
-        <meta property="og:type" content="website">
-        <meta property="og:url" content="{{ $seoUrl ?? request()->url() }}">
+        <meta property="og:type" content="{{ $seoOgType ?? 'website' }}">
+        <meta property="og:site_name" content="{{ $siteTitle ?? 'xLocal' }}">
+        <meta property="og:locale" content="{{ str_replace('-', '_', app()->getLocale()) }}">
+        <meta property="og:url" content="{{ $seoCanonical ?? $seoUrl ?? request()->url() }}">
         <meta property="og:title" content="{{ $seoTitle ?? $siteTitle ?? config('app.name') }}">
-        <meta property="og:description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        <meta property="og:description" content="{{ $seoDescription ?? 'Dengarkan siaran live streaming radio favorit dari seluruh kota di Indonesia secara gratis di xLocal.' }}">
         @if(!empty($seoOgImage))
         <meta property="og:image" content="{{ $seoOgImage }}">
         @endif
 
         <!-- Twitter -->
         <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:url" content="{{ $seoUrl ?? request()->url() }}">
+        <meta name="twitter:url" content="{{ $seoCanonical ?? $seoUrl ?? request()->url() }}">
         <meta name="twitter:title" content="{{ $seoTitle ?? $siteTitle ?? config('app.name') }}">
-        <meta name="twitter:description" content="{{ $seoDescription ?? 'Listen to live radio stations' }}">
+        <meta name="twitter:description" content="{{ $seoDescription ?? 'Dengarkan siaran live streaming radio favorit dari seluruh kota di Indonesia secara gratis di xLocal.' }}">
         @if(!empty($seoOgImage))
         <meta name="twitter:image" content="{{ $seoOgImage }}">
+        @endif
+
+        @if(!empty($seoJsonLd))
+        <script type="application/ld+json">
+            {!! json_encode($seoJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+        </script>
         @endif
 
         @fonts
@@ -104,14 +121,23 @@
         </div>
 
         <noscript>
-            <div style="padding: 24px; text-align: center; font-family: system-ui, -apple-system, sans-serif;">
-                <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 8px;">xLocal</h1>
-                <p style="font-size: 16px; color: #64748b; margin-bottom: 16px;">
-                    Listen to live radio stations across Indonesia. Discover streaming music, talk shows, and local broadcasts.
+            <div style="padding: 24px; text-align: center; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc;">
+                <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 8px;">xLocal - Radio Streaming Indonesia</h1>
+                <p style="font-size: 16px; color: #94a3b8; max-width: 640px; margin: 0 auto 16px;">
+                    Dengarkan siaran langsung ribuan radio streaming di seluruh Indonesia secara gratis dengan audio jernih.
                 </p>
-                <p style="font-size: 14px;">
-                    <a href="/privacy" style="color: #4f46e5; text-decoration: underline;">Privacy Policy</a> &bull;
-                    <a href="/terms" style="color: #4f46e5; text-decoration: underline;">Terms of Service</a>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; font-size: 14px;">
+                    <a href="/discover" style="color: #38bdf8; text-decoration: underline;">Jelajahi Stasiun</a> &bull;
+                    <a href="/stations" style="color: #38bdf8; text-decoration: underline;">Direktori Radio</a> &bull;
+                    <a href="/city/jakarta" style="color: #38bdf8; text-decoration: underline;">Jakarta</a> &bull;
+                    <a href="/city/bandung" style="color: #38bdf8; text-decoration: underline;">Bandung</a> &bull;
+                    <a href="/city/surabaya" style="color: #38bdf8; text-decoration: underline;">Surabaya</a> &bull;
+                    <a href="/genre/pop" style="color: #38bdf8; text-decoration: underline;">Pop</a> &bull;
+                    <a href="/genre/dangdut" style="color: #38bdf8; text-decoration: underline;">Dangdut</a>
+                </div>
+                <p style="font-size: 13px; color: #64748b;">
+                    <a href="/privacy" style="color: #94a3b8; text-decoration: underline;">Privacy Policy</a> &bull;
+                    <a href="/terms" style="color: #94a3b8; text-decoration: underline;">Terms of Service</a>
                 </p>
             </div>
         </noscript>

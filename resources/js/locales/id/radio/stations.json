@@ -177,6 +177,7 @@
     "m3_comp_radial_sunburst": "Pancaran Matahari",
     "m3_comp_topographic_contour": "Garis Kontur Topografi",
     "m3_composition_style": "Gaya Komposisi",
+    "m3_cors_export_failed": "Tidak dapat mengekspor dengan gambar cross-origin eksternal. Silakan unggah gambar secara langsung.",
     "m3_custom_seed_color": "Warna asal kustom",
     "m3_dark_mode": "Gelap",
     "m3_download_webp": "Unduh WebP",

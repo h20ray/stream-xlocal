@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Modules\Radio\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
+use App\Services\SeoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Http\Resources\StationResource;
@@ -70,6 +69,8 @@ class RadioController extends Controller
 
         // 4. Soft-Selling Interleaving: Blends priority stations naturally with general stations
         $blended = $this->blendStationsSoftSelling($priorityStations, $generalStations, 48);
+
+        SeoService::forHome($priorityStations, $generalStations);
 
         return Inertia::render('front/Home', [
             'stations' => StationResource::collection($blended)->resolve(),
@@ -139,11 +140,19 @@ class RadioController extends Controller
             ->withCount('followers');
 
         if ($request->filled('city')) {
-            $query->where('city', $request->input('city'));
+            $city = trim((string) $request->input('city'));
+            $query->where(function (Builder $q) use ($city) {
+                $q->whereRaw('LOWER(city) = ?', [strtolower($city)])
+                    ->orWhere('city', 'like', "%{$city}%");
+            });
         }
 
         if ($request->filled('genre')) {
-            $query->where('genre', $request->input('genre'));
+            $genre = trim((string) $request->input('genre'));
+            $query->where(function (Builder $q) use ($genre) {
+                $q->whereRaw('LOWER(genre) = ?', [strtolower($genre)])
+                    ->orWhere('genre', 'like', "%{$genre}%");
+            });
         }
 
         if ($request->filled('country')) {
@@ -211,8 +220,12 @@ class RadioController extends Controller
             ->get()
             ->toArray();
 
-        $siteTitle = Setting::get('site_title', config('app.name'));
-        View::share('seoTitle', __('Discover Radio Stations').' - '.$siteTitle);
+        SeoService::forDiscover(
+            city: $request->input('city'),
+            genre: $request->input('genre'),
+            query: $request->input('q'),
+            total: $stations->total(),
+        );
 
         return Inertia::render('front/Discover', [
             'stations' => StationResource::collection($stations),
@@ -222,6 +235,26 @@ class RadioController extends Controller
             'detectedLocation' => $detectedLocation,
             'isLoading' => false,
         ]);
+    }
+
+    /**
+     * Display the radio discover page filtered by a specific city (SEO Directory Hub).
+     */
+    public function city(Request $request, string $city, GeoIpService $geoIpService): Response
+    {
+        $request->merge(['city' => $city]);
+
+        return $this->discover($request, $geoIpService);
+    }
+
+    /**
+     * Display the radio discover page filtered by a specific genre (SEO Directory Hub).
+     */
+    public function genre(Request $request, string $genre, GeoIpService $geoIpService): Response
+    {
+        $request->merge(['genre' => $genre]);
+
+        return $this->discover($request, $geoIpService);
     }
 
     /**

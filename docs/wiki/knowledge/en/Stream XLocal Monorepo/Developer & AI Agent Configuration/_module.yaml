@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: dev_config
+title: Developer & AI Agent Configuration
+scope:
+    - .github/
+    - .agents/
+    - .claude/
+    - .codex/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,6 +1,6 @@
 ---
 name: i18n
-description: 'ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/languages/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure.'
+description: 'ACTIVATE when creating or editing any Vue component, Blade template, or PHP file that contains user-visible text. Trigger on: any new UI text, labels, buttons, headings, placeholders, alerts, toasts, descriptions, alt text, or computed properties returning display strings. Also activate when the user says: translation, i18n, locale, language, Indonesian, English, or mentions resources/js/locales/. This skill enforces the no-hardcoded-strings rule and the namespaced translation file structure.'
 license: MIT
 metadata:
     author: project
@@ -12,35 +12,36 @@ All user-visible text must use `t("key")` or `$t("key")` — no raw strings in t
 
 ## File Structure (Namespaced, Two Locales)
 
-Translations are split into per-namespace files — **never** a single monolithic JSON.
+Translations live under `resources/js/locales/` (loaded by `resources/js/lib/i18n.ts`, which globs `../locales/*/*.json` and `../locales/*/*/*.json`) — **never** a single monolithic JSON.
 
 ```
-resources/js/languages/
+resources/js/locales/
   en/                   ← English (source / fallback)
-    menu.json
-    label.json
-    button.json
-    attendance.json
-    message.json
-    ... (44 namespace files)
-  id/                   ← Indonesian
-    menu.json           ← same set of files, matching keys
+    auth.json  banner.json  common.json  dashboard.json  front.json
+    menu.json  partner.json player.json  profile.json  ptcg.json
+    reward.json rewards.json settings.json users.json xpet.json
+    radio/            ← sub-namespaces for the radio domain
+      admin.json  analytics.json  categories.json  imports.json
+      integrations.json  monitoring.json  plugins.json  settings.json  stations.json
+  id/                   ← Indonesian — same set of files, matching keys
 ```
 
-Key format: **`$t('namespace.key')`**. The first segment before `.` is the filename (`{namespace}.json`), the rest is the JSON path into that file. Examples:
+Key format: **`$t('namespace.key')`**. The first segment before `.` is the filename (`{namespace}.json`); when it matches the `radio/` subfolder, the second segment is the file inside `radio/`; the rest is the JSON path into that file. Two-level namespaces resolve as `namespace.subnamespace.key` → `en/namespace/subnamespace.json`.
 
-| `$t()` call                           | File resolved        | JSON path                |
-| ------------------------------------- | -------------------- | ------------------------ |
-| `$t('menu.home')`                     | `en/menu.json`       | `.home`                  |
-| `$t('attendance.help.overview')`      | `en/attendance.json` | `.help.overview`         |
-| `$t('cog_help.ingredients.faqs.0.q')` | `en/cog_help.json`   | `.ingredients.faqs[0].q` |
+| `$t()` call                     | File resolved              | JSON path        |
+| ------------------------------- | -------------------------- | ---------------- |
+| `$t('menu.home')`               | `en/menu.json`             | `.home`          |
+| `$t('radio.plugins.top_chart')` | `en/radio/plugins.json`    | `.top_chart`     |
+| `$t('xpet.dock.title')`         | `en/xpet.json`             | `.dock.title`    |
 
 ## Adding a New Key
 
-1. Identify the correct namespace file (e.g., `button.json` for action labels, `label.json` for field labels, `message.json` for user-facing messages/toasts).
-2. Add the key to **both** `en/{namespace}.json` and `id/{namespace}.json` in the same change.
+1. Identify the correct namespace file (e.g. `front.json` for public pages, `radio/{domain}.json` for radio admin domains, `xpet.json` for the XPet module).
+2. Add the key to **both** `en/{namespace}.json` and `id/{namespace}.json` (and both `en/radio/{domain}.json` + `id/radio/{domain}.json` for radio keys) in the same change.
 3. Keys within each file are **alphabetically sorted**. Insert the new key at the correct position.
 4. Use the key with the namespace prefix: `$t('namespace.new_key')`.
+
+Note: both `reward.json` (admin-facing strings, used by `useListeningSession.ts`) and `rewards.json` (hub/nav strings) exist — check which one the surrounding code uses before adding keys; do not mix them up.
 
 ## Verification Gate — Audit Before Marking Done
 
