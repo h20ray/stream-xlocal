@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { Image, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -110,26 +111,21 @@ function reorderBanners(idA: number, idB: number) {
 
         <div class="space-y-6 p-6">
             <!-- Header -->
-            <div class="flex items-start justify-between">
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
+            <AdminPageHeader
+                :title="$t('banner.banners.page_title')"
+                :description="$t('banner.banners.manage_subtitle')"
+            >
+                <template #actions>
+                    <Button
+                        id="add-banner-btn"
+                        :disabled="isAtLimit"
+                        @click="openAdd"
                     >
-                        {{ $t('banner.banners.page_title') }}
-                    </h1>
-                    <p class="text-muted-foreground">
-                        {{ $t('banner.banners.manage_subtitle') }}
-                    </p>
-                </div>
-                <Button
-                    id="add-banner-btn"
-                    :disabled="isAtLimit"
-                    @click="openAdd"
-                >
-                    <Plus class="size-4" />
-                    {{ $t('banner.banners.add') }}
-                </Button>
-            </div>
+                        <Plus class="size-4" />
+                        {{ $t('banner.banners.add') }}
+                    </Button>
+                </template>
+            </AdminPageHeader>
 
             <!-- Limit warning -->
             <p v-if="isAtLimit" class="text-sm text-amber-500">

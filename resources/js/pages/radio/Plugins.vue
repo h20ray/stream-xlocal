@@ -14,6 +14,7 @@ import {
     Zap,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -200,16 +201,10 @@ function triggerManualProbe(): void {
     <Head :title="$t('radio.plugins.page_title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.plugins.page_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('radio.plugins.page_subtitle') }}
-                </p>
-            </div>
-        </div>
+        <AdminPageHeader
+            :title="$t('radio.plugins.page_title')"
+            :description="$t('radio.plugins.page_subtitle')"
+        />
 
         <div class="grid gap-6 md:grid-cols-2">
             <!-- Station Metadata Harvester Card -->

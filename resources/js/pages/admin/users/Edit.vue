@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, Check, Shield } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,29 +54,18 @@ const submit = () => {
 
         <div class="space-y-6 p-6">
             <!-- Header Section with Top-Right Action -->
-            <div
-                class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between"
+            <AdminPageHeader
+                :title="t('users.edit_user')"
+                :description="`${props.user.name} (${props.user.email})`"
             >
-                <div class="flex items-center gap-3">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1
-                                class="text-3xl font-bold tracking-tight text-foreground"
-                            >
-                                {{ t('users.edit_user') }}
-                            </h1>
-                            <Badge
-                                v-if="props.user.is_current_user"
-                                variant="outline"
-                                >{{ t('users.you') }}</Badge
-                            >
-                        </div>
-                        <p class="text-sm text-muted-foreground">
-                            {{ props.user.name }} ({{ props.user.email }})
-                        </p>
-                    </div>
-                </div>
-                <div class="flex gap-2">
+                <template #title-extra>
+                    <Badge
+                        v-if="props.user.is_current_user"
+                        variant="outline"
+                        >{{ t('users.you') }}</Badge
+                    >
+                </template>
+                <template #actions>
                     <Button as-child variant="outline" class="shadow-sm">
                         <Link :href="index.url()">
                             <ArrowLeft class="mr-2 size-4" />
@@ -94,8 +84,8 @@ const submit = () => {
                                 : t('users.save_changes')
                         }}
                     </Button>
-                </div>
-            </div>
+                </template>
+            </AdminPageHeader>
 
             <form @submit.prevent="submit" class="space-y-6">
                 <!-- Account Details -->

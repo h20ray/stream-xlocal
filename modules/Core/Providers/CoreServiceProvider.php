@@ -26,7 +26,39 @@ class CoreServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->registerSidebarMenu();
+    }
+
+    /**
+     * Register the core admin settings group in the sidebar MenuRegistry.
+     * Groups from feature modules (Radio, Banner, ...) register themselves
+     * through their own service providers; this group renders last.
+     */
+    protected function registerSidebarMenu(): void
+    {
+        $menu = $this->app->make(MenuRegistry::class);
+
+        $menu->group('settings', label: 'menu.settings', icon: 'settings', order: 10);
+
+        $menu->register('settings', [
+            'title' => 'menu.general',
+            'route' => 'admin.settings.general.edit',
+        ]);
+
+        $menu->register('settings', [
+            'title' => 'menu.theme',
+            'route' => 'admin.settings.theme.edit',
+        ]);
+
+        $menu->register('settings', [
+            'title' => 'menu.pwa',
+            'route' => 'admin.settings.pwa.edit',
+        ]);
+
+        $menu->register('settings', [
+            'title' => 'menu.users',
+            'route' => 'admin.users.index',
+        ]);
     }
 
     /**

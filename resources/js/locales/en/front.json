@@ -123,7 +123,6 @@
         "checking_location": "Checking Location...",
         "checking_location_desc": "Please wait while we check your distance to the station.",
         "copy_stream": "Copy Stream URL",
-        "debug_title_effect": "Preview title text effect (debug only)",
         "distance_info": "Distance: {distance}m (Allowed: {allowed}m)",
         "flagship_badge": "Headquarters",
         "follow": "Follow",

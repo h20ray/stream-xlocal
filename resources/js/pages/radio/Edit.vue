@@ -2,6 +2,7 @@
 import { Head, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminTabNav from '@/components/AdminTabNav.vue';
 import { Button } from '@/components/ui/button';
 import { useDateFormatter } from '@/composables/useDateFormatter';
 import AndoruM3ExpressiveStudio from '@/pages/radio/components/AndoruM3ExpressiveStudio.vue';
@@ -55,15 +56,15 @@ const page = usePage();
 const siteSettings = computed(() => (page.props as any).siteSettings || {});
 
 const tabs = [
-    { id: 'general', name: t('radio.stations.tab_general') },
-    { id: 'streaming', name: t('radio.stations.tab_streaming') },
-    { id: 'metadata', name: t('radio.stations.tab_metadata') },
-    { id: 'lyrics', name: t('radio.stations.tab_lyrics') },
-    { id: 'seo', name: t('radio.stations.tab_seo') },
-    { id: 'automation', name: t('radio.stations.automation_settings') },
-    { id: 'monitoring', name: t('radio.stations.monitoring_panel') },
-    { id: 'advanced', name: t('radio.stations.tab_advanced') },
-    { id: 'premium', name: t('radio.stations.tab_premium') },
+    { id: 'general', label: t('radio.stations.tab_general') },
+    { id: 'streaming', label: t('radio.stations.tab_streaming') },
+    { id: 'metadata', label: t('radio.stations.tab_metadata') },
+    { id: 'lyrics', label: t('radio.stations.tab_lyrics') },
+    { id: 'seo', label: t('radio.stations.tab_seo') },
+    { id: 'automation', label: t('radio.stations.automation_settings') },
+    { id: 'monitoring', label: t('radio.stations.monitoring_panel') },
+    { id: 'advanced', label: t('radio.stations.tab_advanced') },
+    { id: 'premium', label: t('radio.stations.tab_premium') },
 ];
 
 const activeTab = ref('general');
@@ -91,17 +92,9 @@ function updateUrlTab(id: string) {
     window.history.replaceState({}, '', url.toString());
 }
 
-function selectTab(id: string, event?: Event) {
+function selectTab(id: string) {
     activeTab.value = id;
     updateUrlTab(id);
-
-    if (event?.currentTarget) {
-        (event.currentTarget as HTMLElement).scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center',
-        });
-    }
 }
 
 onMounted(() => {
@@ -166,24 +159,14 @@ const {
 
         <!-- Sticky Horizontal Tab Navigation Bar -->
         <div
-            class="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 pb-2 backdrop-blur"
+            class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-background/95 pb-2 backdrop-blur"
         >
-            <div class="no-scrollbar flex overflow-x-auto">
-                <button
-                    v-for="tab in tabs"
-                    :key="tab.id"
-                    type="button"
-                    class="shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors"
-                    :class="[
-                        activeTab === tab.id
-                            ? 'border-primary font-semibold text-primary'
-                            : 'border-transparent text-muted-foreground hover:text-foreground',
-                    ]"
-                    @click="selectTab(tab.id, $event)"
-                >
-                    {{ tab.name }}
-                </button>
-            </div>
+            <AdminTabNav
+                class="flex-1"
+                :tabs="tabs"
+                :active="activeTab"
+                @change="selectTab"
+            />
 
             <Button
                 size="sm"

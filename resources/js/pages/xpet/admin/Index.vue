@@ -9,6 +9,10 @@ import {
     RotateCcw,
 } from '@lucide/vue';
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import AdminTabNav from '@/components/AdminTabNav.vue';
 import { Button } from '@/components/ui/button';
 import TabCosmetics from '@/pages/xpet/admin/tabs/TabCosmetics.vue';
 import TabListeners from '@/pages/xpet/admin/tabs/TabListeners.vue';
@@ -40,6 +44,20 @@ const activeTab = ref<
 const liveStats = ref(props.initialStats);
 const isRefreshing = ref(false);
 
+const { t } = useI18n();
+
+const tabs = [
+    { id: 'overview', label: t('xpet.admin.tabs.overview'), icon: BarChart3 },
+    { id: 'listeners', label: t('xpet.admin.tabs.listeners'), icon: Users },
+    { id: 'cosmetics', label: t('xpet.admin.tabs.cosmetics'), icon: Shirt },
+    { id: 'quests', label: t('xpet.admin.tabs.quests'), icon: Radio },
+    { id: 'settings', label: t('xpet.admin.tabs.settings'), icon: Settings },
+];
+
+function setActiveTab(id: string) {
+    activeTab.value = id as typeof activeTab.value;
+}
+
 async function handleRefreshStats() {
     isRefreshing.value = true;
 
@@ -55,6 +73,8 @@ async function handleRefreshStats() {
                 liveStats.value = json.data;
             }
         }
+    } catch {
+        toast.error(t('common.error'));
     } finally {
         isRefreshing.value = false;
     }
@@ -66,88 +86,35 @@ async function handleRefreshStats() {
 
     <div class="space-y-6 p-6">
         <!-- Header with Title & Top-Right Refresh Action -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h1
-                    class="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+        <AdminPageHeader
+            :title="$t('xpet.admin.title')"
+            :description="$t('xpet.admin.subtitle')"
+        >
+            <template #actions>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="gap-1.5"
+                    :disabled="isRefreshing"
+                    @click="handleRefreshStats"
                 >
-                    {{ $t('xpet.admin.title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('xpet.admin.subtitle') }}
-                </p>
-            </div>
-
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="gap-1.5"
-                :disabled="isRefreshing"
-                @click="handleRefreshStats"
-            >
-                <RotateCcw
-                    class="size-3.5"
-                    :class="{ 'animate-spin': isRefreshing }"
-                />
-                {{ $t('common.actions.refresh') }}
-            </Button>
-        </div>
+                    <RotateCcw
+                        class="size-3.5"
+                        :class="{ 'animate-spin': isRefreshing }"
+                    />
+                    {{ $t('common.actions.refresh') }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <!-- Master Sub-navigation Bar -->
-        <div
-            class="flex items-center gap-1.5 overflow-x-auto border-b border-border/80 pb-2"
-        >
-            <Button
-                type="button"
-                size="sm"
-                :variant="activeTab === 'overview' ? 'default' : 'ghost'"
-                class="h-8 gap-1.5 text-xs font-semibold"
-                @click="activeTab = 'overview'"
-            >
-                <BarChart3 class="size-3.5" />
-                {{ $t('xpet.admin.tabs.overview') }}
-            </Button>
-            <Button
-                type="button"
-                size="sm"
-                :variant="activeTab === 'listeners' ? 'default' : 'ghost'"
-                class="h-8 gap-1.5 text-xs font-semibold"
-                @click="activeTab = 'listeners'"
-            >
-                <Users class="size-3.5" />
-                {{ $t('xpet.admin.tabs.listeners') }}
-            </Button>
-            <Button
-                type="button"
-                size="sm"
-                :variant="activeTab === 'cosmetics' ? 'default' : 'ghost'"
-                class="h-8 gap-1.5 text-xs font-semibold"
-                @click="activeTab = 'cosmetics'"
-            >
-                <Shirt class="size-3.5" />
-                {{ $t('xpet.admin.tabs.cosmetics') }}
-            </Button>
-            <Button
-                type="button"
-                size="sm"
-                :variant="activeTab === 'quests' ? 'default' : 'ghost'"
-                class="h-8 gap-1.5 text-xs font-semibold"
-                @click="activeTab = 'quests'"
-            >
-                <Radio class="size-3.5" />
-                {{ $t('xpet.admin.tabs.quests') }}
-            </Button>
-            <Button
-                type="button"
-                size="sm"
-                :variant="activeTab === 'settings' ? 'default' : 'ghost'"
-                class="h-8 gap-1.5 text-xs font-semibold"
-                @click="activeTab = 'settings'"
-            >
-                <Settings class="size-3.5" />
-                {{ $t('xpet.admin.tabs.settings') }}
-            </Button>
+        <div class="border-b border-border/80 pb-2">
+            <AdminTabNav
+                :tabs="tabs"
+                :active="activeTab"
+                @change="setActiveTab"
+            />
         </div>
 
         <!-- Tab Panels -->

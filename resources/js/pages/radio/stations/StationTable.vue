@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { Activity, ExternalLink } from '@lucide/vue';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { getPublicStationUrl } from '@/lib/stationUrl';
@@ -230,33 +230,17 @@ const emit = defineEmits<{
         </table>
 
         <!-- Pagination Controls Footer -->
-        <div
+        <AdminTablePagination
             v-if="props.meta && props.meta.last_page > 1"
-            class="flex flex-col items-center justify-between gap-4 border-t border-border px-4 py-3 text-xs sm:flex-row"
-        >
-            <div class="text-muted-foreground">
-                Showing page {{ props.meta.current_page }} of
-                {{ props.meta.last_page }} ({{ props.meta.total }} total
-                stations)
-            </div>
-            <div class="flex items-center gap-1">
-                <Component
-                    :is="link.url ? Link : 'span'"
-                    v-for="(link, idx) in props.meta.links"
-                    :key="idx"
-                    :href="link.url || '#'"
-                    class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2.5 font-medium transition-colors select-none"
-                    :class="{
-                        'border-primary bg-primary text-primary-foreground':
-                            link.active,
-                        'border-border bg-card text-foreground hover:bg-muted':
-                            !link.active && link.url,
-                        'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
-                            !link.url,
-                    }"
-                    ><span v-html="link.label"
-                /></Component>
-            </div>
-        </div>
+            class="border-t border-border px-4 py-3"
+            :links="props.meta.links"
+            :label="
+                $t('radio.stations.pagination_summary', {
+                    current: props.meta.current_page,
+                    last: props.meta.last_page,
+                    total: props.meta.total,
+                })
+            "
+        />
     </div>
 </template>

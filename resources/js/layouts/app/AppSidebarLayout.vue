@@ -6,15 +6,6 @@ import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import DashboardFloatingPlayer from '@/components/DashboardFloatingPlayer.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
-import type { BreadcrumbItem } from '@/types';
-
-type Props = {
-    breadcrumbs?: BreadcrumbItem[];
-};
-
-withDefaults(defineProps<Props>(), {
-    breadcrumbs: () => [],
-});
 </script>
 
 <template>
@@ -22,7 +13,7 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar />
         <AppContent variant="sidebar" class="overflow-x-hidden">
             <OfflineBanner />
-            <AppSidebarHeader :breadcrumbs="breadcrumbs" />
+            <AppSidebarHeader />
             <slot />
         </AppContent>
         <DashboardFloatingPlayer />

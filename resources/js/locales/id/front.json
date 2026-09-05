@@ -123,7 +123,6 @@
         "checking_location": "Memeriksa Lokasi...",
         "checking_location_desc": "Mohon tunggu sementara kami memeriksa jarak Anda ke stasiun.",
         "copy_stream": "Salin URL Streaming",
-        "debug_title_effect": "Pratinjau efek teks judul (khusus debug)",
         "distance_info": "Jarak: {distance}m (Diizinkan: {allowed}m)",
         "flagship_badge": "Stasiun Induk",
         "follow": "Ikuti",
