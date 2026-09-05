@@ -45,8 +45,15 @@ export function extractPixelsAndTransparency(
             source.width > 0 ||
             source.height > 0)
     ) {
-        naturalWidth = naturalWidth || naturalHeight || 512;
-        naturalHeight = naturalHeight || naturalWidth || 512;
+        // Default only the missing axis instead of copying the known one,
+        // which would fabricate a square and skew the sampling ratio.
+        if (!naturalWidth) {
+            naturalWidth = 512;
+        }
+
+        if (!naturalHeight) {
+            naturalHeight = 512;
+        }
     }
 
     if (!naturalWidth || !naturalHeight) {

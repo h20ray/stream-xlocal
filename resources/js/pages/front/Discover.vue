@@ -190,39 +190,40 @@ const siteSettings = computed(
 const siteTitle = computed(() => siteSettings.value.site_title || 'xLocal');
 
 const pageTitle = computed(() => {
+    const titleCase = (value: string) =>
+        value.charAt(0).toUpperCase() + value.slice(1);
+
     if (props.filters.q) {
-        return `Cari: "${props.filters.q}" - ${siteTitle.value}`;
+        return t('front.discovery.search_title', {
+            query: props.filters.q,
+            site: siteTitle.value,
+        });
     }
 
     if (props.filters.city && !props.filters.genre) {
-        const cityTitle =
-            props.filters.city.charAt(0).toUpperCase() +
-            props.filters.city.slice(1);
-
-        return `Stasiun Radio di ${cityTitle} - Live Streaming | ${siteTitle.value}`;
+        return t('front.discovery.city_title', {
+            city: titleCase(props.filters.city),
+            site: siteTitle.value,
+        });
     }
 
     if (props.filters.genre && !props.filters.city) {
-        const genreTitle =
-            props.filters.genre.charAt(0).toUpperCase() +
-            props.filters.genre.slice(1);
-
-        return `Radio ${genreTitle} Indonesia - Streaming Online | ${siteTitle.value}`;
+        return t('front.discovery.genre_title', {
+            genre: titleCase(props.filters.genre),
+            site: siteTitle.value,
+        });
     }
 
     if (props.filters.city && props.filters.genre) {
-        const cityTitle =
-            props.filters.city.charAt(0).toUpperCase() +
-            props.filters.city.slice(1);
-        const genreTitle =
-            props.filters.genre.charAt(0).toUpperCase() +
-            props.filters.genre.slice(1);
-
-        return `Radio ${genreTitle} di ${cityTitle} - Live Streaming | ${siteTitle.value}`;
+        return t('front.discovery.city_genre_title', {
+            city: titleCase(props.filters.city),
+            genre: titleCase(props.filters.genre),
+            site: siteTitle.value,
+        });
     }
 
     if (page.url.startsWith('/stations')) {
-        return `Direktori Stasiun Radio Indonesia - Streaming Live | ${siteTitle.value}`;
+        return t('front.discovery.directory_title', { site: siteTitle.value });
     }
 
     return t('front.discovery.title');

@@ -2,6 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import StationProfileSkeleton from '@/components/skeleton/StationProfileSkeleton.vue';
 import { Card } from '@/components/ui/card';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
@@ -41,6 +42,7 @@ const props = withDefaults(
 
 const { state, play, pause, load, isStationPlaying, isStationLoading } =
     useXLocalPlayer();
+const { t } = useI18n();
 const isFollowed = ref(props.isFollowing);
 const isCurrentPlaying = computed(() => isStationPlaying(props.station.id));
 
@@ -66,6 +68,43 @@ const origin = computed(() => {
 const canonicalUrl = computed(
     () => origin.value + getPublicStationUrl(props.station),
 );
+const siteTitle = computed(() => siteSettings.value.site_title || 'xLocal');
+
+// Mirror SeoService::forStation's title priority so the SPA tab title matches
+// the SSR HTML after hydration: seo_title > now-playing track > location fallback.
+const seoTitle = computed(() => {
+    if (props.station.seo_title) {
+        return props.station.seo_title;
+    }
+
+    const trackTitle = props.station.metadata?.title;
+    const isNowPlaying =
+        !!trackTitle && trackTitle !== 'Offline' && trackTitle !== 'Unknown';
+
+    if (isNowPlaying) {
+        const nowPlaying = `${trackTitle} - ${props.station.metadata?.artist ?? ''}`;
+
+        return t('front.station.seo_now_playing_title', {
+            nowPlaying,
+            name: props.station.name,
+            site: siteTitle.value,
+        });
+    }
+
+    if (props.station.city) {
+        return t('front.station.seo_location_title', {
+            name: props.station.name,
+            city: props.station.city,
+            site: siteTitle.value,
+        });
+    }
+
+    return t('front.station.seo_fallback_title', {
+        name: props.station.name,
+        site: siteTitle.value,
+    });
+});
+
 const detailContainerRef = ref<HTMLElement | null>(null);
 
 function updateStationColor() {
@@ -247,12 +286,7 @@ function handleRequestClick(): void {
 <template>
     <div ref="detailContainerRef">
         <Head>
-            <title>
-                {{
-                    station.seo_title ||
-                    `${station.name} - Live Radio ${station.city || 'Indonesia'} | ${siteSettings.site_title || 'xLocal'}`
-                }}
-            </title>
+            <title>{{ seoTitle }}</title>
             <link rel="canonical" :href="canonicalUrl" />
             <meta
                 name="description"
