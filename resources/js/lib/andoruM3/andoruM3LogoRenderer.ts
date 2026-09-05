@@ -14,14 +14,34 @@ export function renderLogoOverlay(
     }
 
     const img = options.logoImage;
-    const imgW =
+    let imgW =
         img instanceof HTMLImageElement
             ? img.naturalWidth || img.width
             : img.width;
-    const imgH =
+    let imgH =
         img instanceof HTMLImageElement
             ? img.naturalHeight || img.height
             : img.height;
+
+    if (
+        (!imgW || !imgH) &&
+        img instanceof HTMLImageElement &&
+        img.complete &&
+        (img.naturalWidth > 0 ||
+            img.naturalHeight > 0 ||
+            img.width > 0 ||
+            img.height > 0)
+    ) {
+        // Default only the missing axis instead of copying the known one,
+        // which would fabricate a square and distort the logo's aspect ratio.
+        if (!imgW) {
+            imgW = 512;
+        }
+
+        if (!imgH) {
+            imgH = 512;
+        }
+    }
 
     if (!imgW || !imgH) {
         return;
@@ -62,6 +82,11 @@ export function renderLogoOverlay(
         ctx.shadowOffsetY = shadowOffsetY;
     }
 
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    try {
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    } catch {
+        // Suppress drawing error if image element is broken or invalid
+    }
+
     ctx.restore();
 }

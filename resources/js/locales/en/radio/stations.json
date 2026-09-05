@@ -177,6 +177,7 @@
     "m3_comp_radial_sunburst": "Radial Sunburst",
     "m3_comp_topographic_contour": "Topographic Curves",
     "m3_composition_style": "Composition Style",
+    "m3_cors_export_failed": "Cannot export with external cross-origin image. Please upload an image directly.",
     "m3_custom_seed_color": "Custom seed color",
     "m3_dark_mode": "Dark",
     "m3_download_webp": "Download WebP",

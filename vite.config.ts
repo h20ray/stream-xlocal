@@ -47,6 +47,7 @@ export default defineConfig({
                 'resources/js/app.ts',
                 'resources/js/maintenance.ts',
             ],
+            ssr: 'resources/js/ssr.ts',
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

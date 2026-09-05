@@ -1,5 +1,13 @@
 #!/bin/sh
 
+# Fail fast when the .claude skill mirror has drifted from the canonical .agents skills
+if [ -f "$(dirname "$0")/check-skills-sync.sh" ]; then
+    "$(dirname "$0")/check-skills-sync.sh" || {
+        echo "Commit aborted: run scripts/check-skills-sync.sh guidance and re-stage."
+        exit 1
+    }
+fi
+
 # Format staged PHP files with Pint
 STAGED_PHP=$(git diff --cached --name-only --diff-filter=d | grep '\.php$')
 if [ -n "$STAGED_PHP" ]; then

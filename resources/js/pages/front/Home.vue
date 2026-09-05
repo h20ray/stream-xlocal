@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BannerSlider from '@/components/BannerSlider.vue';
@@ -105,10 +105,28 @@ const allStations = computed(() => {
 
     return Array.from(unique.values());
 });
+
+const page = usePage();
+
+const origin = computed(() => {
+    if (typeof window !== 'undefined' && window.location.origin) {
+        return window.location.origin;
+    }
+
+    return (
+        ((page.props.siteSettings as Record<string, any>)?.app_url as string) ||
+        'https://xlocal.id'
+    );
+});
+
+const canonicalUrl = computed(() => `${origin.value}/`);
 </script>
 
 <template>
-    <Head :title="$t('front.nav.home')" />
+    <Head>
+        <title>{{ $t('front.nav.home') }}</title>
+        <link rel="canonical" :href="canonicalUrl" />
+    </Head>
 
     <div class="space-y-6">
         <!-- Banner Slider (with built-in fallback hero) -->

@@ -59,6 +59,7 @@ export interface StationProfile {
     slug: string;
     country: string | null;
     country_code: string | null;
+    city?: string | null;
     genre: string | null;
     description: string | null;
     stream_url: string;

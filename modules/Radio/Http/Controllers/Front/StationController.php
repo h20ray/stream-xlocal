@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Modules\Radio\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
+use App\Services\SeoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Actions\BuildStationProfileAction;
@@ -45,31 +44,7 @@ class StationController extends Controller
         }
 
         // 2. Build SEO sharing data
-        $siteTitle = Setting::get('site_title', config('app.name'));
-
-        $currentSong = ($cache && $cache->title && $cache->title !== 'Offline' && $cache->title !== 'Unknown')
-            ? "{$cache->title} - {$cache->artist}"
-            : null;
-
-        $defaultTitle = $currentSong
-            ? __(':song | Live on :station', ['song' => $currentSong, 'station' => $station->name])
-            : "{$station->name} - {$siteTitle}";
-
-        $seoTitle = $station->seo_title ?: $defaultTitle;
-        $seoDescription = $station->seo_description ?: ($station->description ?: Setting::get('radio_seo_default_description', 'Listen to live radio stations'));
-
-        $seoOgImage = $station->banner_url ?: ($station->cover_url ?: ($station->logo_url ?: Setting::get('radio_seo_default_og_image', '')));
-        if ($seoOgImage && ! str_starts_with($seoOgImage, 'http://') && ! str_starts_with($seoOgImage, 'https://')) {
-            $seoOgImage = url($seoOgImage);
-        }
-
-        $keywords = [$station->genre, Setting::get('radio_seo_meta_keywords', 'radio, streaming, live')];
-        $seoKeywords = implode(', ', array_filter($keywords));
-
-        View::share('seoTitle', $seoTitle);
-        View::share('seoDescription', $seoDescription);
-        View::share('seoOgImage', $seoOgImage);
-        View::share('seoKeywords', $seoKeywords);
+        SeoService::forStation($station);
 
         BuildStationProfileAction::sharePwaView($station);
 

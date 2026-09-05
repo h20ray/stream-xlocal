@@ -1,6 +1,6 @@
 ---
 name: modular-architecture
-description: Create or refactor this repository's modules and prevent monoliths. Activate for modules/* architecture, module.json manifests, module service providers, module routes or migrations, cross-module dependencies, module menus/config/tests, extracting oversized controllers/services/components, or deciding whether code belongs in Core, Banner, Radio, Reward, or the app shell.
+description: Create or refactor this repository's modules and prevent monoliths. Activate for modules/* architecture, module.json manifests, module service providers, module routes or migrations, cross-module dependencies, module menus/config/tests, extracting oversized controllers/services/components, or deciding whether code belongs in Core, Banner, Profile, Ptcg, Radio, Reward, XPet, or the app shell.
 ---
 
 # Modular Architecture
@@ -48,13 +48,36 @@ modules/
 │   ├── Providers/RadioServiceProvider.php
 │   ├── Routes/{web,front,partner,api}.php
 │   └── module.json
-└── Reward/
-    ├── Config/xlocal_reward.php
-    ├── Database/Migrations/
-    ├── Http, Models, Services
-    ├── Providers/RewardServiceProvider.php
+├── Reward/
+│   ├── Config/xlocal_reward.php
+│   ├── Database/Migrations/
+│   ├── Exceptions/, Http, Models, Services
+│   ├── Providers/RewardServiceProvider.php
+│   ├── Routes/{web,api}.php
+│   └── module.json
+├── Profile/
+│   ├── Database/Migrations/          (xlocal_user_profiles)
+│   ├── Http/, Models/XLocalUserProfile.php
+│   ├── Services/ (XLocalProfileAggregatorService, XLocalUsernameService,
+│   │              XLocalAvatarStorageService)
+│   ├── Providers/ProfileServiceProvider.php
+│   ├── Routes/web.php
+│   └── module.json
+├── Ptcg/
+│   ├── Config/xlocal-ptcg.php        (config key `xlocal-ptcg`)
+│   ├── Contracts/, Console/, Exceptions/, Resources/dataset/
+│   ├── Database/Migrations/          (cards, expansions, packs, user_cards, user_pack_stats)
+│   ├── Http/, Models/, Services/PackOpeningService.php
+│   ├── Providers/PtcgServiceProvider.php
+│   ├── Routes/web.php                (ptcg.binder, ptcg.packs.*, ptcg.currency.claim-daily)
+│   └── module.json                   (dependencies: Reward)
+└── XPet/
+    ├── Config/xpet.php               (e.g. daily_listening_reward_coins: 25)
+    ├── Database/Migrations/          (xpets, xpet_items)
+    ├── Http/, Models/, Services/ (XPetService, Gacha, Growth, Item, Quest, Admin)
+    ├── Providers/XPetServiceProvider.php
     ├── Routes/{web,api}.php
-    └── module.json
+    └── module.json                   (dependencies: Core, Reward)
 ```
 
 Vue pages are not colocated in PHP modules. Keep them in `resources/js/pages/{lowercase-module}/` and split feature subcomponents into domain subfolders instead of growing page monoliths. Module tests remain in the central `tests/Feature/{ModuleName}/` and `tests/Unit/{ModuleName}/` trees.
@@ -114,7 +137,7 @@ Use `boot()` for framework integration:
 
 Extract substantial domain behavior into focused actions, services, controllers, jobs, or managers. Do not turn a service provider into a catch-all module implementation.
 
-Radio has an internal plugin convention separate from top-level modules: it scans `modules/Radio/Plugins/*`, derives `Modules\Radio\Plugins\{PluginName}\{PluginName}ServiceProvider`, and gates registration with `radio.plugins.{lowercase-name}`. Do not generalize this into a repository-wide plugin API without explicit work to do so.
+Radio has an internal plugin convention separate from top-level modules: it scans `modules/Radio/Plugins/*`, derives `Modules\Radio\Plugins\{PluginName}\{PluginName}ServiceProvider`, and gates registration with `radio.plugins.{lowercase-name}`. That directory currently does not exist — zero radio plugins are installed; the scan is guarded by `is_dir`. Do not generalize this into a repository-wide plugin API without explicit work to do so.
 
 ## Routes
 
@@ -139,6 +162,8 @@ Place module defaults in `modules/{ModuleName}/Config/` and merge them during `r
 - Banner: file `banner.php`, key `banner`
 - Radio: file `radio.php`, key `radio`
 - Reward: file `xlocal_reward.php`, key `xlocal_reward`
+- Ptcg: file `xlocal-ptcg.php`, key `xlocal-ptcg`
+- XPet: file `xpet.php`, key `xpet`
 
 Core currently has no config or migrations. Do not create either unless the shared foundation genuinely owns the concern.
 
@@ -157,7 +182,7 @@ if ($this->app->bound(MenuRegistry::class)) {
 }
 ```
 
-Use named routes in registered items. `MenuRegistry::getGroups()` resolves `route` to `url`, preserves item registration order, and sorts groups by explicit numeric order with registration sequence as the stable tiebreaker. Existing explicit groups are Radio `1`, Banner `2`, and Reward `4`; inspect current registrations before selecting a new order.
+Use named routes in registered items. `MenuRegistry::getGroups()` resolves `route` to `url`, preserves item registration order, and sorts groups by explicit numeric order with registration sequence as the stable tiebreaker. Existing explicit groups are Radio `1`, Banner `2`, and Reward `4` (XPet registers items into the existing `reward` group at order 4 via `XPetServiceProvider`); inspect current registrations before selecting a new order. Ptcg and Profile register no menu entries.
 
 Menu titles are translation keys. `HandleInertiaRequests` shares the resolved groups as the `menu` Inertia prop, and `resources/js/components/AppSidebar.vue` translates group and item keys. Adding a new group may also require deliberate sidebar authorization/visibility and locale work; registration alone does not establish access control.
 
@@ -167,18 +192,24 @@ Use this observed dependency direction when placing code:
 
 ```text
 Core shared foundation
-├── Banner -> Core (MenuRegistry)
-├── Radio  -> Core (MenuRegistry)
-└── Reward -> Core (MenuRegistry)
-             Reward -> Radio (RadioStation)
+├── Banner  -> Core (MenuRegistry)
+├── Radio   -> Core (MenuRegistry)
+├── Reward  -> Core (MenuRegistry)
+│              Reward -> Radio (RadioStation)
+├── Profile -> Core
+├── Ptcg    -> Reward (coins via App\Services\Ptcg\RewardTrainerWallet
+│             consuming Modules\Reward\Services\XLocalRewardCurrencyService)
+└── XPet    -> Core (MenuRegistry), Reward (coins/exp)
+               XPet -> Reward menu group (registers items at reward order 4)
 
 App shell -> Core/Radio/Reward at integration points
 ```
 
 - Keep Core small and domain-neutral: discovery, registries, and genuinely shared helpers only.
-- Banner and Radio are sibling feature domains; neither currently imports the other.
+- Banner, Radio, Profile, and Ptcg are sibling feature domains; they do not import each other.
 - Reward is downstream of Radio because listening sessions belong to `Modules\Radio\Models\RadioStation`; tests reflect this dependency.
-- Do not make Radio depend back on Reward or create Banner/Radio cycles.
+- Do not make Radio depend back on Reward or create cycles between sibling domains.
+- The Ptcg -> Reward coin bridge lives in the app shell (`app/Services/Ptcg/RewardTrainerWallet.php`, registered in `AppServiceProvider`), not inside either module — keep it there unless deliberately relocating it with review.
 - The app shell currently composes module functionality in places such as Inertia shared props, PWA controllers/services, `User`, and the root database seeder. Keep these as narrow integration points; move feature behavior into its owning module.
 - A manifest's empty `dependencies` array does not negate a code-level dependency and currently cannot enforce one. When changing cross-module references, inspect imports and migration order and add focused integration coverage.
 

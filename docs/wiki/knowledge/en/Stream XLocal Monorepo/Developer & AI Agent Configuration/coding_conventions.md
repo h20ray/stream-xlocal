@@ -1,0 +1,3 @@
+- Each AI assistant gets its own top-level dot-directory (`.agents/`, `.claude/`, `.codex/`) so tool configs stay isolated.
+- Skill packs are organized as `<skill-name>/SKILL.md` with optional sibling `rules/*.md` files, and the Laravel best-practices pack is mirrored verbatim across `.agents/` and `.claude/` so every client ships its own copy.
+- CI workflows pin third-party actions by full commit SHA (e.g. `actions/checkout@9c091bb...`) rather than version tags, and declare explicit `permissions:` blocks per job.

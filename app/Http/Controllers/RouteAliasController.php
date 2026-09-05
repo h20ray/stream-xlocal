@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RouteAlias;
+use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -47,6 +48,7 @@ class RouteAliasController extends Controller
         $station->load(['metadataCache', 'activePromotions', 'galleryImages', 'taxonomies', 'category', 'routeAlias']);
         $station->loadCount('followers');
 
+        SeoService::forStation($station);
         BuildStationProfileAction::sharePwaView($station);
 
         $props = (new BuildStationProfileAction)->handle($station, $request);

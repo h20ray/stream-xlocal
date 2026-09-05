@@ -14,7 +14,7 @@ export interface StationUrlParams {
  * - Regular stations use the country-scoped URL: `/radio/{country}/{slug}`
  */
 export function getPublicStationUrl(station: StationUrlParams): string {
-    if (station.is_premium || station.isPremium) {
+    if (station.route_alias || station.is_premium || station.isPremium) {
         const alias =
             station.route_alias || station.custom_slug || station.slug;
 
