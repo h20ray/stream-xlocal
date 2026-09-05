@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -141,16 +142,11 @@ function resetToDefault() {
     <Head :title="t('settings.theme.title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between border-b pb-4">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ t('settings.theme.title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ t('settings.theme.description') }}
-                </p>
-            </div>
-            <div class="flex gap-2">
+        <AdminPageHeader
+            :title="t('settings.theme.title')"
+            :description="t('settings.theme.description')"
+        >
+            <template #actions>
                 <Button
                     type="button"
                     variant="outline"
@@ -171,8 +167,8 @@ function resetToDefault() {
                             : $t('common.actions.save')
                     }}
                 </Button>
-            </div>
-        </div>
+            </template>
+        </AdminPageHeader>
 
         <div class="grid gap-8 lg:grid-cols-12">
             <!-- Left Side: Controls inside Cards -->

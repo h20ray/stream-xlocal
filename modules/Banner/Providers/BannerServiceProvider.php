@@ -68,10 +68,12 @@ class BannerServiceProvider extends ServiceProvider
             $menu = $this->app->make(MenuRegistry::class);
 
             // Render the Banner group after the Radio group in the sidebar.
+            $menu->group('banner', label: 'banner.admin.title', icon: 'image', order: 2);
+
             $menu->register('banner', [
                 'title' => 'banner.banners.title',
                 'route' => 'admin.banner.banners.index',
-            ], 2);
+            ]);
 
             $menu->register('banner', [
                 'title' => 'banner.analytics.title',

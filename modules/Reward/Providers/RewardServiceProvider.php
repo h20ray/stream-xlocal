@@ -76,10 +76,14 @@ class RewardServiceProvider extends ServiceProvider
         if ($this->app->bound(MenuRegistry::class)) {
             $menu = $this->app->make(MenuRegistry::class);
 
+            // Render the Gamification group after the Banner group. The xPet
+            // module registers its item into this same group.
+            $menu->group('reward', label: 'reward.admin.title', icon: 'gift', order: 3);
+
             $menu->register('reward', [
                 'title' => 'radio.settings.reward_title',
                 'route' => 'admin.reward.settings.edit',
-            ], 4);
+            ]);
 
             $menu->register('reward', [
                 'title' => 'radio.settings.reward_levels',

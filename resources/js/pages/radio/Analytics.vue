@@ -6,6 +6,7 @@ import {
     analytics as radioAnalytics,
     exportAnalytics,
 } from '@/actions/Modules/Radio/Http/Controllers/Admin/StationAnalyticsController';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -156,86 +157,86 @@ function handleClassificationUpdated(): void {
 
     <div class="space-y-6 p-6">
         <!-- Header & Action Controls Bar -->
-        <div
-            class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        <AdminPageHeader
+            :title="$t('radio.analytics.page_title')"
+            :description="$t('radio.analytics.page_subtitle')"
         >
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.analytics.page_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('radio.analytics.page_subtitle') }}
-                </p>
-            </div>
+            <template #actions>
+                <!-- Filters & Actions Top Right -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Station Selector -->
+                    <Select
+                        :model-value="stationId"
+                        @update:model-value="handleStationChange"
+                    >
+                        <SelectTrigger class="w-[180px]">
+                            <SelectValue
+                                :placeholder="
+                                    $t('radio.analytics.all_stations')
+                                "
+                            />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">
+                                {{ $t('radio.analytics.all_stations') }}
+                            </SelectItem>
+                            <SelectItem
+                                v-for="station in props.stations"
+                                :key="station.id"
+                                :value="station.id"
+                            >
+                                {{ station.name }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
 
-            <!-- Filters & Actions Top Right -->
-            <div class="flex flex-wrap items-center gap-2">
-                <!-- Station Selector -->
-                <Select
-                    :model-value="stationId"
-                    @update:model-value="handleStationChange"
-                >
-                    <SelectTrigger class="w-[180px]">
-                        <SelectValue
-                            :placeholder="$t('radio.analytics.all_stations')"
+                    <!-- Timeframe Selector -->
+                    <Select
+                        :model-value="timeframe"
+                        @update:model-value="handleTimeframeChange"
+                    >
+                        <SelectTrigger class="w-[140px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="24h">
+                                {{ $t('radio.analytics.timeframe_24h') }}
+                            </SelectItem>
+                            <SelectItem value="7d">
+                                {{ $t('radio.analytics.timeframe_7d') }}
+                            </SelectItem>
+                            <SelectItem value="30d">
+                                {{ $t('radio.analytics.timeframe_30d') }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+
+                    <!-- Refresh Button -->
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        :disabled="isRefreshing"
+                        @click="refreshData"
+                    >
+                        <RefreshCw
+                            class="mr-2 size-4"
+                            :class="{ 'animate-spin': isRefreshing }"
                         />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">
-                            {{ $t('radio.analytics.all_stations') }}
-                        </SelectItem>
-                        <SelectItem
-                            v-for="station in props.stations"
-                            :key="station.id"
-                            :value="station.id"
-                        >
-                            {{ station.name }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
+                        {{ $t('radio.analytics.refresh') }}
+                    </Button>
 
-                <!-- Timeframe Selector -->
-                <Select
-                    :model-value="timeframe"
-                    @update:model-value="handleTimeframeChange"
-                >
-                    <SelectTrigger class="w-[140px]">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="24h">
-                            {{ $t('radio.analytics.timeframe_24h') }}
-                        </SelectItem>
-                        <SelectItem value="7d">
-                            {{ $t('radio.analytics.timeframe_7d') }}
-                        </SelectItem>
-                        <SelectItem value="30d">
-                            {{ $t('radio.analytics.timeframe_30d') }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-
-                <!-- Refresh Button -->
-                <Button
-                    variant="outline"
-                    size="sm"
-                    :disabled="isRefreshing"
-                    @click="refreshData"
-                >
-                    <RefreshCw
-                        class="mr-2 size-4"
-                        :class="{ 'animate-spin': isRefreshing }"
-                    />
-                    {{ $t('radio.analytics.refresh') }}
-                </Button>
-
-                <!-- Export CSV Button -->
-                <Button variant="default" size="sm" @click="handleExportCsv">
-                    <Download class="mr-2 size-4" />
-                    {{ $t('radio.analytics.export_csv') }}
-                </Button>
-            </div>
-        </div>
+                    <!-- Export CSV Button -->
+                    <Button
+                        variant="default"
+                        size="sm"
+                        @click="handleExportCsv"
+                    >
+                        <Download class="mr-2 size-4" />
+                        {{ $t('radio.analytics.export_csv') }}
+                    </Button>
+                </div>
+            </template>
+        </AdminPageHeader>
 
         <!-- Metric KPI Cards Overview -->
         <AnalyticsOverview :metrics="props.metrics" />

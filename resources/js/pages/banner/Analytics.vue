@@ -12,6 +12,7 @@ import {
     TrendingUp,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -176,90 +177,90 @@ function exportPdfForBanner(bannerId?: number) {
         <!-- Web Application View (Screen only, hidden on print) -->
         <div class="space-y-6 p-6 print:hidden">
             <!-- Header Controls -->
-            <div
-                class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            <AdminPageHeader
+                :title="$t('banner.analytics.page_title')"
+                :description="$t('banner.analytics.page_description')"
             >
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ $t('banner.analytics.page_title') }}
-                    </h1>
-                    <p class="text-muted-foreground">
-                        {{ $t('banner.analytics.page_description') }}
-                    </p>
-                </div>
+                <template #actions>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Filter by Banner Select -->
+                        <div class="w-64">
+                            <Select
+                                :model-value="selectedFilter"
+                                @update:model-value="handleFilterChange"
+                            >
+                                <SelectTrigger class="w-full bg-card">
+                                    <Filter
+                                        class="mr-2 size-3.5 text-muted-foreground"
+                                    />
+                                    <SelectValue
+                                        :placeholder="
+                                            $t('banner.analytics.filter_banner')
+                                        "
+                                    />
+                                </SelectTrigger>
+                                <SelectContent class="max-h-64">
+                                    <SelectItem value="all">
+                                        {{ $t('banner.analytics.all_banners') }}
+                                    </SelectItem>
+                                    <SelectItem
+                                        v-for="b in topBanners"
+                                        :key="b.id"
+                                        :value="String(b.id)"
+                                    >
+                                        {{ b.title }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <!-- Filter by Banner Select -->
-                    <div class="w-64">
-                        <Select
-                            :model-value="selectedFilter"
-                            @update:model-value="handleFilterChange"
+                        <!-- Filter by Timeframe Select -->
+                        <div class="w-40">
+                            <Select
+                                :model-value="timeframe"
+                                @update:model-value="handleTimeframeChange"
+                            >
+                                <SelectTrigger class="w-full bg-card">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="24h">
+                                        {{
+                                            $t('banner.analytics.timeframe_24h')
+                                        }}
+                                    </SelectItem>
+                                    <SelectItem value="7d">
+                                        {{
+                                            $t('banner.analytics.timeframe_7d')
+                                        }}
+                                    </SelectItem>
+                                    <SelectItem value="30d">
+                                        {{
+                                            $t('banner.analytics.timeframe_30d')
+                                        }}
+                                    </SelectItem>
+                                    <SelectItem value="90d">
+                                        {{
+                                            $t('banner.analytics.timeframe_90d')
+                                        }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <!-- Export PDF Button -->
+                        <Button
+                            type="button"
+                            variant="default"
+                            class="shadow-sm"
+                            @click="exportPdfForBanner()"
                         >
-                            <SelectTrigger class="w-full bg-card">
-                                <Filter
-                                    class="mr-2 size-3.5 text-muted-foreground"
-                                />
-                                <SelectValue
-                                    :placeholder="
-                                        $t('banner.analytics.filter_banner')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent class="max-h-64">
-                                <SelectItem value="all">
-                                    {{ $t('banner.analytics.all_banners') }}
-                                </SelectItem>
-                                <SelectItem
-                                    v-for="b in topBanners"
-                                    :key="b.id"
-                                    :value="String(b.id)"
-                                >
-                                    {{ b.title }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
+                            <Printer class="mr-2 size-4" />
+                            {{ $t('banner.analytics.export_pdf') }}
+                        </Button>
                     </div>
-
-                    <!-- Filter by Timeframe Select -->
-                    <div class="w-40">
-                        <Select
-                            :model-value="timeframe"
-                            @update:model-value="handleTimeframeChange"
-                        >
-                            <SelectTrigger class="w-full bg-card">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="24h">
-                                    {{ $t('banner.analytics.timeframe_24h') }}
-                                </SelectItem>
-                                <SelectItem value="7d">
-                                    {{ $t('banner.analytics.timeframe_7d') }}
-                                </SelectItem>
-                                <SelectItem value="30d">
-                                    {{ $t('banner.analytics.timeframe_30d') }}
-                                </SelectItem>
-                                <SelectItem value="90d">
-                                    {{ $t('banner.analytics.timeframe_90d') }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <!-- Export PDF Button -->
-                    <Button
-                        type="button"
-                        variant="default"
-                        class="shadow-sm"
-                        @click="exportPdfForBanner()"
-                    >
-                        <Printer class="mr-2 size-4" />
-                        {{ $t('banner.analytics.export_pdf') }}
-                    </Button>
-                </div>
-            </div>
+                </template>
+            </AdminPageHeader>
 
             <!-- Filter Active Banner Notice -->
             <div

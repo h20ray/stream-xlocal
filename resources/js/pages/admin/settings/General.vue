@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import ImageCropper from '@/components/ImageCropper.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -140,27 +141,24 @@ function removeSiteIcon() {
     <Head :title="$t('settings.general.title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between border-b pb-4">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('settings.general.title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('settings.general.description') }}
-                </p>
-            </div>
-            <Button
-                :disabled="form.processing"
-                @click="submit"
-                class="shadow-sm"
-            >
-                {{
-                    form.processing
-                        ? $t('common.states.saving')
-                        : $t('common.actions.save')
-                }}
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('settings.general.title')"
+            :description="$t('settings.general.description')"
+        >
+            <template #actions>
+                <Button
+                    :disabled="form.processing"
+                    @click="submit"
+                    class="shadow-sm"
+                >
+                    {{
+                        form.processing
+                            ? $t('common.states.saving')
+                            : $t('common.actions.save')
+                    }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <form
             @submit.prevent="submit"

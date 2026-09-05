@@ -112,6 +112,45 @@ function walkVueFiles(dir) {
     return results;
 }
 
+/**
+ * Detect a shrinking padding gutter on one line: a base padding class whose
+ * responsive override is SMALLER (e.g. `px-6 md:px-4` narrows the desktop
+ * gutter and misaligns it with the page's fixed `p-6`). Growing overrides
+ * (base smaller than override) are fine.
+ * @param {string} line
+ * @returns {boolean}
+ */
+function hasShrinkingPadding(line) {
+    const base = {};
+    const override = {};
+    const token = /(?:(sm|md|lg|xl|2xl):)?\b(p|px|py|pt|pb|pl|pr)-(\d+)\b/g;
+
+    let match;
+    while ((match = token.exec(line)) !== null) {
+        const breakpoint = match[1];
+        const prop = match[2];
+        const value = Number(match[3]);
+
+        if (!breakpoint) {
+            base[prop] = Math.max(base[prop] ?? 0, value);
+        } else {
+            override[prop] = Math.min(override[prop] ?? Infinity, value);
+        }
+    }
+
+    // Effective base for a side-specific property falls back to its axis
+    // (px/py) and then to the all-sides (p) base class.
+    const baseFor = (prop) =>
+        base[prop] ??
+        (prop === 'pl' || prop === 'pr' ? base.px : undefined) ??
+        (prop === 'pt' || prop === 'pb' ? base.py : undefined) ??
+        base.p;
+
+    return Object.entries(override).some(
+        ([prop, value]) => (baseFor(prop) ?? value) > value,
+    );
+}
+
 function runAudit() {
     const allVueFiles = walkVueFiles(PAGES_DIR);
     /** @type {Array<{ file: string, line: number, rule: string, message: string }>} */
@@ -183,6 +222,34 @@ function runAudit() {
                 });
             }
         }
+
+        // Rule 4: Top-level admin pages must render their page title through
+        // the shared AdminPageHeader component, never a hand-rolled <h1>.
+        if (!isSub && /<h1[\s>]/.test(content)) {
+            if (!/<AdminPageHeader[\s>]/.test(content)) {
+                violations.push({
+                    file: relPath,
+                    line: 1,
+                    rule: 'USE_PAGE_HEADER',
+                    message:
+                        'Top-level admin page hand-rolls an <h1> header. Use the shared <AdminPageHeader> component instead.',
+                });
+            }
+        }
+
+        // Rule 5: No shrinking gutters (e.g. `px-6 md:px-4`). Padding must
+        // never decrease at larger breakpoints so page gutters stay aligned.
+        lines.forEach((line, index) => {
+            if (hasShrinkingPadding(line)) {
+                violations.push({
+                    file: relPath,
+                    line: index + 1,
+                    rule: 'NO_SHRINKING_GUTTER',
+                    message:
+                        'Padding decreases at a larger breakpoint (e.g. px-6 md:px-4). Keep page gutters constant or growing.',
+                });
+            }
+        });
     }
 
     console.log(

@@ -15,6 +15,8 @@ import {
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -470,23 +472,20 @@ function formatDate(isoString: string): string {
         <div
             class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
         >
-            <div class="flex items-center gap-3">
-                <Link
-                    href="/admin/radio/plugins"
-                    class="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                    <ArrowLeft class="size-4" />
-                </Link>
-                <div>
-                    <h1
-                        class="text-2xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ $t('radio.plugins.lyrics.title') }}
-                    </h1>
-                    <p class="text-xs text-muted-foreground">
-                        {{ $t('radio.plugins.lyrics.upload_hint') }}
-                    </p>
-                </div>
+            <div class="flex flex-1 items-center gap-3">
+                <Button variant="outline" size="icon" as-child>
+                    <Link href="/admin/radio/plugins">
+                        <ArrowLeft class="size-4" />
+                        <span class="sr-only">{{
+                            $t('common.actions.back')
+                        }}</span>
+                    </Link>
+                </Button>
+                <AdminPageHeader
+                    class="flex-1"
+                    :title="$t('radio.plugins.lyrics.title')"
+                    :description="$t('radio.plugins.lyrics.upload_hint')"
+                />
             </div>
 
             <input
@@ -498,7 +497,7 @@ function formatDate(isoString: string): string {
                 @change="handleFileSelect"
             />
 
-            <div class="flex items-center gap-2 self-start md:self-auto">
+            <div class="flex items-center gap-2">
                 <Button
                     size="sm"
                     variant="outline"
@@ -683,34 +682,17 @@ function formatDate(isoString: string): string {
                 </div>
 
                 <!-- Pagination -->
-                <div
+                <AdminTablePagination
                     v-if="files.last_page > 1"
-                    class="flex items-center justify-between border-t border-border/50 p-4 text-xs"
-                >
-                    <span class="text-muted-foreground">
-                        Page {{ files.current_page }} of {{ files.last_page }}
-                    </span>
-
-                    <div class="flex items-center gap-1">
-                        <Component
-                            :is="link.url ? Link : 'span'"
-                            v-for="(link, idx) in files.links"
-                            :key="idx"
-                            :href="link.url || '#'"
-                            class="flex h-8 min-w-[2rem] items-center justify-center rounded-md border px-2 font-medium transition-colors select-none"
-                            :class="{
-                                'border-primary bg-primary text-primary-foreground':
-                                    link.active,
-                                'border-border bg-card text-foreground hover:bg-muted':
-                                    !link.active && link.url,
-                                'cursor-not-allowed bg-card text-muted-foreground/30 opacity-50':
-                                    !link.url,
-                            }"
-                        >
-                            <span v-html="link.label" />
-                        </Component>
-                    </div>
-                </div>
+                    class="border-t border-border/50 p-4"
+                    :links="files.links"
+                    :label="
+                        $t('radio.plugins.lyrics.page_info', {
+                            current: files.current_page,
+                            total: files.last_page,
+                        })
+                    "
+                />
             </CardContent>
         </Card>
 

@@ -7,15 +7,28 @@ const { page } = vi.hoisted(() => ({
         props: {
             auth: { user: { role: 'admin' } },
             menu: {
-                radio: [
-                    {
-                        title: 'radio.stations.title',
-                        url: '/admin/radio/stations',
-                    },
-                ],
-                banner: [
-                    { title: 'banner.admin.title', url: '/admin/banners' },
-                ],
+                radio: {
+                    label: 'radio.admin.title',
+                    icon: 'radio',
+                    items: [
+                        {
+                            title: 'radio.stations.title',
+                            url: '/admin/radio/stations',
+                        },
+                    ],
+                },
+                banner: {
+                    label: 'banner.admin.title',
+                    icon: 'image',
+                    items: [
+                        { title: 'banner.admin.title', url: '/admin/banners' },
+                    ],
+                },
+                settings: {
+                    label: 'menu.settings',
+                    icon: 'settings',
+                    items: [{ title: 'menu.users', url: '/admin/users' }],
+                },
             },
         },
     },
@@ -32,22 +45,6 @@ vi.mock('@inertiajs/vue3', () => ({
 
 vi.mock('@/routes', () => ({
     dashboard: () => '/dashboard',
-}));
-
-vi.mock('@/routes/admin/settings/general', () => ({
-    edit: { url: () => '/admin/settings/general' },
-}));
-
-vi.mock('@/routes/admin/settings/pwa', () => ({
-    edit: { url: () => '/admin/settings/pwa' },
-}));
-
-vi.mock('@/routes/admin/settings/theme', () => ({
-    edit: { url: () => '/admin/settings/theme' },
-}));
-
-vi.mock('@/routes/admin/users', () => ({
-    index: { url: () => '/admin/users' },
 }));
 
 vi.mock('@/components/NavLogoDropdown.vue', () => ({
@@ -129,14 +126,39 @@ describe('AppSidebar', () => {
         expect(radioCollapsible.props('defaultOpen')).toBe(true);
     });
 
-    it('does not expand non-radio menu by default when not on active child', () => {
+    it('does not expand non-radio menus by default when not on active child', () => {
         const wrapper = mount(AppSidebar, {
             global: { plugins: [i18n] },
         });
 
         const collapsibles = wrapper.findAllComponents({ name: 'Collapsible' });
         const bannerCollapsible = collapsibles[1];
+        const settingsCollapsible = collapsibles[2];
 
         expect(bannerCollapsible.props('defaultOpen')).toBe(false);
+        expect(settingsCollapsible.props('defaultOpen')).toBe(false);
+    });
+
+    it('renders all server-driven groups for an admin, including settings', () => {
+        const wrapper = mount(AppSidebar, {
+            global: { plugins: [i18n] },
+        });
+
+        const collapsibles = wrapper.findAllComponents({ name: 'Collapsible' });
+
+        expect(collapsibles).toHaveLength(3);
+    });
+
+    it('hides the admin-only settings group from non-admin staff roles', () => {
+        page.props.auth.user = { role: 'radio_manager' };
+
+        const wrapper = mount(AppSidebar, {
+            global: { plugins: [i18n] },
+        });
+
+        const collapsibles = wrapper.findAllComponents({ name: 'Collapsible' });
+
+        // radio + banner render for radio managers; settings does not.
+        expect(collapsibles).toHaveLength(2);
     });
 });

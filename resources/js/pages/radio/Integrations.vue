@@ -2,6 +2,7 @@
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { Save } from '@lucide/vue';
 import { computed } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import MetadataProvidersSection from '@/pages/radio/integrations/MetadataProvidersSection.vue';
 import StreamProvidersSection from '@/pages/radio/integrations/StreamProvidersSection.vue';
@@ -62,26 +63,25 @@ function submit() {
 
     <div class="space-y-6 p-6">
         <!-- Page Header with Top-Right Unified Save Action -->
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        <AdminPageHeader
+            :title="$t('radio.integrations.page_title')"
+            :description="$t('radio.integrations.page_subtitle')"
         >
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.integrations.page_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('radio.integrations.page_subtitle') }}
-                </p>
-            </div>
-            <Button type="button" :disabled="form.processing" @click="submit">
-                <Save class="mr-2 size-4" />
-                {{
-                    form.processing
-                        ? $t('radio.integrations.saving')
-                        : $t('radio.integrations.save_changes')
-                }}
-            </Button>
-        </div>
+            <template #actions>
+                <Button
+                    type="button"
+                    :disabled="form.processing"
+                    @click="submit"
+                >
+                    <Save class="mr-2 size-4" />
+                    {{
+                        form.processing
+                            ? $t('radio.integrations.saving')
+                            : $t('radio.integrations.save_changes')
+                    }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <!-- Stream Providers Section -->
         <StreamProvidersSection :form="form" />

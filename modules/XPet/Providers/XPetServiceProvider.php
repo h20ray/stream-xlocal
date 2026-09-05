@@ -81,10 +81,12 @@ class XPetServiceProvider extends ServiceProvider
         if ($this->app->bound(MenuRegistry::class)) {
             $menu = $this->app->make(MenuRegistry::class);
 
+            // The xPet item lives inside the Gamification group owned by the
+            // Reward module (group meta + ordering are registered there).
             $menu->register('reward', [
                 'title' => 'xpet.admin.menu_title',
                 'route' => 'admin.xpet.index',
-            ], 4);
+            ]);
         }
     }
 }

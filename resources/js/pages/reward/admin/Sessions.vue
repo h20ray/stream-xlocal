@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import {
     Card,
     CardContent,
@@ -31,17 +32,10 @@ const {
     <Head :title="$t('rewards.admin.sessions_title')" />
 
     <div class="space-y-6 p-6">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-foreground">
-                {{ $t('rewards.admin.sessions_title') }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                {{ $t('rewards.admin.sessions_desc') }}
-            </p>
-            <p class="mt-0.5 text-xs text-muted-foreground">
-                {{ $t('rewards.admin.auto_refresh') }}
-            </p>
-        </div>
+        <AdminPageHeader
+            :title="$t('rewards.admin.sessions_title')"
+            :description="`${$t('rewards.admin.sessions_desc')} · ${$t('rewards.admin.auto_refresh')}`"
+        />
 
         <SessionStatsCards :stats="props.stats" />
 

@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, Check, Shield } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,20 +42,11 @@ const submit = () => {
 
         <div class="space-y-6 p-6">
             <!-- Header Section with Top-Right Action -->
-            <div
-                class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between"
+            <AdminPageHeader
+                :title="t('users.create_user')"
+                :description="t('users.form_description')"
             >
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ t('users.create_user') }}
-                    </h1>
-                    <p class="text-sm text-muted-foreground">
-                        {{ t('users.form_description') }}
-                    </p>
-                </div>
-                <div class="flex gap-2">
+                <template #actions>
                     <Button as-child variant="outline" class="shadow-sm">
                         <Link :href="index.url()">
                             <ArrowLeft class="mr-2 size-4" />
@@ -73,8 +65,8 @@ const submit = () => {
                                 : t('users.create_user')
                         }}
                     </Button>
-                </div>
-            </div>
+                </template>
+            </AdminPageHeader>
 
             <form @submit.prevent="submit" class="space-y-6">
                 <!-- Account Details -->

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,27 +75,24 @@ function submit() {
     <Head :title="$t('settings.pwa.title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between border-b pb-4">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('settings.pwa.title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('settings.pwa.description') }}
-                </p>
-            </div>
-            <Button
-                :disabled="form.processing"
-                @click="submit"
-                class="shadow-sm"
-            >
-                {{
-                    form.processing
-                        ? $t('common.states.saving')
-                        : $t('common.actions.save')
-                }}
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('settings.pwa.title')"
+            :description="$t('settings.pwa.description')"
+        >
+            <template #actions>
+                <Button
+                    :disabled="form.processing"
+                    @click="submit"
+                    class="shadow-sm"
+                >
+                    {{
+                        form.processing
+                            ? $t('common.states.saving')
+                            : $t('common.actions.save')
+                    }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <form
             @submit.prevent="submit"
