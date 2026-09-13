@@ -145,7 +145,12 @@ function getActivityLabel(type: string): string {
 </script>
 
 <template>
-    <Head :title="$t('rewards.hub.title')" />
+    <Head :title="$t('rewards.hub.title')">
+        <meta
+            name="description"
+            :content="$t('front.meta.rewards_description')"
+        />
+    </Head>
 
     <div class="space-y-6">
         <!-- Header Banner -->

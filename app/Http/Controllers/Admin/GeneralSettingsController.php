@@ -30,6 +30,9 @@ class GeneralSettingsController extends Controller
                 'date_format' => Setting::get('date_format', 'j F Y'),
                 'time_format' => Setting::get('time_format', 'H:i'),
                 'week_starts_on' => Setting::get('week_starts_on', 'Monday'),
+                'analytics_provider' => Setting::get('analytics_provider', 'none'),
+                'analytics_domain' => Setting::get('analytics_domain', ''),
+                'analytics_id' => Setting::get('analytics_id', ''),
             ],
             'supportedLocales' => ['en' => 'English', 'id' => 'Bahasa Indonesia'],
             'timezones' => $this->timezones(),
@@ -55,6 +58,9 @@ class GeneralSettingsController extends Controller
         Setting::set('date_format', $validated['date_format']);
         Setting::set('time_format', $validated['time_format']);
         Setting::set('week_starts_on', $validated['week_starts_on']);
+        Setting::set('analytics_provider', $validated['analytics_provider'] ?? 'none');
+        Setting::set('analytics_domain', $validated['analytics_domain'] ?? '');
+        Setting::set('analytics_id', $validated['analytics_id'] ?? '');
 
         if ($request->hasFile('site_icon')) {
             $this->deleteOldSiteIcon();

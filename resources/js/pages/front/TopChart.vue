@@ -34,7 +34,12 @@ function selectTrack(track: ChartTrack): void {
 </script>
 
 <template>
-    <Head :title="$t('front.chart.title')" />
+    <Head :title="$t('front.chart.title')">
+        <meta
+            name="description"
+            :content="$t('front.meta.chart_description')"
+        />
+    </Head>
 
     <Deferred data="tracks">
         <template #fallback>

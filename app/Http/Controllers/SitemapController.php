@@ -8,6 +8,7 @@ use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\TopChartService;
 
@@ -68,6 +69,8 @@ class SitemapController extends Controller
             $pages[] = ['path' => '/top-chart', 'priority' => '0.7', 'changefreq' => 'daily'];
         }
 
+        $pages[] = ['path' => '/contact', 'priority' => '0.5', 'changefreq' => 'monthly'];
+        $pages[] = ['path' => '/pro', 'priority' => '0.6', 'changefreq' => 'weekly'];
         $pages[] = ['path' => '/privacy', 'priority' => '0.3', 'changefreq' => 'monthly'];
         $pages[] = ['path' => '/terms', 'priority' => '0.3', 'changefreq' => 'monthly'];
 
@@ -96,6 +99,27 @@ class SitemapController extends Controller
      * Display directory categories (cities and genres) sitemap.
      */
     public function categories(): Response
+    {
+        $xml = Cache::remember('sitemap:categories', 3600, function (): string {
+            return $this->buildCategoriesXml();
+        });
+
+        return $this->xmlResponse($xml);
+    }
+
+    /**
+     * Display public radio stations sitemap with Google Image extension.
+     */
+    public function stations(Request $request): Response
+    {
+        $xml = Cache::remember('sitemap:stations', 1800, function (): string {
+            return $this->buildStationsXml();
+        });
+
+        return $this->xmlResponse($xml);
+    }
+
+    private function buildCategoriesXml(): string
     {
         $appUrl = SeoService::getAuthoritativeAppUrl();
         $nowDate = now()->toAtomString();
@@ -147,16 +171,10 @@ class SitemapController extends Controller
 
         $xml .= '</urlset>';
 
-        return response($xml, 200, [
-            'Content-Type' => 'application/xml; charset=utf-8',
-            'Cache-Control' => 'public, max-age=3600',
-        ]);
+        return $xml;
     }
 
-    /**
-     * Display public radio stations sitemap with Google Image extension.
-     */
-    public function stations(Request $request): Response
+    private function buildStationsXml(): string
     {
         $stations = RadioStation::public()
             ->with(['routeAlias', 'activePromotions'])
@@ -195,6 +213,11 @@ class SitemapController extends Controller
 
         $xml .= '</urlset>';
 
+        return $xml;
+    }
+
+    private function xmlResponse(string $xml): Response
+    {
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=utf-8',
             'Cache-Control' => 'public, max-age=3600',

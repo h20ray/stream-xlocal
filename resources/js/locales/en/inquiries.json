@@ -1,0 +1,22 @@
+{
+    "actions": "Actions",
+    "all_statuses": "All statuses",
+    "all_types": "All types",
+    "archive": "Archive",
+    "column_date": "Received",
+    "column_from": "From",
+    "column_message": "Message",
+    "column_status": "Status",
+    "column_type": "Type",
+    "description": "Contact messages and Pro subscription requests from visitors.",
+    "empty": "No inquiries found.",
+    "new_count": "new",
+    "status_archived": "Archived",
+    "status_new": "New",
+    "status_read": "Read",
+    "title": "Inquiries",
+    "total": "{count} inquiries",
+    "type_contact": "Contact",
+    "type_pro": "Pro request",
+    "view": "View"
+}

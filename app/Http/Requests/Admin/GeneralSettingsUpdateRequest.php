@@ -36,6 +36,20 @@ class GeneralSettingsUpdateRequest extends FormRequest
             'date_format' => ['required', 'string', 'max:50'],
             'time_format' => ['required', 'string', 'max:20'],
             'week_starts_on' => ['required', 'string', Rule::in(['Monday', 'Sunday', 'Saturday'])],
+            'analytics_provider' => ['nullable', 'string', Rule::in(['none', 'plausible', 'ga4'])],
+            'analytics_domain' => [
+                'nullable',
+                'string',
+                'max:255',
+                'required_if:analytics_provider,plausible',
+            ],
+            'analytics_id' => [
+                'nullable',
+                'string',
+                'max:50',
+                'regex:/^G-[A-Z0-9]+$/i',
+                'required_if:analytics_provider,ga4',
+            ],
         ];
     }
 }

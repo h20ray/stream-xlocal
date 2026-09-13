@@ -36,11 +36,21 @@
         "upload": "Upload Image"
     },
     "media": {
+        "caption": "Caption",
+        "caption_placeholder": "Optional short description",
+        "choose_image": "Click to choose an image (PNG, JPG, WebP — max 4 MB)",
+        "delete_desc": "This image will be permanently removed from your station gallery.",
+        "delete_image": "Delete image",
+        "delete_title": "Delete gallery image",
         "gallery_desc": "These images will be displayed on your public station profile page.",
         "gallery_title": "Gallery Images",
+        "image": "Image",
         "no_images": "No images uploaded yet.",
         "subtitle": "Manage your station gallery and images.",
-        "upload": "Upload Image"
+        "upload": "Upload Image",
+        "upload_btn": "Upload",
+        "upload_desc": "Images appear on your public station profile page.",
+        "upload_title": "Upload gallery image"
     },
     "nav": {
         "analytics": "Analytics",
@@ -84,7 +94,12 @@
     },
     "team": {
         "desc": "Users assigned to manage this station.",
+        "email": "Email address",
+        "email_placeholder": "colleague@example.com",
         "invite": "Invite Manager",
+        "remove": "Remove",
+        "remove_confirm": "{name} will lose access to {station}.",
+        "remove_title": "Remove manager",
         "subtitle": "Manage access permissions and team members.",
         "title": "Station Managers"
     }

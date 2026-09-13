@@ -120,6 +120,22 @@ const popularGenres = [
                                 {{ t('front.nav.top_chart') }}
                             </Link>
                         </li>
+                        <li>
+                            <Link
+                                href="/pro"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.pro.title') }}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href="/contact"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.nav.contact') }}
+                            </Link>
+                        </li>
                         <li class="pt-2">
                             <Link
                                 href="/privacy"
