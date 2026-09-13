@@ -1,0 +1,22 @@
+{
+    "actions": "Aksi",
+    "all_statuses": "Semua status",
+    "all_types": "Semua jenis",
+    "archive": "Arsipkan",
+    "column_date": "Diterima",
+    "column_from": "Dari",
+    "column_message": "Pesan",
+    "column_status": "Status",
+    "column_type": "Jenis",
+    "description": "Pesan kontak dan permintaan langganan Pro dari pengunjung.",
+    "empty": "Tidak ada pesan.",
+    "new_count": "baru",
+    "status_archived": "Diarsipkan",
+    "status_new": "Baru",
+    "status_read": "Dibaca",
+    "title": "Pesan Masuk",
+    "total": "{count} pesan",
+    "type_contact": "Kontak",
+    "type_pro": "Permintaan Pro",
+    "view": "Lihat"
+}

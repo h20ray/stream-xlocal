@@ -1,6 +1,5 @@
 {
     "card_title": "Station Import & Backup Wizard",
-    "coming_soon": "Upload and mapping wizard stepper is coming soon.",
     "download_sample": "Download Sample JSON Template",
     "export_button": "Export All Stations (JSON)",
     "export_card_desc": "Download a full JSON backup of all stations including categories, stream configurations, and SEO metadata.",

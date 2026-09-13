@@ -28,6 +28,9 @@ interface Setting {
     date_format: string;
     time_format: string;
     week_starts_on: string;
+    analytics_provider: string;
+    analytics_domain: string;
+    analytics_id: string;
 }
 
 interface Props {
@@ -51,6 +54,9 @@ const form = useForm({
     date_format: props.settings.date_format,
     time_format: props.settings.time_format,
     week_starts_on: props.settings.week_starts_on,
+    analytics_provider: props.settings.analytics_provider,
+    analytics_domain: props.settings.analytics_domain,
+    analytics_id: props.settings.analytics_id,
 });
 
 const dateFormats = computed(() => [
@@ -488,6 +494,98 @@ function removeSiteIcon() {
                             <InputError
                                 :message="form.errors.new_user_default_role"
                             />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <!-- Analytics -->
+                <Card class="border-border bg-card shadow-sm">
+                    <CardHeader class="border-b">
+                        <CardTitle class="text-lg font-semibold">{{
+                            $t('settings.general.analytics.title')
+                        }}</CardTitle>
+                    </CardHeader>
+                    <CardContent class="space-y-4">
+                        <div class="space-y-2">
+                            <Label for="analytics_provider">{{
+                                $t('settings.general.analytics.provider')
+                            }}</Label>
+                            <Select
+                                v-model="form.analytics_provider"
+                                :key="form.analytics_provider"
+                            >
+                                <SelectTrigger
+                                    id="analytics_provider"
+                                    class="w-full"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">{{
+                                        $t(
+                                            'settings.general.analytics.provider_none',
+                                        )
+                                    }}</SelectItem>
+                                    <SelectItem value="plausible">{{
+                                        $t(
+                                            'settings.general.analytics.provider_plausible',
+                                        )
+                                    }}</SelectItem>
+                                    <SelectItem value="ga4">{{
+                                        $t(
+                                            'settings.general.analytics.provider_ga4',
+                                        )
+                                    }}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p class="text-xs text-muted-foreground">
+                                {{
+                                    $t(
+                                        'settings.general.analytics.provider_hint',
+                                    )
+                                }}
+                            </p>
+                            <InputError
+                                :message="form.errors.analytics_provider"
+                            />
+                        </div>
+
+                        <div
+                            v-if="form.analytics_provider === 'plausible'"
+                            class="space-y-2"
+                        >
+                            <Label for="analytics_domain">{{
+                                $t('settings.general.analytics.domain')
+                            }}</Label>
+                            <Input
+                                id="analytics_domain"
+                                v-model="form.analytics_domain"
+                                type="text"
+                                :placeholder="
+                                    t(
+                                        'settings.general.analytics.domain_placeholder',
+                                    )
+                                "
+                            />
+                            <InputError
+                                :message="form.errors.analytics_domain"
+                            />
+                        </div>
+
+                        <div
+                            v-if="form.analytics_provider === 'ga4'"
+                            class="space-y-2"
+                        >
+                            <Label for="analytics_id">{{
+                                $t('settings.general.analytics.measurement_id')
+                            }}</Label>
+                            <Input
+                                id="analytics_id"
+                                v-model="form.analytics_id"
+                                type="text"
+                                placeholder="G-XXXXXXXXXX"
+                            />
+                            <InputError :message="form.errors.analytics_id" />
                         </div>
                     </CardContent>
                 </Card>

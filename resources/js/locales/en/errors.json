@@ -1,0 +1,13 @@
+{
+    "back_home": "Back to home",
+    "contact_support": "Contact support",
+    "description_403": "Sorry, you do not have permission to access this page.",
+    "description_404": "Sorry, the page you are looking for could not be found.",
+    "description_500": "Whoops, something went wrong on our servers. Please try again later.",
+    "description_503": "Sorry, we are doing some maintenance. Please check back soon.",
+    "title_403": "Access denied",
+    "title_404": "Page not found",
+    "title_500": "Server error",
+    "title_503": "Service unavailable",
+    "title_generic": "Something went wrong"
+}

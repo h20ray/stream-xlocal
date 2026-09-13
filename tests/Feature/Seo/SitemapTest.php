@@ -6,6 +6,7 @@ namespace Tests\Feature\Seo;
 
 use App\Models\RouteAlias;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationPromotion;
 use Tests\TestCase;
@@ -13,6 +14,13 @@ use Tests\TestCase;
 class SitemapTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::flush();
+    }
 
     public function test_sitemap_index_returns_valid_xml(): void
     {

@@ -70,6 +70,7 @@ export function isAdminPageName(name: string): boolean {
 export function resolveLayout(name: string): Component | Component[] | null {
     switch (true) {
         case name === 'Welcome':
+        case name === 'ErrorPage':
             return null;
         case name.startsWith('auth/'):
             return AuthLayout;

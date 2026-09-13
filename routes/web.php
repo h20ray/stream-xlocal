@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ForcePasswordChangeController;
+use App\Http\Controllers\LegalPageController;
+use App\Http\Controllers\ProController;
 use App\Http\Controllers\RouteAliasController;
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\Front\RadioController;
@@ -17,10 +20,21 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function () {
 });
 
 // Legal pages
-Route::inertia('privacy', 'front/PrivacyPolicy')->name('legal.privacy');
+Route::get('privacy', [LegalPageController::class, 'privacy'])->name('legal.privacy');
 Route::redirect('privacy-policy', '/privacy');
-Route::inertia('terms', 'front/TermsOfService')->name('legal.terms');
+Route::get('terms', [LegalPageController::class, 'terms'])->name('legal.terms');
 Route::redirect('terms-of-service', '/terms');
+
+// Contact and Pro subscription request pages
+Route::get('contact', [ContactController::class, 'show'])->name('contact.show');
+Route::post('contact', [ContactController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('contact.store');
+Route::get('contact/thanks', [ContactController::class, 'thanks'])->name('contact.thanks');
+Route::get('pro', [ProController::class, 'show'])->name('pro.show');
+Route::post('pro/request', [ProController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('pro.request');
 
 Route::middleware('auth')->group(function () {
     Route::get('force-password-change', [ForcePasswordChangeController::class, 'edit'])

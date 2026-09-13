@@ -33,7 +33,6 @@
     },
     "classified_items": "Classified Items",
     "classified_items_desc": "Inspect all logged metadata items, re-categorize items to auto-update algorithm rules, or merge duplicate tracks.",
-    "coming_soon": "Detailed track distribution chart coming soon.",
     "content_classification_subtitle": "Breakdown of music tracks vs ads, station IDs, promos, sweepers & cue codes",
     "content_classification_title": "Smart Metadata Classification",
     "current_listeners": "Current Listeners",

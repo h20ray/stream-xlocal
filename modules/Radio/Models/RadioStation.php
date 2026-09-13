@@ -236,6 +236,8 @@ class RadioStation extends Model
 
     /**
      * Get the managers (users with 'manager' role) for this station.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function managers(): BelongsToMany
     {

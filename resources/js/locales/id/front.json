@@ -6,6 +6,19 @@
         "stations": "Stasiun",
         "title": "Jelajahi"
     },
+    "contact": {
+        "email": "Email",
+        "email_placeholder": "kamu@contoh.com",
+        "message": "Pesan",
+        "message_placeholder": "Apa yang bisa kami bantu?",
+        "name": "Nama",
+        "name_placeholder": "Namamu",
+        "submit": "Kirim pesan",
+        "subtitle": "Pertanyaan, masukan, atau permintaan kemitraan — kami biasanya membalas dalam 2 hari kerja.",
+        "thanks_body": "Pesanmu telah kami terima. Tim kami akan meninjaunya dan menghubungimu kembali di alamat email yang kamu berikan.",
+        "thanks_title": "Pesan diterima",
+        "title": "Hubungi kami"
+    },
     "curated": {
         "title": "Saluran Pilihan"
     },
@@ -35,6 +48,13 @@
         "title": "Top Chart",
         "tracked": "{count} lagu masuk chart",
         "view_in_analytics": "Lihat di Analisis"
+    },
+    "cookie": {
+        "accept": "Terima",
+        "banner_label": "Persetujuan cookie",
+        "body": "Kami menggunakan cookie penting untuk menjalankan situs. Dengan izinmu, kami juga memuat analitik ramah privasi untuk memahami penggunaan situs.",
+        "decline": "Tolak",
+        "title": "Kami menghargai privasimu"
     },
     "discovery": {
         "all_cities": "Semua Kota",
@@ -84,7 +104,17 @@
         "subtitle": "Temukan dan dengarkan stasiun radio dari seluruh dunia",
         "title": "Radio Langsung, Di Mana Saja"
     },
+    "meta": {
+        "chart_description": "Lagu radio Indonesia yang paling banyak diputar minggu ini, diperingkat berdasarkan aktivitas mendengarkan nyata di jaringan xLocal.",
+        "contact_description": "Hubungi tim xLocal. Kirimkan pertanyaan, masukan, atau permintaan kemitraan stasiun radio Anda dan kami akan segera merespons.",
+        "discover_description": "Temukan dan dengarkan ribuan stasiun radio live dari seluruh Indonesia berdasarkan kota, genre, dan komunitas favoritmu di xLocal.",
+        "privacy_description": "Pelajari bagaimana xLocal mengumpulkan, menggunakan, dan melindungi data pribadimu di platform streaming radio kami, termasuk penanganan data Google OAuth dan hak penghapusan akun.",
+        "pro_description": "Buka fitur premium: promosi stasiun, alias kustom, analitik lanjutan, dan dukungan prioritas untuk radio kamu bersama xLocal Pro.",
+        "rewards_description": "Kumpulkan XP, koin, dan streak hanya dengan mendengarkan. Pantau hadir pendengaran, klaim harian, dan hadiahmu di xLocal.",
+        "terms_description": "Baca syarat dan ketentuan yang mengatur penggunaan platform streaming radio xLocal, termasuk aturan akun, lisensi konten, dan penggunaan yang wajar."
+    },
     "nav": {
+        "contact": "Kontak",
         "discover": "Temukan",
         "home": "Beranda",
         "login": "Masuk",
@@ -93,6 +123,35 @@
     },
     "partners": {
         "title": "Mitra Premium"
+    },
+    "pro": {
+        "badge": "Untuk pemilik stasiun",
+        "feature_alias": "Alias pendek kustom untuk halaman stasiunmu",
+        "feature_analytics": "Analitik pendengar lanjutan dan laporan",
+        "feature_badge": "Lencana premium terverifikasi di profilmu",
+        "feature_directory": "Listing direktori stasiun lengkap",
+        "feature_mobile": "Dukungan mendengarkan di aplikasi mobile dan PWA",
+        "feature_promotion": "Penempatan prioritas di beranda dan Jelajahi",
+        "feature_rewards": "Hadiah pendengar, XP, dan streak",
+        "feature_streaming": "Live streaming andal untuk stasiun apa pun",
+        "feature_support": "Dukungan prioritas dari tim xLocal",
+        "form_desc": "Ceritakan tentang stasiunmu dan tim kami akan menghubungimu dengan langkah selanjutnya. Tidak ada pembayaran saat ini.",
+        "form_title": "Ajukan akses Pro",
+        "free_desc": "Semua yang dibutuhkan pendengar, selalu gratis.",
+        "free_plan": "Gratis",
+        "free_price": "Rp 0",
+        "message": "Pesan (opsional)",
+        "message_placeholder": "Ceritakan tentang stasiun dan pendengarmu",
+        "pro_desc": "Untuk stasiun radio yang ingin menumbuhkan pendengarnya.",
+        "pro_plan": "Pro",
+        "pro_price": "Kustom",
+        "pro_price_period": "dihitung per stasiun",
+        "recommended": "Direkomendasikan",
+        "station_name": "Nama stasiun",
+        "station_name_placeholder": "mis. Prambors FM",
+        "submit": "Ajukan akses Pro",
+        "subtitle": "Dapatkan penempatan premium, analitik lebih dalam, dan dukungan prioritas untuk stasiun radimu.",
+        "title": "xLocal Pro"
     },
     "recently_added": {
         "title": "Baru Ditambahkan"

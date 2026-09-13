@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // so request->ip() reads X-Forwarded-For and per-user rate limits work.
         $middleware->trustProxies(at: '*');
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'cookie_consent']);
 
         // Public banner API endpoints are called via fetch() without CSRF tokens
         $middleware->validateCsrfTokens(except: ['api/v1/banners/*']);

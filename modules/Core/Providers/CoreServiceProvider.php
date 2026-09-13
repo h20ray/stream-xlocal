@@ -59,6 +59,11 @@ class CoreServiceProvider extends ServiceProvider
             'title' => 'menu.users',
             'route' => 'admin.users.index',
         ]);
+
+        $menu->register('settings', [
+            'title' => 'menu.inquiries',
+            'route' => 'admin.inquiries.index',
+        ]);
     }
 
     /**

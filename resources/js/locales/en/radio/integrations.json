@@ -4,7 +4,6 @@
     "card_title": "Available Integrations",
     "chartlyrics_desc": "Free lyrics API for resolving song texts.",
     "chartlyrics_name": "Chartlyrics",
-    "coming_soon": "Integration connectors are coming soon.",
     "genius_api_token": "Genius API Token",
     "genius_api_token_placeholder": "Enter Genius Client Access Token",
     "genius_desc": "Lyrics and track annotations provider.",

@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch, watchEffect } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
+import CookieConsent from '@/components/CookieConsent.vue';
 import FrontFooter from '@/components/front/FrontFooter.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
@@ -103,5 +104,8 @@ watchEffect(() => {
 
         <!-- xPet Gamified Companion Dock mounted at layout level to avoid CSS clipping -->
         <XPetDock />
+
+        <!-- Cookie consent banner (gates third-party analytics scripts) -->
+        <CookieConsent />
     </AppShell>
 </template>
