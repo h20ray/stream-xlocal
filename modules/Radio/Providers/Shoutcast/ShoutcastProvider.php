@@ -9,31 +9,51 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\DTO\StreamDetection;
+use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
+use Modules\Radio\Services\Stream\StreamTypeDetector;
 
 class ShoutcastProvider implements ProviderContract
 {
+    use ProbesStreamHealth;
+
     /**
      * Attempt automatic station discovery from a URL.
+     *
+     * Only claims a URL when the stream actually fingerprints as Shoutcast
+     * (v1 "ICY" status line / notice headers, or a reachable v2
+     * /stats?json=1 endpoint). Everything else throws so the discovery
+     * chain can move on instead of persisting fabricated data.
      */
     public function discover(string $url): DiscoveryResult
     {
+        $detection = app(StreamTypeDetector::class)->detect($url);
+
+        if (! in_array($detection->server, [StreamDetection::SERVER_SHOUTCAST, StreamDetection::SERVER_SHOUTCAST_V2], true)) {
+            throw new \RuntimeException('Shoutcast discovery failed: stream did not fingerprint as Shoutcast.');
+        }
+
         $normalizedBase = $this->normalizeUrl($url);
         $mount = $this->findMount($url);
+        $sid = $this->findSid($url) ?? '1';
 
         return new DiscoveryResult(
-            name: 'Shoutcast Stream',
-            streamUrl: $url,
-            codec: 'mp3',
-            bitrate: 128,
+            name: $detection->name ?? 'Shoutcast Stream',
+            streamUrl: $detection->resolvedUrl ?? $url,
+            codec: $detection->codec ?? ($detection->server === StreamDetection::SERVER_SHOUTCAST_V2 ? 'aac' : 'mp3'),
+            bitrate: $detection->bitrate,
             mountName: $mount,
             apiBaseUrl: $normalizedBase,
-            stationIdentifier: '1',
+            stationIdentifier: $sid,
             supportsMetadata: true,
             supportsHistory: false,
             supportsListeners: true,
             supportsArtwork: false,
             supportsRequests: false,
-            availableStations: []
+            availableStations: [],
+            genre: $detection->genre,
+            description: $detection->description,
+            website: $detection->website,
         );
     }
 
@@ -88,26 +108,7 @@ class ShoutcastProvider implements ProviderContract
      */
     public function fetchHealth(string $apiBaseUrl, string $stationIdentifier, string $streamUrl): HealthInfo
     {
-        $isStreamUp = false;
-        try {
-            $response = Http::timeout(3)->connectTimeout(2)->head($streamUrl);
-            $isStreamUp = $response->successful();
-        } catch (\Throwable) {
-            try {
-                $response = Http::timeout(3)->connectTimeout(2)->get($streamUrl);
-                $isStreamUp = $response->successful();
-            } catch (\Throwable) {
-                // offline
-            }
-        }
-
-        return new HealthInfo(
-            status: $isStreamUp ? 'healthy' : 'offline',
-            message: $isStreamUp ? 'Shoutcast stream is healthy.' : 'Shoutcast stream unreachable.',
-            score: $isStreamUp ? 100 : 0,
-            isStreamUp: $isStreamUp,
-            isApiUp: true
-        );
+        return $this->healthFromStreamCheck($streamUrl, 'Shoutcast');
     }
 
     /**
@@ -141,6 +142,21 @@ class ShoutcastProvider implements ProviderContract
         $path = parse_url($url, PHP_URL_PATH);
 
         return $path ? '/'.ltrim($path, '/') : null;
+    }
+
+    /**
+     * Find the Shoutcast v2 station id (?sid=N) from a URL.
+     */
+    public function findSid(string $url): ?string
+    {
+        $query = [];
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        if (isset($query['sid']) && is_string($query['sid']) && $query['sid'] !== '') {
+            return $query['sid'];
+        }
+
+        return null;
     }
 
     /**

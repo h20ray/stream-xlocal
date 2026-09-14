@@ -9,6 +9,7 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\Stream\StreamHealthCheck;
 use Modules\Radio\Services\UrlNormalizationService;
 
 class AzuraCastProvider implements ProviderContract
@@ -275,28 +276,22 @@ class AzuraCastProvider implements ProviderContract
             $isApiUp = false;
         }
 
-        // 2. Check Stream Reachability (HEAD request — GET would hang on endless audio)
+        // 2. Check Stream Reachability (bounded ranged GET with content-type
+        // validation — HEAD alone can miss streams that reject HEAD, and a
+        // plain GET would hang on endless audio)
         try {
-            $streamResponse = Http::timeout(4)->connectTimeout(2)->head($streamUrl);
-            if ($streamResponse->failed()) {
+            $streamCheck = app(StreamHealthCheck::class)->check($streamUrl);
+
+            if (! $streamCheck['up']) {
                 $score -= 40;
-                $messages[] = 'Stream endpoint responded with status: '.$streamResponse->status();
+                $messages[] = 'Stream endpoint unreachable'.($streamCheck['status'] !== null ? ' (status '.$streamCheck['status'].')' : '').
+                    ($streamCheck['message'] !== null ? ': '.$streamCheck['message'] : '');
                 $isStreamUp = false;
             }
         } catch (\Throwable $e) {
-            // If HEAD fails, try a quick GET with small receive window
-            try {
-                $streamResponse = Http::timeout(4)->connectTimeout(2)->get($streamUrl);
-                if ($streamResponse->failed() && ! $streamResponse->successful()) {
-                    $score -= 40;
-                    $messages[] = 'Stream endpoint responded with status: '.$streamResponse->status();
-                    $isStreamUp = false;
-                }
-            } catch (\Throwable $e2) {
-                $score -= 50;
-                $messages[] = 'Stream connection failed: '.$e2->getMessage();
-                $isStreamUp = false;
-            }
+            $score -= 50;
+            $messages[] = 'Stream connection failed: '.$e->getMessage();
+            $isStreamUp = false;
         }
 
         // 3. SSL validation: the connection attempts above already exercise TLS — a

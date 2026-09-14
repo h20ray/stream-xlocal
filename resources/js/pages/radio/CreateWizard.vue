@@ -148,6 +148,20 @@ const form = useForm<WizardFormState>({
     },
 });
 
+// Prefill from query parameters — used by the admin inquiry Inbox's
+// "Create station" action for station submissions.
+if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('name')) {
+        form.name = params.get('name') ?? '';
+    }
+
+    if (params.get('stream_url')) {
+        form.stream_url = params.get('stream_url') ?? '';
+    }
+}
+
 const isDiscovering = ref(false);
 const discoveryError = ref<string | null>(null);
 const rawTagsString = ref('');

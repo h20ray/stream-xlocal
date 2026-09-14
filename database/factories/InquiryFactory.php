@@ -36,4 +36,26 @@ class InquiryFactory extends Factory
             'station_name' => fake()->company().' Radio',
         ]);
     }
+
+    /**
+     * Indicate the inquiry is a station submission from a radio owner.
+     */
+    public function stationSubmission(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => 'station_submission',
+            'station_name' => fake()->company().' Radio',
+            'stream_url' => 'https://stream.example.com/live',
+            'meta' => [
+                'reachable' => true,
+                'server' => 'icecast',
+                'provider_hint' => 'icecast',
+                'stream_type' => 'icy',
+                'codec' => 'aac',
+                'bitrate' => 128,
+                'detected_name' => 'Example Radio',
+                'is_hls' => false,
+            ],
+        ]);
+    }
 }

@@ -7,6 +7,7 @@ namespace Modules\Radio\Services;
 use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Modules\Radio\Contracts\StreamHeaderProbe;
 
 /**
  * Bounded ICY header probe for live audio streams.
@@ -28,7 +29,7 @@ use Illuminate\Support\Str;
  * peer/hostname verification on. Only http(s) URLs are probed and log lines
  * never include query strings or embedded credentials.
  */
-class StreamIcyProbe
+class StreamIcyProbe implements StreamHeaderProbe
 {
     private const TIMEOUT = 4;
 
@@ -49,10 +50,28 @@ class StreamIcyProbe
      */
     public function probe(string $url): array
     {
+        $response = $this->probeHeaders($url);
+
+        if ($response === null || ! $this->isValidStatus($response['status'])) {
+            return [];
+        }
+
+        return $this->normalize($response['headers']);
+    }
+
+    /**
+     * Capture the final response's headers without downloading the body.
+     *
+     * @return array{status: ?int, headers: array<string, string>, is_icy_status: bool}|null
+     *                                                                                       null when the transport itself failed (connection error,
+     *                                                                                       unsupported scheme, or the shared deadline expired).
+     */
+    public function probeHeaders(string $url): ?array
+    {
         if (! $this->isSupportedUrl($url)) {
             $this->warn('StreamIcyProbe: refusing non-http(s) URL '.$this->sanitize($url));
 
-            return [];
+            return null;
         }
 
         // One monotonic deadline shared across every transport attempt, so the
@@ -68,29 +87,26 @@ class StreamIcyProbe
         }
 
         if (microtime(true) >= $deadline) {
-            return [];
+            return null;
         }
 
-        $streamRaw = $this->probeWithStreamByte($url, $deadline);
-        if (! empty($streamRaw)) {
-            return $this->normalize($streamRaw);
-        }
-
-        return [];
+        return $this->probeWithStreamByte($url, $deadline);
     }
 
     /**
      * cURL probe with certificate verification always enabled.
      *
-     * @return array<string, mixed>|null the normalized result when headers were
-     *                                   captured, an empty array when the server answered but not with a
-     *                                   valid stream (no fallback worth attempting), or null when the
-     *                                   transport itself failed (the caller may try the stream fallback).
+     * @return array{status: ?int, headers: array<string, string>, is_icy_status: bool}|null
+     *                                                                                       the captured response when headers were read, an empty-headers
+     *                                                                                       response when the server answered but not with a valid stream
+     *                                                                                       (no fallback worth attempting), or null when the transport
+     *                                                                                       itself failed (the caller may try the stream fallback).
      */
     private function probeWithCurl(string $url): ?array
     {
         $raw = [];
         $finalStatus = null;
+        $isIcyStatus = false;
 
         $ch = curl_init($url);
 
@@ -113,16 +129,18 @@ class StreamIcyProbe
                 // Fail closed on TLS — never retry with verification disabled.
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_HEADERFUNCTION => function ($ch, string $line) use (&$raw, &$finalStatus): int {
+                CURLOPT_HEADERFUNCTION => function ($ch, string $line) use (&$raw, &$finalStatus, &$isIcyStatus): int {
                     if (str_starts_with($line, 'HTTP/')) {
                         // A redirect restarts the header chain; keep only the
                         // final response's headers and status.
                         $raw = [];
                         $finalStatus = $this->parseStatusLine($line);
+                        $isIcyStatus = false;
                     } elseif (str_starts_with($line, 'ICY ')) {
                         // SHOUTcast answers "ICY 200 OK" instead of an HTTP line.
                         $raw = [];
                         $finalStatus = $this->parseStatusLine($line);
+                        $isIcyStatus = true;
                     } elseif (str_contains($line, ':')) {
                         [$name, $value] = explode(':', $line, 2);
                         $raw[strtolower(trim($name))] = trim($value);
@@ -150,17 +168,16 @@ class StreamIcyProbe
             $errno = curl_errno($ch);
             $error = curl_error($ch);
 
-            $captured = $finalStatus !== null && ! empty($raw);
+            $captured = $finalStatus !== null;
 
             if ($captured) {
-                if ($this->isValidStatus($finalStatus)) {
-                    return $this->normalize($raw);
-                }
-
-                // The server answered, but not with a stream (404, 403, HTML
-                // landing page) — a fallback probe would only repeat the same
-                // request against the same answer.
-                return [];
+                // Headers were read — the answer is definitive whether or not
+                // the status was a valid stream response.
+                return [
+                    'status' => $finalStatus,
+                    'headers' => $raw,
+                    'is_icy_status' => $isIcyStatus,
+                ];
             }
 
             // The no-op write callback aborts the body transfer, so a successful
@@ -170,14 +187,14 @@ class StreamIcyProbe
             if ($errno === 28) {
                 $this->warn('StreamIcyProbe: connection timed out (curl error 28) for '.$this->sanitize($url));
 
-                return [];
+                return ['status' => null, 'headers' => [], 'is_icy_status' => false];
             }
 
             if ($this->isSslError($errno, $error)) {
                 $this->warn('StreamIcyProbe: TLS verification failed for '.$this->sanitize($url).' (curl error '.$errno.').');
 
                 // Fail closed — do not fall back to an unverified transport.
-                return [];
+                return ['status' => null, 'headers' => [], 'is_icy_status' => false];
             }
 
             if ($errno > 0) {
@@ -196,13 +213,13 @@ class StreamIcyProbe
      * headers instantly. TLS is verified exactly like the cURL transport and
      * metadata is accepted only from a valid final response block.
      *
-     * @return array<string, string>
+     * @return array{status: ?int, headers: array<string, string>, is_icy_status: bool}|null
      */
-    private function probeWithStreamByte(string $url, float $deadline): array
+    private function probeWithStreamByte(string $url, float $deadline): ?array
     {
         $remaining = $deadline - microtime(true);
         if ($remaining <= 0) {
-            return [];
+            return null;
         }
 
         $ssl = ['verify_peer' => true, 'verify_peer_name' => true];
@@ -238,14 +255,11 @@ class StreamIcyProbe
         @file_get_contents($url, false, $ctx, 0, 1);
 
         if ($http_response_header === []) {
-            return [];
+            return null;
         }
 
         $finalStatus = $this->parseStatusLine($http_response_header[0]);
-
-        if (! $this->isValidStatus($finalStatus)) {
-            return [];
-        }
+        $isIcyStatus = (bool) preg_match('/^ICY[^\d]*\d{3}/', $http_response_header[0]);
 
         $raw = [];
         foreach (array_slice($http_response_header, 1) as $line) {
@@ -255,7 +269,11 @@ class StreamIcyProbe
             }
         }
 
-        return $raw;
+        return [
+            'status' => $finalStatus,
+            'headers' => $raw,
+            'is_icy_status' => $isIcyStatus,
+        ];
     }
 
     private function isSupportedUrl(string $url): bool
@@ -332,6 +350,23 @@ class StreamIcyProbe
     }
 
     /**
+     * Map an upstream Content-Type to our canonical codec label.
+     */
+    public static function codecFromContentType(string $contentType): ?string
+    {
+        $mime = strtolower(trim(explode(';', $contentType, 2)[0]));
+
+        return match (true) {
+            in_array($mime, ['audio/mpeg', 'audio/mp3', 'audio/mpeg3', 'audio/x-mpeg-3'], true) => 'mp3',
+            in_array($mime, ['audio/aac', 'audio/aacp', 'audio/x-aac', 'audio/mp4'], true) => 'aac',
+            in_array($mime, ['audio/ogg', 'application/ogg', 'audio/vorbis'], true) => 'ogg',
+            in_array($mime, ['audio/opus'], true) => 'opus',
+            in_array($mime, ['audio/flac', 'audio/x-flac'], true) => 'flac',
+            default => null,
+        };
+    }
+
+    /**
      * Normalize raw header map into the probe result shape.
      *
      * @param  array<string, string>  $raw
@@ -358,12 +393,10 @@ class StreamIcyProbe
         }
 
         $contentType = $raw['content-type'] ?? '';
-        if (Str::contains($contentType, 'aac')) {
-            $result['codec'] = 'aac';
-        } elseif (Str::contains($contentType, 'ogg')) {
-            $result['codec'] = 'ogg';
-        } elseif (Str::contains($contentType, 'mpeg') || Str::contains($contentType, 'mp3')) {
-            $result['codec'] = 'mp3';
+        $result['content_type'] = $contentType !== '' ? $contentType : null;
+        $codec = self::codecFromContentType($contentType);
+        if ($codec !== null) {
+            $result['codec'] = $codec;
         }
 
         $audioInfo = $raw['icy-audio-info'] ?? '';

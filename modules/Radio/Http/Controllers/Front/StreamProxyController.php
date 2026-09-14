@@ -5,6 +5,7 @@ namespace Modules\Radio\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\UrlSafetyGuard;
@@ -27,6 +28,14 @@ class StreamProxyController extends Controller
      * SAPI detection when not overridden.
      */
     public static ?bool $isBuiltInDevServer = null;
+
+    /**
+     * Content-Type reported by the upstream during the last openUpstream()
+     * call, or null when it could not be captured (e.g. the method was
+     * stubbed in tests). Consumed by stream() before falling back to
+     * extension-based guessing.
+     */
+    protected ?string $upstreamContentType = null;
 
     public static function isBuiltInDevServer(): bool
     {
@@ -174,6 +183,33 @@ class StreamProxyController extends Controller
             abort(404, 'Audio stream unavailable.');
         }
 
+        // Some stations are configured with a playlist file (.pls / .m3u)
+        // rather than the direct mount — resolve to the first entry so the
+        // proxy streams actual audio instead of playlist XML.
+        $streamUrl = $this->resolvePlaylistUrl($streamUrl);
+
+        if ($streamUrl === null) {
+            return response()->json([
+                'error' => 'Audio stream playlist could not be resolved.',
+            ], 502, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+            ]);
+        }
+
+        // HLS (m3u8) needs segment-rewriting and an HLS-capable player — fail
+        // loudly instead of streaming a text playlist with audio/mpeg.
+        if ($this->isHlsUrl($streamUrl)) {
+            return response()->json([
+                'error' => 'HLS (m3u8) streams are not supported by the proxy yet.',
+            ], 502, [
+                'Access-Control-Allow-Origin' => '*',
+                'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+                'Access-Control-Allow-Headers' => '*',
+            ]);
+        }
+
         // Web Server Offloading (X-Accel-Redirect for Nginx).
         // Only emits X-Accel-Redirect when the site setting is enabled AND the
         // front-end nginx explicitly signals via `X-Nginx-Accel: 1` that the
@@ -202,7 +238,7 @@ class StreamProxyController extends Controller
             ]);
         }
 
-        $contentType = $this->detectContentType($streamUrl);
+        $contentType = $this->upstreamContentType ?? $this->detectContentType($streamUrl);
 
         // Open the upstream stream up-front so a failure is reported as a real
         // 502 instead of a 200 response that then stalls with an empty body.
@@ -216,6 +252,8 @@ class StreamProxyController extends Controller
                 'Access-Control-Allow-Headers' => '*',
             ]);
         }
+
+        $contentType = $this->upstreamContentType ?? $contentType;
 
         return new StreamedResponse(function () use ($fp) {
             set_time_limit(0);
@@ -277,12 +315,16 @@ class StreamProxyController extends Controller
      * Open the upstream audio stream for proxying.
      *
      * Factored behind a method so tests can stub the network boundary instead
-     * of hitting a live external stream origin.
+     * of hitting a live external stream origin. The upstream's Content-Type is
+     * captured into $upstreamContentType so stream() can forward the real
+     * answer instead of guessing from the URL extension.
      *
      * @return resource|null
      */
     protected function openUpstream(string $streamUrl): mixed
     {
+        $this->upstreamContentType = null;
+
         $context = stream_context_create([
             'http' => [
                 'method' => 'GET',
@@ -292,19 +334,123 @@ class StreamProxyController extends Controller
                 'max_redirects' => 5,
             ],
             'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
+                // Fail closed on TLS, matching the header probe. Operators of
+                // upstreams with broken certificates can opt out explicitly.
+                'verify_peer' => ! config('radio.stream_proxy.allow_insecure_tls', false),
+                'verify_peer_name' => ! config('radio.stream_proxy.allow_insecure_tls', false),
             ],
         ]);
 
         $fp = @fopen($streamUrl, 'rb', false, $context);
         if ($fp === false) {
-            Log::warning("StreamProxyController: Unable to open upstream stream {$streamUrl}");
+            Log::warning('StreamProxyController: Unable to open upstream stream '.$this->sanitizeUrl($streamUrl));
 
             return null;
         }
 
+        // $http_response_header is populated by the http wrapper on success.
+        foreach ($http_response_header as $header) {
+            if (stripos($header, 'content-type:') === 0) {
+                $this->upstreamContentType = trim(substr($header, strlen('content-type:')));
+
+                break;
+            }
+        }
+
         return $fp;
+    }
+
+    /**
+     * Resolve .pls / .m3u playlist URLs to their first stream entry.
+     */
+    protected function resolvePlaylistUrl(string $streamUrl): ?string
+    {
+        if (! $this->isPlaylistUrl($streamUrl)) {
+            return $streamUrl;
+        }
+
+        try {
+            $response = Http::timeout(4)->connectTimeout(2)->get($streamUrl);
+        } catch (\Throwable $e) {
+            Log::warning('StreamProxyController: playlist fetch failed: '.$e->getMessage());
+
+            return null;
+        }
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $body = trim($response->body());
+        if ($body === '') {
+            return null;
+        }
+
+        $entry = null;
+
+        if (str_starts_with($body, '[playlist]')) {
+            if (preg_match('/^File\d+\s*=\s*(.+)$/mi', $body, $matches)) {
+                $entry = trim($matches[1]);
+            }
+        } else {
+            foreach (preg_split('/\R/', $body) ?: [] as $line) {
+                $line = trim($line);
+                if ($line === '' || str_starts_with($line, '#')) {
+                    continue;
+                }
+                $entry = $line;
+                break;
+            }
+        }
+
+        if ($entry === null || $entry === '') {
+            return null;
+        }
+
+        if (str_starts_with($entry, 'http://') || str_starts_with($entry, 'https://')) {
+            return $entry;
+        }
+
+        $parts = parse_url($streamUrl);
+        if ($parts === false || empty($parts['host'])) {
+            return null;
+        }
+
+        $base = ($parts['scheme'] ?? 'http').'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+
+        if (str_starts_with($entry, '/')) {
+            return $base.$entry;
+        }
+
+        $basePath = isset($parts['path']) ? preg_replace('/\/[^\/]*$/', '', $parts['path']) : '';
+
+        return $base.$basePath.'/'.$entry;
+    }
+
+    private function isPlaylistUrl(string $url): bool
+    {
+        $path = strtolower((string) parse_url($url, PHP_URL_PATH));
+
+        return str_ends_with($path, '.pls') || str_ends_with($path, '.m3u');
+    }
+
+    private function isHlsUrl(string $url): bool
+    {
+        return str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.m3u8');
+    }
+
+    /**
+     * Log-safe form of a stream URL (no query strings or embedded creds).
+     */
+    private function sanitizeUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        if ($parts === false) {
+            return '(invalid url)';
+        }
+
+        return ($parts['scheme'] ?? '').'://'.($parts['host'] ?? '').
+            (isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '');
     }
 
     /**
@@ -316,8 +462,8 @@ class StreamProxyController extends Controller
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         return match ($ext) {
-            'aac' => 'audio/aac',
-            'ogg', 'oga' => 'audio/ogg',
+            'aac', 'aacp' => 'audio/aac',
+            'ogg', 'oga', 'opus' => 'audio/ogg',
             'flac' => 'audio/flac',
             'wav' => 'audio/wav',
             default => 'audio/mpeg',
