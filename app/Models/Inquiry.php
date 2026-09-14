@@ -17,6 +17,8 @@ class Inquiry extends Model
 
     public const TYPE_PRO_REQUEST = 'pro_request';
 
+    public const TYPE_STATION_SUBMISSION = 'station_submission';
+
     public const STATUS_NEW = 'new';
 
     public const STATUS_READ = 'read';
@@ -30,7 +32,13 @@ class Inquiry extends Model
         'name',
         'email',
         'station_name',
+        'stream_url',
         'message',
+        'meta',
+    ];
+
+    protected $casts = [
+        'meta' => 'array',
     ];
 
     /**

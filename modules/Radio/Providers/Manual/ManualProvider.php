@@ -8,80 +8,49 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
+use Modules\Radio\Services\Stream\StreamTypeDetector;
 
 class ManualProvider implements ProviderContract
 {
+    use ProbesStreamHealth;
+
     /**
      * Attempt automatic station discovery from a URL.
+     *
+     * Fingerprints the stream (server software, codec, bitrate, playlist
+     * resolution) and only claims the URL when the stream actually answers;
+     * unreachable URLs throw so the discovery chain never persists guesses.
      */
     public function discover(string $url): DiscoveryResult
     {
-        $name = 'Manual Stream';
-        $codec = 'mp3';
-        $bitrate = 128;
-        $genre = null;
-        $supportsMetadata = true;
+        $detection = app(StreamTypeDetector::class)->detect($url);
 
-        try {
-            $opts = [
-                'http' => [
-                    'method' => 'GET',
-                    'header' => "Icy-MetaData: 1\r\nUser-Agent: Mozilla/5.0",
-                    'timeout' => 4,
-                    'follow_location' => 1,
-                ],
-            ];
-            $context = stream_context_create($opts);
-            $stream = @fopen($url, 'r', false, $context);
-            if ($stream) {
-                $metaData = stream_get_meta_data($stream);
-                $wrapperData = $metaData['wrapper_data'] ?? [];
-                fclose($stream);
-
-                foreach ($wrapperData as $header) {
-                    if (stripos($header, 'icy-name:') === 0) {
-                        $parts = explode(':', $header, 2);
-                        if (! empty($parts[1])) {
-                            $name = trim($parts[1]);
-                        }
-                    } elseif (stripos($header, 'icy-genre:') === 0) {
-                        $parts = explode(':', $header, 2);
-                        if (! empty($parts[1])) {
-                            $genre = trim($parts[1]);
-                        }
-                    } elseif (stripos($header, 'content-type:') === 0) {
-                        $parts = explode(':', $header, 2);
-                        $mime = strtolower(trim($parts[1] ?? ''));
-                        if (str_contains($mime, 'aac')) {
-                            $codec = 'aac';
-                        } elseif (str_contains($mime, 'ogg')) {
-                            $codec = 'ogg';
-                        }
-                    } elseif (stripos($header, 'icy-audio-info:') === 0) {
-                        if (preg_match('/bitrate=(\d+)/i', $header, $matches)) {
-                            $bitrate = (int) $matches[1];
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable) {
-            // fallback defaults
+        if (! $detection->isReachable) {
+            throw new \RuntimeException('Manual discovery failed: stream is not reachable.');
         }
+
+        $host = (string) parse_url($detection->resolvedUrl ?? $url, PHP_URL_HOST);
+        $hostName = $host !== '' ? (preg_replace('/^www\./', '', $host) ?? $host) : '';
+        $name = $detection->name ?? ($hostName !== '' ? ucfirst($hostName) : 'Manual Stream');
 
         return new DiscoveryResult(
             name: $name,
-            streamUrl: $url,
-            codec: $codec,
-            bitrate: $bitrate,
-            mountName: null,
+            streamUrl: $detection->resolvedUrl ?? $url,
+            codec: $detection->codec,
+            bitrate: $detection->bitrate,
+            mountName: $detection->mountName,
             apiBaseUrl: null,
             stationIdentifier: null,
-            supportsMetadata: $supportsMetadata,
+            supportsMetadata: ! $detection->isHls,
             supportsHistory: true,
             supportsListeners: false,
             supportsArtwork: true,
             supportsRequests: false,
-            availableStations: []
+            availableStations: [],
+            genre: $detection->genre,
+            description: $detection->description,
+            website: $detection->website,
         );
     }
 
@@ -152,26 +121,7 @@ class ManualProvider implements ProviderContract
      */
     public function fetchHealth(string $apiBaseUrl, string $stationIdentifier, string $streamUrl): HealthInfo
     {
-        $isStreamUp = false;
-        try {
-            $response = Http::timeout(3)->connectTimeout(2)->head($streamUrl);
-            $isStreamUp = $response->successful();
-        } catch (\Throwable) {
-            try {
-                $response = Http::timeout(3)->connectTimeout(2)->get($streamUrl);
-                $isStreamUp = $response->successful();
-            } catch (\Throwable) {
-                // offline
-            }
-        }
-
-        return new HealthInfo(
-            status: $isStreamUp ? 'healthy' : 'offline',
-            message: $isStreamUp ? 'Manual stream is healthy.' : 'Manual stream unreachable.',
-            score: $isStreamUp ? 100 : 0,
-            isStreamUp: $isStreamUp,
-            isApiUp: true
-        );
+        return $this->healthFromStreamCheck($streamUrl, 'Manual');
     }
 
     /**

@@ -70,6 +70,7 @@ class SitemapController extends Controller
         }
 
         $pages[] = ['path' => '/contact', 'priority' => '0.5', 'changefreq' => 'monthly'];
+        $pages[] = ['path' => '/for-radio-owners', 'priority' => '0.7', 'changefreq' => 'weekly'];
         $pages[] = ['path' => '/pro', 'priority' => '0.6', 'changefreq' => 'weekly'];
         $pages[] = ['path' => '/privacy', 'priority' => '0.3', 'changefreq' => 'monthly'];
         $pages[] = ['path' => '/terms', 'priority' => '0.3', 'changefreq' => 'monthly'];

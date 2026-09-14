@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { Archive, Mail, MailOpen, MoreHorizontal, Radio, X } from '@lucide/vue';
+import {
+    Archive,
+    Mail,
+    MailOpen,
+    MoreHorizontal,
+    Plus,
+    Radio,
+    X,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
@@ -49,7 +57,9 @@ interface InquiryItem {
     name: string;
     email: string;
     station_name: string | null;
+    stream_url: string | null;
     message: string;
+    meta: Record<string, unknown> | null;
     created_at: string | null;
     user: { name: string } | null;
 }
@@ -122,6 +132,49 @@ const openInquiry = (inquiry: InquiryItem) => {
     if (inquiry.status === 'new') {
         changeStatus(inquiry, 'read');
     }
+};
+
+const streamSummary = (meta: Record<string, unknown> | null): string | null => {
+    if (!meta || meta.reachable === undefined) {
+        return null;
+    }
+
+    if (!meta.reachable) {
+        return t('inquiries.stream_unreachable');
+    }
+
+    if (meta.is_hls) {
+        return t('inquiries.stream_hls');
+    }
+
+    const parts: string[] = [];
+
+    if (meta.provider_hint && meta.provider_hint !== 'unknown') {
+        parts.push(String(meta.provider_hint));
+    }
+
+    if (meta.codec) {
+        parts.push(
+            String(meta.codec) + (meta.bitrate ? ` ${meta.bitrate}kbps` : ''),
+        );
+    }
+
+    if (meta.resolved_url && meta.resolved_url !== meta.stream_url) {
+        parts.push(t('inquiries.stream_playlist'));
+    }
+
+    return parts.join(' · ') || t('inquiries.stream_reachable');
+};
+
+const createStationUrl = (inquiry: InquiryItem): string => {
+    const params = new URLSearchParams({
+        name: inquiry.station_name || '',
+        stream_url: String(
+            inquiry.meta?.resolved_url || inquiry.stream_url || '',
+        ),
+    });
+
+    return `/admin/radio/stations/create?${params.toString()}`;
 };
 
 const getStatusVariant = (status: string) => {
@@ -426,6 +479,49 @@ const formatDate = (dateStr: string | null) => {
                             {{ t('front.pro.station_name') }}:
                         </span>
                         {{ viewedInquiry.station_name }}
+                    </div>
+                    <div
+                        v-if="viewedInquiry.stream_url"
+                        class="space-y-2 rounded-md bg-muted/50 px-3 py-2 text-sm"
+                    >
+                        <div>
+                            <span class="font-medium text-foreground">
+                                {{ t('inquiries.stream_url') }}:
+                            </span>
+                            <a
+                                :href="viewedInquiry.stream_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="break-all text-primary hover:underline"
+                            >
+                                {{ viewedInquiry.stream_url }}
+                            </a>
+                        </div>
+                        <div
+                            v-if="streamSummary(viewedInquiry.meta)"
+                            class="flex flex-wrap items-center gap-2 text-xs"
+                        >
+                            <Badge
+                                :variant="
+                                    viewedInquiry.meta?.reachable
+                                        ? 'default'
+                                        : 'destructive'
+                                "
+                            >
+                                {{ streamSummary(viewedInquiry.meta) }}
+                            </Badge>
+                            <Button
+                                v-if="viewedInquiry.meta?.reachable"
+                                as-child
+                                size="sm"
+                                variant="outline"
+                            >
+                                <a :href="createStationUrl(viewedInquiry)">
+                                    <Plus class="mr-1 size-3.5" />
+                                    {{ t('inquiries.create_station') }}
+                                </a>
+                            </Button>
+                        </div>
                     </div>
                     <p
                         class="text-sm leading-relaxed whitespace-pre-wrap text-foreground"

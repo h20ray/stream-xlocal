@@ -98,6 +98,14 @@ const popularGenres = [
                     <ul class="space-y-1.5">
                         <li>
                             <Link
+                                href="/for-radio-owners"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.footer.add_station') }}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
                                 href="/stations"
                                 class="transition-colors hover:text-foreground hover:underline"
                             >

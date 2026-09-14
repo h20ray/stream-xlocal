@@ -9,15 +9,24 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
 use Modules\Radio\Services\StreamIcyProbe;
 
 class RevmaProvider implements ProviderContract
 {
+    use ProbesStreamHealth;
+
     /**
      * Attempt automatic station discovery from a Revma stream URL.
      */
     public function discover(string $url): DiscoveryResult
     {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if (! str_contains($host, 'revma')) {
+            throw new \RuntimeException('Revma discovery failed: URL is not a Revma host.');
+        }
+
         $normalizedBase = $this->normalizeUrl($url);
         $mount = $this->findMount($url);
 
@@ -178,26 +187,7 @@ class RevmaProvider implements ProviderContract
      */
     public function fetchHealth(string $apiBaseUrl, string $stationIdentifier, string $streamUrl): HealthInfo
     {
-        $isStreamUp = false;
-        try {
-            $response = Http::connectTimeout(2)->timeout(3)->head($streamUrl);
-            $isStreamUp = $response->successful() || $response->redirect();
-        } catch (\Throwable) {
-            try {
-                $response = Http::connectTimeout(2)->timeout(3)->withHeaders(['Range' => 'bytes=0-100'])->get($streamUrl);
-                $isStreamUp = $response->successful() || $response->redirect();
-            } catch (\Throwable) {
-                $isStreamUp = false;
-            }
-        }
-
-        return new HealthInfo(
-            status: $isStreamUp ? 'healthy' : 'offline',
-            message: $isStreamUp ? 'Revma stream is healthy.' : 'Revma stream unreachable.',
-            score: $isStreamUp ? 100 : 0,
-            isStreamUp: $isStreamUp,
-            isApiUp: true
-        );
+        return $this->healthFromStreamCheck($streamUrl, 'Revma');
     }
 
     /**
