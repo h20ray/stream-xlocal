@@ -6,6 +6,19 @@
         "stations": "Stations",
         "title": "Browse"
     },
+    "contact": {
+        "email": "Email",
+        "email_placeholder": "you@example.com",
+        "message": "Message",
+        "message_placeholder": "How can we help you?",
+        "name": "Name",
+        "name_placeholder": "Your name",
+        "submit": "Send message",
+        "subtitle": "Questions, feedback, or partnership requests — we usually reply within 2 business days.",
+        "thanks_body": "Your message has been received. Our team will review it and get back to you at the email address you provided.",
+        "thanks_title": "Message received",
+        "title": "Contact us"
+    },
     "curated": {
         "title": "Curated Channels"
     },
@@ -35,6 +48,13 @@
         "title": "Top Chart",
         "tracked": "{count} tracks charting",
         "view_in_analytics": "View in Analytics"
+    },
+    "cookie": {
+        "accept": "Accept",
+        "banner_label": "Cookie consent",
+        "body": "We use essential cookies to run the site. With your permission we also load privacy-friendly analytics to understand how the site is used.",
+        "decline": "Decline",
+        "title": "We value your privacy"
     },
     "discovery": {
         "all_cities": "All Cities",
@@ -66,6 +86,7 @@
         "view_all": "View All"
     },
     "footer": {
+        "add_station": "Add your station",
         "about": "About",
         "about_text": "xLocal is Indonesia's live radio streaming directory, bringing you local broadcasts, music, news, and entertainment from across the archipelago.",
         "all_stations": "All Stations",
@@ -84,7 +105,57 @@
         "subtitle": "Discover and listen to radio stations from around the world",
         "title": "Live Radio, Everywhere"
     },
+    "meta": {
+        "chart_description": "The most-played Indonesian radio tracks this week, ranked by real listening activity across the xLocal network.",
+        "contact_description": "Get in touch with the xLocal team. Send us your questions, feedback, or station partnership requests and we will get back to you.",
+        "discover_description": "Discover and listen to thousands of live radio stations from across Indonesia by city, genre, and community on xLocal.",
+        "privacy_description": "Learn how xLocal collects, uses, and protects your personal data across our radio streaming platform, including Google OAuth data handling and your deletion rights.",
+        "pro_description": "Unlock premium promotion, custom aliases, advanced analytics, and priority support for your radio station with xLocal Pro.",
+        "rewards_description": "Earn XP, coins, and streaks just by listening. Track your listening rewards, daily claims, and redeemables on xLocal.",
+        "terms_description": "Read the terms and conditions governing your use of the xLocal radio streaming platform, including account rules, content licensing, and acceptable use.",
+        "owners_description": "Add your radio station to xLocal for free. Submit your stream URL, get verified, and reach thousands of Indonesian listeners."
+    },
+    "owners": {
+        "badge": "For radio stations",
+        "title": "List your radio station on xLocal",
+        "subtitle": "Reach thousands of Indonesian listeners. Adding your station is free and takes less than five minutes.",
+        "how_title": "How it works",
+        "step_label": "Step {n}",
+        "step1_title": "Prepare your stream",
+        "step1_desc": "You need a publicly reachable stream URL (Icecast, Shoutcast, RadioJar, or Revma). Test it in VLC first.",
+        "step2_title": "Submit your station",
+        "step2_desc": "Fill in the form below. We probe your stream automatically, so you get instant feedback on reachability.",
+        "step3_title": "Verification",
+        "step3_desc": "Our team reviews your submission, usually within two business days, and finalizes your station profile.",
+        "step4_title": "Go live",
+        "step4_desc": "Your station appears on xLocal. You get a partner dashboard with listeners, branding, and SEO controls.",
+        "requirements_title": "What you need",
+        "requirements_desc": "Everything is free. No payment, no exclusivity.",
+        "req_stream": "A stable live stream URL (direct ICY mount, not a website URL)",
+        "req_public": "The stream must be publicly reachable — no VPN or password protection",
+        "req_rights": "You must own or be licensed to broadcast the content you stream",
+        "req_account": "An xLocal account with the email you submit, so we can grant you the partner dashboard",
+        "pro_pitch": "Free gets you on the air. Pro gets you growth: priority placement, deeper analytics, and priority support.",
+        "learn_pro": "Learn about Pro",
+        "faq_title": "Frequently asked questions",
+        "q1_q": "How much does it cost?",
+        "q1_a": "Nothing. Listing your station on xLocal is completely free. Optional Pro features for promotion and analytics are priced per station.",
+        "q2_q": "What stream formats are supported?",
+        "q2_a": "Direct ICY streams (Icecast, Shoutcast v1/v2, RadioJar, Revma) in MP3, AAC, or OGG. HLS (m3u8) and playlist files like .pls are not supported yet — submit the direct mount URL.",
+        "q3_q": "How long does verification take?",
+        "q3_a": "Usually within two business days. We check that the stream is stable, publicly reachable, and that the submitted information is correct.",
+        "q4_q": "Can I manage my station myself?",
+        "q4_a": "Yes. After verification you get a partner dashboard to edit branding, SEO, your team, and to watch listener analytics in real time.",
+        "form_title": "Submit your station",
+        "form_desc": "We probe your stream automatically and reply to the email you provide with the next steps.",
+        "stream_url": "Stream URL",
+        "stream_url_hint": "Example: https://stream.yourradio.id/live — a direct stream URL, not a webpage.",
+        "message_placeholder": "Anything else we should know? (optional)",
+        "submit": "Submit station",
+        "questions": "Have questions before submitting?"
+    },
     "nav": {
+        "contact": "Contact",
         "discover": "Discover",
         "home": "Home",
         "login": "Log In",
@@ -93,6 +164,35 @@
     },
     "partners": {
         "title": "Premium Partners"
+    },
+    "pro": {
+        "badge": "For station owners",
+        "feature_alias": "Custom short alias for your station page",
+        "feature_analytics": "Advanced listener analytics and reports",
+        "feature_badge": "Verified premium badge on your profile",
+        "feature_directory": "Full station directory listing",
+        "feature_mobile": "Mobile app and PWA listening support",
+        "feature_promotion": "Priority placement on the home page and Discover",
+        "feature_rewards": "Listener rewards, XP, and streaks",
+        "feature_streaming": "Reliable live streaming for any station",
+        "feature_support": "Priority support from the xLocal team",
+        "form_desc": "Tell us about your station and our team will contact you with the next steps. No payment is taken now.",
+        "form_title": "Request Pro access",
+        "free_desc": "Everything a listener needs, always free.",
+        "free_plan": "Free",
+        "free_price": "IDR 0",
+        "message": "Message (optional)",
+        "message_placeholder": "Tell us about your station and audience",
+        "pro_desc": "For radio stations that want to grow their audience.",
+        "pro_plan": "Pro",
+        "pro_price": "Custom",
+        "pro_price_period": "billed per station",
+        "recommended": "Recommended",
+        "station_name": "Station name",
+        "station_name_placeholder": "e.g. Prambors FM",
+        "submit": "Request Pro access",
+        "subtitle": "Get premium placement, deeper analytics, and priority support for your radio station.",
+        "title": "xLocal Pro"
     },
     "recently_added": {
         "title": "Recently Added"
@@ -123,7 +223,6 @@
         "checking_location": "Checking Location...",
         "checking_location_desc": "Please wait while we check your distance to the station.",
         "copy_stream": "Copy Stream URL",
-        "debug_title_effect": "Preview title text effect (debug only)",
         "distance_info": "Distance: {distance}m (Allowed: {allowed}m)",
         "flagship_badge": "Headquarters",
         "follow": "Follow",

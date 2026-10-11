@@ -257,6 +257,10 @@ const canonicalUrl = computed(() => {
 <template>
     <Head>
         <title>{{ pageTitle }}</title>
+        <meta
+            name="description"
+            :content="$t('front.meta.discover_description')"
+        />
         <link rel="canonical" :href="canonicalUrl" />
         <meta v-if="filters.q" name="robots" content="noindex, follow" />
     </Head>

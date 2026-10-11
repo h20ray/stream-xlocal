@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { Plus, Save, Trash2 } from '@lucide/vue';
 import { watch } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -72,16 +73,11 @@ function submit(): void {
     <Head :title="$t('rewards.admin.levels_title')" />
 
     <form @submit.prevent="submit" class="space-y-6 p-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">
-                    {{ $t('rewards.admin.levels_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('rewards.admin.levels_desc') }}
-                </p>
-            </div>
-            <div class="flex items-center gap-2">
+        <AdminPageHeader
+            :title="$t('rewards.admin.levels_title')"
+            :description="$t('rewards.admin.levels_desc')"
+        >
+            <template #actions>
                 <Button type="button" variant="outline" @click="addLevel">
                     <Plus class="mr-2 size-4" />
                     {{ $t('rewards.admin.add_level') }}
@@ -90,8 +86,8 @@ function submit(): void {
                     <Save class="mr-2 size-4" />
                     {{ $t('radio.settings.save_settings') }}
                 </Button>
-            </div>
-        </div>
+            </template>
+        </AdminPageHeader>
 
         <Card class="border-border bg-card shadow-xs">
             <CardHeader class="pb-4">

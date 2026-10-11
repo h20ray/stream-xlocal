@@ -36,11 +36,21 @@
         "upload": "Unggah Gambar"
     },
     "media": {
+        "caption": "Keterangan",
+        "caption_placeholder": "Deskripsi singkat opsional",
+        "choose_image": "Klik untuk memilih gambar (PNG, JPG, WebP — maks 4 MB)",
+        "delete_desc": "Gambar ini akan dihapus permanen dari galeri stasiunmu.",
+        "delete_image": "Hapus gambar",
+        "delete_title": "Hapus gambar galeri",
         "gallery_desc": "Gambar-gambar ini akan ditampilkan di halaman profil stasiun publik Anda.",
         "gallery_title": "Gambar Galeri",
+        "image": "Gambar",
         "no_images": "Belum ada gambar yang diunggah.",
         "subtitle": "Kelola galeri stasiun dan gambar Anda.",
-        "upload": "Unggah Gambar"
+        "upload": "Unggah Gambar",
+        "upload_btn": "Unggah",
+        "upload_desc": "Gambar akan tampil di halaman profil stasiun publikmu.",
+        "upload_title": "Unggah gambar galeri"
     },
     "nav": {
         "analytics": "Analisis",
@@ -84,7 +94,12 @@
     },
     "team": {
         "desc": "Pengguna yang ditugaskan untuk mengelola stasiun ini.",
+        "email": "Alamat email",
+        "email_placeholder": "rekan@contoh.com",
         "invite": "Undang Manajer",
+        "remove": "Hapus",
+        "remove_confirm": "{name} akan kehilangan akses ke {station}.",
+        "remove_title": "Hapus manajer",
         "subtitle": "Kelola izin akses dan anggota tim.",
         "title": "Manajer Stasiun"
     }

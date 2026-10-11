@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BannerSliderSkeleton from '@/components/skeleton/BannerSliderSkeleton.vue';
+import { Button } from '@/components/ui/button';
 
 const { t } = useI18n();
 
@@ -322,5 +324,10 @@ watch(
         <p class="mt-1 text-xs text-muted-foreground sm:mt-2 sm:text-sm">
             {{ $t('front.hero.subtitle') }}
         </p>
+        <Button as-child size="lg" class="mt-4 sm:mt-6">
+            <Link href="/stations">
+                {{ $t('front.hero.listen_now') }}
+            </Link>
+        </Button>
     </div>
 </template>

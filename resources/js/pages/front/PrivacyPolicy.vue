@@ -9,7 +9,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <Head :title="t('front.footer.privacy')" />
+    <Head :title="t('front.footer.privacy')">
+        <meta
+            name="description"
+            :content="t('front.meta.privacy_description')"
+        />
+    </Head>
 
     <div class="mx-auto max-w-4xl space-y-6">
         <div class="flex items-center gap-3">

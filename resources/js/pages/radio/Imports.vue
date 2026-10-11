@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { Download, FileJson, FileUp, Loader2, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -98,20 +99,21 @@ const downloadSampleJson = () => {
 
     <div class="space-y-6 p-6">
         <!-- Page Header -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.imports.page_title') }}
-                </h1>
-                <p class="text-muted-foreground">
-                    {{ $t('radio.imports.page_subtitle') }}
-                </p>
-            </div>
-            <Button variant="outline" class="gap-2" @click="downloadSampleJson">
-                <FileJson class="size-4 text-primary" />
-                {{ $t('radio.imports.download_sample') }}
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('radio.imports.page_title')"
+            :description="$t('radio.imports.page_subtitle')"
+        >
+            <template #actions>
+                <Button
+                    variant="outline"
+                    class="gap-2"
+                    @click="downloadSampleJson"
+                >
+                    <FileJson class="size-4 text-primary" />
+                    {{ $t('radio.imports.download_sample') }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <div class="grid gap-6 md:grid-cols-2">
             <!-- Export Card -->

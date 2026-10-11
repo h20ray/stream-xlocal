@@ -9,15 +9,20 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
 use Modules\Radio\Services\StreamIcyProbe;
 
 class IcecastProvider implements ProviderContract
 {
+    use ProbesStreamHealth;
+
     /**
      * Attempt automatic station discovery from a URL.
      *
      * Probes ICY headers from the stream to extract station name,
-     * genre, website, codec, and bitrate.
+     * genre, website, codec, and bitrate. Throws when the probe cannot confirm
+     * an ICY stream so the discovery chain can try the next provider instead
+     * of persisting fabricated defaults.
      */
     public function discover(string $url): DiscoveryResult
     {
@@ -27,8 +32,12 @@ class IcecastProvider implements ProviderContract
         // Probe ICY metadata headers from the actual stream
         $icy = $this->probeIcyHeaders($url);
 
-        $codec = $icy['codec'] ?? 'mp3';
-        $bitrate = $icy['bitrate'] ?? 128;
+        if (empty($icy)) {
+            throw new \RuntimeException('Icecast discovery failed: stream did not answer with ICY headers.');
+        }
+
+        $codec = $icy['codec'] ?? null;
+        $bitrate = $icy['bitrate'] ?? null;
 
         return new DiscoveryResult(
             name: $icy['name'] ?? 'Icecast Stream',
@@ -111,26 +120,7 @@ class IcecastProvider implements ProviderContract
      */
     public function fetchHealth(string $apiBaseUrl, string $stationIdentifier, string $streamUrl): HealthInfo
     {
-        $isStreamUp = false;
-        try {
-            $response = Http::timeout(3)->connectTimeout(2)->head($streamUrl);
-            $isStreamUp = $response->successful();
-        } catch (\Throwable) {
-            try {
-                $response = Http::timeout(3)->connectTimeout(2)->get($streamUrl);
-                $isStreamUp = $response->successful();
-            } catch (\Throwable) {
-                // offline
-            }
-        }
-
-        return new HealthInfo(
-            status: $isStreamUp ? 'healthy' : 'offline',
-            message: $isStreamUp ? 'Icecast stream is healthy.' : 'Icecast stream unreachable.',
-            score: $isStreamUp ? 100 : 0,
-            isStreamUp: $isStreamUp,
-            isApiUp: true
-        );
+        return $this->healthFromStreamCheck($streamUrl, 'Icecast');
     }
 
     /**

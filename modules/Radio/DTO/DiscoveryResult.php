@@ -21,6 +21,7 @@ class DiscoveryResult
         public ?string $genre = null,
         public ?string $description = null,
         public ?string $website = null,
+        public ?string $streamType = null,
     ) {}
 
     /**
@@ -45,6 +46,7 @@ class DiscoveryResult
             'genre' => $this->genre,
             'description' => $this->description,
             'website' => $this->website,
+            'stream_type' => $this->streamType,
         ];
     }
 }

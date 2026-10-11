@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,29 +59,24 @@ function submit() {
         <Head :title="$t('radio.settings.title')" />
 
         <div class="space-y-6 p-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
+            <AdminPageHeader
+                :title="$t('radio.settings.title')"
+                :description="$t('radio.settings.page_description')"
+            >
+                <template #actions>
+                    <Button
+                        type="submit"
+                        :disabled="form.processing"
+                        @click="submit"
                     >
-                        {{ $t('radio.settings.title') }}
-                    </h1>
-                    <p class="text-muted-foreground">
-                        {{ $t('radio.settings.page_description') }}
-                    </p>
-                </div>
-                <Button
-                    type="submit"
-                    :disabled="form.processing"
-                    @click="submit"
-                >
-                    {{
-                        form.processing
-                            ? $t('common.states.saving')
-                            : $t('common.actions.save')
-                    }}
-                </Button>
-            </div>
+                        {{
+                            form.processing
+                                ? $t('common.states.saving')
+                                : $t('common.actions.save')
+                        }}
+                    </Button>
+                </template>
+            </AdminPageHeader>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <!-- Sync & Scheduling -->

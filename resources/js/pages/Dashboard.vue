@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import BentoActivityLedger from '@/pages/dashboard/components/BentoActivityLedger.vue';
@@ -11,18 +12,6 @@ import BentoPerformanceGrowth from '@/pages/dashboard/components/BentoPerformanc
 import BentoProductReach from '@/pages/dashboard/components/BentoProductReach.vue';
 import BentoRealtimeUpdates from '@/pages/dashboard/components/BentoRealtimeUpdates.vue';
 import BentoTargetedVisibility from '@/pages/dashboard/components/BentoTargetedVisibility.vue';
-import { dashboard } from '@/routes';
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'Dashboard',
-                href: dashboard(),
-            },
-        ],
-    },
-});
 
 interface ActivityItem {
     id: string;
@@ -113,33 +102,22 @@ const handleRefresh = () => {
 
     <div class="space-y-6 p-6">
         <!-- Top Unified Header & Actions -->
-        <div
-            class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        <AdminPageHeader
+            :title="t('dashboard.title')"
+            :description="t('dashboard.quick_summary_subtitle')"
         >
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <h1
-                        class="text-2xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ t('dashboard.title') }}
-                    </h1>
-                    <Badge
-                        variant="outline"
-                        class="gap-1.5 border-border/60 bg-background/40"
-                    >
-                        <span
-                            class="size-1.5 rounded-full bg-muted-foreground/50"
-                        />
-                        {{ t('dashboard.overview_badge') }}
-                    </Badge>
-                </div>
-                <p class="text-sm text-muted-foreground">
-                    {{ t('dashboard.quick_summary_subtitle') }}
-                </p>
-            </div>
-
-            <!-- Top Right Action -->
-            <div class="flex items-center gap-2.5">
+            <template #title-extra>
+                <Badge
+                    variant="outline"
+                    class="gap-1.5 border-border/60 bg-background/40"
+                >
+                    <span
+                        class="size-1.5 rounded-full bg-muted-foreground/50"
+                    />
+                    {{ t('dashboard.overview_badge') }}
+                </Badge>
+            </template>
+            <template #actions>
                 <Button
                     variant="outline"
                     size="sm"
@@ -153,8 +131,8 @@ const handleRefresh = () => {
                     />
                     <span>{{ t('dashboard.refresh') }}</span>
                 </Button>
-            </div>
-        </div>
+            </template>
+        </AdminPageHeader>
 
         <!-- Bento Grid 13 Mosaic Layout (3-Columns) -->
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">

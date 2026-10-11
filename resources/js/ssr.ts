@@ -4,11 +4,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import FrontLayout from '@/layouts/FrontLayout.vue';
-import PartnerLayout from '@/layouts/PartnerLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { resolveLayout } from '@/layouts/resolver';
 import { i18n } from '@/lib/i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'xLocal';
@@ -23,24 +19,7 @@ createServer((page) =>
                 `./pages/${name}.vue`,
                 import.meta.glob<DefineComponent>('./pages/**/*.vue'),
             ),
-        layout: (name) => {
-            switch (true) {
-                case name === 'Welcome':
-                    return null;
-                case name.startsWith('auth/'):
-                    return AuthLayout;
-                case name.startsWith('settings/'):
-                    return [FrontLayout, SettingsLayout];
-                case name.startsWith('admin/') || name.includes('/admin/'):
-                    return AppLayout;
-                case name.startsWith('front/'):
-                    return FrontLayout;
-                case name.startsWith('partner/'):
-                    return PartnerLayout;
-                default:
-                    return AppLayout;
-            }
-        },
+        layout: resolveLayout,
         setup({ App, props, plugin }) {
             const app = createSSRApp({
                 render: () => h(App, props),

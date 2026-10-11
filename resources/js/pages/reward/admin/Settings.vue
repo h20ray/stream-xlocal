@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { Save } from '@lucide/vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import CardCardEconomy from '@/pages/reward/admin/settings/CardCardEconomy.vue';
 import CardCoinRewards from '@/pages/reward/admin/settings/CardCoinRewards.vue';
@@ -62,20 +63,17 @@ function submit(): void {
 
     <form @submit.prevent="submit" class="space-y-6 p-6">
         <!-- Header with Title & Top-Right Unified Action -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">
-                    {{ $t('rewards.admin.settings_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('rewards.admin.settings_desc') }}
-                </p>
-            </div>
-            <Button type="submit" :disabled="form.processing">
-                <Save class="mr-2 size-4" />
-                {{ $t('radio.settings.save_settings') }}
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('rewards.admin.settings_title')"
+            :description="$t('rewards.admin.settings_desc')"
+        >
+            <template #actions>
+                <Button type="submit" :disabled="form.processing">
+                    <Save class="mr-2 size-4" />
+                    {{ $t('radio.settings.save_settings') }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <CardMultipliers :form="form" />
         <CardCoinRewards :form="form" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Deferred, Head, Link, router } from '@inertiajs/vue3';
 import { Disc3, Gem, Lock, Music2, TrendingUp, Users } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -236,13 +236,16 @@ function handleTimeframeChange(val: any) {
                     }}
                 </p>
                 <Button
+                    as-child
                     class="gap-2 bg-purple-600 font-medium text-white hover:bg-purple-700"
                 >
-                    <Gem class="size-4" />
-                    {{
-                        t('partner.analytics.upgrade_btn') ||
-                        'Upgrade to Premium'
-                    }}
+                    <Link href="/pro">
+                        <Gem class="size-4" />
+                        {{
+                            t('partner.analytics.upgrade_btn') ||
+                            'Upgrade to Premium'
+                        }}
+                    </Link>
                 </Button>
             </div>
 
@@ -254,97 +257,119 @@ function handleTimeframeChange(val: any) {
                 }"
                 class="space-y-6"
             >
-                <!-- Top Songs & Top Artists Grid -->
-                <div class="grid gap-6 md:grid-cols-2">
-                    <Card
-                        class="border-white/5 bg-white/5 text-white backdrop-blur-md"
-                    >
-                        <CardHeader>
-                            <CardTitle class="text-white">{{
-                                $t('radio.analytics.top_songs_title')
-                            }}</CardTitle>
-                            <CardDescription class="text-white/40">
-                                {{ $t('radio.analytics.top_songs_subtitle') }}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                <Deferred
+                    data="topSongs, topArtists, listenersTrend, contentBreakdown"
+                >
+                    <template #fallback>
+                        <div class="grid gap-6 md:grid-cols-2">
                             <div
-                                v-if="
-                                    !props.topSongs ||
-                                    props.topSongs.length === 0
-                                "
-                                class="p-4 text-center text-sm text-white/40"
-                            >
-                                {{ $t('radio.analytics.no_songs_data') }}
-                            </div>
-                            <div v-else class="space-y-3">
+                                v-for="i in 2"
+                                :key="i"
+                                class="h-64 animate-pulse rounded-xl border border-white/5 bg-white/5"
+                            />
+                        </div>
+                    </template>
+
+                    <!-- Top Songs & Top Artists Grid -->
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <Card
+                            class="border-white/5 bg-white/5 text-white backdrop-blur-md"
+                        >
+                            <CardHeader>
+                                <CardTitle class="text-white">{{
+                                    $t('radio.analytics.top_songs_title')
+                                }}</CardTitle>
+                                <CardDescription class="text-white/40">
+                                    {{
+                                        $t('radio.analytics.top_songs_subtitle')
+                                    }}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
                                 <div
-                                    v-for="(song, idx) in props.topSongs"
-                                    :key="idx"
-                                    class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
+                                    v-if="
+                                        !props.topSongs ||
+                                        props.topSongs.length === 0
+                                    "
+                                    class="p-4 text-center text-sm text-white/40"
                                 >
-                                    <div>
+                                    {{ $t('radio.analytics.no_songs_data') }}
+                                </div>
+                                <div v-else class="space-y-3">
+                                    <div
+                                        v-for="(song, idx) in props.topSongs"
+                                        :key="idx"
+                                        class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
+                                    >
+                                        <div>
+                                            <p
+                                                class="text-sm font-semibold text-white"
+                                            >
+                                                {{ song.title }}
+                                            </p>
+                                            <p class="text-xs text-white/50">
+                                                {{ song.artist }}
+                                            </p>
+                                        </div>
+                                        <span
+                                            class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
+                                        >
+                                            {{ song.play_count }}
+                                            {{ $t('radio.analytics.plays') }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card
+                            class="border-white/5 bg-white/5 text-white backdrop-blur-md"
+                        >
+                            <CardHeader>
+                                <CardTitle class="text-white">{{
+                                    $t('radio.analytics.top_artists_title')
+                                }}</CardTitle>
+                                <CardDescription class="text-white/40">
+                                    {{
+                                        $t(
+                                            'radio.analytics.top_artists_subtitle',
+                                        )
+                                    }}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div
+                                    v-if="
+                                        !props.topArtists ||
+                                        props.topArtists.length === 0
+                                    "
+                                    class="p-4 text-center text-sm text-white/40"
+                                >
+                                    {{ $t('radio.analytics.no_artists_data') }}
+                                </div>
+                                <div v-else class="space-y-3">
+                                    <div
+                                        v-for="(art, idx) in props.topArtists"
+                                        :key="idx"
+                                        class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
+                                    >
                                         <p
                                             class="text-sm font-semibold text-white"
                                         >
-                                            {{ song.title }}
+                                            {{ art.artist }}
                                         </p>
-                                        <p class="text-xs text-white/50">
-                                            {{ song.artist }}
-                                        </p>
+                                        <span
+                                            class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
+                                        >
+                                            {{ art.play_count }}
+                                            {{ $t('radio.analytics.plays') }}
+                                        </span>
                                     </div>
-                                    <span
-                                        class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
-                                    >
-                                        {{ song.play_count }}
-                                        {{ $t('radio.analytics.plays') }}
-                                    </span>
                                 </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card
-                        class="border-white/5 bg-white/5 text-white backdrop-blur-md"
-                    >
-                        <CardHeader>
-                            <CardTitle class="text-white">{{
-                                $t('radio.analytics.top_artists_title')
-                            }}</CardTitle>
-                            <CardDescription class="text-white/40">
-                                {{ $t('radio.analytics.top_artists_subtitle') }}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div
-                                v-if="
-                                    !props.topArtists ||
-                                    props.topArtists.length === 0
-                                "
-                                class="p-4 text-center text-sm text-white/40"
-                            >
-                                {{ $t('radio.analytics.no_artists_data') }}
-                            </div>
-                            <div v-else class="space-y-3">
-                                <div
-                                    v-for="(art, idx) in props.topArtists"
-                                    :key="idx"
-                                    class="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 p-3"
-                                >
-                                    <p class="text-sm font-semibold text-white">
-                                        {{ art.artist }}
-                                    </p>
-                                    <span
-                                        class="rounded bg-white/10 px-2 py-1 text-xs font-bold text-white"
-                                    >
-                                        {{ art.play_count }}
-                                        {{ $t('radio.analytics.plays') }}
-                                    </span>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </Deferred>
             </div>
         </div>
     </div>

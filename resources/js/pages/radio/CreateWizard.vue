@@ -15,6 +15,7 @@ import {
     checkDiscoveryStatus,
     discover as discoverAction,
 } from '@/actions/Modules/Radio/Http/Controllers/Admin/StationDiscoveryController';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import ImageCropper from '@/components/ImageCropper.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -146,6 +147,20 @@ const form = useForm<WizardFormState>({
         stream_proxy_enabled: true,
     },
 });
+
+// Prefill from query parameters — used by the admin inquiry Inbox's
+// "Create station" action for station submissions.
+if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('name')) {
+        form.name = params.get('name') ?? '';
+    }
+
+    if (params.get('stream_url')) {
+        form.stream_url = params.get('stream_url') ?? '';
+    }
+}
 
 const isDiscovering = ref(false);
 const discoveryError = ref<string | null>(null);
@@ -397,23 +412,18 @@ onUnmounted(() => {
 
     <div class="space-y-6 p-6">
         <!-- Header -->
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <Link
-                    :href="stationsIndexUrl"
-                    class="flex size-9 items-center justify-center rounded-lg border border-border bg-card transition-colors hover:bg-accent"
-                >
+        <div class="flex items-center gap-3">
+            <Button variant="outline" size="icon" as-child>
+                <Link :href="stationsIndexUrl">
                     <ArrowLeft class="size-4" />
+                    <span class="sr-only">{{ $t('common.actions.back') }}</span>
                 </Link>
-                <div>
-                    <h1 class="text-2xl font-bold tracking-tight">
-                        {{ $t('radio.stations.wizard.title') }}
-                    </h1>
-                    <p class="text-sm text-muted-foreground">
-                        {{ $t('radio.stations.wizard.subtitle') }}
-                    </p>
-                </div>
-            </div>
+            </Button>
+            <AdminPageHeader
+                class="flex-1"
+                :title="$t('radio.stations.wizard.title')"
+                :description="$t('radio.stations.wizard.subtitle')"
+            />
         </div>
 
         <!-- Wizard Stepper Indicator -->

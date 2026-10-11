@@ -3,7 +3,9 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ChevronDown,
     Compass,
+    Gift,
     Home,
+    Image as ImageIcon,
     Layers,
     LayoutGrid,
     PackageOpen,
@@ -12,6 +14,7 @@ import {
     TrendingUp,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NavLogoDropdown from '@/components/NavLogoDropdown.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -43,10 +46,6 @@ import {
     isAdmin as isAdminRole,
 } from '@/lib/roles';
 import { dashboard } from '@/routes';
-import { edit } from '@/routes/admin/settings/general';
-import { edit as editPwa } from '@/routes/admin/settings/pwa';
-import { edit as editTheme } from '@/routes/admin/settings/theme';
-import { index as indexUsers } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -95,6 +94,36 @@ const canAccessGroup = (groupKey: string | number) => {
     return isAdmin.value;
 };
 
+type MenuGroup = {
+    label: string;
+    icon: string | null;
+    items: Array<{ title: string; url: string }>;
+};
+
+// Admin nav groups shared from the backend MenuRegistry, filtered by the
+// client-side role gate (route-level authorization stays server-side).
+const adminMenu = computed<Record<string, MenuGroup>>(() => {
+    const menu =
+        (page.props.menu as Record<string, MenuGroup> | undefined) ?? {};
+
+    return Object.fromEntries(
+        Object.entries(menu).filter(([groupKey]) => canAccessGroup(groupKey)),
+    );
+});
+
+// Group icon keys arrive as strings from the backend; resolve them to lucide
+// components here since components cannot cross the Inertia serialization
+// boundary.
+const groupIcons: Record<string, Component> = {
+    radio: Radio,
+    image: ImageIcon,
+    gift: Gift,
+    settings: Settings,
+};
+
+const groupIcon = (icon: string | null): Component =>
+    (icon && groupIcons[icon]) || Layers;
+
 const mainNavItems = computed<NavItem[]>(() => [
     {
         title: t('menu.dashboard'),
@@ -103,12 +132,7 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
 ]);
 
-const generalSettingsUrl = edit.url();
-const themeSettingsUrl = editTheme.url();
-const pwaSettingsUrl = editPwa.url();
-const usersUrl = indexUsers.url();
-
-const hasActiveChild = (items: any[]) => {
+const hasActiveChild = (items: MenuGroup['items']) => {
     return items ? items.some((item) => isCurrentOrParentUrl(item.url)) : false;
 };
 </script>
@@ -128,119 +152,48 @@ const hasActiveChild = (items: any[]) => {
             <template v-if="canAccessDashboard">
                 <NavMain :items="mainNavItems" />
 
-                <!-- Dynamic Groups -->
-                <template
-                    v-for="(items, groupKey) in page.props.menu as any"
+                <!-- Dynamic Groups (server-driven via MenuRegistry) -->
+                <SidebarGroup
+                    v-for="(group, groupKey) in adminMenu"
                     :key="groupKey"
+                    class="px-2 py-0"
                 >
-                    <SidebarGroup
-                        class="px-2 py-0"
-                        v-if="canAccessGroup(groupKey)"
-                    >
-                        <SidebarGroupLabel>{{
-                            $t(`${groupKey}.admin.title`)
-                        }}</SidebarGroupLabel>
-                        <SidebarMenu>
-                            <Collapsible
-                                :default-open="
-                                    String(groupKey) === 'radio' ||
-                                    hasActiveChild(items)
-                                "
-                                class="group/collapsible"
-                            >
-                                <SidebarMenuItem>
-                                    <CollapsibleTrigger as-child>
-                                        <SidebarMenuButton
-                                            :is-active="hasActiveChild(items)"
-                                            :tooltip="
-                                                $te(
-                                                    `${groupKey}.admin.sidebar_button`,
-                                                )
-                                                    ? $t(
-                                                          `${groupKey}.admin.sidebar_button`,
-                                                      )
-                                                    : $t(
-                                                          `${groupKey}.admin.title`,
-                                                      )
-                                            "
-                                        >
-                                            <Radio class="size-4" />
-                                            <span>{{
-                                                $te(
-                                                    `${groupKey}.admin.sidebar_button`,
-                                                )
-                                                    ? $t(
-                                                          `${groupKey}.admin.sidebar_button`,
-                                                      )
-                                                    : $t(
-                                                          `${groupKey}.admin.title`,
-                                                      )
-                                            }}</span>
-                                            <ChevronDown
-                                                class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
-                                            />
-                                        </SidebarMenuButton>
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent>
-                                        <SidebarMenuSub>
-                                            <SidebarMenuSubItem
-                                                v-for="item in items"
-                                                :key="item.url"
-                                            >
-                                                <SidebarMenuSubButton
-                                                    as-child
-                                                    :is-active="
-                                                        isCurrentUrl(item.url)
-                                                    "
-                                                >
-                                                    <Link :href="item.url">
-                                                        <span>{{
-                                                            $t(item.title)
-                                                        }}</span>
-                                                    </Link>
-                                                </SidebarMenuSubButton>
-                                            </SidebarMenuSubItem>
-                                        </SidebarMenuSub>
-                                    </CollapsibleContent>
-                                </SidebarMenuItem>
-                            </Collapsible>
-                        </SidebarMenu>
-                    </SidebarGroup>
-                </template>
-
-                <SidebarGroup v-if="isAdmin" class="px-2 py-0">
-                    <SidebarGroupLabel>{{
-                        $t('menu.settings')
-                    }}</SidebarGroupLabel>
+                    <SidebarGroupLabel>{{ $t(group.label) }}</SidebarGroupLabel>
                     <SidebarMenu>
                         <Collapsible
                             :default-open="
-                                isCurrentOrParentUrl(generalSettingsUrl) ||
-                                isCurrentOrParentUrl(themeSettingsUrl) ||
-                                isCurrentOrParentUrl(pwaSettingsUrl) ||
-                                isCurrentOrParentUrl(usersUrl)
+                                String(groupKey) === 'radio' ||
+                                hasActiveChild(group.items)
                             "
                             class="group/collapsible"
                         >
                             <SidebarMenuItem>
                                 <CollapsibleTrigger as-child>
                                     <SidebarMenuButton
-                                        :is-active="
-                                            isCurrentOrParentUrl(
-                                                generalSettingsUrl,
-                                            ) ||
-                                            isCurrentOrParentUrl(
-                                                themeSettingsUrl,
-                                            ) ||
-                                            isCurrentOrParentUrl(
-                                                pwaSettingsUrl,
-                                            ) ||
-                                            isCurrentOrParentUrl(usersUrl)
+                                        :is-active="hasActiveChild(group.items)"
+                                        :tooltip="
+                                            $te(
+                                                `${groupKey}.admin.sidebar_button`,
+                                            )
+                                                ? $t(
+                                                      `${groupKey}.admin.sidebar_button`,
+                                                  )
+                                                : $t(group.label)
                                         "
-                                        :tooltip="$t('menu.settings')"
                                     >
-                                        <Settings />
-                                        <span>{{ $t('menu.settings') }}</span>
+                                        <component
+                                            :is="groupIcon(group.icon)"
+                                            class="size-4"
+                                        />
+                                        <span>{{
+                                            $te(
+                                                `${groupKey}.admin.sidebar_button`,
+                                            )
+                                                ? $t(
+                                                      `${groupKey}.admin.sidebar_button`,
+                                                  )
+                                                : $t(group.label)
+                                        }}</span>
                                         <ChevronDown
                                             class="ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180"
                                         />
@@ -248,66 +201,21 @@ const hasActiveChild = (items: any[]) => {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
                                     <SidebarMenuSub>
-                                        <SidebarMenuSubItem>
-                                            <SidebarMenuSubButton
-                                                as-child
-                                                :is-active="
-                                                    isCurrentUrl(
-                                                        generalSettingsUrl,
-                                                    )
-                                                "
-                                            >
-                                                <Link
-                                                    :href="generalSettingsUrl"
-                                                >
-                                                    <span>{{
-                                                        $t('menu.general')
-                                                    }}</span>
-                                                </Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuSubItem>
-                                        <SidebarMenuSubItem>
-                                            <SidebarMenuSubButton
-                                                as-child
-                                                :is-active="
-                                                    isCurrentUrl(
-                                                        themeSettingsUrl,
-                                                    )
-                                                "
-                                            >
-                                                <Link :href="themeSettingsUrl">
-                                                    <span>{{
-                                                        $t('menu.theme')
-                                                    }}</span>
-                                                </Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuSubItem>
-                                        <SidebarMenuSubItem>
-                                            <SidebarMenuSubButton
-                                                as-child
-                                                :is-active="
-                                                    isCurrentUrl(pwaSettingsUrl)
-                                                "
-                                            >
-                                                <Link :href="pwaSettingsUrl">
-                                                    <span>{{
-                                                        $t('menu.pwa')
-                                                    }}</span>
-                                                </Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuSubItem>
-                                        <SidebarMenuSubItem>
+                                        <SidebarMenuSubItem
+                                            v-for="item in group.items"
+                                            :key="item.url"
+                                        >
                                             <SidebarMenuSubButton
                                                 as-child
                                                 :is-active="
                                                     isCurrentOrParentUrl(
-                                                        usersUrl,
+                                                        item.url,
                                                     )
                                                 "
                                             >
-                                                <Link :href="usersUrl">
+                                                <Link :href="item.url">
                                                     <span>{{
-                                                        $t('menu.users')
+                                                        $t(item.title)
                                                     }}</span>
                                                 </Link>
                                             </SidebarMenuSubButton>

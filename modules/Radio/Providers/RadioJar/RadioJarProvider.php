@@ -10,6 +10,7 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\Stream\StreamHealthCheck;
 use Modules\Radio\Services\StreamIcyProbe;
 
 class RadioJarProvider implements ProviderContract
@@ -25,9 +26,18 @@ class RadioJarProvider implements ProviderContract
 
     /**
      * Attempt automatic station discovery from a RadioJar stream URL.
+     *
+     * Only claims URLs on RadioJar hosts so the discovery chain does not
+     * persist a fabricated "RadioJar Stream" for unrelated servers.
      */
     public function discover(string $url): DiscoveryResult
     {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if (! str_contains($host, 'radiojar.com')) {
+            throw new \RuntimeException('RadioJar discovery failed: URL is not a RadioJar host.');
+        }
+
         $normalizedBase = $this->normalizeUrl($url);
         $stationId = $this->findMount($url);
 
@@ -200,18 +210,8 @@ class RadioJarProvider implements ProviderContract
             }
         }
 
-        $isStreamUp = false;
-        try {
-            $response = Http::connectTimeout(2)->timeout(3)->head($streamUrl);
-            $isStreamUp = $response->successful() || $response->redirect();
-        } catch (\Throwable) {
-            try {
-                $response = Http::connectTimeout(2)->timeout(3)->withHeaders(['Range' => 'bytes=0-100'])->get($streamUrl);
-                $isStreamUp = $response->successful() || $response->redirect();
-            } catch (\Throwable) {
-                $isStreamUp = $isApiUp;
-            }
-        }
+        $streamCheck = app(StreamHealthCheck::class)->check($streamUrl);
+        $isStreamUp = $streamCheck['up'];
 
         $healthy = $isStreamUp || $isApiUp;
 
@@ -219,8 +219,9 @@ class RadioJarProvider implements ProviderContract
             status: $healthy ? 'healthy' : 'offline',
             message: $healthy ? 'RadioJar stream is healthy.' : 'RadioJar stream unreachable.',
             score: $healthy ? 100 : 0,
-            isStreamUp: $isStreamUp || $isApiUp,
-            isApiUp: $isApiUp
+            isStreamUp: $isStreamUp,
+            isApiUp: $isApiUp,
+            responseCode: $streamCheck['status'],
         );
     }
 

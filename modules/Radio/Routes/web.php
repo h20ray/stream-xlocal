@@ -32,6 +32,8 @@ Route::middleware(['web'])->group(function () {
         Route::put('stations/{id}/quick', [XLocalStationController::class, 'quickUpdate'])->name('stations.quick-update');
         Route::delete('stations/{id}', [XLocalStationController::class, 'destroy'])->name('stations.destroy');
         Route::post('stations/{id}/duplicate', [XLocalStationController::class, 'duplicate'])->name('stations.duplicate');
+        Route::post('stations/{id}/managers', [XLocalStationController::class, 'attachManager'])->name('stations.managers.attach');
+        Route::delete('stations/{id}/managers/{userId}', [XLocalStationController::class, 'detachManager'])->name('stations.managers.detach');
         Route::get('stations/{id}/history', [XLocalStationController::class, 'songHistory'])->name('stations.history');
 
         // Categories CRUD

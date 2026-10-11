@@ -10,6 +10,7 @@ import {
     Search,
 } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -211,32 +212,22 @@ function healthDot(status: string) {
     <Head :title="$t('radio.monitoring.title')" />
 
     <div class="space-y-6 p-6">
-        <div
-            class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        <AdminPageHeader
+            :title="$t('radio.monitoring.title')"
+            :description="`${$t('radio.monitoring.station_count', { count: props.stations.meta.total })} · ${$t('radio.monitoring.auto_refresh')}`"
         >
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.monitoring.title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{
-                        $t('radio.monitoring.station_count', {
-                            count: props.stations.meta.total,
-                        })
-                    }}
-                    &middot; {{ $t('radio.monitoring.auto_refresh') }}
-                </p>
-            </div>
-            <Button
-                variant="outline"
-                size="sm"
-                class="flex items-center gap-1.5 self-start"
-                @click="refreshPage"
-            >
-                <RefreshCw class="size-4" />
-                <span>{{ $t('radio.monitoring.refresh_now') }}</span>
-            </Button>
-        </div>
+            <template #actions>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="flex items-center gap-1.5"
+                    @click="refreshPage"
+                >
+                    <RefreshCw class="size-4" />
+                    <span>{{ $t('radio.monitoring.refresh_now') }}</span>
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <!-- Filters -->
         <Card class="border-border bg-card">

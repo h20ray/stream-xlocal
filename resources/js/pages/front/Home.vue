@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Radio } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BannerSlider from '@/components/BannerSlider.vue';
 import XLocalStationCard from '@/components/front/XLocalStationCard.vue';
 import StationGridSkeleton from '@/components/skeleton/StationGridSkeleton.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
+import { Button } from '@/components/ui/button';
 import type { StationLike } from '@/composables/player/stationToPlayerStation';
 
 type Station = StationLike & {
@@ -120,11 +122,18 @@ const origin = computed(() => {
 });
 
 const canonicalUrl = computed(() => `${origin.value}/`);
+
+const seoDescription = computed(
+    () =>
+        ((page.props.siteSettings as Record<string, any>)
+            ?.seo_default_description as string) || '',
+);
 </script>
 
 <template>
     <Head>
         <title>{{ $t('front.nav.home') }}</title>
+        <meta name="description" :content="seoDescription" />
         <link rel="canonical" :href="canonicalUrl" />
     </Head>
 
@@ -193,4 +202,16 @@ const canonicalUrl = computed(() => `${origin.value}/`);
         <!-- Station grid loading skeleton -->
         <StationGridSkeleton v-else-if="isLoading" />
     </div>
+
+    <!-- Sticky mobile CTA — sits above the docked player bar, mobile only -->
+    <Button
+        as-child
+        size="lg"
+        class="fixed right-4 bottom-24 z-30 rounded-full shadow-lg md:hidden"
+    >
+        <Link href="/stations">
+            <Radio class="size-4" />
+            {{ $t('front.hero.listen_now') }}
+        </Link>
+    </Button>
 </template>

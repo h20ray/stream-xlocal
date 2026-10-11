@@ -16,6 +16,8 @@ import {
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -199,28 +201,19 @@ const formatDate = (dateStr: string | null) => {
 
         <div class="space-y-6 p-6">
             <!-- Header Section with Top-Right Action -->
-            <div
-                class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between"
+            <AdminPageHeader
+                :title="t('users.title')"
+                :description="t('users.description')"
             >
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ t('users.title') }}
-                    </h1>
-                    <p class="text-sm text-muted-foreground">
-                        {{ t('users.description') }}
-                    </p>
-                </div>
-                <div>
+                <template #actions>
                     <Button as-child class="shadow-sm">
                         <Link :href="create.url()">
                             <Plus class="mr-2 size-4" />
                             {{ t('users.add_user') }}
                         </Link>
                     </Button>
-                </div>
-            </div>
+                </template>
+            </AdminPageHeader>
 
             <!-- Filters & View Mode Switcher -->
             <div
@@ -661,34 +654,11 @@ const formatDate = (dateStr: string | null) => {
             </div>
 
             <!-- Pagination Bar -->
-            <div
-                v-if="users.links && users.links.length > 3"
-                class="flex items-center justify-between border-t pt-4"
-            >
-                <p class="text-xs text-muted-foreground">
-                    {{ t('users.total_users', { count: users.total }) }}
-                </p>
-                <div class="flex items-center gap-1">
-                    <template v-for="(link, idx) in users.links" :key="idx">
-                        <Button
-                            v-if="link.url"
-                            as-child
-                            size="sm"
-                            :variant="link.active ? 'default' : 'outline'"
-                            class="h-8 min-w-8 px-2.5 text-xs"
-                        >
-                            <Link :href="link.url">
-                                <span v-html="link.label" />
-                            </Link>
-                        </Button>
-                        <span
-                            v-else
-                            class="flex h-8 min-w-8 items-center justify-center px-2.5 text-xs text-muted-foreground opacity-50"
-                            v-html="link.label"
-                        />
-                    </template>
-                </div>
-            </div>
+            <AdminTablePagination
+                class="border-t pt-4"
+                :links="users.links"
+                :label="t('users.total_users', { count: users.total })"
+            />
 
             <!-- Delete Confirmation Dialog -->
             <Dialog
