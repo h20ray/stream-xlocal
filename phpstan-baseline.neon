@@ -277,12 +277,6 @@ parameters:
 			path: modules/Banner/Models/BannerClickLog.php
 
 		-
-			message: '#^Method Modules\\Core\\Services\\MenuRegistry\:\:getGroups\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: modules/Core/Services/MenuRegistry.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1176,11 +1170,6 @@ parameters:
 			count: 1
 			path: modules/Radio/Models/RadioStation.php
 
-		-
-			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:managers\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
-			identifier: missingType.generics
-			count: 1
-			path: modules/Radio/Models/RadioStation.php
 
 		-
 			message: '#^Method Modules\\Radio\\Models\\RadioStation\:\:owner\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'

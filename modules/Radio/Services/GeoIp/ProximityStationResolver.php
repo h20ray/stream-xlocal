@@ -208,11 +208,10 @@ class ProximityStationResolver
         $allCandidates = RadioStation::public()
             ->when(! empty($excludeIds), fn (Builder $q) => $q->whereNotIn('id', $excludeIds))
             ->whereNotNull('settings_json')
-            // CAST the bounds to REAL/DOUBLE: SQLite stores JSON_EXTRACT values
-            // as REAL and its type-ordering compares them below any TEXT bound,
-            // so a text-bound param would always exclude every row.
-            ->whereRaw('JSON_EXTRACT(settings_json, \'$.latitude\') BETWEEN CAST(? AS REAL) AND CAST(? AS REAL)', [$userLat - $latHalf, $userLat + $latHalf])
-            ->whereRaw('JSON_EXTRACT(settings_json, \'$.longitude\') BETWEEN CAST(? AS REAL) AND CAST(? AS REAL)', [$userLng - $lngHalf, $userLng + $lngHalf])
+            // CAST the bounds to DOUBLE: SQLite stores JSON_EXTRACT values
+            // as REAL (which DOUB maps to) and MariaDB requires DOUBLE (REAL is rejected in CAST).
+            ->whereRaw('JSON_EXTRACT(settings_json, \'$.latitude\') BETWEEN CAST(? AS DOUBLE) AND CAST(? AS DOUBLE)', [$userLat - $latHalf, $userLat + $latHalf])
+            ->whereRaw('JSON_EXTRACT(settings_json, \'$.longitude\') BETWEEN CAST(? AS DOUBLE) AND CAST(? AS DOUBLE)', [$userLng - $lngHalf, $userLng + $lngHalf])
             ->with(['metadataCache', 'activePromotions', 'category', 'routeAlias'])
             ->withCount('followers')
             ->get();

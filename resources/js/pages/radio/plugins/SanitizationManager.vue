@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -223,22 +224,20 @@ function getRuleTypeBadgeClass(type: string): string {
         <div
             class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
-            <div>
-                <div class="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" class="size-8" as-child>
-                        <Link href="/admin/radio/plugins">
-                            <ArrowLeft class="size-4" />
-                        </Link>
-                    </Button>
-                    <h1
-                        class="text-2xl font-bold tracking-tight text-foreground"
-                    >
-                        {{ $t('radio.plugins.sanitization.manager_title') }}
-                    </h1>
-                </div>
-                <p class="mt-1 text-xs text-muted-foreground">
-                    {{ $t('radio.plugins.sanitization.desc') }}
-                </p>
+            <div class="flex flex-1 items-center gap-3">
+                <Button variant="outline" size="icon" as-child>
+                    <Link href="/admin/radio/plugins">
+                        <ArrowLeft class="size-4" />
+                        <span class="sr-only">{{
+                            $t('common.actions.back')
+                        }}</span>
+                    </Link>
+                </Button>
+                <AdminPageHeader
+                    class="flex-1"
+                    :title="$t('radio.plugins.sanitization.manager_title')"
+                    :description="$t('radio.plugins.sanitization.desc')"
+                />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">

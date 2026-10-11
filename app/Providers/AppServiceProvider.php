@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 use Modules\Ptcg\Contracts\TrainerWallet;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,6 +38,29 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->shareViewSettings();
+        $this->handleInertiaExceptions();
+    }
+
+    /**
+     * Render HTTP exceptions as Inertia error pages. 403/404 include shared
+     * props so the error page can use the site shell data. 503 is handled by
+     * the custom resources/views/errors/503.blade.php maintenance view.
+     */
+    protected function handleInertiaExceptions(): void
+    {
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
+            $status = $response->statusCode();
+
+            if (in_array($status, [403, 404])) {
+                return $response->render('ErrorPage', ['status' => $status])->withSharedData();
+            }
+
+            if ($status === 500) {
+                return $response->render('ErrorPage', ['status' => $status]);
+            }
+
+            return null;
+        });
     }
 
     /**

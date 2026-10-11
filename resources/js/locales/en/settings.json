@@ -34,6 +34,17 @@
         "icon_too_large": "The site icon must not be larger than 2MB.",
         "locale_time": "Locale & Timezone",
         "new_icon_preview": "New icon (preview)",
+        "analytics": {
+            "domain": "Plausible site domain",
+            "domain_placeholder": "xlocal.id",
+            "measurement_id": "GA4 measurement ID",
+            "provider": "Analytics provider",
+            "provider_ga4": "Google Analytics 4",
+            "provider_hint": "Loaded only after the visitor accepts cookies in the consent banner.",
+            "provider_none": "Disabled",
+            "provider_plausible": "Plausible Analytics",
+            "title": "Analytics"
+        },
         "new_user_default_role": "New User Default Role",
         "restore_default": "Restore default",
         "save_success": "General settings updated successfully.",

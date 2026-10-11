@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { PlusCircle } from '@lucide/vue';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -89,20 +90,17 @@ function submitAdjustment(): void {
     <Head :title="$t('rewards.admin.ledger_title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">
-                    {{ $t('rewards.admin.ledger_title') }}
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('rewards.admin.ledger_desc') }}
-                </p>
-            </div>
-            <Button @click="isModalOpen = true">
-                <PlusCircle class="mr-2 size-4" />
-                {{ $t('rewards.admin.adjust') }}
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('rewards.admin.ledger_title')"
+            :description="$t('rewards.admin.ledger_desc')"
+        >
+            <template #actions>
+                <Button @click="isModalOpen = true">
+                    <PlusCircle class="mr-2 size-4" />
+                    {{ $t('rewards.admin.adjust') }}
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <Card class="border-border bg-card shadow-xs">
             <CardHeader class="pb-4">

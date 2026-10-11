@@ -14,5 +14,9 @@ Route::middleware(['web', 'auth', 'verified', 'radio-manager'])
         Route::post('seo', [PartnerDashboardController::class, 'updateSeo'])->name('seo.update');
         Route::get('analytics', [PartnerDashboardController::class, 'analytics'])->name('analytics');
         Route::get('media', [PartnerDashboardController::class, 'media'])->name('media');
+        Route::post('media', [PartnerDashboardController::class, 'uploadGalleryImage'])->name('media.upload');
+        Route::delete('media/{galleryImage}', [PartnerDashboardController::class, 'deleteGalleryImage'])->name('media.delete');
         Route::get('team', [PartnerDashboardController::class, 'team'])->name('team');
+        Route::post('team/invite', [PartnerDashboardController::class, 'inviteTeamMember'])->name('team.invite');
+        Route::delete('team/{manager}', [PartnerDashboardController::class, 'removeTeamMember'])->name('team.remove');
     });

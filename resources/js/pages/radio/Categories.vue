@@ -3,6 +3,7 @@ import { Head, useForm, router, usePage } from '@inertiajs/vue3';
 import { Edit, Plus, Trash2, FolderOpen } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -182,24 +183,20 @@ function deleteCategory(id: number) {
     <Head :title="$t('radio.categories.title')" />
 
     <div class="space-y-6 p-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                    {{ $t('radio.categories.title') }}
-                </h1>
-                <p class="text-muted-foreground">
-                    {{ $t('radio.categories.manage_subtitle') }}
-                </p>
-            </div>
-
-            <Button
-                class="flex items-center gap-2"
-                @click="isCreateOpen = true"
-            >
-                <Plus class="size-4" />
-                <span>{{ $t('radio.categories.create_title') }}</span>
-            </Button>
-        </div>
+        <AdminPageHeader
+            :title="$t('radio.categories.title')"
+            :description="$t('radio.categories.manage_subtitle')"
+        >
+            <template #actions>
+                <Button
+                    class="flex items-center gap-2"
+                    @click="isCreateOpen = true"
+                >
+                    <Plus class="size-4" />
+                    <span>{{ $t('radio.categories.create_title') }}</span>
+                </Button>
+            </template>
+        </AdminPageHeader>
 
         <!-- Categories Table -->
         <div

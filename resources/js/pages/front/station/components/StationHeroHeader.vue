@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     BadgeCheck,
     Edit,
@@ -12,22 +12,13 @@ import {
     Users,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import AnimatedNumber from '@/components/AnimatedNumber.vue';
 import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { resolveStationSeedColor } from '@/lib/andoruColorSystem';
-import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import type { StationProfile } from '../types';
 
 const props = defineProps<{
@@ -39,64 +30,15 @@ const props = defineProps<{
     editUrl: string | null;
 }>();
 
-const page = usePage();
-const { t } = useI18n();
-
 const emit = defineEmits<{
     (e: 'toggle-play'): void;
     (e: 'toggle-follow'): void;
     (e: 'request-click'): void;
 }>();
 
-// TEMP DEBUG: local/dev-only premium text-effect preview switcher so effects
-// can be previewed without editing station settings back & forth. The preview
-// is in-memory only — it never persists and never marks the station premium.
-const isDebugEnv = computed(() => {
-    const env = (page.props as Record<string, unknown>).appEnv;
-
-    return env === 'local' || env === 'dev';
-});
-
-const debugEffectOptions = computed(() => {
-    return [
-        { id: 'none', name: t('common.none') },
-        ...ANDORU_TEXT_EFFECTS.map((fx) => ({
-            id: fx.id,
-            name: `${fx.name} (${fx.category})`,
-        })),
-    ];
-});
-
-const selectedDebugEffect = ref<string>('');
-
-const debugEffectValue = computed<string>({
-    get: () => {
-        return (
-            selectedDebugEffect.value ||
-            props.station.settings_json?.title_effect ||
-            'none'
-        );
-    },
-    set: (val: string) => {
-        applyDebugEffect(val === 'none' ? '' : val);
-    },
-});
-
-function applyDebugEffect(val: string): void {
-    // Preview is in-memory only — never write into the station prop object.
-    selectedDebugEffect.value = val;
-}
-
-// Effective title effect: the debug preview (local/dev only) wins when set;
-// otherwise the station's own effect applies — and is premium-gated so a
-// station whose premium has lapsed never keeps rendering the effect.
+// Premium-gated title effect: a station whose premium has lapsed never keeps
+// rendering the effect.
 const effectiveTitleEffect = computed(() => {
-    if (selectedDebugEffect.value) {
-        return selectedDebugEffect.value === 'none'
-            ? ''
-            : selectedDebugEffect.value;
-    }
-
     if (!props.station.is_premium) {
         return '';
     }
@@ -123,7 +65,6 @@ watch(
         isLogoLoaded.value = false;
         bannerError.value = false;
         logoError.value = false;
-        selectedDebugEffect.value = '';
     },
     { immediate: true },
 );
@@ -358,25 +299,6 @@ function handleLogoError(): void {
                                 <span>{{ $t('common.actions.edit') }}</span>
                             </Link>
                         </Button>
-                        <!-- TEMP DEBUG (local/dev only): premium text-effect preview switcher -->
-                        <Select v-if="isDebugEnv" v-model="debugEffectValue">
-                            <SelectTrigger class="w-44">
-                                <SelectValue
-                                    :placeholder="
-                                        $t('front.station.debug_title_effect')
-                                    "
-                                />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem
-                                    v-for="opt in debugEffectOptions"
-                                    :key="opt.id"
-                                    :value="opt.id"
-                                >
-                                    {{ opt.name }}
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
                     </div>
                 </div>
             </div>

@@ -16,6 +16,11 @@ class LegalPagesTest extends TestCase
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page->component('front/PrivacyPolicy'));
+        $this->assertStringContainsString('Privacy Policy - ', (string) $response->getContent());
+        $this->assertStringContainsString(
+            'collects, uses, and protects your personal data',
+            (string) $response->getContent(),
+        );
     }
 
     public function test_privacy_policy_redirect_alias(): void
@@ -31,6 +36,11 @@ class LegalPagesTest extends TestCase
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page->component('front/TermsOfService'));
+        $this->assertStringContainsString('Terms and Conditions - ', (string) $response->getContent());
+        $this->assertStringContainsString(
+            'terms and conditions governing your use',
+            (string) $response->getContent(),
+        );
     }
 
     public function test_terms_of_service_redirect_alias(): void

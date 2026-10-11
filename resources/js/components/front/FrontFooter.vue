@@ -98,6 +98,14 @@ const popularGenres = [
                     <ul class="space-y-1.5">
                         <li>
                             <Link
+                                href="/for-radio-owners"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.footer.add_station') }}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
                                 href="/stations"
                                 class="transition-colors hover:text-foreground hover:underline"
                             >
@@ -118,6 +126,22 @@ const popularGenres = [
                                 class="transition-colors hover:text-foreground hover:underline"
                             >
                                 {{ t('front.nav.top_chart') }}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href="/pro"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.pro.title') }}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                href="/contact"
+                                class="transition-colors hover:text-foreground hover:underline"
+                            >
+                                {{ t('front.nav.contact') }}
                             </Link>
                         </li>
                         <li class="pt-2">

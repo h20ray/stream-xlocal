@@ -34,6 +34,17 @@
         "icon_too_large": "Ikon situs tidak boleh lebih besar dari 2MB.",
         "locale_time": "Bahasa & Zona Waktu",
         "new_icon_preview": "Ikon baru (pratinjau)",
+        "analytics": {
+            "domain": "Domain situs Plausible",
+            "domain_placeholder": "xlocal.id",
+            "measurement_id": "ID pengukuran GA4",
+            "provider": "Penyedia analitik",
+            "provider_ga4": "Google Analytics 4",
+            "provider_hint": "Hanya dimuat setelah pengunjung menerima cookie di banner persetujuan.",
+            "provider_none": "Nonaktif",
+            "provider_plausible": "Plausible Analytics",
+            "title": "Analitik"
+        },
         "new_user_default_role": "Peran Bawaan Pengguna Baru",
         "restore_default": "Kembalikan bawaan",
         "save_success": "Pengaturan umum berhasil diperbarui.",

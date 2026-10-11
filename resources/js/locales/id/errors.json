@@ -1,0 +1,13 @@
+{
+    "back_home": "Kembali ke beranda",
+    "contact_support": "Hubungi dukungan",
+    "description_403": "Maaf, kamu tidak memiliki izin untuk mengakses halaman ini.",
+    "description_404": "Maaf, halaman yang kamu cari tidak dapat ditemukan.",
+    "description_500": "Ups, terjadi kesalahan pada server kami. Silakan coba lagi nanti.",
+    "description_503": "Maaf, kami sedang melakukan pemeliharaan. Silakan kembali segera.",
+    "title_403": "Akses ditolak",
+    "title_404": "Halaman tidak ditemukan",
+    "title_500": "Kesalahan server",
+    "title_503": "Layanan tidak tersedia",
+    "title_generic": "Terjadi kesalahan"
+}

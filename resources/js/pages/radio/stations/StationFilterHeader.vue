@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Plus, RefreshCw, Search } from '@lucide/vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -34,18 +35,11 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <div
-        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+    <AdminPageHeader
+        :title="$t('radio.stations.page_title')"
+        :description="$t('radio.stations.page_subtitle')"
     >
-        <div>
-            <h1 class="text-3xl font-bold tracking-tight text-foreground">
-                {{ $t('radio.stations.page_title') }}
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                {{ $t('radio.stations.page_subtitle') }}
-            </p>
-        </div>
-        <div class="flex items-center gap-2">
+        <template #actions>
             <Button
                 variant="outline"
                 size="sm"
@@ -64,8 +58,8 @@ const emit = defineEmits<{
                     {{ $t('radio.stations.add_station') }}
                 </Link>
             </Button>
-        </div>
-    </div>
+        </template>
+    </AdminPageHeader>
 
     <!-- Search & Filter Controls Bar -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">

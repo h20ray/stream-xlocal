@@ -32,6 +32,7 @@
         </style>
 
         <link rel="icon" href="{{ $siteIcon ?? '/favicon.svg' }}" type="image/svg+xml">
+        <link rel="icon" href="/favicon.ico" sizes="48x48">
         <link id="pwa-apple-touch-icon" rel="apple-touch-icon" href="{{ $pwaIcon ?? '/apple-touch-icon.png' }}">
         <link id="pwa-manifest-link" rel="manifest" href="{{ $pwaManifestUrl ?? '/manifest.json' }}">
         <meta id="pwa-theme-color" name="theme-color" content="{{ $pwaThemeColor ?? \App\Models\Setting::get('pwa_theme_color', '#4f46e5') }}">
@@ -82,6 +83,24 @@
         @endif
 
         @fonts
+
+        @php
+            // Third-party analytics is only injected after an explicit cookie-consent
+            // decision (see CookieConsent.vue). The cookie is intentionally not encrypted.
+            $consent = $_COOKIE['cookie_consent'] ?? null;
+            $analyticsProvider = \App\Models\Setting::get('analytics_provider', 'none');
+        @endphp
+        @if($consent === 'granted' && $analyticsProvider === 'plausible' && !empty(\App\Models\Setting::get('analytics_domain')))
+            <script defer data-domain="{{ \App\Models\Setting::get('analytics_domain') }}" src="https://plausible.io/js/script.js"></script>
+        @elseif($consent === 'granted' && $analyticsProvider === 'ga4' && !empty(\App\Models\Setting::get('analytics_id')))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ \App\Models\Setting::get('analytics_id') }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '{{ \App\Models\Setting::get('analytics_id') }}');
+            </script>
+        @endif
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
 

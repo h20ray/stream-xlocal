@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { Loader2, Save } from '@lucide/vue';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -48,32 +49,30 @@ function submit() {
 
         <div class="space-y-6 p-6">
             <!-- Header -->
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1
-                        class="text-3xl font-bold tracking-tight text-foreground"
+            <AdminPageHeader
+                :title="$t('banner.settings.page_title')"
+                :description="$t('banner.settings.page_description')"
+            >
+                <template #actions>
+                    <Button
+                        type="button"
+                        :disabled="saving"
+                        class="shadow-sm"
+                        @click="submit"
                     >
-                        {{ $t('banner.settings.page_title') }}
-                    </h1>
-                    <p class="text-muted-foreground">
-                        {{ $t('banner.settings.page_description') }}
-                    </p>
-                </div>
-                <Button
-                    type="button"
-                    :disabled="saving"
-                    class="shadow-sm"
-                    @click="submit"
-                >
-                    <Loader2 v-if="saving" class="mr-2 size-4 animate-spin" />
-                    <Save v-else class="mr-2 size-4" />
-                    {{
-                        saving
-                            ? $t('common.states.saving')
-                            : $t('banner.banners.save')
-                    }}
-                </Button>
-            </div>
+                        <Loader2
+                            v-if="saving"
+                            class="mr-2 size-4 animate-spin"
+                        />
+                        <Save v-else class="mr-2 size-4" />
+                        {{
+                            saving
+                                ? $t('common.states.saving')
+                                : $t('banner.banners.save')
+                        }}
+                    </Button>
+                </template>
+            </AdminPageHeader>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <!-- Slider Behaviour Card -->

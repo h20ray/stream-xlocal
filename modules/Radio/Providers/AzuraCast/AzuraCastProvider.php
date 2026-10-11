@@ -9,6 +9,7 @@ use Modules\Radio\DTO\DiscoveryResult;
 use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
+use Modules\Radio\Services\Stream\StreamHealthCheck;
 use Modules\Radio\Services\UrlNormalizationService;
 
 class AzuraCastProvider implements ProviderContract
@@ -275,28 +276,22 @@ class AzuraCastProvider implements ProviderContract
             $isApiUp = false;
         }
 
-        // 2. Check Stream Reachability (HEAD request — GET would hang on endless audio)
+        // 2. Check Stream Reachability (bounded ranged GET with content-type
+        // validation — HEAD alone can miss streams that reject HEAD, and a
+        // plain GET would hang on endless audio)
         try {
-            $streamResponse = Http::timeout(4)->connectTimeout(2)->head($streamUrl);
-            if ($streamResponse->failed()) {
+            $streamCheck = app(StreamHealthCheck::class)->check($streamUrl);
+
+            if (! $streamCheck['up']) {
                 $score -= 40;
-                $messages[] = 'Stream endpoint responded with status: '.$streamResponse->status();
+                $messages[] = 'Stream endpoint unreachable'.($streamCheck['status'] !== null ? ' (status '.$streamCheck['status'].')' : '').
+                    ($streamCheck['message'] !== null ? ': '.$streamCheck['message'] : '');
                 $isStreamUp = false;
             }
         } catch (\Throwable $e) {
-            // If HEAD fails, try a quick GET with small receive window
-            try {
-                $streamResponse = Http::timeout(4)->connectTimeout(2)->get($streamUrl);
-                if ($streamResponse->failed() && ! $streamResponse->successful()) {
-                    $score -= 40;
-                    $messages[] = 'Stream endpoint responded with status: '.$streamResponse->status();
-                    $isStreamUp = false;
-                }
-            } catch (\Throwable $e2) {
-                $score -= 50;
-                $messages[] = 'Stream connection failed: '.$e2->getMessage();
-                $isStreamUp = false;
-            }
+            $score -= 50;
+            $messages[] = 'Stream connection failed: '.$e->getMessage();
+            $isStreamUp = false;
         }
 
         // 3. SSL validation: the connection attempts above already exercise TLS — a
@@ -429,8 +424,27 @@ class AzuraCastProvider implements ProviderContract
                 urlencode($stationIdentifier),
                 urlencode($requestId)
             );
+
+            $rawUa = request()->userAgent() ?? '';
+            $isBot = empty($rawUa) || preg_match('/(bot|crawler|spider|slurp|headless|electron|postman|curl|wget|python|guzzle|undici|node|axios)/i', $rawUa);
+            $safeUa = $isBot
+                ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+                : $rawUa;
+
+            $headers = [
+                'Accept' => 'application/json',
+                'User-Agent' => $safeUa,
+            ];
+
+            $clientIp = request()->ip();
+            if ($clientIp && ! in_array($clientIp, ['127.0.0.1', '::1'], true)) {
+                $headers['X-Forwarded-For'] = $clientIp;
+                $headers['X-Real-IP'] = $clientIp;
+            }
+
             $response = Http::timeout(config('radio.request_timeout', 5))
                 ->connectTimeout(3)
+                ->withHeaders($headers)
                 ->post($url);
 
             return $response->successful();

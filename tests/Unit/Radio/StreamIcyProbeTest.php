@@ -40,6 +40,7 @@ class StreamIcyProbeTest extends TestCase
             'genre' => 'Hits',
             'description' => 'Jakarta hits radio',
             'url' => 'https://iswara.com',
+            'content_type' => 'audio/aac',
             'codec' => 'aac',
             'bitrate' => 64,
         ], $result);
@@ -69,7 +70,7 @@ class StreamIcyProbeTest extends TestCase
     {
         $probe = $this->exposedProbe();
 
-        $this->assertSame([], $probe->normalizePublic([]));
+        $this->assertSame(['content_type' => null], $probe->normalizePublic([]));
     }
 
     public function test_probe_is_bounded_on_stalled_stream(): void
