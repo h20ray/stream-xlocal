@@ -424,8 +424,27 @@ class AzuraCastProvider implements ProviderContract
                 urlencode($stationIdentifier),
                 urlencode($requestId)
             );
+
+            $rawUa = request()->userAgent() ?? '';
+            $isBot = empty($rawUa) || preg_match('/(bot|crawler|spider|slurp|headless|electron|postman|curl|wget|python|guzzle|undici|node|axios)/i', $rawUa);
+            $safeUa = $isBot
+                ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+                : $rawUa;
+
+            $headers = [
+                'Accept' => 'application/json',
+                'User-Agent' => $safeUa,
+            ];
+
+            $clientIp = request()->ip();
+            if ($clientIp && ! in_array($clientIp, ['127.0.0.1', '::1'], true)) {
+                $headers['X-Forwarded-For'] = $clientIp;
+                $headers['X-Real-IP'] = $clientIp;
+            }
+
             $response = Http::timeout(config('radio.request_timeout', 5))
                 ->connectTimeout(3)
+                ->withHeaders($headers)
                 ->post($url);
 
             return $response->successful();
