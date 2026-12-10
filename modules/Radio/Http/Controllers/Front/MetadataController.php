@@ -52,7 +52,7 @@ class MetadataController extends Controller
         $queue = [];
         $history = [];
         if ($station->provider === 'azuracast' && $station->supports_requests && $station->api_base_url && $station->station_identifier) {
-            $queueCacheKey = "radio:station:{$id}:queue";
+            $queueCacheKey = "radio:station:{$station->id}:queue";
             $queue = Cache::remember($queueCacheKey, 15, function () use ($station) {
                 try {
                     $url = sprintf('%s/api/station/%s/queue', rtrim($station->api_base_url, '/'), urlencode($station->station_identifier));
@@ -67,7 +67,7 @@ class MetadataController extends Controller
                 return [];
             });
 
-            $historyCacheKey = "radio:station:{$id}:history";
+            $historyCacheKey = "radio:station:{$station->id}:history";
             $history = Cache::remember($historyCacheKey, 15, function () use ($station) {
                 try {
                     $url = sprintf('%s/api/station/%s/history', rtrim($station->api_base_url, '/'), urlencode($station->station_identifier));

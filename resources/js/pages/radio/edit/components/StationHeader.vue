@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useDateFormatter } from '@/composables/useDateFormatter';
 import { getPublicStationUrl } from '@/lib/stationUrl';
+import { index as radioStationsIndex } from '@/routes/admin/radio/stations';
 import type { StationData } from '../composables/useStationForm';
 
 defineProps<{
@@ -41,7 +42,7 @@ const { formatDateTime } = useDateFormatter();
         <!-- Breadcrumb / Back Link -->
         <div class="flex items-center justify-between">
             <Link
-                href="/admin/radio/stations"
+                :href="radioStationsIndex.url()"
                 class="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
                 <ArrowLeft class="size-3.5" />

@@ -6,6 +6,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Services\UrlSafetyGuard;
 
 /**
  * Downloads remote artwork images and stores them on the local public disk.
@@ -97,8 +98,10 @@ class ArtworkStorageService
         $results = [];
         $misses = [];
 
+        $urlSafety = app(UrlSafetyGuard::class);
+
         foreach ($remoteUrls as $key => $remoteUrl) {
-            if (empty($remoteUrl)) {
+            if (empty($remoteUrl) || ! $urlSafety->isAllowed($remoteUrl)) {
                 $results[$key] = null;
 
                 continue;
@@ -228,14 +231,20 @@ class ArtworkStorageService
             return null;
         }
 
-        $contentType = $response->header('Content-Type', '');
-        if ($contentType && ! str_starts_with($contentType, 'image/')) {
+        $contentType = strtolower(trim(explode(';', (string) $response->header('Content-Type', ''), 2)[0]));
+        if ($contentType !== '' && ! str_starts_with($contentType, 'image/')) {
             return null;
         }
 
         $body = $response->body();
-        if (strlen($body) > self::MAX_BYTES) {
+        if ($body === '' || strlen($body) > self::MAX_BYTES) {
             return null;
+        }
+
+        if ($contentType === '' || $contentType === 'image/svg+xml') {
+            if (@getimagesizefromstring($body) === false) {
+                return null;
+            }
         }
 
         return $body;

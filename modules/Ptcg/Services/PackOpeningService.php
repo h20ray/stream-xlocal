@@ -9,6 +9,7 @@
 
 namespace Modules\Ptcg\Services;
 
+use App\Models\Setting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -108,13 +109,30 @@ class PackOpeningService
     }
 
     /**
+     * Resolve the live booster pack cost from admin settings, falling back to config.
+     */
+    public function getPackCost(): int
+    {
+        try {
+            $configured = Setting::get('xlocal_reward_ptcg_pack_cost');
+            if ($configured !== null && is_numeric($configured) && (int) $configured > 0) {
+                return (int) $configured;
+            }
+        } catch (\Throwable) {
+            // Fallback to config if settings table is unavailable
+        }
+
+        return (int) config('xlocal-ptcg.pack_cost', self::PACK_COST);
+    }
+
+    /**
      * Open a booster pack for the specified trainer.
      *
      * @return array{cards: list<array<string, mixed>>, is_god_pack: bool, remaining_coins: int, new_cards_count: int}
      */
     public function openPack(string $trainerId, Pack $pack, TrainerWallet $wallet): array
     {
-        $cost = (int) config('xlocal-ptcg.pack_cost', self::PACK_COST);
+        $cost = $this->getPackCost();
         $godPackChance = (float) config('xlocal-ptcg.god_pack_chance', self::GOD_PACK_CHANCE);
 
         return DB::transaction(function () use ($trainerId, $pack, $cost, $godPackChance, $wallet) {

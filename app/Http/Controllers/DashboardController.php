@@ -234,8 +234,8 @@ class DashboardController extends Controller
         // touches the reward tables at all.
         $rewardGrowthPct = null;
         if ($gamificationStats !== null) {
-            $priorMonthStart = $now->copy()->subMonth()->startOfMonth();
-            $priorMonthEnd = $now->copy()->subMonth()->endOfMonth();
+            $priorMonthStart = $now->copy()->subMonthNoOverflow()->startOfMonth();
+            $priorMonthEnd = $now->copy()->subMonthNoOverflow()->endOfMonth();
             $priorMonthXP = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_XP)
                 ->whereBetween('created_at', [$priorMonthStart, $priorMonthEnd])
                 ->sum('amount');

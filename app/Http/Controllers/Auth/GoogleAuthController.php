@@ -13,8 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\AbstractProvider;
-use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 use Throwable;
 
@@ -34,18 +32,7 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         try {
-            $driver = Socialite::driver('google');
-
-            try {
-                $googleUser = $driver->user();
-            } catch (InvalidStateException $e) {
-                // Fallback to stateless if session state was lost during cross-site redirect
-                if ($driver instanceof AbstractProvider) {
-                    $googleUser = $driver->stateless()->user();
-                } else {
-                    throw $e;
-                }
-            }
+            $googleUser = Socialite::driver('google')->user();
 
             $googleId = $googleUser->getId();
             if (empty($googleId)) {

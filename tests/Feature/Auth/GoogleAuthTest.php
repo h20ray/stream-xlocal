@@ -187,31 +187,19 @@ class GoogleAuthTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_callback_falls_back_to_stateless_on_invalid_state_exception(): void
+    public function test_callback_rejects_invalid_state_exception_without_stateless_fallback(): void
     {
-        $user = User::factory()->create([
-            'google_id' => 'google-fallback-123',
-            'email' => 'fallback@example.com',
-        ]);
-
-        $abstractUser = Mockery::mock(SocialiteUserContract::class);
-        $abstractUser->shouldReceive('getId')->andReturn('google-fallback-123');
-        $abstractUser->shouldReceive('getEmail')->andReturn('fallback@example.com');
-        $abstractUser->shouldReceive('getName')->andReturn('Fallback User');
-        $abstractUser->shouldReceive('getNickname')->andReturn('fallback');
-        $abstractUser->shouldReceive('getAvatar')->andReturn(null);
-
         $provider = Mockery::mock(AbstractProvider::class);
         $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
-        $provider->shouldReceive('stateless')->once()->andReturnSelf();
-        $provider->shouldReceive('user')->once()->andReturn($abstractUser);
+        $provider->shouldNotReceive('stateless');
 
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('home', absolute: false));
-        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', __('auth.google_auth_failed'));
+        $this->assertGuest();
     }
 
     public function test_callback_redirects_staff_to_dashboard(): void

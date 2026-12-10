@@ -95,7 +95,7 @@
     "team": {
         "desc": "Pengguna yang ditugaskan untuk mengelola stasiun ini.",
         "email": "Alamat email",
-        "email_placeholder": "rekan@contoh.com",
+        "email_placeholder": "rekan{'@'}contoh.com",
         "invite": "Undang Manajer",
         "remove": "Hapus",
         "remove_confirm": "{name} akan kehilangan akses ke {station}.",

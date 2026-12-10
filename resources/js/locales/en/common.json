@@ -35,7 +35,6 @@
     "next": "Next",
     "none": "None",
     "of": "of",
-    "radio_station": "Radio Station",
     "page": "Page",
     "pagination": {
         "next": "Next",
@@ -43,6 +42,7 @@
         "previous": "Previous"
     },
     "previous": "Previous",
+    "radio_station": "Radio Station",
     "save": "Save",
     "showing": "Showing",
     "states": {

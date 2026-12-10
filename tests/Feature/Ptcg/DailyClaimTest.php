@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ptcg;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,6 +67,35 @@ class DailyClaimTest extends TestCase
         $this->assertEquals(500, $balance->coins);
 
         $this->assertEquals(1, XLocalRewardEvent::where('user_id', $this->user->id)
+            ->where('type', XLocalRewardEvent::TYPE_DAILY_CLAIM)
+            ->count());
+    }
+
+    public function test_custom_daily_claim_bonus_setting_is_awarded_and_reflected_in_message(): void
+    {
+        Setting::set('xlocal_reward_ptcg_daily_claim_bonus', '750');
+        $this->actingAs($this->user);
+
+        $response = $this->postJson('/ptcg/currency/claim-daily');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('coins_awarded', 750)
+            ->assertJsonPath('total_coins', 750)
+            ->assertJsonPath('message', 'Claimed +750 PokéCoins successfully!');
+    }
+
+    public function test_zero_daily_claim_bonus_setting_disables_claiming(): void
+    {
+        Setting::set('xlocal_reward_ptcg_daily_claim_bonus', '0');
+        $this->actingAs($this->user);
+
+        $response = $this->postJson('/ptcg/currency/claim-daily');
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $this->assertEquals(0, XLocalRewardEvent::where('user_id', $this->user->id)
             ->where('type', XLocalRewardEvent::TYPE_DAILY_CLAIM)
             ->count());
     }

@@ -17,6 +17,11 @@ class XLocalUsernameService
      */
     public function ensureFor(User $user): XLocalUserProfile
     {
+        $existing = XLocalUserProfile::find($user->id);
+        if ($existing) {
+            return $existing;
+        }
+
         // firstOrCreate guards against concurrent lazy creation (two requests
         // both finding no row and racing to INSERT the same user_id).
         return XLocalUserProfile::firstOrCreate(
@@ -36,11 +41,20 @@ class XLocalUsernameService
         $candidate = $this->suggest($user);
 
         if ($this->isTaken($candidate)) {
-            $candidate = 'user'.$user->id;
+            $candidate = substr('user'.$user->id, 0, 30);
         }
 
-        while ($this->isTaken($candidate)) {
-            $candidate = substr($candidate.random_int(0, 9), 0, 30);
+        $base = substr($candidate, 0, 24);
+        $attempts = 0;
+
+        while ($this->isTaken($candidate) && $attempts < 20) {
+            $attempts++;
+            $candidate = $base.random_int(100, 999999);
+            $candidate = substr($candidate, 0, 30);
+        }
+
+        if ($this->isTaken($candidate)) {
+            $candidate = substr('u'.bin2hex(random_bytes(8)), 0, 30);
         }
 
         return $candidate;

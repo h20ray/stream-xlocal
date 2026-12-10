@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, RefreshCw } from '@lucide/vue';
+import { Loader2, Music, RefreshCw } from '@lucide/vue';
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';

@@ -20,6 +20,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    exportMethod as stationsExport,
+    importMethod as stationsImport,
+} from '@/routes/admin/radio/stations';
 
 const selectedFileName = ref<string>('');
 
@@ -42,7 +46,7 @@ const submitImport = () => {
         return;
     }
 
-    form.post('/admin/radio/stations/import', {
+    form.post(stationsImport.url(), {
         preserveScroll: true,
         onSuccess: () => {
             form.reset('file');
@@ -136,7 +140,7 @@ const downloadSampleJson = () => {
                         </p>
                     </div>
                     <a
-                        href="/admin/radio/stations/export"
+                        :href="stationsExport.url()"
                         target="_blank"
                         class="inline-block w-full"
                     >

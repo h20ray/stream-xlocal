@@ -62,23 +62,26 @@ class StationStreamController extends Controller
             session()->save();
         }
 
+        $station = RadioStation::public()->find($id);
+        if (! $station) {
+            return response()->json(['error' => 'Station not found'], 404);
+        }
+
         if (php_sapi_name() === 'cli-server') {
             $dbCache = RadioMetadataCache::find($id);
-            $station = RadioStation::find($id);
 
             return response()->json([
                 'song' => $dbCache->title ?? 'Unknown',
                 'artist' => $dbCache->artist ?? 'Unknown',
                 'listeners' => $dbCache->listeners ?? 0,
                 'artwork_url' => $dbCache->artwork_url ?? null,
-                'health' => $station?->health_status,
+                'health' => $station->health_status,
                 'updated_at' => $dbCache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
             ]);
         }
 
-        return new StreamedResponse(function () use ($id) {
+        return new StreamedResponse(function () use ($id, $station) {
             set_time_limit(0);
-            ignore_user_abort(true);
 
             echo ":ok\n\n";
             if (ob_get_level() > 0) {
@@ -87,21 +90,18 @@ class StationStreamController extends Controller
             flush();
 
             $lastUpdate = null;
-            $maxIterations = 60;
+            $maxSeconds = 30;
+            $startedAt = time();
             $iterations = 0;
 
-            while (true) {
-                if (connection_aborted() || $iterations++ >= $maxIterations) {
-                    break;
-                }
-
+            while (! connection_aborted() && (time() - $startedAt) < $maxSeconds) {
+                $iterations++;
                 $data = Cache::get("radio:{$id}:metadata");
 
                 if (! $data) {
                     $dbCache = RadioMetadataCache::find($id);
-                    $station = RadioStation::find($id);
 
-                    if ($dbCache && $station) {
+                    if ($dbCache) {
                         $data = [
                             'song' => $dbCache->title ?? 'Unknown',
                             'artist' => $dbCache->artist ?? 'Unknown',
@@ -109,8 +109,8 @@ class StationStreamController extends Controller
                             'artwork_url' => $dbCache->artwork_url,
                             'health' => $station->health_status,
                             'updated_at' => $dbCache->updated_at?->toIso8601String() ?? now()->toIso8601String(),
-                            'played_at' => null,
-                            'duration' => null,
+                            'played_at' => $dbCache->played_at,
+                            'duration' => $dbCache->duration,
                         ];
                         Cache::put("radio:{$id}:metadata", $data, config('radio.cache_ttl', 3));
                     }
@@ -122,9 +122,8 @@ class StationStreamController extends Controller
                         ob_flush();
                     }
                     flush();
-                    sleep(5);
 
-                    continue;
+                    break;
                 }
 
                 if ($lastUpdate === null || $data['updated_at'] !== $lastUpdate) {

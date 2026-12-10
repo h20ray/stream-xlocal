@@ -35,7 +35,9 @@ class XLocalRewardAnalyticsService
         $totalHours = round($totalEligibleSeconds / 3600, 1);
 
         $totalPoints = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_POINTS)->sum('amount');
-        $totalXP = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_XP)->sum('amount');
+        $totalXP = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_XP)
+            ->where('type', '!=', XLocalRewardEvent::TYPE_LEVEL_UP)
+            ->sum('amount');
         $totalCoins = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_COINS)->sum('amount');
 
         $activeUsers = User::whereHas('listeningSessions', function ($query) {
@@ -46,6 +48,7 @@ class XLocalRewardAnalyticsService
         // Calculate current month XP awarded vs target goal
         $startOfMonth = Carbon::now()->startOfMonth();
         $currentMonthXP = (int) XLocalRewardEvent::where('currency', XLocalRewardEvent::CURRENCY_XP)
+            ->where('type', '!=', XLocalRewardEvent::TYPE_LEVEL_UP)
             ->where('created_at', '>=', $startOfMonth)
             ->sum('amount');
 

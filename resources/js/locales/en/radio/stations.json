@@ -215,7 +215,7 @@
     "m3_variant_vibrant": "Vibrant",
     "manager_add": "Add",
     "manager_email": "Manager email",
-    "manager_email_placeholder": "owner@station.id",
+    "manager_email_placeholder": "owner{'@'}station.id",
     "manager_remove": "Remove manager",
     "manager_remove_desc": "{name} will lose access to this station.",
     "manager_remove_title": "Remove manager",

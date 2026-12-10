@@ -1,13 +1,13 @@
 import { useI18n } from 'vue-i18n';
 import { useXLocalPlayer } from '@/composables/useXLocalPlayer';
-import { useXPet } from '@/composables/xpet/useXPet';
+import { useXPetShared } from '@/composables/xpet/useXPet';
 
 export function useXPetDialogue() {
     const { t } = useI18n();
 
     function getRandomDialogue(): string {
         const { state: playerState } = useXLocalPlayer();
-        const { petData } = useXPet();
+        const { petData } = useXPetShared();
         const pool: string[] = [];
 
         // 1. If user has custom bubble set, prioritize it

@@ -21,7 +21,9 @@ function debugLog(...args: unknown[]): void {
     }
 }
 
-let pollTimer: ReturnType<typeof setInterval> | null = null;
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let pollAbortController: AbortController | null = null;
+let isPollingActive = false;
 let closeRealtime: (() => void) | null = null;
 let realtimeRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let mediaSessionHandlersRegistered = false;
@@ -59,9 +61,16 @@ if (import.meta.hot) {
         }
 
         if (pollTimer !== null) {
-            clearInterval(pollTimer);
+            clearTimeout(pollTimer);
             pollTimer = null;
         }
+
+        if (pollAbortController !== null) {
+            pollAbortController.abort();
+            pollAbortController = null;
+        }
+
+        isPollingActive = false;
 
         if (realtimeRetryTimer !== null) {
             clearTimeout(realtimeRetryTimer);
@@ -88,9 +97,16 @@ function isLyricsDebug(): boolean {
 
 export function usePlayerMetadata() {
     function stopPolling(): void {
+        isPollingActive = false;
+
         if (pollTimer !== null) {
-            clearInterval(pollTimer);
+            clearTimeout(pollTimer);
             pollTimer = null;
+        }
+
+        if (pollAbortController !== null) {
+            pollAbortController.abort();
+            pollAbortController = null;
         }
     }
 
@@ -454,8 +470,20 @@ export function usePlayerMetadata() {
             return;
         }
 
+        if (pollAbortController !== null) {
+            pollAbortController.abort();
+        }
+
+        const controller =
+            typeof AbortController !== 'undefined'
+                ? new AbortController()
+                : null;
+        pollAbortController = controller;
+
         try {
-            const response = await fetch(`/radio/${stationId}/metadata`);
+            const response = await fetch(`/radio/${stationId}/metadata`, {
+                signal: controller?.signal,
+            });
 
             if (!response.ok) {
                 return;
@@ -538,6 +566,10 @@ export function usePlayerMetadata() {
             }
         } catch {
             // Silently ignore poll failures
+        } finally {
+            if (pollAbortController === controller) {
+                pollAbortController = null;
+            }
         }
     }
 
@@ -549,11 +581,22 @@ export function usePlayerMetadata() {
         intervalMs: number = POLL_INTERVAL,
     ): void {
         stopPolling();
-        fetchMetadata(stationId, state, getAudio, onPlayRequested);
-        pollTimer = setInterval(
-            () => fetchMetadata(stationId, state, getAudio, onPlayRequested),
-            intervalMs,
-        );
+        isPollingActive = true;
+
+        const runCycle = async (): Promise<void> => {
+            await fetchMetadata(stationId, state, getAudio, onPlayRequested);
+
+            if (!isPollingActive || currentTrackingStationId !== stationId) {
+                return;
+            }
+
+            pollTimer = setTimeout(() => {
+                pollTimer = null;
+                void runCycle();
+            }, intervalMs);
+        };
+
+        void runCycle();
     }
 
     function connectRealtime(
@@ -617,7 +660,7 @@ export function usePlayerMetadata() {
                 // poller (only started after a failed connection) is no longer
                 // needed. The Echo polling floor must keep running: its events
                 // are often triggered by the very poll that synced the backend.
-                if (!pollAsFloor && pollTimer !== null) {
+                if (!pollAsFloor && isPollingActive) {
                     stopPolling();
                 }
             },
@@ -637,7 +680,7 @@ export function usePlayerMetadata() {
                 // real-time feed in the background.
                 closeRealtime = null;
 
-                if (pollTimer === null) {
+                if (!isPollingActive) {
                     debugLog('real-time failed → polling fallback', {
                         stationId: station.id,
                     });

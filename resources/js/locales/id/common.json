@@ -35,7 +35,6 @@
     "next": "Berikutnya",
     "none": "Tidak Ada",
     "of": "dari",
-    "radio_station": "Stasiun Radio",
     "page": "Halaman",
     "pagination": {
         "next": "Berikutnya",
@@ -43,6 +42,7 @@
         "previous": "Sebelumnya"
     },
     "previous": "Sebelumnya",
+    "radio_station": "Stasiun Radio",
     "save": "Simpan",
     "showing": "Menampilkan",
     "states": {

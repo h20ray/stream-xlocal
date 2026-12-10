@@ -148,8 +148,18 @@ async function handleConfirmRoll() {
 }
 
 async function handleEquipSkin(skin: string) {
+    errorMessage.value = null;
+
     try {
-        await claimGacha(skin, true);
+        const res = await claimGacha(skin, true);
+
+        if (!res.success) {
+            errorMessage.value =
+                res.message || t('xpet.gacha.error_equip_failed');
+
+            return;
+        }
+
         await fetchPetData();
         emit('updated');
     } catch (e: any) {
@@ -158,8 +168,18 @@ async function handleEquipSkin(skin: string) {
 }
 
 async function handleKeepSkin(skin: string) {
+    errorMessage.value = null;
+
     try {
-        await claimGacha(skin, false);
+        const res = await claimGacha(skin, false);
+
+        if (!res.success) {
+            errorMessage.value =
+                res.message || t('xpet.gacha.error_keep_failed');
+
+            return;
+        }
+
         await fetchPetData();
         emit('updated');
     } catch (e: any) {
@@ -168,8 +188,18 @@ async function handleKeepSkin(skin: string) {
 }
 
 async function handleSellSkin(payload: { rarity: string; skin: string }) {
+    errorMessage.value = null;
+
     try {
-        await sellGacha(payload.rarity, payload.skin);
+        const res = await sellGacha(payload.rarity, payload.skin);
+
+        if (!res.success) {
+            errorMessage.value =
+                res.message || t('xpet.gacha.error_sell_failed');
+
+            return;
+        }
+
         await fetchPetData();
         emit('updated');
     } catch (e: any) {

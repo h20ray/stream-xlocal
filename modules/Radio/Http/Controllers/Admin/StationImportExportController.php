@@ -14,6 +14,7 @@ use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioCollection;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\StationService;
+use Modules\Radio\Services\UrlSafetyGuard;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StationImportExportController extends Controller
@@ -91,7 +92,11 @@ class StationImportExportController extends Controller
 
         foreach ($stations as $station) {
             $category = $station->category;
-            $tags = $station->tagsTaxonomy()->pluck('name')->toArray();
+            $tags = $station->taxonomies
+                ->where('type', 'tag')
+                ->pluck('name')
+                ->values()
+                ->all();
 
             $exportData[] = [
                 'provider' => $station->provider,
@@ -144,7 +149,7 @@ class StationImportExportController extends Controller
         Gate::authorize('radio.create');
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:json'],
+            'file' => ['required', 'file', 'mimes:json', 'max:5120'],
             'policy' => ['required', 'string', 'in:overwrite,skip,rename'],
         ]);
 
@@ -163,9 +168,25 @@ class StationImportExportController extends Controller
         $updatedCount = 0;
         $skippedCount = 0;
 
-        DB::transaction(function () use ($importData, $policy, &$importedCount, &$updatedCount, &$skippedCount) {
+        $urlSafety = app(UrlSafetyGuard::class);
+
+        DB::transaction(function () use ($importData, $policy, $urlSafety, &$importedCount, &$updatedCount, &$skippedCount) {
             foreach ($importData as $item) {
-                $slug = $item['slug'] ?? Str::slug($item['name']);
+                if (! is_array($item) || empty($item['name']) || ! is_string($item['name'])) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                if (! empty($item['stream_url']) && (! is_string($item['stream_url']) || ! $urlSafety->isAllowed($item['stream_url']))) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                $slug = ! empty($item['slug']) && is_string($item['slug'])
+                    ? $item['slug']
+                    : Str::slug($item['name']);
                 $existing = RadioStation::where('slug', $slug)->first();
 
                 if ($existing) {

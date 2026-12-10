@@ -1,4 +1,9 @@
 import { ref } from 'vue';
+import {
+    claim as gachaClaimRoute,
+    roll as gachaRollRoute,
+    sell as gachaSellRoute,
+} from '@/routes/api/xpet/gacha';
 
 export interface GachaRollResult {
     skin: string;
@@ -33,7 +38,7 @@ export function useXPetGacha() {
         isRolling.value = true;
 
         try {
-            const res = await fetch('/api/v1/xpet/gacha/roll', {
+            const res = await fetch(gachaRollRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -70,7 +75,7 @@ export function useXPetGacha() {
         isClaiming.value = true;
 
         try {
-            const res = await fetch('/api/v1/xpet/gacha/claim', {
+            const res = await fetch(gachaClaimRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -104,7 +109,7 @@ export function useXPetGacha() {
         isSelling.value = true;
 
         try {
-            const res = await fetch('/api/v1/xpet/gacha/sell', {
+            const res = await fetch(gachaSellRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',

@@ -66,12 +66,18 @@ class BannerController extends Controller
             ]);
         }
 
+        if ($request->has('is_active')) {
+            $request->merge([
+                'is_active' => $request->boolean('is_active'),
+            ]);
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'image' => ['required_without:image_url', 'nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:5120'],
-            'image_url' => ['required_without:image', 'nullable', 'string', 'max:2048'],
+            'image_url' => ['required_without:image', 'nullable', 'string', 'max:2048', 'regex:#^(https?://|banners/)#i'],
             'alt_text' => ['nullable', 'string', 'max:255'],
-            'link_url' => ['nullable', 'url', 'max:2048'],
+            'link_url' => ['nullable', 'url', 'starts_with:http://,https://', 'max:2048'],
             'link_target' => ['nullable', 'in:_self,_blank'],
             'placement' => ['required', 'array', 'min:1'],
             'placement.*' => ['string', 'in:home,discover'],
@@ -118,12 +124,18 @@ class BannerController extends Controller
 
         $banner = Banner::findOrFail($id);
 
+        if ($request->has('is_active')) {
+            $request->merge([
+                'is_active' => $request->boolean('is_active'),
+            ]);
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:5120'],
-            'image_url' => ['nullable', 'string', 'max:2048'],
+            'image_url' => ['nullable', 'string', 'max:2048', 'regex:#^(https?://|banners/)#i'],
             'alt_text' => ['nullable', 'string', 'max:255'],
-            'link_url' => ['nullable', 'url', 'max:2048'],
+            'link_url' => ['nullable', 'url', 'starts_with:http://,https://', 'max:2048'],
             'link_target' => ['nullable', 'in:_self,_blank'],
             'placement' => ['required', 'array', 'min:1'],
             'placement.*' => ['string', 'in:home,discover'],
@@ -132,13 +144,23 @@ class BannerController extends Controller
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
         ]);
 
+        /** @var string|null $oldRawImageUrl */
+        $oldRawImageUrl = $banner->getRawOriginal('image_url');
+        $replacedImage = false;
+
         if ($request->hasFile('image')) {
-            $validated['image_url'] = $request->file('image')->store('banners', 'public');
+            $newImageUrl = $request->file('image')->store('banners', 'public');
+            $replacedImage = true;
+        } elseif (! empty($validated['image_url']) && $validated['image_url'] !== $banner->image_url) {
+            $newImageUrl = $validated['image_url'];
+            $replacedImage = true;
+        } else {
+            $newImageUrl = $oldRawImageUrl;
         }
 
         $banner->update([
             'title' => $validated['title'],
-            'image_url' => $validated['image_url'] ?? $banner->image_url,
+            'image_url' => $newImageUrl,
             'alt_text' => $validated['alt_text'] ?? null,
             'link_url' => $validated['link_url'] ?? null,
             'link_target' => $validated['link_target'] ?? '_self',
@@ -147,6 +169,10 @@ class BannerController extends Controller
             'starts_at' => $validated['starts_at'] ?? null,
             'ends_at' => $validated['ends_at'] ?? null,
         ]);
+
+        if ($replacedImage && $oldRawImageUrl !== null && $oldRawImageUrl !== $newImageUrl) {
+            $this->deleteLocalImage($oldRawImageUrl);
+        }
 
         Cache::forget('banners.home');
         Cache::forget('banners.discover');
@@ -189,14 +215,9 @@ class BannerController extends Controller
         $banner = Banner::findOrFail($id);
 
         // Remove local file if it's stored on the public disk
+        /** @var string|null $rawUrl */
         $rawUrl = $banner->getRawOriginal('image_url');
-        if ($rawUrl !== null && ! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://')) {
-            Storage::disk('public')->delete($rawUrl);
-        } elseif (str_contains($rawUrl ?? '', '/storage/')) {
-            // Legacy full-URL format: extract the relative path
-            $relativePath = 'banners/'.basename($rawUrl);
-            Storage::disk('public')->delete($relativePath);
-        }
+        $this->deleteLocalImage($rawUrl);
 
         $banner->delete();
 
@@ -229,5 +250,29 @@ class BannerController extends Controller
         Cache::forget('banners.discover');
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Delete a locally stored banner image from the public disk, ignoring external URLs.
+     */
+    private function deleteLocalImage(?string $rawUrl): void
+    {
+        if ($rawUrl === null || $rawUrl === '' || str_contains($rawUrl, '..')) {
+            return;
+        }
+
+        if (! str_starts_with($rawUrl, 'http://') && ! str_starts_with($rawUrl, 'https://')) {
+            Storage::disk('public')->delete(ltrim($rawUrl, '/'));
+
+            return;
+        }
+
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $urlHost = parse_url($rawUrl, PHP_URL_HOST);
+
+        if ($appHost && $urlHost && strcasecmp($appHost, $urlHost) === 0 && str_contains($rawUrl, '/storage/')) {
+            $relativePath = 'banners/'.basename((string) parse_url($rawUrl, PHP_URL_PATH));
+            Storage::disk('public')->delete($relativePath);
+        }
     }
 }

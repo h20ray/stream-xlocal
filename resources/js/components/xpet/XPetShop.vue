@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
 import { QUALITY_COLORS } from '@/components/xpet/data/constants';
-import { useXPet } from '@/composables/xpet/useXPet';
+import { useXPetShared } from '@/composables/xpet/useXPet';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetData } from '@/composables/xpet/useXPetData';
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{
     (e: 'updated'): void;
 }>();
 
-const { purchaseItem } = useXPet();
+const { purchaseItem } = useXPetShared();
 const { accessories, emotes } = useXPetData();
 
 const activeFilter = ref<'hats' | 'emotes'>('hats');
@@ -47,19 +47,8 @@ function matchAccessoryPrice(rarity: string): number {
     }
 }
 
-function getAccessoryMinStreak(rarity: string): number {
-    switch (rarity.toLowerCase()) {
-        case 'legendary':
-            return 50;
-        case 'epic':
-            return 30;
-        case 'rare':
-            return 15;
-        case 'uncommon':
-            return 5;
-        default:
-            return 0;
-    }
+function getAccessoryMinStreak(itemKey: string): number {
+    return props.pet.item_min_streaks?.[itemKey] ?? 0;
 }
 
 const shopHatList = computed(() => {
@@ -68,7 +57,7 @@ const shopHatList = computed(() => {
     return accessories.value.map((a) => {
         const rarity = (a.rarity || 'common').toLowerCase();
         const price = getAccessoryPrice(a.name, rarity);
-        const minStreak = getAccessoryMinStreak(rarity);
+        const minStreak = getAccessoryMinStreak(a.name);
         const isOwned = owned.includes(a.name);
         const isLocked = props.pet.current_streak < minStreak;
         const canAfford = props.pet.coins >= price;
@@ -92,7 +81,7 @@ const shopEmoteList = computed(() => {
     const owned = props.pet.unlocked_emotes || [];
 
     return emotes.value.map((e) => {
-        const price = 20;
+        const price = props.pet.item_prices?.[e.name] ?? 20;
         const isOwned = owned.includes(e.name);
         const canAfford = props.pet.coins >= price;
         const stock = props.pet.item_stocks?.[e.name] ?? -1;

@@ -42,6 +42,7 @@ return [
     */
     'request_timeout' => env('RADIO_REQUEST_TIMEOUT', 5), // in seconds
     'retry_count' => env('RADIO_RETRY_COUNT', 3),
+    'nginx_accel_secret' => env('RADIO_NGINX_ACCEL_SECRET', ''),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,13 @@ const form = useForm({
 
 const selectedIconPreview = ref<string | null>(null);
 
+function revokeSelectedIconPreview(): void {
+    if (selectedIconPreview.value) {
+        URL.revokeObjectURL(selectedIconPreview.value);
+        selectedIconPreview.value = null;
+    }
+}
+
 function handleIconChange(event: Event) {
     const target = event.target as HTMLInputElement;
 
@@ -56,6 +63,7 @@ function handleIconChange(event: Event) {
         const file = target.files[0];
         form.pwa_icon = file;
         form.remove_pwa_icon = false;
+        revokeSelectedIconPreview();
         selectedIconPreview.value = URL.createObjectURL(file);
     }
 }
@@ -63,8 +71,12 @@ function handleIconChange(event: Event) {
 function removePwaIcon() {
     form.remove_pwa_icon = true;
     form.pwa_icon = null;
-    selectedIconPreview.value = null;
+    revokeSelectedIconPreview();
 }
+
+onBeforeUnmount(() => {
+    revokeSelectedIconPreview();
+});
 
 function submit() {
     form.post(updatePwaRoute.url());

@@ -45,7 +45,7 @@ class CurrencyController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Claimed +'.$bonus.' PokéCoins successfully!',
+            'message' => 'Claimed +'.$result['awarded'].' PokéCoins successfully!',
             'coins_awarded' => $result['awarded'],
             'total_coins' => $result['balance'],
             'can_claim_daily' => $result['can_claim'],

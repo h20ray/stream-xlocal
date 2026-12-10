@@ -3,6 +3,7 @@ import { Head, usePoll } from '@inertiajs/vue3';
 import { Flame, Headphones, History, Sparkles, Star, Zap } from '@lucide/vue';
 import { onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Badge } from '@/components/ui/badge';
 import {
     Card,
@@ -450,6 +451,11 @@ function getActivityLabel(type: string): string {
                         </TableRow>
                     </TableBody>
                 </Table>
+
+                <AdminTablePagination
+                    :links="props.history.links"
+                    class="border-t border-border px-6 py-4"
+                />
             </CardContent>
         </Card>
     </div>

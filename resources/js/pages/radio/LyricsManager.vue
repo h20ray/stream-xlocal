@@ -20,6 +20,12 @@ import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { plugins as radioPlugins } from '@/routes/admin/radio';
+import { lyrics as radioPluginsLyrics } from '@/routes/admin/radio/plugins';
+import {
+    checkDuplicates as lyricsCheckDuplicates,
+    upload as lyricsUpload,
+} from '@/routes/admin/radio/plugins/lyrics';
 import LyricDuplicateModal from './lyrics/components/LyricDuplicateModal.vue';
 import LyricScanDialog from './lyrics/components/LyricScanDialog.vue';
 import LyricUploadQueuePanel from './lyrics/components/LyricUploadQueuePanel.vue';
@@ -143,7 +149,7 @@ watch(searchQuery, (newVal) => {
 
     searchTimeout = setTimeout(() => {
         router.get(
-            '/admin/radio/plugins/lyrics',
+            radioPluginsLyrics.url(),
             { search: newVal, page: 1 },
             { preserveState: true, replace: true },
         );
@@ -270,18 +276,15 @@ async function initiateUploadProcess(filesList: File[]): Promise<void> {
                 ) as HTMLMetaElement
             )?.content || '';
 
-        const response = await fetch(
-            '/admin/radio/plugins/lyrics/check-duplicates',
-            {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
+        const response = await fetch(lyricsCheckDuplicates.url(), {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
             },
-        );
+            body: JSON.stringify({ files: lrcFiles.map((f) => f.name) }),
+        });
 
         if (response.ok) {
             const data = await response.json();
@@ -350,7 +353,7 @@ async function processNextChunk(): Promise<void> {
                 ) as HTMLMetaElement
             )?.content || '';
 
-        const response = await fetch('/admin/radio/plugins/lyrics/upload', {
+        const response = await fetch(lyricsUpload.url(), {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN': csrfToken,
@@ -474,7 +477,7 @@ function formatDate(isoString: string): string {
         >
             <div class="flex flex-1 items-center gap-3">
                 <Button variant="outline" size="icon" as-child>
-                    <Link href="/admin/radio/plugins">
+                    <Link :href="radioPlugins.url()">
                         <ArrowLeft class="size-4" />
                         <span class="sr-only">{{
                             $t('common.actions.back')

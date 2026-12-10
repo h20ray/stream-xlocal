@@ -1,5 +1,11 @@
 import { usePage } from '@inertiajs/vue3';
 import { reactive } from 'vue';
+import {
+    heartbeat as heartbeatRoute,
+    pause as pauseRoute,
+    start as startRoute,
+    stop as stopRoute,
+} from '@/routes/api/listening/sessions';
 
 type ListeningSessionState = {
     sessionId: string | null;
@@ -10,6 +16,7 @@ type ListeningSessionState = {
     eligibleSeconds: number;
     points: number;
     xp: number;
+    coins: number;
     level: number;
 };
 
@@ -22,11 +29,13 @@ const sessionState = reactive<ListeningSessionState>({
     eligibleSeconds: 0,
     points: 0,
     xp: 0,
+    coins: 0,
     level: 1,
 });
 
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-const HEARTBEAT_INTERVAL_MS = 20000; // 20 seconds
+const DEFAULT_HEARTBEAT_INTERVAL_MS = 20000; // 20 seconds fallback
+let heartbeatIntervalMs = DEFAULT_HEARTBEAT_INTERVAL_MS;
 
 /**
  * Generation counter for session lifecycle requests. A `startSession` response
@@ -36,11 +45,17 @@ const HEARTBEAT_INTERVAL_MS = 20000; // 20 seconds
  */
 let sessionRequestId = 0;
 
-export function useListeningSession() {
-    const page = usePage();
+function readAuthUser(): unknown {
+    try {
+        return usePage()?.props?.auth?.user ?? null;
+    } catch {
+        return null;
+    }
+}
 
+export function useListeningSession() {
     function isAuthenticated(): boolean {
-        return Boolean(page.props.auth?.user);
+        return Boolean(readAuthUser());
     }
 
     function clearTimer(): void {
@@ -79,7 +94,7 @@ export function useListeningSession() {
                     ) as HTMLMetaElement
                 )?.content ?? '';
 
-            const res = await fetch('/api/v1/listening/sessions', {
+            const res = await fetch(startRoute.url(), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -109,10 +124,18 @@ export function useListeningSession() {
                 sessionState.eligibleSeconds =
                     data.session.eligible_seconds ?? 0;
 
+                const configuredSeconds = Number(
+                    data.heartbeat_interval_seconds,
+                );
+                heartbeatIntervalMs =
+                    Number.isFinite(configuredSeconds) && configuredSeconds >= 5
+                        ? configuredSeconds * 1000
+                        : DEFAULT_HEARTBEAT_INTERVAL_MS;
+
                 // Start heartbeat loop
                 heartbeatTimer = setInterval(
                     sendHeartbeat,
-                    HEARTBEAT_INTERVAL_MS,
+                    heartbeatIntervalMs,
                 );
             }
         } catch {
@@ -142,18 +165,15 @@ export function useListeningSession() {
                     ) as HTMLMetaElement
                 )?.content ?? '';
 
-            const res = await fetch(
-                `/api/v1/listening/sessions/${currentSessionId}/heartbeat`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                    },
-                    body: JSON.stringify({ sequence: currentSeq }),
+            const res = await fetch(heartbeatRoute.url(currentSessionId), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
                 },
-            );
+                body: JSON.stringify({ sequence: currentSeq }),
+            });
 
             // A newer start/pause/stop superseded this session — ignore.
             if (requestId !== sessionRequestId) {
@@ -182,8 +202,33 @@ export function useListeningSession() {
                 sessionState.eligibleSeconds =
                     data.eligible_seconds ?? sessionState.eligibleSeconds;
 
-                if (data.reward && data.reward.new_level) {
-                    sessionState.level = data.reward.new_level;
+                if (data.reward) {
+                    if (typeof data.reward.points_awarded === 'number') {
+                        sessionState.points += data.reward.points_awarded;
+                    }
+
+                    if (typeof data.reward.xp_awarded === 'number') {
+                        sessionState.xp += data.reward.xp_awarded;
+                    }
+
+                    if (typeof data.reward.coins_awarded === 'number') {
+                        sessionState.coins += data.reward.coins_awarded;
+                    }
+
+                    if (data.reward.new_level) {
+                        sessionState.level = data.reward.new_level;
+                    }
+
+                    if (
+                        (data.reward.rewarded_chunks ?? 0) > 0 &&
+                        typeof window !== 'undefined'
+                    ) {
+                        window.dispatchEvent(
+                            new CustomEvent('xlocal:rewards-awarded', {
+                                detail: data.reward,
+                            }),
+                        );
+                    }
                 }
             }
         } catch {
@@ -216,7 +261,7 @@ export function useListeningSession() {
                         'meta[name="csrf-token"]',
                     ) as HTMLMetaElement
                 )?.content ?? '';
-            await fetch(`/api/v1/listening/sessions/${sid}/pause`, {
+            await fetch(pauseRoute.url(sid), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -257,7 +302,7 @@ export function useListeningSession() {
                         'meta[name="csrf-token"]',
                     ) as HTMLMetaElement
                 )?.content ?? '';
-            await fetch(`/api/v1/listening/sessions/${sid}/stop`, {
+            await fetch(stopRoute.url(sid), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

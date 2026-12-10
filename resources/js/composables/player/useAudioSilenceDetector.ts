@@ -81,6 +81,9 @@ function getOrCreateAudioNodes(audio: HTMLAudioElement): AnalyserNode | null {
     try {
         if (!audioContext || audioContext.state === 'closed') {
             audioContext = new AudioContextClass();
+            analyserNode = null;
+            sourceNode = null;
+            connectedElement = null;
         }
 
         resumeContextIfNeeded(audioContext);
@@ -236,8 +239,8 @@ export function useAudioSilenceDetector() {
                 return;
             }
 
-            // Never count user-initiated pause/mute as dead air.
-            if (audio.paused || audio.muted) {
+            // Never count user-initiated pause, mute, zero volume, or ducked playback as dead air.
+            if (audio.paused || audio.muted || audio.volume <= 0.05) {
                 consecutiveSilenceSec = 0;
                 silenceDuration.value = 0;
 

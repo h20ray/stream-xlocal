@@ -8,8 +8,8 @@
         "premium_locked_desc": "Advanced analytics, historical data, and listener charts are exclusive to premium stations.",
         "premium_locked_title": "Premium Feature",
         "subtitle": "Monitor your listener trends and statistics.",
-        "weekly_total": "Weekly Unique Listeners",
-        "upgrade_btn": "Upgrade to Premium"
+        "upgrade_btn": "Upgrade to Premium",
+        "weekly_total": "Weekly Unique Listeners"
     },
     "branding": {
         "accent_color": "Accent Color",
@@ -95,7 +95,7 @@
     "team": {
         "desc": "Users assigned to manage this station.",
         "email": "Email address",
-        "email_placeholder": "colleague@example.com",
+        "email_placeholder": "colleague{'@'}example.com",
         "invite": "Invite Manager",
         "remove": "Remove",
         "remove_confirm": "{name} will lose access to {station}.",

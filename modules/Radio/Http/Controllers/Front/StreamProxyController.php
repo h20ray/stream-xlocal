@@ -188,7 +188,7 @@ class StreamProxyController extends Controller
         // proxy streams actual audio instead of playlist XML.
         $streamUrl = $this->resolvePlaylistUrl($streamUrl);
 
-        if ($streamUrl === null) {
+        if ($streamUrl === null || ! $this->isAllowedUrl($streamUrl)) {
             return response()->json([
                 'error' => 'Audio stream playlist could not be resolved.',
             ], 502, [
@@ -217,8 +217,15 @@ class StreamProxyController extends Controller
         // add `X-Real-IP`/`X-Forwarded-Server`, so detecting nginx by those (or by
         // SERVER_SOFTWARE) would emit X-Accel-Redirect on deployments without the
         // internal location and break playback with an nginx 500.
-        $offloadingEnabled = (bool) Setting::get('radio_stream_offloading_enabled', false);
-        $offloadingConfigured = $request->hasHeader('X-Nginx-Accel');
+        $offloadingEnabled = filter_var(
+            Setting::get('radio_stream_offloading_enabled', 'false'),
+            FILTER_VALIDATE_BOOLEAN,
+        );
+        $accelSecret = (string) config('radio.nginx_accel_secret', '');
+        $accelHeader = (string) $request->header('X-Nginx-Accel', '');
+        $offloadingConfigured = $accelSecret !== ''
+            ? hash_equals($accelSecret, $accelHeader)
+            : $request->hasHeader('X-Nginx-Accel');
 
         if ($offloadingEnabled && $offloadingConfigured) {
             // urlencode keeps query/fragment delimiters inside the URL argument so
@@ -257,7 +264,6 @@ class StreamProxyController extends Controller
 
         return new StreamedResponse(function () use ($fp) {
             set_time_limit(0);
-            ignore_user_abort(true);
 
             while (ob_get_level() > 0) {
                 @ob_end_clean();
@@ -272,22 +278,36 @@ class StreamProxyController extends Controller
             stream_set_timeout($fp, 15);
             stream_set_chunk_size($fp, 4096);
 
+            $idleSince = null;
+            $maxIdleSeconds = 15.0;
+
             while (! feof($fp) && ! connection_aborted()) {
                 $buffer = fread($fp, 4096);
                 if ($buffer === false) {
                     break;
                 }
+
+                $meta = stream_get_meta_data($fp);
+                if ($meta['timed_out']) {
+                    break;
+                }
+
                 if ($buffer === '') {
-                    // Idle read — keep the client alive briefly, then re-check
-                    // whether the upstream or the client connection died.
+                    $idleSince ??= microtime(true);
+                    if ((microtime(true) - $idleSince) >= $maxIdleSeconds) {
+                        break;
+                    }
+
                     if (! connection_aborted()) {
-                        usleep(2000);
+                        usleep(10000);
 
                         continue;
                     }
 
                     break;
                 }
+
+                $idleSince = null;
                 echo $buffer;
 
                 if (ob_get_level() > 0) {
@@ -324,40 +344,87 @@ class StreamProxyController extends Controller
     protected function openUpstream(string $streamUrl): mixed
     {
         $this->upstreamContentType = null;
+        $currentUrl = $streamUrl;
+        $maxRedirects = 5;
 
-        $context = stream_context_create([
-            'http' => [
-                'method' => 'GET',
-                'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\nIcy-MetaData: 0\r\nConnection: keep-alive\r\n",
-                'timeout' => 15,
-                'follow_location' => 1,
-                'max_redirects' => 5,
-            ],
-            'ssl' => [
-                // Fail closed on TLS, matching the header probe. Operators of
-                // upstreams with broken certificates can opt out explicitly.
-                'verify_peer' => ! config('radio.stream_proxy.allow_insecure_tls', false),
-                'verify_peer_name' => ! config('radio.stream_proxy.allow_insecure_tls', false),
-            ],
-        ]);
+        for ($hop = 0; $hop <= $maxRedirects; $hop++) {
+            if (! $this->isAllowedUrl($currentUrl)) {
+                Log::warning('StreamProxyController: Blocked disallowed upstream redirect '.$this->sanitizeUrl($currentUrl));
 
-        $fp = @fopen($streamUrl, 'rb', false, $context);
-        if ($fp === false) {
-            Log::warning('StreamProxyController: Unable to open upstream stream '.$this->sanitizeUrl($streamUrl));
-
-            return null;
-        }
-
-        // $http_response_header is populated by the http wrapper on success.
-        foreach ($http_response_header as $header) {
-            if (stripos($header, 'content-type:') === 0) {
-                $this->upstreamContentType = trim(substr($header, strlen('content-type:')));
-
-                break;
+                return null;
             }
+
+            $context = stream_context_create([
+                'http' => [
+                    'method' => 'GET',
+                    'header' => "User-Agent: StreamXLocal-Proxy/1.0\r\nAccept: */*\r\nIcy-MetaData: 0\r\nConnection: keep-alive\r\n",
+                    'timeout' => 15,
+                    'follow_location' => 0,
+                    'ignore_errors' => true,
+                ],
+                'ssl' => [
+                    // Fail closed on TLS, matching the header probe. Operators of
+                    // upstreams with broken certificates can opt out explicitly.
+                    'verify_peer' => ! config('radio.stream_proxy.allow_insecure_tls', false),
+                    'verify_peer_name' => ! config('radio.stream_proxy.allow_insecure_tls', false),
+                ],
+            ]);
+
+            $fp = @fopen($currentUrl, 'rb', false, $context);
+            if ($fp === false) {
+                Log::warning('StreamProxyController: Unable to open upstream stream '.$this->sanitizeUrl($currentUrl));
+
+                return null;
+            }
+
+            $headers = function_exists('http_get_last_response_headers')
+                ? (http_get_last_response_headers() ?? [])
+                : (stream_get_meta_data($fp)['wrapper_data'] ?? []);
+
+            $statusCode = null;
+            $location = null;
+            $contentType = null;
+
+            foreach ($headers as $header) {
+                if (! is_string($header)) {
+                    continue;
+                }
+                if (preg_match('/^(?:HTTP\/\S+|ICY)\s+(\d{3})/i', $header, $matches)) {
+                    $statusCode = (int) $matches[1];
+                    $location = null;
+                    $contentType = null;
+                } elseif (stripos($header, 'location:') === 0) {
+                    $location = trim(substr($header, strlen('location:')));
+                } elseif (stripos($header, 'content-type:') === 0) {
+                    $contentType = trim(substr($header, strlen('content-type:')));
+                }
+            }
+
+            if ($statusCode !== null && $statusCode >= 300 && $statusCode < 400 && $location !== null && $location !== '') {
+                fclose($fp);
+                $nextUrl = $this->resolveRelativeUrl($location, $currentUrl);
+                if ($nextUrl === null) {
+                    return null;
+                }
+                $currentUrl = $nextUrl;
+
+                continue;
+            }
+
+            if ($statusCode !== null && ($statusCode < 200 || $statusCode >= 300)) {
+                fclose($fp);
+
+                return null;
+            }
+
+            $this->upstreamContentType = $contentType;
+
+            return $fp;
         }
 
-        return $fp;
+        Log::warning('StreamProxyController: Exceeded max redirects for '.$this->sanitizeUrl($streamUrl));
+
+        return null;
     }
 
     /**
@@ -369,20 +436,45 @@ class StreamProxyController extends Controller
             return $streamUrl;
         }
 
-        try {
-            $response = Http::timeout(4)->connectTimeout(2)->get($streamUrl);
-        } catch (\Throwable $e) {
-            Log::warning('StreamProxyController: playlist fetch failed: '.$e->getMessage());
+        $currentUrl = $streamUrl;
+        $body = null;
 
-            return null;
+        for ($hop = 0; $hop <= 5; $hop++) {
+            if (! $this->isAllowedUrl($currentUrl)) {
+                return null;
+            }
+
+            try {
+                $response = Http::timeout(4)
+                    ->connectTimeout(2)
+                    ->withOptions(['allow_redirects' => false])
+                    ->get($currentUrl);
+            } catch (\Throwable $e) {
+                Log::warning('StreamProxyController: playlist fetch failed: '.$e->getMessage());
+
+                return null;
+            }
+
+            if ($response->status() >= 300 && $response->status() < 400) {
+                $location = trim((string) $response->header('Location'));
+                $nextUrl = $location !== '' ? $this->resolveRelativeUrl($location, $currentUrl) : null;
+                if ($nextUrl === null) {
+                    return null;
+                }
+                $currentUrl = $nextUrl;
+
+                continue;
+            }
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $body = trim($response->body());
+            break;
         }
 
-        if (! $response->successful()) {
-            return null;
-        }
-
-        $body = trim($response->body());
-        if ($body === '') {
+        if ($body === null || $body === '') {
             return null;
         }
 
@@ -407,24 +499,29 @@ class StreamProxyController extends Controller
             return null;
         }
 
-        if (str_starts_with($entry, 'http://') || str_starts_with($entry, 'https://')) {
-            return $entry;
+        return $this->resolveRelativeUrl($entry, $currentUrl);
+    }
+
+    private function resolveRelativeUrl(string $target, string $baseUrl): ?string
+    {
+        if (str_starts_with($target, 'http://') || str_starts_with($target, 'https://')) {
+            return $target;
         }
 
-        $parts = parse_url($streamUrl);
+        $parts = parse_url($baseUrl);
         if ($parts === false || empty($parts['host'])) {
             return null;
         }
 
         $base = ($parts['scheme'] ?? 'http').'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
 
-        if (str_starts_with($entry, '/')) {
-            return $base.$entry;
+        if (str_starts_with($target, '/')) {
+            return $base.$target;
         }
 
         $basePath = isset($parts['path']) ? preg_replace('/\/[^\/]*$/', '', $parts['path']) : '';
 
-        return $base.$basePath.'/'.$entry;
+        return $base.$basePath.'/'.$target;
     }
 
     private function isPlaylistUrl(string $url): bool

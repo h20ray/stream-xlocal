@@ -23,6 +23,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { scan as lyricsScan } from '@/routes/admin/radio/plugins/lyrics';
 import LyricViewDialog from './LyricViewDialog.vue';
 
 const props = defineProps<{
@@ -108,7 +109,7 @@ async function runScan(page = 1) {
     currentPage.value = page;
 
     try {
-        const response = await fetch('/admin/radio/plugins/lyrics/scan', {
+        const response = await fetch(lyricsScan.url(), {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN':

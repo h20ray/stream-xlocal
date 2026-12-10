@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Radio\Services\Lyrics\LyricsScanner;
+use Modules\Radio\Services\Lyrics\XLocalProvider;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StationLyricsController extends Controller
@@ -204,6 +205,10 @@ class StationLyricsController extends Controller
             }
         }
 
+        if ($uploadedCount > 0) {
+            XLocalProvider::flushLocalIndex();
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'status' => 'success',
@@ -240,6 +245,7 @@ class StationLyricsController extends Controller
 
         if (Storage::disk('local')->exists($filePath)) {
             Storage::disk('local')->delete($filePath);
+            XLocalProvider::flushLocalIndex();
             Inertia::flash('toast', [
                 'type' => 'success',
                 'message' => __('Lyric file deleted successfully.'),

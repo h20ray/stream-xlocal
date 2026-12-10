@@ -82,22 +82,22 @@ class SongRequestController extends Controller
             }));
             $orderId = null; // No random shuffle when searching
         } else {
-            // 3. Shuffling track lists using a cached order_id
-            $orderCacheKey = "radio:station:{$id}:shuffled_order";
-            if (! empty($orderId)) {
-                $cached = Cache::get($orderCacheKey.':'.$orderId);
-                if (is_array($cached)) {
-                    $filtered = $cached;
-                } else {
-                    $orderId = null; // Stale or invalid order_id, regenerate
-                }
+            // 3. Deterministic seeded shuffling keyed by order_id — avoids caching
+            // a full copy of the station's song catalog per request/order_id.
+            if (empty($orderId)) {
+                $orderId = Str::random(16);
             }
 
-            if ($orderId === null) {
-                $orderId = Str::random(16);
-                shuffle($filtered);
-                Cache::put($orderCacheKey.':'.$orderId, $filtered, 300);
+            $keyed = [];
+            foreach ($filtered as $idx => $item) {
+                $itemKey = (string) ($item['request_id'] ?? $idx);
+                $keyed[] = [
+                    'hash' => hash('xxh64', $orderId.':'.$itemKey),
+                    'item' => $item,
+                ];
             }
+            usort($keyed, static fn (array $a, array $b): int => strcmp($a['hash'], $b['hash']));
+            $filtered = array_column($keyed, 'item');
         }
 
         // 4. Paginate using array_slice

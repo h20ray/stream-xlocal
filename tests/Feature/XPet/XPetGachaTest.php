@@ -66,20 +66,20 @@ class XPetGachaTest extends TestCase
             'gacha_duplicates' => ['Calico' => 1],
         ]);
 
-        // Sell duplicate Calico skin for common refund (10 coins)
+        // Sell duplicate Calico skin (actual rarity in skins.json is 'rare' -> 75 coins refund)
         $response = $this->actingAs($user)->postJson('/api/v1/xpet/gacha/sell', [
-            'rarity' => 'common',
+            'rarity' => 'rare',
             'skin' => 'Calico',
         ]);
 
         $response->assertOk()
             ->assertJsonPath('status', true)
-            ->assertJsonPath('data.refund_coins', 10)
-            ->assertJsonPath('data.pet.coins', 60);
+            ->assertJsonPath('data.refund_coins', 75)
+            ->assertJsonPath('data.pet.coins', 125);
 
         $this->assertDatabaseHas('xlocal_user_reward_balances', [
             'user_id' => $user->id,
-            'coins' => 60,
+            'coins' => 125,
         ]);
     }
 
@@ -127,5 +127,52 @@ class XPetGachaTest extends TestCase
 
         $pet = XPet::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('Calico', $pet->outfits['skin']);
+    }
+
+    public function test_selling_duplicate_derives_refund_from_actual_skin_rarity_ignoring_client_rarity(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::User]);
+        XLocalUserRewardBalance::create([
+            'user_id' => $user->id,
+            'points' => 0,
+            'xp' => 0,
+            'level' => 1,
+            'coins' => 50,
+        ]);
+
+        XPetItem::create([
+            'name' => 'Calico',
+            'item_key' => 'Calico',
+            'type' => 'skin',
+            'rarity' => 'common',
+            'price_coins' => 0,
+        ]);
+
+        XPet::create([
+            'user_id' => $user->id,
+            'stage' => 'cat',
+            'unlocked_skins' => ['Cat', 'Calico'],
+            'gacha_duplicates' => ['Calico' => 1],
+        ]);
+
+        // Attacker supplies rarity=legendary for a common skin; server must only refund common (10 coins)
+        $response = $this->actingAs($user)->postJson('/api/v1/xpet/gacha/sell', [
+            'rarity' => 'legendary',
+            'skin' => 'Calico',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('status', true)
+            ->assertJsonPath('data.refund_coins', 10)
+            ->assertJsonPath('data.pet.coins', 60);
+
+        // Second sell of the same copy must fail (duplicate count is now 0)
+        $secondResponse = $this->actingAs($user)->postJson('/api/v1/xpet/gacha/sell', [
+            'rarity' => 'common',
+            'skin' => 'Calico',
+        ]);
+
+        $secondResponse->assertStatus(422)
+            ->assertJsonPath('status', false);
     }
 }

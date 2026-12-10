@@ -184,15 +184,17 @@ class RadioServiceProvider extends ServiceProvider
                 'route' => 'admin.radio.plugins',
             ]);
 
-            try {
-                if (Setting::get('lyrics_plugin_enabled', 'false') === 'true') {
-                    $menu->register('radio', [
-                        'title' => 'radio.plugins.lyrics.title',
-                        'route' => 'admin.radio.plugins.lyrics',
-                    ]);
+            if ($this->app->runningInConsole() || request()->is('admin', 'admin/*')) {
+                try {
+                    if (Setting::get('lyrics_plugin_enabled', 'false') === 'true') {
+                        $menu->register('radio', [
+                            'title' => 'radio.plugins.lyrics.title',
+                            'route' => 'admin.radio.plugins.lyrics',
+                        ]);
+                    }
+                } catch (\Throwable) {
+                    // Table not migrated yet
                 }
-            } catch (\Throwable) {
-                // Table not migrated yet
             }
 
             $menu->register('radio', [

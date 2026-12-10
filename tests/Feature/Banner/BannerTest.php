@@ -268,4 +268,104 @@ class BannerTest extends TestCase
             ->get('/admin/banner/analytics')
             ->assertOk();
     }
+
+    #[Test]
+    public function public_api_returns_empty_when_banners_disabled(): void
+    {
+        $this->makeBanner(['placement' => ['home']]);
+
+        // Warm cache while enabled
+        $this->getJson('/api/v1/banners?page=home')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        // Disable via admin settings (also invalidates cache)
+        $this->actingAs($this->adminUser())
+            ->post('/admin/banner/settings', [
+                'banner_autoplay_interval_ms' => 5000,
+                'banner_transition' => 'fade',
+                'banner_enabled' => 'false',
+                'banner_show_indicators' => 'true',
+                'banner_show_arrows' => 'true',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->getJson('/api/v1/banners?page=home')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function update_preserves_relative_image_path_and_deletes_replaced_local_file(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->adminUser())
+            ->post('/admin/banner/banners', [
+                'title' => 'Local Banner',
+                'image' => UploadedFile::fake()->image('first.jpg', 928, 252),
+                'placement' => ['home'],
+                'is_active' => 'true',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $banner = Banner::firstOrFail();
+        $originalRawPath = $banner->getRawOriginal('image_url');
+        $this->assertStringStartsWith('banners/', $originalRawPath);
+        Storage::disk('public')->assertExists($originalRawPath);
+
+        // Update metadata only (sending accessor URL back) must keep raw relative path
+        $this->actingAs($this->adminUser())
+            ->put("/admin/banner/banners/{$banner->id}", [
+                'title' => 'Local Banner Edited',
+                'image_url' => $banner->image_url,
+                'placement' => ['home'],
+                'is_active' => 'false',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $banner->refresh();
+        $this->assertSame($originalRawPath, $banner->getRawOriginal('image_url'));
+        $this->assertFalse($banner->is_active);
+
+        // Replacing image deletes old local file
+        $this->actingAs($this->adminUser())
+            ->put("/admin/banner/banners/{$banner->id}", [
+                'title' => 'Local Banner Replaced',
+                'image' => UploadedFile::fake()->image('second.jpg', 928, 252),
+                'placement' => ['home'],
+                'is_active' => 'true',
+            ])
+            ->assertSessionHasNoErrors();
+
+        Storage::disk('public')->assertMissing($originalRawPath);
+        Storage::disk('public')->assertExists($banner->fresh()->getRawOriginal('image_url'));
+    }
+
+    #[Test]
+    public function rejects_non_http_link_url_and_truncates_long_click_headers(): void
+    {
+        $this->actingAs($this->adminUser())
+            ->post('/admin/banner/banners', [
+                'title' => 'Bad Link Banner',
+                'image_url' => 'https://example.com/banner.jpg',
+                'link_url' => 'javascript:alert(1)',
+                'placement' => ['home'],
+            ])
+            ->assertSessionHasErrors('link_url');
+
+        $banner = $this->makeBanner();
+        $longHeader = str_repeat('a', 400);
+
+        $this->withHeaders([
+            'User-Agent' => $longHeader,
+            'Referer' => 'https://example.com/'.$longHeader,
+        ])->postJson("/api/v1/banners/{$banner->id}/click", ['page' => 'home'])
+            ->assertOk();
+
+        $log = $banner->clickLogs()->firstOrFail();
+        $this->assertLessThanOrEqual(255, strlen((string) $log->user_agent));
+        $this->assertLessThanOrEqual(255, strlen((string) $log->referer));
+    }
 }

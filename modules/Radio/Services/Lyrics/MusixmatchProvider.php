@@ -15,7 +15,9 @@ class MusixmatchProvider implements LyricsProviderContract
 {
     private const ENDPOINT = 'https://lyrics.lewdhutao.my.eu.org/v2/musixmatch/lyrics';
 
-    private const TIMEOUT = 10;
+    private const TIMEOUT = 4;
+
+    private const CONNECT_TIMEOUT = 2;
 
     /**
      * Fetch lyrics for the given track.
@@ -23,8 +25,8 @@ class MusixmatchProvider implements LyricsProviderContract
     public function fetch(string $title, string $artist, ?string $apiKey = null, ?string $stationSlug = null): ?string
     {
         try {
-            $response = Http::timeout(self::TIMEOUT)
-                ->withoutVerifying()
+            $response = Http::connectTimeout(self::CONNECT_TIMEOUT)
+                ->timeout(self::TIMEOUT)
                 ->acceptJson()
                 ->withHeaders(['User-Agent' => 'StreamXLocal/1.0'])
                 ->get(self::ENDPOINT, [

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -231,32 +231,10 @@ function getStatusBadge(status: string): {
             <div
                 class="sticky bottom-0 z-20 flex shrink-0 items-center justify-between border-t border-border bg-background/95 px-6 py-3 backdrop-blur-sm"
             >
-                <div
-                    v-if="props.sessions && props.sessions.links.length > 3"
-                    class="flex items-center gap-1"
-                >
-                    <template
-                        v-for="(link, index) in props.sessions.links"
-                        :key="index"
-                    >
-                        <Button
-                            v-if="link.url"
-                            as-child
-                            size="sm"
-                            :variant="link.active ? 'default' : 'outline'"
-                            class="h-8 min-w-8 px-2.5 text-xs"
-                        >
-                            <Link :href="link.url">
-                                <span v-html="link.label" />
-                            </Link>
-                        </Button>
-                        <span
-                            v-else
-                            class="flex h-8 min-w-8 items-center justify-center px-2.5 text-xs text-muted-foreground opacity-50"
-                            v-html="link.label"
-                        />
-                    </template>
-                </div>
+                <AdminTablePagination
+                    v-if="props.sessions"
+                    :links="props.sessions.links"
+                />
 
                 <div class="ml-auto">
                     <Button variant="outline" size="sm" @click="emit('close')">

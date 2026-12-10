@@ -4,6 +4,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import { createI18n } from 'vue-i18n';
 import { resolveLayout } from '@/layouts/resolver';
 import { i18n } from '@/lib/i18n';
 
@@ -26,19 +27,25 @@ createServer((page) =>
             });
 
             app.use(plugin);
-            app.use(i18n);
 
-            // Synchronize site locale from initial page props on SSR
+            // Instantiate a per-request i18n instance so concurrent SSR
+            // renders never mutate a shared singleton locale.
             const siteLocale = (
                 (props.initialPage.props as Record<string, unknown>)
                     .siteSettings as {
                     locale?: string;
                 }
             )?.locale;
+            const requestLocale =
+                siteLocale === 'en' || siteLocale === 'id' ? siteLocale : 'en';
+            const requestI18n = createI18n({
+                legacy: false,
+                locale: requestLocale,
+                fallbackLocale: 'en',
+                messages: i18n.global.messages.value as never,
+            });
 
-            if (siteLocale && (siteLocale === 'en' || siteLocale === 'id')) {
-                i18n.global.locale.value = siteLocale;
-            }
+            app.use(requestI18n);
 
             // Suppress non-critical SSR warnings (shadcn-vue hydration differences between Node and Browser)
             app.config.warnHandler = (msg) => {

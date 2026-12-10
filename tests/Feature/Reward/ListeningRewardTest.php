@@ -115,8 +115,15 @@ class ListeningRewardTest extends TestCase
         $this->assertEquals(0, $result2['points_awarded']);
         $this->assertEquals(0, $result2['coins_awarded']);
 
-        // Ledger count should strictly be 3 (1 Points + 1 XP + 1 Coins)
-        $this->assertEquals(3, XLocalRewardEvent::where('user_id', $this->user->id)->count());
+        // Listening reward ledger count should strictly be 3 (1 Points + 1 XP + 1 Coins),
+        // plus 1 idempotent xPet daily streak bonus (4 total, not duplicated on 2nd evaluation).
+        $this->assertEquals(
+            3,
+            XLocalRewardEvent::where('user_id', $this->user->id)
+                ->where('type', XLocalRewardEvent::TYPE_LISTENING_REWARD)
+                ->count()
+        );
+        $this->assertEquals(4, XLocalRewardEvent::where('user_id', $this->user->id)->count());
     }
 
     public function test_daily_coin_cap_halts_coin_award_while_points_and_xp_continue(): void
@@ -155,6 +162,7 @@ class ListeningRewardTest extends TestCase
 
     public function test_happy_hour_multiplier_applies_correctly(): void
     {
+        Setting::set('xpet_enabled', 'false');
         Setting::set('xlocal_reward_happy_hour_enabled', '1');
         Setting::set('xlocal_reward_happy_hour_start', '00:00');
         Setting::set('xlocal_reward_happy_hour_end', '23:59');
@@ -311,6 +319,97 @@ class ListeningRewardTest extends TestCase
             'type' => XLocalRewardEvent::TYPE_ADMIN_ADJUSTMENT,
             'currency' => 'coins',
             'amount' => 50,
+        ]);
+    }
+
+    public function test_heartbeat_and_stop_are_rejected_when_reward_plugin_is_disabled(): void
+    {
+        $this->actingAs($this->user);
+
+        $startRes = $this->postJson('/api/v1/listening/sessions', [
+            'station_id' => $this->station->id,
+        ]);
+        $startRes->assertOk();
+        $sessionId = $startRes->json('session.id');
+
+        Setting::set('reward_plugin_enabled', 'false');
+
+        $this->postJson("/api/v1/listening/sessions/{$sessionId}/heartbeat", ['sequence' => 1])
+            ->assertStatus(403)
+            ->assertJsonPath('success', false);
+
+        $this->postJson("/api/v1/listening/sessions/{$sessionId}/stop")
+            ->assertStatus(403)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_daily_cap_is_enforced_when_points_per_minute_is_zero(): void
+    {
+        Setting::set('xlocal_reward_points_per_minute', '0');
+        Setting::set('xlocal_reward_xp_per_minute', '2');
+        Setting::set('xlocal_reward_interval_seconds', '600');
+        Setting::set('xlocal_reward_max_daily_eligible_seconds', '600');
+
+        $session = XLocalListeningSession::create([
+            'user_id' => $this->user->id,
+            'station_id' => $this->station->id,
+            'status' => XLocalListeningSession::STATUS_ACTIVE,
+            'started_at' => now()->subMinutes(30),
+            'last_heartbeat_at' => now(),
+            'eligible_seconds' => 1200,
+            'rewarded_seconds' => 0,
+        ]);
+
+        $rewardService = app(XLocalListeningRewardService::class);
+        $first = $rewardService->evaluateAndAward($session);
+        $this->assertEquals(1, $first['rewarded_chunks']);
+        $this->assertEquals(20, $first['xp_awarded']);
+
+        // Second evaluation must be capped at 0 chunks even though points_per_minute is 0
+        $session->refresh();
+        $second = $rewardService->evaluateAndAward($session);
+        $this->assertEquals(0, $second['rewarded_chunks']);
+        $this->assertEquals(0, $second['xp_awarded']);
+    }
+
+    public function test_total_sessions_is_not_double_counted_on_start_and_stop(): void
+    {
+        $validationService = app(XLocalListeningValidationService::class);
+
+        $session = $validationService->startSession($this->user, $this->station->id);
+        $this->assertDatabaseMissing('xlocal_user_listening_stats', [
+            'user_id' => $this->user->id,
+            'total_sessions' => 1,
+        ]);
+
+        $validationService->stopSession($this->user, $session->id);
+
+        $this->assertDatabaseHas('xlocal_user_listening_stats', [
+            'user_id' => $this->user->id,
+            'total_sessions' => 1,
+        ]);
+    }
+
+    public function test_listening_reward_advances_xpet_streak_when_enabled(): void
+    {
+        Setting::set('xpet_enabled', 'true');
+        Setting::set('xlocal_reward_interval_seconds', '600');
+
+        $session = XLocalListeningSession::create([
+            'user_id' => $this->user->id,
+            'station_id' => $this->station->id,
+            'status' => XLocalListeningSession::STATUS_ACTIVE,
+            'started_at' => now()->subMinutes(15),
+            'last_heartbeat_at' => now(),
+            'eligible_seconds' => 600,
+            'rewarded_seconds' => 0,
+        ]);
+
+        app(XLocalListeningRewardService::class)->evaluateAndAward($session);
+
+        $this->assertDatabaseHas('xpets', [
+            'user_id' => $this->user->id,
+            'current_streak' => 1,
         ]);
     }
 }

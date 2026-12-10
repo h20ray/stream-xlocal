@@ -171,4 +171,24 @@ class UserManagementTest extends TestCase
 
         $updateResponse->assertSessionHasErrors('role');
     }
+
+    public function test_non_super_admin_cannot_open_super_admin_edit_page(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.edit', $superAdmin->id))
+            ->assertForbidden();
+    }
+
+    public function test_admin_users_show_route_is_not_registered(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $target = User::factory()->create(['role' => UserRole::User]);
+
+        $this->actingAs($admin)
+            ->get("/admin/users/{$target->id}")
+            ->assertNotFound();
+    }
 }

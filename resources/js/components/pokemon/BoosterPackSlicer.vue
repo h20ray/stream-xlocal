@@ -503,7 +503,12 @@ const triggerAutoSlice = () => {
         } catch {}
     }
 
-    setTimeout(() => {
+    if (sliceEmitTimer !== null) {
+        clearTimeout(sliceEmitTimer);
+    }
+
+    sliceEmitTimer = setTimeout(() => {
+        sliceEmitTimer = null;
         emit('sliced', { angle: -6, yLeft: 22, yRight: 28 });
     }, 480);
 };
@@ -589,10 +594,18 @@ const executeSlice = (
     // Emit event after rip animation (fast, responsive, smooth transition)
     const transitionDelay =
         packTier.value === 'god' ? 550 : packTier.value === 'rare' ? 450 : 380;
-    setTimeout(() => {
+
+    if (sliceEmitTimer !== null) {
+        clearTimeout(sliceEmitTimer);
+    }
+
+    sliceEmitTimer = setTimeout(() => {
+        sliceEmitTimer = null;
         emit('sliced', { angle: angleDeg, yLeft: yLeftPct, yRight: yRightPct });
     }, transitionDelay);
 };
+
+let sliceEmitTimer: ReturnType<typeof setTimeout> | null = null;
 
 const handleImageError = () => {
     packImageSrc.value = '/images/webp/packs/a1-charizard.webp';
@@ -611,6 +624,11 @@ onUnmounted(() => {
 
     if (animFrameId !== null) {
         cancelAnimationFrame(animFrameId);
+    }
+
+    if (sliceEmitTimer !== null) {
+        clearTimeout(sliceEmitTimer);
+        sliceEmitTimer = null;
     }
 });
 </script>

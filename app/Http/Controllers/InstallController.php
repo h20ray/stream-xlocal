@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RedirectIfNotInstalled;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Artisan;
@@ -20,8 +22,12 @@ class InstallController extends Controller
     /**
      * Display the installation page with requirements and checks.
      */
-    public function index(): View|Factory
+    public function index(): View|Factory|RedirectResponse
     {
+        if (RedirectIfNotInstalled::isInstalled()) {
+            return redirect()->route('home');
+        }
+
         $requirements = $this->checkRequirements();
         $permissions = $this->checkPermissions();
         $allPassed = ! in_array(false, $requirements, true) && ! in_array(false, $permissions, true);
@@ -34,6 +40,10 @@ class InstallController extends Controller
      */
     public function testDbConnection(Request $request): JsonResponse
     {
+        if (RedirectIfNotInstalled::isInstalled()) {
+            return response()->json(['success' => false, 'message' => 'Application is already installed.'], 403);
+        }
+
         $request->validate([
             'db_connection' => 'required|string|in:mysql,sqlite',
             'db_host' => 'required_if:db_connection,mysql|string|nullable',
@@ -81,6 +91,10 @@ class InstallController extends Controller
      */
     public function install(Request $request): JsonResponse
     {
+        if (RedirectIfNotInstalled::isInstalled()) {
+            return response()->json(['success' => false, 'message' => 'Application is already installed.'], 403);
+        }
+
         $step = $request->input('step', 'all');
 
         Log::info("Install step '{$step}' started. Session driver: ".config('session.driver').', DB Connection: '.config('database.default'));
@@ -169,18 +183,7 @@ class InstallController extends Controller
                 set_time_limit(0);
                 ini_set('memory_limit', '512M');
 
-                // To prevent DB::prohibitDestructiveCommands from blocking migrate:fresh,
-                // temporarily set APP_ENV to local during this inline Artisan call.
-                $originalEnv = app()->environment();
-                if ($originalEnv === 'production') {
-                    config(['app.env' => 'local']);
-                }
-
-                Artisan::call('migrate:fresh', ['--force' => true]);
-
-                if ($originalEnv === 'production') {
-                    config(['app.env' => 'production']);
-                }
+                Artisan::call('migrate', ['--force' => true]);
 
                 if ($step === 'migrate') {
                     return response()->json(['success' => true, 'message' => 'Database migrations completed successfully.']);
@@ -191,6 +194,12 @@ class InstallController extends Controller
         }
 
         if ($step === 'seed' || $step === 'all') {
+            $validated = $request->validate([
+                'admin_name' => 'required|string|max:255',
+                'admin_email' => 'required|email|max:255',
+                'admin_password' => 'required|string|min:8|max:255',
+            ]);
+
             try {
                 set_time_limit(0);
                 ini_set('memory_limit', '512M');
@@ -200,13 +209,9 @@ class InstallController extends Controller
                 $this->seedDatabase();
 
                 // Create the SuperAdmin account.
-                $adminName = $request->input('admin_name');
-                $adminEmail = $request->input('admin_email');
-                $adminPassword = $request->input('admin_password');
-
-                if (empty($adminName) || empty($adminEmail) || empty($adminPassword)) {
-                    return response()->json(['success' => false, 'message' => 'SuperAdmin details are missing.']);
-                }
+                $adminName = $validated['admin_name'];
+                $adminEmail = $validated['admin_email'];
+                $adminPassword = $validated['admin_password'];
 
                 User::updateOrCreate(
                     ['role' => UserRole::SuperAdmin],
@@ -225,7 +230,8 @@ class InstallController extends Controller
                     Log::warning('Failed to create storage symlink during installation: '.$e->getMessage());
                 }
 
-                // Write the installed lock file.
+                // Persist installation state in both .env and storage/installed.
+                $this->updateEnv(['APP_INSTALLED' => 'true']);
                 file_put_contents(storage_path('installed'), date('Y-m-d H:i:s'));
 
                 return response()->json(['success' => true, 'message' => 'Installation completed successfully!']);
@@ -347,6 +353,9 @@ class InstallController extends Controller
         $lines = explode("\n", $content);
 
         foreach ($data as $key => $value) {
+            // Strip CR/LF to prevent .env newline injection.
+            $value = str_replace(["\r", "\n"], '', $value);
+
             // Escape value if it contains spaces or special characters.
             // Using single quotes prevents Laravel's dotenv parser from performing variable expansion on '$' characters.
             if (preg_match('/\s/', $value) || str_contains($value, '$')) {

@@ -41,13 +41,16 @@ export function useTheme() {
             return;
         }
 
+        const basePalette = baseColorsData[b] ?? baseColorsData.xlocal;
+        const accentPalette = accentColorsData[t] ?? accentColorsData.xlocal;
+
         const lightVars = {
-            ...baseColorsData[b].light,
-            ...accentColorsData[t].light,
+            ...basePalette.light,
+            ...accentPalette.light,
         };
         const darkVars = {
-            ...baseColorsData[b].dark,
-            ...accentColorsData[t].dark,
+            ...basePalette.dark,
+            ...accentPalette.dark,
         };
 
         let css = `:root {\n`;

@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ptcg\Contracts\TrainerWallet;
@@ -27,7 +28,7 @@ use Modules\Ptcg\Services\PackOpeningService;
 
 class PackController extends Controller
 {
-    public function index(Request $request, TrainerWallet $wallet): Response
+    public function index(Request $request, TrainerWallet $wallet, PackOpeningService $service): Response
     {
         $trainerId = (string) Auth::id();
         $userId = (int) $trainerId;
@@ -49,13 +50,13 @@ class PackController extends Controller
             ->orderBy('release_date', 'asc')
             ->get();
 
-        // Preload card pools per expansion once, then derive pack stats in memory
+        // Preload all card pools in a single batched query, then group by expansion
         /** @var array<string, Collection<string, Card>> $cardPoolByExpansion */
-        $cardPoolByExpansion = [];
-
-        foreach ($expansions as $expansion) {
-            $cardPoolByExpansion[$expansion->id] = Card::where('set_code', $expansion->id)->get()->keyBy('id');
-        }
+        $cardPoolByExpansion = Card::whereIn('set_code', $expansions->pluck('id')->all())
+            ->get()
+            ->groupBy('set_code')
+            ->map(fn (Collection $cards): Collection => $cards->keyBy('id'))
+            ->all();
 
         $expansions = $expansions
             ->map(function (Expansion $expansion) use ($userOwnedMap, $cardPoolByExpansion) {
@@ -179,7 +180,7 @@ class PackController extends Controller
             ->filter(fn ($exp) => count($exp['packs']) > 0)
             ->values();
 
-        $packCost = (int) config('xlocal-ptcg.pack_cost', PackOpeningService::PACK_COST);
+        $packCost = $service->getPackCost();
 
         $dailyStatus = $wallet->dailyStatus($trainerId);
 
@@ -223,7 +224,7 @@ class PackController extends Controller
                 'message' => 'Promo packs are event-exclusive and cannot be purchased or opened in the Booster Pack Opener.',
             ], 422);
         }
-        $packCost = (int) config('xlocal-ptcg.pack_cost', PackOpeningService::PACK_COST);
+        $packCost = $service->getPackCost();
 
         if ($wallet->balance($trainerId) < $packCost) {
             return response()->json([
@@ -253,10 +254,16 @@ class PackController extends Controller
                 'success' => false,
                 'message' => "Insufficient PokéCoins. You need at least {$packCost} PokéCoins to open a booster pack.",
             ], 422);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('Failed to open PTCG booster pack.', [
+                'trainer_id' => $trainerId,
+                'pack_id' => $pack->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Unable to open booster pack right now. Please try again.',
             ], 400);
         }
     }

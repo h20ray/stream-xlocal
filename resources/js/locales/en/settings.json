@@ -7,33 +7,20 @@
         "system": "System",
         "title": "Appearance"
     },
+    "delete_account": {
+        "button": "Delete account",
+        "cancel": "Cancel",
+        "confirm_description": "Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.",
+        "confirm_title": "Are you sure you want to delete your account?",
+        "description": "Delete your account and all of its resources",
+        "password_label": "Password",
+        "password_placeholder": "Password",
+        "title": "Delete account",
+        "warning_description": "Please proceed with caution, this cannot be undone.",
+        "warning_title": "Warning"
+    },
     "description": "Manage your profile and account settings",
     "general": {
-        "crop_apply": "Apply Crop",
-        "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
-        "crop_no_image": "No image selected",
-        "crop_title": "Crop Site Icon",
-        "current_icon": "Current icon",
-        "date_format": "Date Format",
-        "date_formats": {
-            "j_F_Y": "15 July 2026 — j F Y",
-            "F_j_Y": "July 15, 2026 — F j, Y",
-            "Y_m_d": "2026-07-15 — Y-m-d (ISO)",
-            "m_d_Y": "07/15/2026 — m/d/Y",
-            "d_m_Y": "15/07/2026 — d/m/Y",
-            "d_m_Y_dot": "15.07.2026 — d.m.Y"
-        },
-        "days": {
-            "monday": "Monday",
-            "sunday": "Sunday",
-            "saturday": "Saturday"
-        },
-        "description": "Manage site-wide general configuration",
-        "formatting_defaults": "Formatting & Defaults",
-        "icon_invalid_type": "Only PNG, JPG, GIF, and WebP images are allowed.",
-        "icon_too_large": "The site icon must not be larger than 2MB.",
-        "locale_time": "Locale & Timezone",
-        "new_icon_preview": "New icon (preview)",
         "analytics": {
             "domain": "Plausible site domain",
             "domain_placeholder": "xlocal.id",
@@ -45,6 +32,31 @@
             "provider_plausible": "Plausible Analytics",
             "title": "Analytics"
         },
+        "crop_apply": "Apply Crop",
+        "crop_description": "Adjust the crop area to select a square portion of your image for the favicon.",
+        "crop_no_image": "No image selected",
+        "crop_title": "Crop Site Icon",
+        "current_icon": "Current icon",
+        "date_format": "Date Format",
+        "date_formats": {
+            "d_m_Y": "15/07/2026 — d/m/Y",
+            "d_m_Y_dot": "15.07.2026 — d.m.Y",
+            "F_j_Y": "July 15, 2026 — F j, Y",
+            "j_F_Y": "15 July 2026 — j F Y",
+            "m_d_Y": "07/15/2026 — m/d/Y",
+            "Y_m_d": "2026-07-15 — Y-m-d (ISO)"
+        },
+        "days": {
+            "monday": "Monday",
+            "saturday": "Saturday",
+            "sunday": "Sunday"
+        },
+        "description": "Manage site-wide general configuration",
+        "formatting_defaults": "Formatting & Defaults",
+        "icon_invalid_type": "Only PNG, JPG, GIF, and WebP images are allowed.",
+        "icon_too_large": "The site icon must not be larger than 2MB.",
+        "locale_time": "Locale & Timezone",
+        "new_icon_preview": "New icon (preview)",
         "new_user_default_role": "New User Default Role",
         "restore_default": "Restore default",
         "save_success": "General settings updated successfully.",
@@ -62,14 +74,28 @@
         "tagline_placeholder": "A short description of your site",
         "time_format": "Time Format",
         "time_formats": {
-            "H_i": "16:23 — H:i (24-hour)",
-            "g_i_A": "4:23 PM — g:i A",
             "g_i_a": "4:23 pm — g:i a",
+            "g_i_A": "4:23 PM — g:i A",
+            "H_i": "16:23 — H:i (24-hour)",
             "h_i_A": "04:23 PM — h:i A"
         },
         "timezone": "Timezone",
         "title": "General Settings",
         "week_starts_on": "Week Starts On"
+    },
+    "passkeys": {
+        "add_button": "Add passkey",
+        "cancel": "Cancel",
+        "description": "Manage your passkeys for passwordless sign-in",
+        "empty_description": "Add a passkey to sign in without a password",
+        "empty_title": "No passkeys yet",
+        "name_hint": "A name helps you identify this passkey later.",
+        "name_label": "Passkey name",
+        "name_placeholder": "e.g., MacBook Pro, iPhone",
+        "not_supported": "Passkeys are not supported in this browser.",
+        "register_button": "Register passkey",
+        "registering": "Registering...",
+        "title": "Passkeys"
     },
     "password": {
         "description": "Update your password",
@@ -197,30 +223,39 @@
         "title": "Security"
     },
     "theme": {
-        "title": "Theme Settings",
-        "description": "Customize your workspace theme color, base style, and border radius.",
-        "base_color": "Base Color",
         "accent_color": "Accent Color",
-        "radius": "Border Radius",
+        "base_color": "Base Color",
+        "description": "Customize your workspace theme color, base style, and border radius.",
+        "presets": {
+            "blue": "Blue",
+            "gray": "Gray",
+            "green": "Green",
+            "neutral": "Neutral",
+            "orange": "Orange",
+            "red": "Red",
+            "rose": "Rose",
+            "slate": "Slate",
+            "stone": "Stone",
+            "violet": "Violet",
+            "xlocal": "xLocal (Brand Default)",
+            "yellow": "Yellow",
+            "zinc": "Zinc"
+        },
         "preview": "Theme Preview",
         "preview_button": "Preview Button",
         "preview_card": "Interactive Card Preview",
+        "radius": "Border Radius",
         "save_success": "Theme settings updated successfully.",
-        "presets": {
-            "xlocal": "xLocal (Brand Default)",
-            "zinc": "Zinc",
-            "slate": "Slate",
-            "stone": "Stone",
-            "gray": "Gray",
-            "neutral": "Neutral",
-            "red": "Red",
-            "rose": "Rose",
-            "orange": "Orange",
-            "green": "Green",
-            "blue": "Blue",
-            "yellow": "Yellow",
-            "violet": "Violet"
-        }
+        "title": "Theme Settings"
     },
-    "title": "Settings"
+    "title": "Settings",
+    "two_factor": {
+        "continue_setup": "Continue setup",
+        "description": "Manage your two-factor authentication settings",
+        "disable_button": "Disable 2FA",
+        "disabled_info": "When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.",
+        "enable_button": "Enable 2FA",
+        "enabled_info": "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.",
+        "title": "Two-factor authentication"
+    }
 }

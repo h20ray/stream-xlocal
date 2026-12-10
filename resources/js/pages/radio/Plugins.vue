@@ -28,6 +28,15 @@ import {
 } from '@/components/ui/select';
 import StationTagInput from '@/pages/radio/plugins/components/StationTagInput.vue';
 import HarvesterReportModal from '@/pages/radio/plugins/HarvesterReportModal.vue';
+import {
+    lyrics as radioPluginsLyrics,
+    sanitization as radioPluginsSanitization,
+    toggle as radioPluginsToggle,
+} from '@/routes/admin/radio/plugins';
+import {
+    settings as harvesterSettings,
+    trigger as harvesterTrigger,
+} from '@/routes/admin/radio/plugins/auto-harvester';
 
 interface ScopeStation {
     id: number;
@@ -127,7 +136,7 @@ function togglePlugin(
     toggling.value = true;
 
     router.post(
-        '/admin/radio/plugins/toggle',
+        radioPluginsToggle.url(),
         {
             plugin,
             enabled: checked,
@@ -157,7 +166,7 @@ function onIntervalChange(value: unknown): void {
 function saveAutoProbeSettings(): void {
     savingSettings.value = true;
     router.post(
-        '/admin/radio/plugins/auto-harvester/settings',
+        harvesterSettings.url(),
         {
             interval: selectedInterval.value,
             scope_ids: scopeIds.value,
@@ -181,7 +190,7 @@ function saveAutoProbeSettings(): void {
 function triggerManualProbe(): void {
     probing.value = true;
     router.post(
-        '/admin/radio/plugins/auto-harvester/trigger',
+        harvesterTrigger.url(),
         {},
         {
             preserveState: true,
@@ -570,7 +579,7 @@ function triggerManualProbe(): void {
                         class="h-7 gap-1.5 text-xs"
                         as-child
                     >
-                        <Link href="/admin/radio/plugins/lyrics">
+                        <Link :href="radioPluginsLyrics.url()">
                             <Sliders class="size-3" />
                             {{ $t('radio.plugins.lyrics.manage') }}
                         </Link>
@@ -625,7 +634,7 @@ function triggerManualProbe(): void {
                         class="h-7 gap-1.5 text-xs"
                         as-child
                     >
-                        <Link href="/admin/radio/plugins/sanitization">
+                        <Link :href="radioPluginsSanitization.url()">
                             <Sliders class="size-3" />
                             {{ $t('radio.plugins.sanitization.manage') }}
                         </Link>

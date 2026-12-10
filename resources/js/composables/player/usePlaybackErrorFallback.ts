@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { getCurrentInstance, ref, watch } from 'vue';
 import { translate } from '@/lib/i18n';
 import { fallbackCandidates as fallbackCandidatesRoute } from '@/routes/radio';
 import { stationToPlayerStation } from './stationToPlayerStation';
@@ -33,12 +33,11 @@ let activeFetchController: AbortController | null = null;
 let autoPlayCallback: ((station: PlayerStation) => void) | null = null;
 
 /**
- * The WhatsApp number shown in the error-fallback "Contact Support" link.
- * Admin-configurable via Radio Settings; falls back to a hardcoded support
- * number when no value is configured (or the page props are not yet available).
- * Kept as a module-level constant matching the other module-scope state.
+ * Cached Inertia page reference captured when usePlaybackErrorFallback() is
+ * invoked inside a component's setup(). Avoids calling usePage() at module top
+ * level (outside Vue setup), which causes inject() warnings and stale props.
  */
-const page = usePage();
+let capturedPage: ReturnType<typeof usePage> | null = null;
 
 /**
  * Test-only seam to inject the WhatsApp support number without an Inertia page
@@ -195,6 +194,14 @@ if (typeof window !== 'undefined') {
 }
 
 export function usePlaybackErrorFallback() {
+    if (getCurrentInstance()) {
+        try {
+            capturedPage = usePage();
+        } catch {
+            // Outside Inertia provider
+        }
+    }
+
     function stopCountdown(): void {
         if (countdownTimer) {
             clearInterval(countdownTimer);
@@ -387,8 +394,19 @@ export function usePlaybackErrorFallback() {
             return whatsappNumberTestOverride;
         }
 
+        let currentPage = capturedPage;
+
+        if (!currentPage && getCurrentInstance()) {
+            try {
+                currentPage = usePage();
+                capturedPage = currentPage;
+            } catch {
+                currentPage = null;
+            }
+        }
+
         const raw = (
-            page.props as
+            currentPage?.props as
                 | {
                       siteSettings?: { radio_cs_whatsapp_number?: string };
                   }

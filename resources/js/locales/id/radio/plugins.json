@@ -108,7 +108,7 @@
         "upload_files": "Unggah File LRC",
         "upload_hint": "Hanya file .lrc yang diperbolehkan, maksimal 1MB.",
         "upload_stats": "Berhasil: {success} | Dilewati: {skipped} | Gagal: {failed}",
-        "upload_success": "File berhasil diunggah.",
+        "upload_success": "Berhasil mengunggah {count} file.",
         "uploading_files": "Mengunggah File Lirik...",
         "view_lyric": "Lihat Konten",
         "view_modal_title": "Konten File Lirik"

@@ -10,6 +10,7 @@ use Modules\Radio\DTO\HealthInfo;
 use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
+use Modules\Radio\Services\Stream\StreamHealthCheck;
 use Modules\Radio\Services\StreamIcyProbe;
 
 class RevmaProvider implements ProviderContract
@@ -63,13 +64,7 @@ class RevmaProvider implements ProviderContract
      */
     public function validate(string $url): bool
     {
-        try {
-            $response = Http::connectTimeout(2)->timeout(3)->get($url);
-
-            return $response->successful();
-        } catch (\Throwable) {
-            return false;
-        }
+        return app(StreamHealthCheck::class)->check($url)['up'];
     }
 
     /**
@@ -168,8 +163,8 @@ class RevmaProvider implements ProviderContract
 
         if ($title || $artist) {
             return new MetadataInfo(
-                title: trim($title ?? 'Station Stream'),
-                artist: trim($artist ?? 'Live Feed'),
+                title: trim((string) $title) ?: 'Station Stream',
+                artist: trim((string) $artist) ?: 'Live Feed',
                 listeners: $listeners
             );
         }

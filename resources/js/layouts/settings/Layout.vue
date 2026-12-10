@@ -46,7 +46,7 @@ const sidebarNavItems = computed<NavItem[]>(() => [
             <aside class="w-full shrink-0 lg:w-56">
                 <nav
                     class="flex flex-row gap-1 overflow-x-auto pb-2 lg:flex-col lg:pb-0"
-                    aria-label="Settings"
+                    :aria-label="$t('settings.title')"
                 >
                     <Button
                         v-for="item in sidebarNavItems"

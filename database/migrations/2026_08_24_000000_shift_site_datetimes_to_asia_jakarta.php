@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * One-time data migration: shift stored timezone-naive datetimes +7h after the
@@ -74,6 +75,10 @@ return new class extends Migration
             $grammar = DB::connection()->getQueryGrammar();
 
             foreach ($this->columns as $table => $columns) {
+                if (! Schema::hasTable($table)) {
+                    continue;
+                }
+
                 $wrappedTable = $grammar->wrap($table);
 
                 foreach ($columns as $column) {

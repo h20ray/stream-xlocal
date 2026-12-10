@@ -6,7 +6,7 @@ import { resolveLayout } from '@/layouts/resolver';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { i18n, restoreSavedLocale } from '@/lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'xLocal';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

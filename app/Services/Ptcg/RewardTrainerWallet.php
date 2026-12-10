@@ -66,8 +66,14 @@ class RewardTrainerWallet implements TrainerWallet
     public function claimDaily(string $trainerId, int $amount, string $referenceId, array $metadata = []): array
     {
         $userId = $this->userId($trainerId);
-        $configuredAmount = (int) Setting::get('xlocal_reward_ptcg_daily_claim_bonus', (string) $amount);
-        $effectiveAmount = $configuredAmount > 0 ? $configuredAmount : $amount;
+        $configuredRaw = Setting::get('xlocal_reward_ptcg_daily_claim_bonus');
+        $effectiveAmount = ($configuredRaw !== null && is_numeric($configuredRaw))
+            ? (int) $configuredRaw
+            : $amount;
+
+        if ($effectiveAmount <= 0) {
+            throw new DailyClaimAlreadyClaimedException('Daily bonus is currently disabled.');
+        }
 
         $result = $this->currency->claimDaily(
             $userId,
@@ -93,6 +99,11 @@ class RewardTrainerWallet implements TrainerWallet
 
     public function dailyStatus(string $trainerId): array
     {
+        $configuredRaw = Setting::get('xlocal_reward_ptcg_daily_claim_bonus');
+        if ($configuredRaw !== null && is_numeric($configuredRaw) && (int) $configuredRaw <= 0) {
+            return ['can_claim' => false, 'seconds_until_claim' => 0];
+        }
+
         return $this->currency->dailyStatus($this->userId($trainerId));
     }
 

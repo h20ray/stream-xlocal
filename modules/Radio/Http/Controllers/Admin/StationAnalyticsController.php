@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSanitizationRule;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
@@ -149,11 +150,18 @@ class StationAnalyticsController extends Controller
             ->groupBy('station_id')
             ->pluck('max_listeners', 'station_id');
 
-        $currentPerStation = RadioStationAnalytics::select('station_id', 'listeners_count')
-            ->orderBy('recorded_at', 'desc')
-            ->get()
-            ->unique('station_id')
-            ->pluck('listeners_count', 'station_id');
+        $currentPerStation = RadioMetadataCache::query()
+            ->pluck('listeners', 'station_id');
+
+        if ($currentPerStation->isEmpty()) {
+            $latestIds = RadioStationAnalytics::query()
+                ->selectRaw('MAX(id) as latest_id')
+                ->groupBy('station_id');
+
+            $currentPerStation = RadioStationAnalytics::query()
+                ->whereIn('id', $latestIds)
+                ->pluck('listeners_count', 'station_id');
+        }
 
         $stationBreakdown = $allStations->map(function ($station) use ($playsPerStation, $peakPerStation, $currentPerStation) {
             return [
@@ -166,20 +174,25 @@ class StationAnalyticsController extends Controller
             ];
         });
 
+        $contentCounts = (clone $songHistoryQuery)
+            ->select('content_type', DB::raw('count(*) as aggregate'))
+            ->groupBy('content_type')
+            ->pluck('aggregate', 'content_type');
+
         $contentBreakdown = [
-            'song' => (clone $songHistoryQuery)->where('content_type', 'song')->count(),
-            'station_id' => (clone $songHistoryQuery)->where('content_type', 'station_id')->count(),
-            'ad_spot' => (clone $songHistoryQuery)->where('content_type', 'ad_spot')->count(),
-            'promo' => (clone $songHistoryQuery)->where('content_type', 'promo')->count(),
-            'sweeper' => (clone $songHistoryQuery)->where('content_type', 'sweeper')->count(),
-            'cue_code' => (clone $songHistoryQuery)->where('content_type', 'cue_code')->count(),
-            'news' => (clone $songHistoryQuery)->where('content_type', 'news')->count(),
+            'song' => (int) ($contentCounts['song'] ?? 0),
+            'station_id' => (int) ($contentCounts['station_id'] ?? 0),
+            'ad_spot' => (int) ($contentCounts['ad_spot'] ?? 0),
+            'promo' => (int) ($contentCounts['promo'] ?? 0),
+            'sweeper' => (int) ($contentCounts['sweeper'] ?? 0),
+            'cue_code' => (int) ($contentCounts['cue_code'] ?? 0),
+            'news' => (int) ($contentCounts['news'] ?? 0),
         ];
 
         // Top canonical tracks, scoped to the same timeframe/station as the
         // other widgets so the "Top Tracks" card agrees with the rest of the
         // dashboard instead of ranking the all-time table.
-        $topParentTracks = RadioSongHistory::where('content_type', 'song')
+        $topParentTrackRows = RadioSongHistory::where('content_type', 'song')
             ->where('played_at', '>=', $startDate)
             ->when($numericStationId !== null, fn ($q) => $q->where('station_id', $numericStationId))
             ->whereNotNull('track_id')
@@ -187,16 +200,21 @@ class StationAnalyticsController extends Controller
             ->groupBy('track_id')
             ->orderBy('play_count', 'desc')
             ->limit(10)
-            ->get()
-            ->map(function ($item) {
-                $track = RadioTrack::find($item->track_id);
+            ->get();
 
-                return [
-                    'canonical_title' => $track->canonical_title ?? 'Unknown',
-                    'canonical_artist' => $track->canonical_artist ?? 'Unknown',
-                    'play_count' => (int) $item->play_count,
-                ];
-            });
+        $tracksById = RadioTrack::whereIn('id', $topParentTrackRows->pluck('track_id')->all())
+            ->get()
+            ->keyBy('id');
+
+        $topParentTracks = $topParentTrackRows->map(function ($item) use ($tracksById) {
+            $track = $tracksById->get($item->track_id);
+
+            return [
+                'canonical_title' => $track->canonical_title ?? 'Unknown',
+                'canonical_artist' => $track->canonical_artist ?? 'Unknown',
+                'play_count' => (int) $item->play_count,
+            ];
+        });
 
         $geographicBreakdown = [
             'cities' => RadioStation::public()

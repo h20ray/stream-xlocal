@@ -118,7 +118,6 @@ class RadioJarProvider implements ProviderContract
                 $url = sprintf($tpl, $stationId).'?rand='.$rand;
                 $response = Http::connectTimeout(2)
                     ->timeout(self::REQUEST_TIMEOUT)
-                    ->withoutVerifying()
                     ->get($url);
 
                 if (! $response->successful()) {

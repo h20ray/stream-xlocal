@@ -13,20 +13,11 @@ use Modules\Radio\Models\RadioStation;
 class SeoService
 {
     /**
-     * Request-scoped memo of setting lookups to avoid re-querying the same
-     * setting key several times per page render. Each HTTP request is its own
-     * PHP process, so the cache never grows stale within a request.
-     *
-     * @var array<string, string|null>
-     */
-    private static array $settingCache = [];
-
-    /**
-     * Read a setting once per request, cached for subsequent reads.
+     * Read a setting via the cached Setting store.
      */
     protected static function setting(string $key, ?string $default = null): ?string
     {
-        return self::$settingCache[$key] ??= Setting::get($key, $default);
+        return Setting::get($key, $default);
     }
 
     /**

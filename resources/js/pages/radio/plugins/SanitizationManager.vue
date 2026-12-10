@@ -22,6 +22,15 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { plugins as radioPlugins } from '@/routes/admin/radio';
+import {
+    destroy as sanitizationDestroy,
+    exportMethod as sanitizationExport,
+    importMethod as sanitizationImport,
+    store as sanitizationStore,
+    test as sanitizationTest,
+    update as sanitizationUpdate,
+} from '@/routes/admin/radio/plugins/sanitization';
 
 interface Rule {
     id: number;
@@ -101,14 +110,14 @@ function openEditModal(rule: Rule): void {
 
 function submitForm(): void {
     if (editingRule.value) {
-        form.put(`/admin/radio/plugins/sanitization/${editingRule.value.id}`, {
+        form.put(sanitizationUpdate.url({ rule: editingRule.value.id }), {
             onSuccess: () => {
                 isModalOpen.value = false;
                 form.reset();
             },
         });
     } else {
-        form.post('/admin/radio/plugins/sanitization', {
+        form.post(sanitizationStore.url(), {
             onSuccess: () => {
                 isModalOpen.value = false;
                 form.reset();
@@ -119,7 +128,7 @@ function submitForm(): void {
 
 function deleteRule(rule: Rule): void {
     if (confirm(t('radio.plugins.sanitization.confirm_delete'))) {
-        router.delete(`/admin/radio/plugins/sanitization/${rule.id}`);
+        router.delete(sanitizationDestroy.url({ rule: rule.id }));
     }
 }
 
@@ -136,7 +145,7 @@ function handleFileImport(event: Event): void {
     }
 
     const importForm = useForm({ file });
-    importForm.post('/admin/radio/plugins/sanitization/import', {
+    importForm.post(sanitizationImport.url(), {
         onFinish: () => {
             if (target) {
                 target.value = '';
@@ -156,7 +165,7 @@ async function runSandboxTest(): Promise<void> {
                 ) as HTMLMetaElement
             )?.content || '';
 
-        const res = await fetch('/admin/radio/plugins/sanitization/test', {
+        const res = await fetch(sanitizationTest.url(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -226,7 +235,7 @@ function getRuleTypeBadgeClass(type: string): string {
         >
             <div class="flex flex-1 items-center gap-3">
                 <Button variant="outline" size="icon" as-child>
-                    <Link href="/admin/radio/plugins">
+                    <Link :href="radioPlugins.url()">
                         <ArrowLeft class="size-4" />
                         <span class="sr-only">{{
                             $t('common.actions.back')
@@ -242,7 +251,7 @@ function getRuleTypeBadgeClass(type: string): string {
 
             <div class="flex flex-wrap items-center gap-2">
                 <a
-                    href="/admin/radio/plugins/sanitization/export"
+                    :href="sanitizationExport.url()"
                     download="sanitization.json"
                 >
                     <Button

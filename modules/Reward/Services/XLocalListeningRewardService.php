@@ -8,11 +8,13 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Reward\Models\XLocalListeningSession;
 use Modules\Reward\Models\XLocalRewardEvent;
 use Modules\Reward\Models\XLocalUserListeningStat;
 use Modules\Reward\Models\XLocalUserRewardBalance;
+use Modules\XPet\Services\XPetService;
 
 class XLocalListeningRewardService
 {
@@ -125,17 +127,31 @@ class XLocalListeningRewardService
             // row's user_id primary key is the single stable lock to contend on.
             $balance = $this->lockingBalance($user->id);
 
-            // Enforce the daily accrual ceiling for Points/XP
+            // Enforce the daily accrual ceiling for Points/XP.
+            // Count distinct rewarded chunk reference_ids so setting
+            // `points_per_minute = 0` cannot bypass the daily ceiling.
             $today = Carbon::today();
+            $todayRange = [$today->copy()->startOfDay(), $today->copy()->endOfDay()];
+
+            $todayChunkCount = (int) DB::table('xlocal_reward_events')
+                ->where('user_id', $user->id)
+                ->where('type', XLocalRewardEvent::TYPE_LISTENING_REWARD)
+                ->whereBetween('created_at', $todayRange)
+                ->distinct()
+                ->count('reference_id');
+            $secondsFromChunks = $todayChunkCount * $intervalSeconds;
+
             $todayPaidPoints = (int) DB::table('xlocal_reward_events')
                 ->where('user_id', $user->id)
                 ->where('type', XLocalRewardEvent::TYPE_LISTENING_REWARD)
                 ->where('currency', XLocalRewardEvent::CURRENCY_POINTS)
-                ->whereBetween('created_at', [$today->copy()->startOfDay(), $today->copy()->endOfDay()])
+                ->whereBetween('created_at', $todayRange)
                 ->sum('amount');
-            $secondsPaidToday = $pointsPerMinute > 0
+            $secondsFromPoints = $pointsPerMinute > 0
                 ? (int) round($todayPaidPoints / $pointsPerMinute) * 60
                 : 0;
+
+            $secondsPaidToday = max($secondsFromChunks, $secondsFromPoints);
             $remainingToday = max(0, $maxDailyEligibleSeconds - $secondsPaidToday);
 
             // Enforce the daily coin accrual ceiling
@@ -143,7 +159,7 @@ class XLocalListeningRewardService
                 ->where('user_id', $user->id)
                 ->where('type', XLocalRewardEvent::TYPE_LISTENING_REWARD)
                 ->where('currency', XLocalRewardEvent::CURRENCY_COINS)
-                ->whereBetween('created_at', [$today->copy()->startOfDay(), $today->copy()->endOfDay()])
+                ->whereBetween('created_at', $todayRange)
                 ->sum('amount');
             $remainingCoinsToday = max(0, $maxDailyListeningCoins - $todayEarnedCoins);
 
@@ -155,8 +171,8 @@ class XLocalListeningRewardService
                 return;
             }
 
-            $pointsToAward = $chunksCount * $minutesPerChunk * $pointsPerMinute;
-            $xpToAward = $chunksCount * $minutesPerChunk * $xpPerMinute;
+            $pointsPerChunk = $minutesPerChunk * $pointsPerMinute;
+            $xpPerChunk = $minutesPerChunk * $xpPerMinute;
 
             $startChunkIndex = (int) floor($locked->rewarded_seconds / $intervalSeconds);
             $startAt = $locked->started_at->addSeconds($locked->rewarded_seconds);
@@ -165,31 +181,37 @@ class XLocalListeningRewardService
                 $chunkIndex = $startChunkIndex + $i;
                 $referenceId = "{$locked->id}:chunk:{$chunkIndex}";
 
-                // 1. Points Ledger Event (Idempotent insertOrIgnore)
-                DB::table('xlocal_reward_events')->insertOrIgnore([
+                // 1. Points Ledger Event (Idempotent insertOrIgnore; credit balance only if inserted)
+                $insertedPoints = DB::table('xlocal_reward_events')->insertOrIgnore([
                     'id' => (string) Str::uuid(),
                     'user_id' => $user->id,
                     'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
-                    'amount' => $minutesPerChunk * $pointsPerMinute,
+                    'amount' => $pointsPerChunk,
                     'currency' => XLocalRewardEvent::CURRENCY_POINTS,
                     'source' => 'listening_session',
                     'reference_id' => $referenceId,
                     'metadata' => json_encode(['session_id' => $locked->id, 'station_id' => $locked->station_id]),
                     'created_at' => now(),
                 ]);
+                if ($insertedPoints > 0) {
+                    $pointsToAward += $pointsPerChunk;
+                }
 
-                // 2. XP Ledger Event (Idempotent insertOrIgnore)
-                DB::table('xlocal_reward_events')->insertOrIgnore([
+                // 2. XP Ledger Event (Idempotent insertOrIgnore; credit balance only if inserted)
+                $insertedXp = DB::table('xlocal_reward_events')->insertOrIgnore([
                     'id' => (string) Str::uuid(),
                     'user_id' => $user->id,
                     'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
-                    'amount' => $minutesPerChunk * $xpPerMinute,
+                    'amount' => $xpPerChunk,
                     'currency' => XLocalRewardEvent::CURRENCY_XP,
                     'source' => 'listening_session',
                     'reference_id' => $referenceId,
                     'metadata' => json_encode(['session_id' => $locked->id, 'station_id' => $locked->station_id]),
                     'created_at' => now(),
                 ]);
+                if ($insertedXp > 0) {
+                    $xpToAward += $xpPerChunk;
+                }
 
                 // 3. Coins Ledger Event (Idempotent insertOrIgnore if daily limit allows)
                 // Compute the multiplier per-chunk so a batch that straddles a
@@ -200,10 +222,7 @@ class XLocalListeningRewardService
 
                 $coinsForChunk = min($effectiveCoinsPerChunk, $remainingCoinsToday);
                 if ($coinsForChunk > 0) {
-                    $remainingCoinsToday -= $coinsForChunk;
-                    $coinsToAward += $coinsForChunk;
-
-                    DB::table('xlocal_reward_events')->insertOrIgnore([
+                    $insertedCoins = DB::table('xlocal_reward_events')->insertOrIgnore([
                         'id' => (string) Str::uuid(),
                         'user_id' => $user->id,
                         'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
@@ -219,6 +238,10 @@ class XLocalListeningRewardService
                         ]),
                         'created_at' => now(),
                     ]);
+                    if ($insertedCoins > 0) {
+                        $remainingCoinsToday -= $coinsForChunk;
+                        $coinsToAward += $coinsForChunk;
+                    }
                 }
             }
 
@@ -246,21 +269,40 @@ class XLocalListeningRewardService
             if ($newLevel > $oldLevel) {
                 $newLevelResult = $newLevel;
 
-                // Create Level Up Event
-                XLocalRewardEvent::create([
+                // Create Level Up Event idempotently so admin XP/level adjustments
+                // cannot trigger a unique-key rollback if the user re-crosses a level.
+                DB::table('xlocal_reward_events')->insertOrIgnore([
+                    'id' => (string) Str::uuid(),
                     'user_id' => $user->id,
                     'type' => XLocalRewardEvent::TYPE_LEVEL_UP,
                     'amount' => $newLevel,
                     'currency' => XLocalRewardEvent::CURRENCY_XP,
                     'source' => 'level_progression',
                     'reference_id' => "level_up:{$user->id}:{$newLevel}",
-                    'metadata' => ['old_level' => $oldLevel, 'new_level' => $newLevel],
+                    'metadata' => json_encode(['old_level' => $oldLevel, 'new_level' => $newLevel]),
+                    'created_at' => now(),
                 ]);
             }
 
             // Update Listening Stats & Streak
             $this->updateUserStats($user, $chunksCount * $intervalSeconds, $locked->station_id);
         });
+
+        // Advance xPet daily listening streak & organic evolution when a listening chunk is awarded.
+        if ($chunksCount > 0 && app()->bound(XPetService::class)) {
+            try {
+                /** @var XPetService $xpetService */
+                $xpetService = app(XPetService::class);
+                if ($xpetService->isEnabled()) {
+                    $xpetService->recordListeningDay($user->id);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Failed to record xPet listening day after reward payout.', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         // The profile summary shell is cached; drop it so the header/sidebar
         // coin/level/points capsule reflects freshly earned rewards immediately.
@@ -364,8 +406,17 @@ class XLocalListeningRewardService
         $streakDays = $stats->current_streak_days;
         $lastQualifying = $stats->last_qualifying_date;
 
+        // Compute today's rewarded seconds (rather than lifetime total) so daily
+        // streak qualification requires hitting min_streak_seconds *today*.
+        $todayEligibleSeconds = (int) XLocalListeningSession::where('user_id', $user->id)
+            ->where(function ($query) use ($today): void {
+                $query->whereDate('started_at', $today)
+                    ->orWhereDate('last_heartbeat_at', $today);
+            })
+            ->sum('rewarded_seconds');
+
         // Check if qualifying daily streak condition met today
-        if ($addedEligibleSeconds >= $minStreakSeconds || $newEligibleTotal >= $minStreakSeconds) {
+        if ($addedEligibleSeconds >= $minStreakSeconds || $todayEligibleSeconds >= $minStreakSeconds) {
             if ($lastQualifying === null) {
                 $streakDays = 1;
                 $lastQualifying = $today;

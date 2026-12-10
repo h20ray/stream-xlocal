@@ -4,6 +4,7 @@ import { Edit, Plus, Trash2, FolderOpen } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -296,24 +297,10 @@ function deleteCategory(id: number) {
         </div>
 
         <!-- Pagination -->
-        <div
+        <AdminTablePagination
             v-if="categories.meta && categories.meta.last_page > 1"
-            class="flex justify-center gap-2"
-        >
-            <Button
-                v-for="link in categories.meta.links"
-                :key="link.label"
-                variant="outline"
-                size="sm"
-                :disabled="!link.url"
-                :class="{
-                    'bg-primary font-bold text-primary-foreground': link.active,
-                }"
-                @click="link.url && router.get(link.url)"
-            >
-                <span v-html="link.label" />
-            </Button>
-        </div>
+            :links="categories.meta.links"
+        />
 
         <!-- Create Dialog -->
         <Dialog v-model:open="isCreateOpen">
