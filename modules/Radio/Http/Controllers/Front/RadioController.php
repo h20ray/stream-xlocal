@@ -141,17 +141,19 @@ class RadioController extends Controller
 
         if ($request->filled('city')) {
             $city = trim((string) $request->input('city'));
-            $query->where(function (Builder $q) use ($city) {
+            $escapedCity = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $city);
+            $query->where(function (Builder $q) use ($city, $escapedCity) {
                 $q->whereRaw('LOWER(city) = ?', [strtolower($city)])
-                    ->orWhere('city', 'like', "%{$city}%");
+                    ->orWhere('city', 'like', "%{$escapedCity}%");
             });
         }
 
         if ($request->filled('genre')) {
             $genre = trim((string) $request->input('genre'));
-            $query->where(function (Builder $q) use ($genre) {
+            $escapedGenre = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $genre);
+            $query->where(function (Builder $q) use ($genre, $escapedGenre) {
                 $q->whereRaw('LOWER(genre) = ?', [strtolower($genre)])
-                    ->orWhere('genre', 'like', "%{$genre}%");
+                    ->orWhere('genre', 'like', "%{$escapedGenre}%");
             });
         }
 
@@ -164,7 +166,7 @@ class RadioController extends Controller
         }
 
         if ($request->filled('q')) {
-            $search = $request->input('q');
+            $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string) $request->input('q'));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('city', 'like', "%{$search}%")
@@ -191,14 +193,16 @@ class RadioController extends Controller
         // parameter instead of hardcoding a table name / NOW().
         $query->withCount('activePromotions');
 
+        $perPage = min(100, max(1, $request->integer('per_page', 24)));
+
         if ($request->filled('q')) {
-            $stations = $query->orderByDesc('id')->paginate($request->integer('per_page', 24))->withQueryString();
+            $stations = $query->orderByDesc('id')->paginate($perPage)->withQueryString();
         } else {
             // Prioritize stations with active promotions, then randomized session ordering
             $stations = $query
                 ->orderByDesc('active_promotions_count')
                 ->inRandomOrder($seed)
-                ->paginate($request->integer('per_page', 24))
+                ->paginate($perPage)
                 ->withQueryString();
         }
 

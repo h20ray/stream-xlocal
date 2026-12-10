@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Radio\Contracts\StreamHeaderProbe;
 use Modules\Radio\DTO\StreamDetection;
 use Modules\Radio\Services\StreamIcyProbe;
+use Modules\Radio\Services\UrlSafetyGuard;
 
 /**
  * Fingerprints a stream URL: which server software is behind it, which codec
@@ -37,6 +38,7 @@ class StreamTypeDetector
 
     public function __construct(
         private readonly StreamHeaderProbe $probe = new StreamIcyProbe,
+        private readonly UrlSafetyGuard $urlSafety = new UrlSafetyGuard,
     ) {}
 
     /**
@@ -99,7 +101,7 @@ class StreamTypeDetector
 
             if ($hop < self::MAX_PLAYLIST_HOPS) {
                 $entry = $this->resolvePlaylistEntry($url);
-                if ($entry !== null && $entry !== $url) {
+                if ($entry !== null && $entry !== $url && $this->urlSafety->isAllowed($entry)) {
                     $detection->resolvedUrl = $entry;
 
                     return $this->detectUrl($detection, $entry, $hop + 1);
@@ -215,20 +217,44 @@ class StreamTypeDetector
      */
     private function resolvePlaylistEntry(string $url): ?string
     {
-        try {
-            $response = Http::timeout(3)->connectTimeout(2)->get($url);
-        } catch (\Throwable $e) {
-            Log::info('StreamTypeDetector: playlist fetch failed', ['error' => $e->getMessage()]);
+        $currentUrl = $url;
+        $body = null;
 
-            return null;
+        for ($hop = 0; $hop <= 5; $hop++) {
+            if (! $this->urlSafety->isAllowed($currentUrl)) {
+                return null;
+            }
+
+            try {
+                $response = Http::timeout(3)
+                    ->connectTimeout(2)
+                    ->withOptions(['allow_redirects' => false])
+                    ->get($currentUrl);
+            } catch (\Throwable $e) {
+                Log::info('StreamTypeDetector: playlist fetch failed', ['error' => $e->getMessage()]);
+
+                return null;
+            }
+
+            if ($response->status() >= 300 && $response->status() < 400) {
+                $location = trim((string) $response->header('Location'));
+                if ($location === '') {
+                    return null;
+                }
+                $currentUrl = $this->absoluteUrl($location, $currentUrl);
+
+                continue;
+            }
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $body = trim($response->body());
+            break;
         }
 
-        if (! $response->successful()) {
-            return null;
-        }
-
-        $body = trim($response->body());
-        if ($body === '') {
+        if ($body === null || $body === '') {
             return null;
         }
 

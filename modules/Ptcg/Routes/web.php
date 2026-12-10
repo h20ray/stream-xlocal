@@ -17,6 +17,10 @@ Route::middleware(config('xlocal-ptcg.middleware', ['web', 'auth']))
     ->group(function () {
         Route::get('/binder', [BinderController::class, 'index'])->name('binder');
         Route::get('/packs', [PackController::class, 'index'])->name('packs.index');
-        Route::post('/packs/open', [PackController::class, 'open'])->name('packs.open');
-        Route::post('/currency/claim-daily', [CurrencyController::class, 'claimDaily'])->name('currency.claim-daily');
+        Route::post('/packs/open', [PackController::class, 'open'])
+            ->middleware('throttle:30,1')
+            ->name('packs.open');
+        Route::post('/currency/claim-daily', [CurrencyController::class, 'claimDaily'])
+            ->middleware('throttle:15,1')
+            ->name('currency.claim-daily');
     });

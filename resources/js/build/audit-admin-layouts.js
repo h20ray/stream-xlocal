@@ -75,7 +75,7 @@ function isAdminPage(relPath) {
  * @returns {boolean}
  */
 function isSubComponent(relPath) {
-    const parts = relPath.split(path.sep);
+    const parts = relPath.split('/');
     // If the file is inside any sub-component directory, it's a subcomponent
     for (let i = 0; i < parts.length - 1; i++) {
         if (SUB_COMPONENT_DIR_NAMES.has(parts[i])) {
@@ -83,7 +83,7 @@ function isSubComponent(relPath) {
         }
     }
     // Specific wrapper pages delegating to a parent page component
-    if (relPath === path.join('radio', 'Settings.vue')) {
+    if (relPath === 'radio/Settings.vue') {
         return true;
     }
     return false;
@@ -160,7 +160,10 @@ function runAudit() {
     let topLevelAdminPagesChecked = 0;
 
     for (const fullPath of allVueFiles) {
-        const relPath = path.relative(PAGES_DIR, fullPath);
+        const relPath = path
+            .relative(PAGES_DIR, fullPath)
+            .split(path.sep)
+            .join('/');
 
         if (!isAdminPage(relPath)) {
             continue;

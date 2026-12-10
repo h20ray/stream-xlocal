@@ -81,6 +81,15 @@ const evolutionSkin = ref('Cat');
 const evolutionRarity = ref('common');
 
 const isAuthenticated = computed(() => Boolean(page.props.auth?.user));
+const isXPetEnabled = computed(() => {
+    const sharedXPet = page.props.xpet as { enabled?: boolean } | undefined;
+
+    if (sharedXPet?.enabled === false) {
+        return false;
+    }
+
+    return petData.value?.is_enabled !== false;
+});
 const isDockVisible = computed(
     () => Boolean(playerState.station) && !playerState.isFullscreen,
 );
@@ -334,7 +343,7 @@ function handleOpenHub() {
         <!-- Render dock only when player is visible and xPet is enabled, sliding in synchronously with player -->
         <Transition name="xpet-dock-slide">
             <div
-                v-if="isDockVisible && petData?.is_enabled !== false"
+                v-if="isDockVisible && isXPetEnabled"
                 class="xpet-dock-root pointer-events-none fixed z-40 select-none"
                 :class="{ 'is-dragging': isDragging }"
                 :style="{

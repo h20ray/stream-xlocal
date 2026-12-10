@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { mergeTracks } from '@/routes/admin/radio/analytics';
 
 export interface MergeItem {
     title: string;
@@ -54,7 +55,7 @@ async function submitMerge(): Promise<void> {
                 ) as HTMLMetaElement
             )?.content || '';
 
-        const res = await fetch('/admin/radio/analytics/merge-tracks', {
+        const res = await fetch(mergeTracks.url(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

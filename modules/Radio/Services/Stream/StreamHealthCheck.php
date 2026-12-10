@@ -3,6 +3,7 @@
 namespace Modules\Radio\Services\Stream;
 
 use Illuminate\Support\Facades\Http;
+use Modules\Radio\Services\UrlSafetyGuard;
 
 /**
  * Shared stream-reachability check used by every provider's fetchHealth().
@@ -29,6 +30,10 @@ class StreamHealthCheck
      */
     public function check(string $url): array
     {
+        if (! app(UrlSafetyGuard::class)->isAllowed($url)) {
+            return ['up' => false, 'status' => null, 'content_type' => null, 'message' => 'URL not allowed'];
+        }
+
         try {
             $response = Http::withHeaders([
                 'Icy-MetaData' => '1',

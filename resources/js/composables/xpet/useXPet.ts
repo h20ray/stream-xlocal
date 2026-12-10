@@ -1,5 +1,14 @@
 import { ref } from 'vue';
 import type { Ref } from 'vue';
+import {
+    customBubble as xpetCustomBubbleRoute,
+    interact as xpetInteractRoute,
+    me as xpetMeRoute,
+    outfit as xpetOutfitRoute,
+    purchase as xpetPurchaseRoute,
+    rename as xpetRenameRoute,
+} from '@/routes/api/xpet';
+import { claim as xpetQuestClaimRoute } from '@/routes/api/xpet/quest';
 
 export interface XPetOutfit {
     skin: string;
@@ -43,6 +52,7 @@ export interface XPetData {
     gacha_duplicates: Record<string, number>;
     item_stocks: Record<string, number>;
     item_prices: Record<string, number>;
+    item_min_streaks?: Record<string, number>;
     gacha_config: {
         prices: Record<string, number>;
         refunds: Record<string, number>;
@@ -83,7 +93,7 @@ function useXPetWithState(state: XPetState) {
         isLoading.value = true;
 
         try {
-            const res = await fetch('/api/v1/xpet/me', {
+            const res = await fetch(xpetMeRoute.url(), {
                 headers: {
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': getCsrfToken(),
@@ -131,7 +141,7 @@ function useXPetWithState(state: XPetState) {
         isInteracting.value = true;
 
         try {
-            const res = await fetch('/api/v1/xpet/interact', {
+            const res = await fetch(xpetInteractRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -164,7 +174,7 @@ function useXPetWithState(state: XPetState) {
 
     async function rename(name: string): Promise<boolean> {
         try {
-            const res = await fetch('/api/v1/xpet/rename', {
+            const res = await fetch(xpetRenameRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -192,7 +202,7 @@ function useXPetWithState(state: XPetState) {
 
     async function updateCustomBubble(bubble: string | null): Promise<boolean> {
         try {
-            const res = await fetch('/api/v1/xpet/custom-bubble', {
+            const res = await fetch(xpetCustomBubbleRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -220,7 +230,7 @@ function useXPetWithState(state: XPetState) {
 
     async function updateOutfit(outfit: XPetOutfit): Promise<boolean> {
         try {
-            const res = await fetch('/api/v1/xpet/outfit', {
+            const res = await fetch(xpetOutfitRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -251,7 +261,7 @@ function useXPetWithState(state: XPetState) {
         itemKey: string,
     ): Promise<{ success: boolean; message?: string }> {
         try {
-            const res = await fetch('/api/v1/xpet/purchase', {
+            const res = await fetch(xpetPurchaseRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -284,7 +294,7 @@ function useXPetWithState(state: XPetState) {
         message?: string;
     }> {
         try {
-            const res = await fetch('/api/v1/xpet/quest/claim', {
+            const res = await fetch(xpetQuestClaimRoute.url(), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',

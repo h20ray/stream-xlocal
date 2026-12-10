@@ -96,4 +96,23 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_oauth_user_without_password_can_delete_their_account()
+    {
+        $user = User::factory()->create([
+            'password' => null,
+            'google_id' => 'google-oauth-del-1',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->delete(route('profile.destroy'));
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('home'));
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+    }
 }

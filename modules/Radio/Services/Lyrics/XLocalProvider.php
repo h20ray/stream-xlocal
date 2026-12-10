@@ -32,17 +32,38 @@ class XLocalProvider implements LyricsProviderContract
         return null;
     }
 
+    public const LRC_INDEX_CACHE_KEY = 'radio:lyrics:lrc_files_index';
+
+    /**
+     * Invalidate the cached local .lrc file index (call after upload/delete).
+     */
+    public static function flushLocalIndex(): void
+    {
+        Cache::forget(self::LRC_INDEX_CACHE_KEY);
+    }
+
     /**
      * Scan the locally uploaded .lrc library for a matching file.
      */
     public function findLocalLyrics(string $title, string $artist): ?string
     {
         try {
-            $files = Storage::disk('local')->files('lyrics/lrc');
-            if (! empty($files)) {
-                $searchArtist = $this->cleanString($artist);
-                $searchTitle = $this->cleanTitle($title);
+            $searchArtist = $this->cleanString($artist);
+            $searchTitle = $this->cleanTitle($title);
 
+            if ($searchTitle === '') {
+                return null;
+            }
+
+            $files = app()->environment('testing')
+                ? Storage::disk('local')->files('lyrics/lrc')
+                : Cache::remember(
+                    self::LRC_INDEX_CACHE_KEY,
+                    60,
+                    fn (): array => Storage::disk('local')->files('lyrics/lrc'),
+                );
+
+            if (! empty($files)) {
                 foreach ($files as $file) {
                     if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'lrc') {
                         continue;
@@ -51,14 +72,26 @@ class XLocalProvider implements LyricsProviderContract
                     $filename = pathinfo($file, PATHINFO_FILENAME);
                     $cleanedFilename = $this->cleanTitle($filename);
 
+                    if ($cleanedFilename === '') {
+                        continue;
+                    }
+
                     // Scenario 1: Filename contains both artist and title (e.g. "Pharrell Williams - Happy.lrc")
-                    if (str_contains($cleanedFilename, $searchArtist) && str_contains($cleanedFilename, $searchTitle)) {
-                        return Storage::disk('local')->get($file);
+                    if ($searchArtist !== '' && str_contains($cleanedFilename, $searchArtist) && str_contains($cleanedFilename, $searchTitle)) {
+                        $content = Storage::disk('local')->get($file);
+                        if ($content !== null) {
+                            return $content;
+                        }
+                        self::flushLocalIndex();
                     }
 
                     // Scenario 2: Filename is just the title (e.g. "Happy.lrc")
                     if ($cleanedFilename === $searchTitle) {
-                        return Storage::disk('local')->get($file);
+                        $content = Storage::disk('local')->get($file);
+                        if ($content !== null) {
+                            return $content;
+                        }
+                        self::flushLocalIndex();
                     }
                 }
             }
@@ -123,8 +156,8 @@ class XLocalProvider implements LyricsProviderContract
     protected function cleanString(string $value): string
     {
         $value = mb_strtolower(trim($value));
-        // Remove spaces, punctuation, special chars
-        $value = preg_replace('/[^a-z0-9]/', '', $value) ?? $value;
+        // Preserve Unicode letters and numbers so non-ASCII titles/artists match accurately
+        $value = preg_replace('/[^\p{L}\p{N}]/u', '', $value) ?? $value;
 
         return $value;
     }

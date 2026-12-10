@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { update as updateBrandingRoute } from '@/routes/partner/branding';
 
 interface StationProps {
     id: number;
@@ -104,7 +105,7 @@ function handleCroppedImage(data: { file: File; dataUrl: string }): void {
 }
 
 function submit() {
-    form.post('/partner/branding', {
+    form.post(updateBrandingRoute.url(), {
         preserveScroll: true,
     });
 }

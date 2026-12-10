@@ -37,7 +37,6 @@ if (typeof window !== 'undefined' && !listenersBound) {
         installPromptEvent.value = null;
         isInstallable.value = false;
         showIosPrompt.value = false;
-        console.log('PWA was installed');
     });
 }
 
@@ -139,7 +138,6 @@ export function usePwaInstall() {
             installPromptEvent.value.prompt();
             // Wait for the user to respond to the prompt
             const { outcome } = await installPromptEvent.value.userChoice;
-            console.log(`User response to the install prompt: ${outcome}`);
             // Clear prompt since it can only be used once
             installPromptEvent.value = null;
             isInstallable.value = false;

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Testing\Fakes\QueueFake;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\Events\ListenersUpdated;
 use Modules\Radio\Events\TrackChanged;
@@ -45,7 +46,7 @@ class MetadataService
             return $cache;
         }
 
-        $lock = Cache::lock("radio:sync-lock:{$station->id}", 3);
+        $lock = Cache::lock("radio:sync-lock:{$station->id}", 30);
 
         if (! $lock->get()) {
             return $cache;
@@ -86,6 +87,13 @@ class MetadataService
     protected function triggerOpportunisticHarvest(): void
     {
         try {
+            // Never run a full harvester sweep inline inside a public HTTP request
+            // when the queue driver is synchronous (e.g. Plesk without a queue worker).
+            // Allow Queue::fake() in tests to still exercise the async dispatch path.
+            if (config('queue.default') === 'sync' && ! (app('queue') instanceof QueueFake)) {
+                return;
+            }
+
             $enabled = Setting::get('auto_probe_plugin_enabled', 'true') === 'true';
             if (! $enabled) {
                 return;
@@ -382,6 +390,16 @@ class MetadataService
         // URLs — the client then has nothing to re-proxy on every poll.
         $artworkUrl = $this->persistArtworkLocally($artworkUrl);
 
+        // 1c. Resolve lyrics OUTSIDE the DB transaction so slow/failing
+        // external lyrics providers never pin a DB connection or row locks.
+        if (($station->settings_json['lyrics_enabled'] ?? false) && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
+            try {
+                $this->lyricsService->getLyrics($station, $cleanTitle, $cleanArtist);
+            } catch (\Throwable) {
+                // fail-silent
+            }
+        }
+
         return DB::transaction(function () use ($station, $metadata, $pipelineResult, $title, $listeners, $artworkUrl, $cleanTitle, $cleanArtist, $responseMs) {
             // Get or create metadata cache
             $cache = RadioMetadataCache::firstOrNew(['station_id' => $station->id]);
@@ -410,11 +428,6 @@ class MetadataService
                 }
             }
             $listenersChanged = ($cache->listeners !== $listeners);
-
-            // 3. Resolve lyrics if enabled
-            if (($station->settings_json['lyrics_enabled'] ?? false) && $cleanTitle !== 'Offline' && $cleanTitle !== 'Unknown') {
-                $this->lyricsService->getLyrics($station, $cleanTitle, $cleanArtist);
-            }
 
             // Update cache with sanitized metadata
             $cache->title = $cleanTitle;

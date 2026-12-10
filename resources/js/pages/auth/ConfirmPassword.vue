@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
+import { watchEffect } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
     index as confirmOptions,
     store as confirmStore,
@@ -12,26 +14,27 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
 
-defineOptions({
-    layout: {
-        title: 'Confirm password',
-        description:
-            'This is a secure area of the application. Please confirm your password before continuing.',
-    },
+const { t } = useI18n();
+
+watchEffect(() => {
+    setLayoutProps({
+        title: t('auth.confirm_password.title'),
+        description: t('auth.confirm_password.description'),
+    });
 });
 </script>
 
 <template>
-    <Head title="Confirm password" />
+    <Head :title="$t('auth.confirm_password.title')" />
 
     <PasskeyVerify
         :routes="{
             options: confirmOptions(),
             submit: confirmStore(),
         }"
-        label="Confirm with passkey"
-        loading-label="Confirming..."
-        separator="Or confirm with password"
+        :label="$t('auth.confirm_password.passkey_label')"
+        :loading-label="$t('auth.confirm_password.passkey_loading')"
+        :separator="$t('auth.confirm_password.passkey_separator')"
     />
 
     <Form
@@ -42,7 +45,9 @@ defineOptions({
     >
         <div class="space-y-6">
             <div class="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{{
+                    $t('auth.login.password')
+                }}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
@@ -62,7 +67,7 @@ defineOptions({
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Confirm password
+                    {{ $t('auth.confirm_password.button') }}
                 </Button>
             </div>
         </div>

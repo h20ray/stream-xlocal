@@ -128,13 +128,15 @@ class XLocalProfileAggregatorService
     {
         return XLocalListeningSession::query()
             ->where('user_id', $user->id)
-            ->with(['station' => fn ($query) => $query->with(['routeAlias', 'metadataCache', 'activePromotions'])])
+            ->whereHas('station', fn ($query) => $query->public())
+            ->with(['station' => fn ($query) => $query->public()->with(['routeAlias', 'metadataCache', 'activePromotions'])])
             ->latest('started_at')
             ->limit(30)
             ->get()
             ->unique('station_id')
             ->take(6)
             ->map(fn (XLocalListeningSession $session) => $this->stationCard($session->station, $session->started_at))
+            ->filter(fn (array $card) => $card !== [])
             ->values()
             ->toArray();
     }

@@ -72,17 +72,17 @@ class UserController extends Controller
                 'sort_by' => $sortBy,
                 'sort_order' => $sortOrder,
             ],
-            'roles' => $this->getRoleOptions(),
+            'roles' => $this->getRoleOptions($request->user()),
         ]);
     }
 
     /**
      * Show the form for creating a new user.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('admin/users/Create', [
-            'roles' => $this->getRoleOptions(),
+            'roles' => $this->getRoleOptions($request->user()),
         ]);
     }
 
@@ -121,6 +121,12 @@ class UserController extends Controller
      */
     public function edit(Request $request, User $user): Response
     {
+        $authUser = $request->user();
+
+        if ($user->role === UserRole::SuperAdmin && ($authUser && $authUser->role !== UserRole::SuperAdmin)) {
+            abort(403, __('Only SuperAdmins can modify SuperAdmin accounts.'));
+        }
+
         return Inertia::render('admin/users/Edit', [
             'user' => [
                 'id' => $user->id,
@@ -129,9 +135,9 @@ class UserController extends Controller
                 'role' => $user->role->value,
                 'email_verified' => $user->email_verified_at !== null,
                 'created_at' => $user->created_at?->toIso8601String(),
-                'is_current_user' => $request->user()?->id === $user->id,
+                'is_current_user' => $authUser?->id === $user->id,
             ],
-            'roles' => $this->getRoleOptions(),
+            'roles' => $this->getRoleOptions($authUser),
         ]);
     }
 
@@ -210,11 +216,15 @@ class UserController extends Controller
      *
      * @return array<int, array{value: string, label: string}>
      */
-    private function getRoleOptions(): array
+    private function getRoleOptions(?User $authUser = null): array
     {
+        $cases = $authUser?->role === UserRole::SuperAdmin
+            ? UserRole::cases()
+            : array_values(array_filter(UserRole::cases(), fn (UserRole $r): bool => $r !== UserRole::SuperAdmin));
+
         return array_map(fn (UserRole $r) => [
             'value' => $r->value,
             'label' => ucfirst(str_replace('_', ' ', $r->value)),
-        ], UserRole::cases());
+        ], $cases);
     }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BoosterPackData } from '@/components/pokemon/BoosterPack.vue';
 import CardDetailModal from '@/components/pokemon/CardDetailModal.vue';
@@ -127,6 +127,13 @@ const isGodPack = ref(false);
 const remainingCoins = ref(props.user.coins);
 const newCardsCount = ref(0);
 
+watch(
+    () => props.user.coins,
+    (nextCoins) => {
+        remainingCoins.value = nextCoins;
+    },
+);
+
 // Purchase in-flight guard + in-UI error state (no alert())
 let purchaseSeq = 0;
 let purchaseAbort: AbortController | null = null;
@@ -186,11 +193,15 @@ const secondsUntilClaim = computed(() => {
 });
 
 const canClaim = computed(() => {
-    return (
-        !dailyClaimed.value &&
-        (props.user?.can_claim_daily ?? false) &&
-        secondsUntilClaim.value === 0
-    );
+    if (dailyClaimed.value) {
+        return false;
+    }
+
+    const hadEligibilityOrCooldown =
+        Boolean(props.user?.can_claim_daily) ||
+        (props.user?.seconds_until_claim ?? 0) > 0;
+
+    return hadEligibilityOrCooldown && secondsUntilClaim.value === 0;
 });
 
 const claimProgressPct = computed(() => {
@@ -221,6 +232,9 @@ onBeforeUnmount(() => {
         clearInterval(countdownTimer);
         countdownTimer = null;
     }
+
+    purchaseAbort?.abort();
+    purchaseAbort = null;
 });
 
 // Modal state

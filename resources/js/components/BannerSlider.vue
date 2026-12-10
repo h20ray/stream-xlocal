@@ -6,6 +6,10 @@ import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BannerSliderSkeleton from '@/components/skeleton/BannerSliderSkeleton.vue';
 import { Button } from '@/components/ui/button';
+import {
+    click as clickBannerRoute,
+    index as bannersIndexRoute,
+} from '@/routes/api/banner';
 
 const { t } = useI18n();
 
@@ -54,10 +58,13 @@ async function loadBanners(): Promise<void> {
     fetchController = new AbortController();
 
     try {
-        const res = await fetch(`/api/v1/banners?page=${props.page}`, {
-            headers: { Accept: 'application/json' },
-            signal: fetchController.signal,
-        });
+        const res = await fetch(
+            bannersIndexRoute.url({ query: { page: props.page } }),
+            {
+                headers: { Accept: 'application/json' },
+                signal: fetchController.signal,
+            },
+        );
 
         if (!res.ok) {
             return;
@@ -132,7 +139,7 @@ function trackClick(banner: Banner): void {
         const formData = new FormData();
         formData.append('page', props.page);
 
-        fetch(`/api/v1/banners/${banner.id}/click`, {
+        fetch(clickBannerRoute.url(banner.id), {
             method: 'POST',
             body: formData,
         }).catch(() => {});
@@ -144,7 +151,7 @@ function trackClick(banner: Banner): void {
     formData.append('page', props.page);
 
     try {
-        navigator.sendBeacon(`/api/v1/banners/${banner.id}/click`, formData);
+        navigator.sendBeacon(clickBannerRoute.url(banner.id), formData);
     } catch {
         // non-critical — don't throw
     }

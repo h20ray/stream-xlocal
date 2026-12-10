@@ -51,8 +51,8 @@ class XLocalAvatarStorageService
         $maxHeight = (int) ($config['max_height'] ?? 512);
         $quality = (int) ($config['quality'] ?? 85);
 
-        $webpContent = $this->convertToWebp($file, $maxWidth, $maxHeight, $quality);
-        $filename = md5(uniqid((string) microtime(true), true)).'.webp';
+        $converted = $this->convertToWebp($file, $maxWidth, $maxHeight, $quality);
+        $filename = md5(uniqid((string) microtime(true), true)).'.'.$converted['extension'];
         $storagePath = "{$directory}/{$filename}";
 
         // `put()` runs inside the caller's DB transaction, but the write is not
@@ -60,7 +60,7 @@ class XLocalAvatarStorageService
         // the partial file here so a failed upload never leaves an orphan on the
         // public disk (the caller only learns the path after we return).
         try {
-            Storage::disk(self::DISK)->put($storagePath, $webpContent);
+            Storage::disk(self::DISK)->put($storagePath, $converted['content']);
         } catch (\Throwable $e) {
             Storage::disk(self::DISK)->delete($storagePath);
 
@@ -72,13 +72,20 @@ class XLocalAvatarStorageService
 
     /**
      * Convert an uploaded image into resized WebP data, falling back to the raw
-     * file bytes when GD is unavailable or conversion fails.
+     * file bytes (preserving the original extension) when GD is unavailable or conversion fails.
+     *
+     * @return array{content: string, extension: string}
      */
-    protected function convertToWebp(UploadedFile $file, int $maxWidth, int $maxHeight, int $quality = 85): string
+    protected function convertToWebp(UploadedFile $file, int $maxWidth, int $maxHeight, int $quality = 85): array
     {
+        $fallbackExt = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'png');
+        if (! in_array($fallbackExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            $fallbackExt = 'png';
+        }
+
         $realPath = $file->getRealPath();
         if (! $realPath || ! file_exists($realPath)) {
-            return (string) file_get_contents($file->getPathname());
+            return ['content' => (string) file_get_contents($file->getPathname()), 'extension' => $fallbackExt];
         }
 
         $fileContent = (string) file_get_contents($realPath);
@@ -86,7 +93,7 @@ class XLocalAvatarStorageService
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
             Log::warning('[XLocalAvatarStorageService] GD unavailable, storing raw image bytes');
 
-            return $fileContent;
+            return ['content' => $fileContent, 'extension' => $fallbackExt];
         }
 
         $sourceImage = null;
@@ -95,7 +102,7 @@ class XLocalAvatarStorageService
         try {
             $sourceImage = @imagecreatefromstring($fileContent);
             if ($sourceImage === false) {
-                return $fileContent;
+                return ['content' => $fileContent, 'extension' => $fallbackExt];
             }
 
             $width = imagesx($sourceImage);
@@ -112,7 +119,7 @@ class XLocalAvatarStorageService
 
             $targetImage = imagecreatetruecolor($targetWidth, $targetHeight);
             if ($targetImage === false) {
-                return $fileContent;
+                return ['content' => $fileContent, 'extension' => $fallbackExt];
             }
 
             imagealphablending($targetImage, false);
@@ -147,7 +154,7 @@ class XLocalAvatarStorageService
             }
 
             if ($webpWritten && strlen((string) $webpData) > 0) {
-                return (string) $webpData;
+                return ['content' => (string) $webpData, 'extension' => 'webp'];
             }
         } catch (\Throwable $e) {
             Log::warning('[XLocalAvatarStorageService] WebP conversion failed, storing raw image bytes', ['error' => $e->getMessage()]);
@@ -160,6 +167,6 @@ class XLocalAvatarStorageService
             }
         }
 
-        return $fileContent;
+        return ['content' => $fileContent, 'extension' => $fallbackExt];
     }
 }

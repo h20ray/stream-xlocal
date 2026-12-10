@@ -193,30 +193,59 @@ class XPet extends Model
         return 0;
     }
 
-    public function getHonorTitleAttribute(): string
+    /**
+     * Parse and sort the configured honor titles once so bulk callers (like
+     * the community garden) don't query `Setting::get` and re-sort per pet.
+     *
+     * @return list<array{min_level: int, title: string}>
+     */
+    public static function resolveHonorTitlesConfig(): array
     {
-        if (! empty($this->special_title)) {
-            return (string) $this->special_title;
-        }
-
-        $lvl = $this->level ?? 1;
-
         try {
             $rawTitles = Setting::get('xpet_honor_titles_json');
             if ($rawTitles !== null && $rawTitles !== '') {
                 $parsed = json_decode($rawTitles, true);
                 if (is_array($parsed) && ! empty($parsed)) {
                     usort($parsed, fn ($a, $b) => (int) ($b['min_level'] ?? 1) <=> (int) ($a['min_level'] ?? 1));
+
+                    $normalized = [];
                     foreach ($parsed as $item) {
-                        $minLevel = (int) ($item['min_level'] ?? 1);
-                        if ($lvl >= $minLevel && ! empty($item['title'])) {
-                            return (string) $item['title'];
+                        if (is_array($item) && ! empty($item['title'])) {
+                            $normalized[] = [
+                                'min_level' => (int) ($item['min_level'] ?? 1),
+                                'title' => (string) $item['title'],
+                            ];
                         }
                     }
+
+                    return $normalized;
                 }
             }
         } catch (\Throwable) {
             // fallback
+        }
+
+        return [];
+    }
+
+    /**
+     * Resolve this pet's honor title using an optionally pre-parsed title table.
+     *
+     * @param  list<array{min_level: int, title: string}>|null  $parsedTitles
+     */
+    public function resolveHonorTitle(?array $parsedTitles = null): string
+    {
+        if (! empty($this->special_title)) {
+            return (string) $this->special_title;
+        }
+
+        $lvl = $this->level ?? 1;
+        $titles = $parsedTitles ?? self::resolveHonorTitlesConfig();
+
+        foreach ($titles as $item) {
+            if ($lvl >= $item['min_level']) {
+                return $item['title'];
+            }
         }
 
         if ($lvl >= 20) {
@@ -233,6 +262,11 @@ class XPet extends Model
         }
 
         return 'Melody Novice';
+    }
+
+    public function getHonorTitleAttribute(): string
+    {
+        return $this->resolveHonorTitle();
     }
 
     public static function calculateLevel(int $exp): int

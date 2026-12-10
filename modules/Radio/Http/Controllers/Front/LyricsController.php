@@ -7,6 +7,7 @@ namespace Modules\Radio\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Lyrics\LyricsService;
 
@@ -49,7 +50,15 @@ class LyricsController extends Controller
             return response()->json(['lyrics' => null, 'error' => 'Missing title or artist'], 422);
         }
 
-        $force = $request->boolean('force');
+        $force = false;
+        if ($request->boolean('force')) {
+            if ($request->user() !== null) {
+                $force = true;
+            } else {
+                $forceKey = 'radio:lyrics:force:'.md5(($request->ip() ?? 'unknown').'|'.$station->id.'|'.$title.'|'.$artist);
+                $force = Cache::add($forceKey, true, 15);
+            }
+        }
         $result = $this->lyricsService->getLyricsWithSource($station, $title, $artist, $force);
 
         return response()->json([

@@ -17,7 +17,7 @@ class PwaManifestController extends Controller
     {
         $stationId = request()->query('station_id');
         if ($stationId && is_numeric($stationId)) {
-            $station = RadioStation::find($stationId);
+            $station = RadioStation::public()->find($stationId);
             if ($station instanceof RadioStation && $station->isPremium()) {
                 return $this->generateStationManifest($station);
             }
@@ -34,7 +34,6 @@ class PwaManifestController extends Controller
         $pwaBackgroundColor = Setting::get('pwa_background_color', '#0f172a');
         $pwaDisplay = Setting::get('pwa_display', 'standalone');
         $pwaOrientation = Setting::get('pwa_orientation', 'any');
-        $pwaIcon = Setting::get('pwa_icon') ?: Setting::get('site_icon');
         $icons = [];
 
         if ($pwaIcon) {

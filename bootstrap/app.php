@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RedirectIfNotInstalled;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,11 +21,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Deployed behind a load balancer (Laravel Cloud / nginx). Without
-        // trusting proxies the rate limiter reads REMOTE_ADDR = the balancer
-        // IP, so every visitor shares one throttle bucket. Trust all proxies
-        // so request->ip() reads X-Forwarded-For and per-user rate limits work.
-        $middleware->trustProxies(at: '*');
+        // Deployed behind a reverse proxy (Plesk Nginx -> Apache/PHP-FPM).
+        // Trusted proxy IPs are configured from config('app.trusted_proxies') in
+        // AppServiceProvider so config:cache is respected; only trust IP/Proto/Port
+        // forwarded headers so clients cannot spoof Host or X-Forwarded-Prefix.
+        $middleware->trustProxies(
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_PROTO
+                | Request::HEADER_X_FORWARDED_PORT,
+        );
+
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'cookie_consent']);
 

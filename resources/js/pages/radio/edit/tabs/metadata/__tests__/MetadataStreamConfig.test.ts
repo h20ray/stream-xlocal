@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
 
 vi.mock('@/components/AutoConfigureMetadataDialog.vue', () => ({
     default: { name: 'AutoConfigureMetadataDialog', template: '<div />' },
@@ -34,7 +35,7 @@ import { i18n } from '@/lib/i18n';
 import MetadataStreamConfig from '../MetadataStreamConfig.vue';
 
 function makeForm(settingsJson: Record<string, unknown> = {}) {
-    return {
+    return reactive({
         stream_url: 'https://example.test/stream.mp3',
         api_base_url: 'https://example.test',
         station_identifier: 'station1',
@@ -49,7 +50,7 @@ function makeForm(settingsJson: Record<string, unknown> = {}) {
             custom_artist: '',
             ...settingsJson,
         },
-    };
+    });
 }
 
 function mountConfig(form: Record<string, unknown>) {

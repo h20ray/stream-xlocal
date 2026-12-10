@@ -12,6 +12,7 @@ namespace Modules\Ptcg\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ptcg\Contracts\TrainerWallet;
@@ -34,13 +35,25 @@ class BinderController extends Controller
         $selectedOwnership = $request->input('ownership', 'all');
         $search = $request->input('search');
 
+        // Batch card totals and user-owned counts per expansion in 2 aggregate queries
+        $cardCountsBySet = Card::query()
+            ->selectRaw('set_code, COUNT(*) as aggregate_count')
+            ->groupBy('set_code')
+            ->pluck('aggregate_count', 'set_code')
+            ->all();
+
+        $ownedCountsBySet = UserCard::query()
+            ->join('cards', 'cards.id', '=', 'user_cards.card_id')
+            ->where('user_cards.user_id', $userId)
+            ->selectRaw('cards.set_code, COUNT(*) as aggregate_count')
+            ->groupBy('cards.set_code')
+            ->pluck('aggregate_count', 'cards.set_code')
+            ->all();
+
         // Fetch all expansions with user progress
-        $expansions = Expansion::orderBy('release_date', 'asc')->get()->map(function ($exp) use ($userId) {
-            $totalInSet = $exp->total_cards ?: Card::where('set_code', $exp->id)->count();
-            $ownedInSet = UserCard::where('user_id', $userId)
-                ->whereHas('card', function ($q) use ($exp) {
-                    $q->where('set_code', $exp->id);
-                })->count();
+        $expansions = Expansion::orderBy('release_date', 'asc')->get()->map(function ($exp) use ($cardCountsBySet, $ownedCountsBySet) {
+            $totalInSet = $exp->total_cards ?: (int) ($cardCountsBySet[$exp->id] ?? 0);
+            $ownedInSet = (int) ($ownedCountsBySet[$exp->id] ?? 0);
 
             return [
                 'id' => $exp->id,
@@ -105,9 +118,12 @@ class BinderController extends Controller
             });
         }
 
-        // Order cards cleanly by deckBuilderNr or id
+        // Order cards cleanly by deckBuilderNr or id (driver-safe CAST for MySQL & SQLite)
+        $driver = DB::connection()->getDriverName();
+        $castType = in_array($driver, ['mysql', 'mariadb'], true) ? 'UNSIGNED' : 'INTEGER';
+
         $cards = $query->orderBy('set_code')
-            ->orderByRaw('CAST(deck_builder_nr AS INTEGER) ASC')
+            ->orderByRaw("CAST(deck_builder_nr AS {$castType}) ASC")
             ->orderBy('id')
             ->paginate(60)
             ->withQueryString()

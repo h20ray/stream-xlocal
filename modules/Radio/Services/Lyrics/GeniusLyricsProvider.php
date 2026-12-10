@@ -18,7 +18,8 @@ class GeniusLyricsProvider implements LyricsProviderContract
 
         try {
             $query = trim("{$artist} {$title}");
-            $response = Http::timeout(4)
+            $response = Http::connectTimeout(2)
+                ->timeout(4)
                 ->withToken($apiKey)
                 ->get('https://api.genius.com/search', [
                     'q' => $query,
@@ -33,7 +34,7 @@ class GeniusLyricsProvider implements LyricsProviderContract
 
                     if ($songUrl) {
                         // Retrieve public HTML page and extract lyrics block
-                        $htmlResponse = Http::timeout(5)->get($songUrl);
+                        $htmlResponse = Http::connectTimeout(2)->timeout(4)->get($songUrl);
                         if ($htmlResponse->successful()) {
                             $html = $htmlResponse->body();
                             // Standard scraping regex for Genius lyrics containers

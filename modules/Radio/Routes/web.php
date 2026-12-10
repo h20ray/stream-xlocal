@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\Admin\GeoIpAdminController;
-use Modules\Radio\Http\Controllers\Admin\RadioController;
 use Modules\Radio\Http\Controllers\Admin\RadioIntegrationsController;
 use Modules\Radio\Http\Controllers\Admin\SanitizationRuleController;
 use Modules\Radio\Http\Controllers\Admin\StationAnalyticsController;
@@ -112,9 +111,8 @@ Route::middleware(['web'])->group(function () {
     // Public / Front station song requests API (client side)
     Route::prefix('api/radio')->name('api.radio.')->group(function () {
         Route::get('stations/{id}/requestable-songs', [SongRequestController::class, 'requestableSongs'])->name('requests.list');
-        Route::post('stations/{id}/request', [SongRequestController::class, 'submitRequest'])->name('requests.submit');
+        Route::post('stations/{id}/request', [SongRequestController::class, 'submitRequest'])
+            ->middleware('throttle:5,1')
+            ->name('requests.submit');
     });
-
-    // Radio SSE metadata event stream endpoint
-    Route::get('radio/{id}/stream', [RadioController::class, 'stream'])->name('radio.stream');
 });

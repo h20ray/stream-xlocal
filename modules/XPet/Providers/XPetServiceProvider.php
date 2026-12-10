@@ -7,6 +7,7 @@ use App\UserRole;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Inertia;
 use Modules\Core\Services\MenuRegistry;
 use Modules\XPet\Services\XPetAdminService;
 use Modules\XPet\Services\XPetGachaService;
@@ -45,6 +46,18 @@ class XPetServiceProvider extends ServiceProvider
         $this->registerRoutes();
         $this->registerGates();
         $this->registerSidebarMenu();
+        $this->shareXPetConfig();
+    }
+
+    /**
+     * Share whether xPet is enabled so the frontend dock hides cleanly for
+     * guests as well as authenticated listeners when disabled.
+     */
+    protected function shareXPetConfig(): void
+    {
+        Inertia::share('xpet', fn (): array => [
+            'enabled' => $this->app->make(XPetService::class)->isEnabled(),
+        ]);
     }
 
     /**

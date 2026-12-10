@@ -9,12 +9,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Reward\Services\XLocalListeningRewardService;
 use Modules\Reward\Services\XLocalListeningValidationService;
+use Modules\Reward\Services\XLocalRewardSettings;
 
 class XLocalListeningSessionController extends Controller
 {
     public function __construct(
         protected XLocalListeningValidationService $validationService,
-        protected XLocalListeningRewardService $rewardService
+        protected XLocalListeningRewardService $rewardService,
+        protected XLocalRewardSettings $rewardSettings
     ) {}
 
     /**
@@ -41,8 +43,14 @@ class XLocalListeningSessionController extends Controller
             (int) $validated['station_id']
         );
 
+        $heartbeatIntervalSeconds = (int) $this->rewardSettings->get(
+            'heartbeat_interval_seconds',
+            config('xlocal_reward.heartbeat_interval_seconds', 20)
+        );
+
         return response()->json([
             'success' => true,
+            'heartbeat_interval_seconds' => $heartbeatIntervalSeconds,
             'session' => [
                 'id' => $session->id,
                 'station_id' => $session->station_id,
@@ -58,6 +66,13 @@ class XLocalListeningSessionController extends Controller
      */
     public function heartbeat(Request $request, string $id): JsonResponse
     {
+        if (Setting::get('reward_plugin_enabled', 'true') === 'false') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Reward system is currently disabled.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'sequence' => ['nullable', 'integer', 'min:0'],
         ]);
@@ -83,6 +98,7 @@ class XLocalListeningSessionController extends Controller
 
         // Evaluate rewards for accumulated eligible time
         $rewardResult = $this->rewardService->evaluateAndAward($result['session']);
+        $result['session']->refresh();
 
         return response()->json([
             'success' => true,
@@ -126,6 +142,13 @@ class XLocalListeningSessionController extends Controller
      */
     public function stop(Request $request, string $id): JsonResponse
     {
+        if (Setting::get('reward_plugin_enabled', 'true') === 'false') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Reward system is currently disabled.',
+            ], 403);
+        }
+
         /** @var User $user */
         $user = $request->user();
 
@@ -137,12 +160,14 @@ class XLocalListeningSessionController extends Controller
 
         // Final reward evaluation upon stopping
         $rewardResult = $this->rewardService->evaluateAndAward($session);
+        $session->refresh();
 
         return response()->json([
             'success' => true,
             'session_id' => $session->id,
             'status' => $session->status,
             'eligible_seconds' => $session->eligible_seconds,
+            'rewarded_seconds' => $session->rewarded_seconds,
             'reward' => $rewardResult,
         ]);
     }

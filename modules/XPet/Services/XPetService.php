@@ -75,8 +75,12 @@ class XPetService
 
         $curLevelExp = XPet::getExpForCurrentLevel($pet->level);
         $nextLevelExp = XPet::getExpForNextLevel($pet->level);
-        $range = max(1, $nextLevelExp - $curLevelExp);
-        $progress = min(100.0, max(0.0, round((($pet->total_exp - $curLevelExp) / $range) * 100, 1)));
+        if ($nextLevelExp <= $curLevelExp) {
+            $progress = 100.0;
+        } else {
+            $range = $nextLevelExp - $curLevelExp;
+            $progress = min(100.0, max(0.0, round((($pet->total_exp - $curLevelExp) / $range) * 100, 1)));
+        }
 
         $canInteractToday = true;
         if ($pet->last_interaction_at && Carbon::parse($pet->last_interaction_at)->isToday()) {
@@ -108,6 +112,7 @@ class XPetService
             'gacha_duplicates' => (array) ($pet->gacha_duplicates ?? []),
             'item_stocks' => XPetItem::query()->pluck('stock', 'name')->all(),
             'item_prices' => XPetItem::query()->where('price_coins', '>', 0)->pluck('price_coins', 'name')->all(),
+            'item_min_streaks' => XPetItem::query()->where('min_streak_required', '>', 0)->pluck('min_streak_required', 'name')->all(),
             'gacha_config' => $this->gachaService->getGachaConfig(),
             'daily_quest' => $this->questService->getDailyQuestStatus($userId),
         ];
@@ -127,72 +132,94 @@ class XPetService
             throw new \RuntimeException('Listening day must be recorded for today only.');
         }
 
-        $pet = $this->getOrCreatePet($userId);
         $dateCarbon = $date ? Carbon::parse($date) : now();
         $todayDate = $dateCarbon->toDateString();
 
-        $sameDay = $pet->last_listening_date && Carbon::parse($pet->last_listening_date)->toDateString() === $todayDate;
-        $previousLevel = $pet->level;
+        // Ensure pet row exists before locking inside the transaction.
+        $this->getOrCreatePet($userId);
+
+        $previousLevel = 1;
         $expGained = 0;
         $coinsGained = 0;
-
-        if (! $sameDay) {
-            if (! $pet->last_listening_date) {
-                $pet->current_streak = 1;
-            } else {
-                $lastDate = Carbon::parse($pet->last_listening_date);
-                $diffDays = (int) round($lastDate->diffInDays($dateCarbon));
-
-                if ($diffDays <= 2) {
-                    $pet->current_streak += 1;
-                } else {
-                    $pet->current_streak = 1;
-                }
-            }
-
-            $pet->longest_streak = max($pet->longest_streak, $pet->current_streak);
-            $pet->last_listening_date = $todayDate;
-
-            // Daily listening base rewards
-            $expGained = (int) config('xpet.daily_listening_reward_exp', 50);
-            $baseCoins = (int) config('xpet.daily_listening_reward_coins', 25);
-            $levelCoinBonus = max(0, $pet->level - 1);
-            $coinsGained = $baseCoins + $levelCoinBonus;
-
-            // Weekly streak milestone bonus (+100 coins)
-            if ($pet->current_streak > 0 && $pet->current_streak % 7 === 0) {
-                $coinsGained += 100;
-            }
-
-            // 5-day streak milestone bonus (+100 EXP)
-            if ($pet->current_streak > 0 && $pet->current_streak % 5 === 0) {
-                $expGained += 100;
-            }
-
-            if ($coinsGained > 0) {
-                $refId = "xpet:streak:bonus:{$userId}:{$todayDate}";
-                $this->currencyService->credit(
-                    userId: $userId,
-                    amount: $coinsGained,
-                    type: 'xpet_level_bonus',
-                    source: 'xpet_daily_listening_streak',
-                    referenceId: $refId,
-                    metadata: ['streak' => $pet->current_streak, 'coins' => $coinsGained]
-                );
-            }
-
-            if ($expGained > 0) {
-                $pet->total_exp += $expGained;
-            }
-            $pet->level = XPet::calculateLevel($pet->total_exp);
-            $pet->save();
-        }
-
-        // Check organic evolution on non-duplicate day
         $evolutionResult = null;
-        if (! $sameDay) {
-            $evolutionResult = $this->growthService->checkDailyEvolution($pet);
-        }
+        $currentStreak = 0;
+        $newLevel = 1;
+
+        DB::transaction(function () use (
+            $userId,
+            $dateCarbon,
+            $todayDate,
+            &$previousLevel,
+            &$expGained,
+            &$coinsGained,
+            &$evolutionResult,
+            &$currentStreak,
+            &$newLevel
+        ): void {
+            /** @var XPet $pet */
+            $pet = XPet::where('user_id', $userId)->lockForUpdate()->firstOrFail();
+
+            $sameDay = $pet->last_listening_date && Carbon::parse($pet->last_listening_date)->toDateString() === $todayDate;
+            $previousLevel = $pet->level;
+
+            if (! $sameDay) {
+                if (! $pet->last_listening_date) {
+                    $pet->current_streak = 1;
+                } else {
+                    $lastDate = Carbon::parse($pet->last_listening_date);
+                    $diffDays = (int) round($lastDate->diffInDays($dateCarbon));
+
+                    if ($diffDays <= 2) {
+                        $pet->current_streak += 1;
+                    } else {
+                        $pet->current_streak = 1;
+                    }
+                }
+
+                $pet->longest_streak = max($pet->longest_streak, $pet->current_streak);
+                $pet->last_listening_date = $todayDate;
+
+                // Daily listening base rewards
+                $expGained = (int) config('xpet.daily_listening_reward_exp', 50);
+                $baseCoins = (int) config('xpet.daily_listening_reward_coins', 25);
+                $levelCoinBonus = max(0, $pet->level - 1);
+                $coinsGained = $baseCoins + $levelCoinBonus;
+
+                // Weekly streak milestone bonus (+100 coins)
+                if ($pet->current_streak > 0 && $pet->current_streak % 7 === 0) {
+                    $coinsGained += 100;
+                }
+
+                // 5-day streak milestone bonus (+100 EXP)
+                if ($pet->current_streak > 0 && $pet->current_streak % 5 === 0) {
+                    $expGained += 100;
+                }
+
+                if ($coinsGained > 0) {
+                    $refId = "xpet:streak:bonus:{$userId}:{$todayDate}";
+                    $this->currencyService->credit(
+                        userId: $userId,
+                        amount: $coinsGained,
+                        type: 'xpet_level_bonus',
+                        source: 'xpet_daily_listening_streak',
+                        referenceId: $refId,
+                        metadata: ['streak' => $pet->current_streak, 'coins' => $coinsGained]
+                    );
+                }
+
+                if ($expGained > 0) {
+                    $pet->total_exp += $expGained;
+                }
+                $pet->level = XPet::calculateLevel($pet->total_exp);
+                $pet->save();
+
+                // Check organic evolution on non-duplicate day
+                $evolutionResult = $this->growthService->checkDailyEvolution($pet);
+            }
+
+            $currentStreak = $pet->current_streak;
+            $newLevel = $pet->level;
+        });
 
         $evolved = $evolutionResult !== null && $evolutionResult['evolved'];
 
@@ -200,10 +227,10 @@ class XPetService
             'pet' => $this->getPetData($userId),
             'exp_gained' => $expGained,
             'coins_gained' => $coinsGained,
-            'leveled_up' => $pet->level > $previousLevel,
+            'leveled_up' => $newLevel > $previousLevel,
             'evolved' => $evolved,
             'evolution' => $evolutionResult,
-            'current_streak' => $pet->current_streak,
+            'current_streak' => $currentStreak,
         ];
     }
 
@@ -215,22 +242,31 @@ class XPetService
     public function interact(int $userId): array
     {
         $this->assertEnabled();
-        $pet = $this->getOrCreatePet($userId);
+        $this->getOrCreatePet($userId);
+
         $expGained = 0;
+        $quote = 'Vibing to the rhythm with you! 🎧';
 
-        if (! $pet->last_interaction_at || ! Carbon::parse($pet->last_interaction_at)->isToday()) {
-            $expGained = (int) config('xpet.daily_interaction_exp', 10);
-            $pet->total_exp += $expGained;
-            $pet->level = XPet::calculateLevel($pet->total_exp);
-        }
+        DB::transaction(function () use ($userId, &$expGained, &$quote): void {
+            /** @var XPet $pet */
+            $pet = XPet::where('user_id', $userId)->lockForUpdate()->firstOrFail();
 
-        $pet->last_interaction_at = now();
-        $pet->save();
+            if (! $pet->last_interaction_at || ! Carbon::parse($pet->last_interaction_at)->isToday()) {
+                $expGained = (int) config('xpet.daily_interaction_exp', 10);
+                $pet->total_exp += $expGained;
+                $pet->level = XPet::calculateLevel($pet->total_exp);
+            }
+
+            $pet->last_interaction_at = now();
+            $pet->save();
+
+            $quote = $pet->custom_bubble ?: 'Vibing to the rhythm with you! 🎧';
+        });
 
         return [
             'pet' => $this->getPetData($userId),
             'exp_gained' => $expGained,
-            'quote' => $pet->custom_bubble ?: 'Vibing to the rhythm with you! 🎧',
+            'quote' => $quote,
         ];
     }
 
@@ -251,8 +287,11 @@ class XPetService
             throw new \RuntimeException('Unknown cosmetic item.');
         }
 
+        $this->getOrCreatePet($userId);
+
         return DB::transaction(function () use ($userId, $itemType, $itemKey) {
-            $pet = $this->getOrCreatePet($userId);
+            /** @var XPet $pet */
+            $pet = XPet::where('user_id', $userId)->lockForUpdate()->firstOrFail();
 
             $item = XPetItem::where('type', $itemType)
                 ->where(function ($q) use ($itemKey) {
@@ -458,6 +497,8 @@ class XPetService
             ->limit(50)
             ->get();
 
+        $parsedHonorTitles = XPet::resolveHonorTitlesConfig();
+
         $result = [];
         foreach ($pets as $pet) {
             $user = $pet->user;
@@ -473,7 +514,7 @@ class XPetService
                 'custom_bubble' => $pet->custom_bubble,
                 'stage' => $pet->stage,
                 'level' => $pet->level,
-                'honor_title' => $pet->honor_title,
+                'honor_title' => $pet->resolveHonorTitle($parsedHonorTitles),
                 'flame_tier' => $pet->flame_tier,
                 'current_streak' => $pet->current_streak,
                 'outfits' => $pet->outfits,

@@ -295,18 +295,6 @@ parameters:
 			path: modules/Radio/Actions/BuildStationProfileAction.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: modules/Radio/Actions/BuildStationProfileAction.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: modules/Radio/Actions/BuildStationProfileAction.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>listeners" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -403,12 +391,6 @@ parameters:
 			path: modules/Radio/Http/Controllers/Admin/StationImportExportController.php
 
 		-
-			message: '#^Argument of an invalid type array\<int, \(array\<int, Illuminate\\Http\\UploadedFile\>\|Illuminate\\Http\\UploadedFile\|null\)\>\|Illuminate\\Http\\UploadedFile supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: modules/Radio/Http/Controllers/Admin/StationLyricsController.php
-
-		-
 			message: '#^Possibly invalid array key type float\|int\.$#'
 			identifier: offsetAccess.invalidOffset
 			count: 1
@@ -433,19 +415,7 @@ parameters:
 			path: modules/Radio/Http/Controllers/Front/MetadataController.php
 
 		-
-			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
-			identifier: greater.alwaysFalse
-			count: 1
-			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php
-
-		-
 			message: '#^Parameter \#1 \$path of function pathinfo expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php
-
-		-
-			message: '#^Parameter \#2 \$default of static method App\\Models\\Setting\:\:get\(\) expects string\|null, false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: modules/Radio/Http/Controllers/Front/StreamProxyController.php

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::redirect('settings', '/admin/settings/general');
 
-    Route::resource('users', UserController::class);
+    Route::resource('users', UserController::class)->except(['show']);
 
     Route::get('inquiries', [InquiryController::class, 'index'])->name('inquiries.index');
     Route::patch('inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');

@@ -11,6 +11,7 @@ import {
 } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -502,27 +503,9 @@ function healthDot(status: string) {
         </div>
 
         <!-- Pagination -->
-        <div
+        <AdminTablePagination
             v-if="stations.meta && stations.meta.last_page > 1"
-            class="flex justify-center gap-2"
-        >
-            <Component
-                :is="link.url ? Link : 'span'"
-                v-for="link in stations.meta.links"
-                :key="link.label"
-                :href="link.url || '#'"
-                class="rounded px-3 py-1.5 text-sm transition-colors"
-                :class="{
-                    'bg-primary font-semibold text-primary-foreground':
-                        link.active,
-                    'text-muted-foreground hover:bg-muted':
-                        !link.active && link.url,
-                    'cursor-not-allowed text-muted-foreground opacity-50':
-                        !link.url,
-                }"
-            >
-                <span v-html="link.label" />
-            </Component>
-        </div>
+            :links="stations.meta.links"
+        />
     </div>
 </template>

@@ -19,27 +19,32 @@ class XLocalListeningValidationService
      */
     public function startSession(User $user, int $stationId): XLocalListeningSession
     {
-        // Enforce 1 active reward-eligible session per user
-        XLocalListeningSession::where('user_id', $user->id)
-            ->where('status', XLocalListeningSession::STATUS_ACTIVE)
-            ->update([
-                'status' => XLocalListeningSession::STATUS_COMPLETED,
-                'ended_at' => now(),
+        return DB::transaction(function () use ($user, $stationId): XLocalListeningSession {
+            // Enforce 1 active reward-eligible session per user
+            $closedCount = XLocalListeningSession::where('user_id', $user->id)
+                ->where('status', XLocalListeningSession::STATUS_ACTIVE)
+                ->lockForUpdate()
+                ->update([
+                    'status' => XLocalListeningSession::STATUS_COMPLETED,
+                    'ended_at' => now(),
+                ]);
+
+            // Only count sessions that actually ended here.
+            if ($closedCount > 0) {
+                $this->incrementSessionCount($user, $closedCount);
+            }
+
+            return XLocalListeningSession::create([
+                'user_id' => $user->id,
+                'station_id' => $stationId,
+                'status' => XLocalListeningSession::STATUS_ACTIVE,
+                'started_at' => now(),
+                'last_heartbeat_at' => now(),
+                'sequence_number' => 0,
+                'eligible_seconds' => 0,
+                'rewarded_seconds' => 0,
             ]);
-
-        // The previous active session ended here — count it.
-        $this->incrementSessionCount($user);
-
-        return XLocalListeningSession::create([
-            'user_id' => $user->id,
-            'station_id' => $stationId,
-            'status' => XLocalListeningSession::STATUS_ACTIVE,
-            'started_at' => now(),
-            'last_heartbeat_at' => now(),
-            'sequence_number' => 0,
-            'eligible_seconds' => 0,
-            'rewarded_seconds' => 0,
-        ]);
+        });
     }
 
     /**
@@ -141,18 +146,21 @@ class XLocalListeningValidationService
      */
     public function pauseSession(User $user, string $sessionId): ?XLocalListeningSession
     {
-        $session = XLocalListeningSession::where('id', $sessionId)
-            ->where('user_id', $user->id)
-            ->first();
+        return DB::transaction(function () use ($user, $sessionId): ?XLocalListeningSession {
+            $session = XLocalListeningSession::where('id', $sessionId)
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($session && $session->status === XLocalListeningSession::STATUS_ACTIVE) {
-            $session->update([
-                'status' => XLocalListeningSession::STATUS_PAUSED,
-                'last_heartbeat_at' => now(),
-            ]);
-        }
+            if ($session && $session->status === XLocalListeningSession::STATUS_ACTIVE) {
+                $session->update([
+                    'status' => XLocalListeningSession::STATUS_PAUSED,
+                    'last_heartbeat_at' => now(),
+                ]);
+            }
 
-        return $session;
+            return $session;
+        });
     }
 
     /**
@@ -160,27 +168,34 @@ class XLocalListeningValidationService
      */
     public function stopSession(User $user, string $sessionId): ?XLocalListeningSession
     {
-        $session = XLocalListeningSession::where('id', $sessionId)
-            ->where('user_id', $user->id)
-            ->first();
+        return DB::transaction(function () use ($user, $sessionId): ?XLocalListeningSession {
+            $session = XLocalListeningSession::where('id', $sessionId)
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($session && in_array($session->status, [XLocalListeningSession::STATUS_ACTIVE, XLocalListeningSession::STATUS_PAUSED], true)) {
-            $session->update([
-                'status' => XLocalListeningSession::STATUS_COMPLETED,
-                'ended_at' => now(),
-            ]);
+            if ($session && in_array($session->status, [XLocalListeningSession::STATUS_ACTIVE, XLocalListeningSession::STATUS_PAUSED], true)) {
+                $session->update([
+                    'status' => XLocalListeningSession::STATUS_COMPLETED,
+                    'ended_at' => now(),
+                ]);
 
-            $this->incrementSessionCount($user);
-        }
+                $this->incrementSessionCount($user);
+            }
 
-        return $session;
+            return $session;
+        });
     }
 
     /**
-     * Count every ended session in the user's listening stats.
+     * Count ended sessions in the user's listening stats.
      */
-    protected function incrementSessionCount(User $user): void
+    protected function incrementSessionCount(User $user, int $count = 1): void
     {
+        if ($count <= 0) {
+            return;
+        }
+
         XLocalUserListeningStat::firstOrCreate(
             ['user_id' => $user->id],
             [
@@ -190,6 +205,6 @@ class XLocalListeningValidationService
                 'unique_stations_count' => 0,
                 'current_streak_days' => 0,
             ]
-        )->increment('total_sessions');
+        )->increment('total_sessions', $count);
     }
 }

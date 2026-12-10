@@ -4,6 +4,7 @@ namespace Modules\Reward\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -112,10 +113,24 @@ class XLocalRewardLedgerController extends Controller
                 ],
             ]);
 
-            $balance = XLocalUserRewardBalance::firstOrCreate(
-                ['user_id' => $userId],
-                ['points' => 0, 'xp' => 0, 'level' => 1, 'coins' => 0]
-            );
+            try {
+                /** @var XLocalUserRewardBalance $balance */
+                $balance = XLocalUserRewardBalance::where('user_id', $userId)
+                    ->lockForUpdate()
+                    ->firstOrCreate(
+                        ['user_id' => $userId],
+                        ['points' => 0, 'xp' => 0, 'level' => 1, 'coins' => 0]
+                    );
+            } catch (QueryException $e) {
+                if ($e->getCode() !== '23000') {
+                    throw $e;
+                }
+
+                /** @var XLocalUserRewardBalance $balance */
+                $balance = XLocalUserRewardBalance::where('user_id', $userId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
 
             if ($currency === XLocalRewardEvent::CURRENCY_POINTS) {
                 $newPoints = max(0, $balance->points + $amount);

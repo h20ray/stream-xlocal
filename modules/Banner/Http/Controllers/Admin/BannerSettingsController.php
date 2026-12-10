@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -42,6 +43,12 @@ class BannerSettingsController extends Controller
     {
         Gate::authorize('banner.manage');
 
+        foreach (['banner_enabled', 'banner_show_indicators', 'banner_show_arrows'] as $boolKey) {
+            if ($request->has($boolKey)) {
+                $request->merge([$boolKey => $request->boolean($boolKey)]);
+            }
+        }
+
         $validated = $request->validate([
             'banner_autoplay_interval_ms' => ['required', 'integer', 'min:1000', 'max:30000'],
             'banner_transition' => ['required', 'string', 'in:fade,slide'],
@@ -52,9 +59,12 @@ class BannerSettingsController extends Controller
 
         Setting::set('banner_autoplay_interval_ms', (string) $validated['banner_autoplay_interval_ms']);
         Setting::set('banner_transition', $validated['banner_transition']);
-        Setting::set('banner_enabled', $validated['banner_enabled'] ? 'true' : 'false');
-        Setting::set('banner_show_indicators', $validated['banner_show_indicators'] ? 'true' : 'false');
-        Setting::set('banner_show_arrows', $validated['banner_show_arrows'] ? 'true' : 'false');
+        Setting::set('banner_enabled', $request->boolean('banner_enabled') ? 'true' : 'false');
+        Setting::set('banner_show_indicators', $request->boolean('banner_show_indicators') ? 'true' : 'false');
+        Setting::set('banner_show_arrows', $request->boolean('banner_show_arrows') ? 'true' : 'false');
+
+        Cache::forget('banners.home');
+        Cache::forget('banners.discover');
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('banner.settings.saved')]);
 

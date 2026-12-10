@@ -135,20 +135,6 @@
         "title": "Booster Pack Shop",
         "view_binder": "View Binder"
     },
-    "summary": {
-        "booster_pack_name": "Booster Pack",
-        "change_booster": "Change Booster",
-        "collection_updated": "Collection updated",
-        "from_pack": "From {name}",
-        "god_pack_pull": "LEGENDARY GOD PACK PULL!",
-        "new_cards_added": "+{count} New {name} Added",
-        "new_cards_singular": "Card",
-        "new_cards_plural": "Cards",
-        "open_another": "Open Another",
-        "pack_summary": "Pack Summary",
-        "ultra_rare_pull": "Ultra Rare Secret Pull!",
-        "view_binder": "View Binder"
-    },
     "purchase": {
         "balance_after": "Balance After:",
         "balance_your": "Your Balance:",
@@ -158,9 +144,23 @@
         "description": "Confirm your purchase to unwrap this booster pack.",
         "insufficient": "⚠️ You don't have enough PokéCoins for this pack.",
         "pack_price": "Pack Price:",
-        "pokedex_coins": "{count} Coins",
         "pokecoins": "{count} PokéCoins",
+        "pokedex_coins": "{count} Coins",
         "set_owned": "{pct}% Set Owned",
         "title": "Purchase Booster Pack"
+    },
+    "summary": {
+        "booster_pack_name": "Booster Pack",
+        "change_booster": "Change Booster",
+        "collection_updated": "Collection updated",
+        "from_pack": "From {name}",
+        "god_pack_pull": "LEGENDARY GOD PACK PULL!",
+        "new_cards_added": "+{count} New {name} Added",
+        "new_cards_plural": "Cards",
+        "new_cards_singular": "Card",
+        "open_another": "Open Another",
+        "pack_summary": "Pack Summary",
+        "ultra_rare_pull": "Ultra Rare Secret Pull!",
+        "view_binder": "View Binder"
     }
 }

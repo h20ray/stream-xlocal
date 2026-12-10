@@ -30,6 +30,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Installation State
+    |--------------------------------------------------------------------------
+    |
+    | Set APP_INSTALLED=true in production .env so the setup wizard remains
+    | locked even if storage/installed is absent after a fresh deployment.
+    | When null (unset), RedirectIfNotInstalled falls back to storage/installed.
+    |
+    */
+
+    'installed' => env('APP_INSTALLED') !== null
+        ? filter_var(env('APP_INSTALLED'), FILTER_VALIDATE_BOOLEAN)
+        : null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Reverse Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated list of reverse-proxy IPs (or '*' only when every
+    | upstream hop overwrites X-Forwarded-*). Defaults to loopback for
+    | Plesk Nginx -> Apache/PHP-FPM deployments.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------
     |

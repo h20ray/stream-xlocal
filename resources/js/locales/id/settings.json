@@ -7,8 +7,31 @@
         "system": "Sistem",
         "title": "Tampilan"
     },
+    "delete_account": {
+        "button": "Hapus akun",
+        "cancel": "Batal",
+        "confirm_description": "Setelah akun Anda dihapus, semua sumber daya dan datanya akan dihapus secara permanen. Harap masukkan kata sandi Anda untuk mengonfirmasi bahwa Anda ingin menghapus akun secara permanen.",
+        "confirm_title": "Apakah Anda yakin ingin menghapus akun Anda?",
+        "description": "Hapus akun Anda beserta seluruh sumber dayanya",
+        "password_label": "Kata sandi",
+        "password_placeholder": "Kata sandi",
+        "title": "Hapus akun",
+        "warning_description": "Harap berhati-hati, tindakan ini tidak dapat dibatalkan.",
+        "warning_title": "Peringatan"
+    },
     "description": "Kelola profil dan pengaturan akun Anda",
     "general": {
+        "analytics": {
+            "domain": "Domain situs Plausible",
+            "domain_placeholder": "xlocal.id",
+            "measurement_id": "ID pengukuran GA4",
+            "provider": "Penyedia analitik",
+            "provider_ga4": "Google Analytics 4",
+            "provider_hint": "Hanya dimuat setelah pengunjung menerima cookie di banner persetujuan.",
+            "provider_none": "Nonaktif",
+            "provider_plausible": "Plausible Analytics",
+            "title": "Analitik"
+        },
         "crop_apply": "Terapkan Pangkas",
         "crop_description": "Sesuaikan area pangkas untuk memilih bagian persegi dari gambar Anda untuk favicon.",
         "crop_no_image": "Tidak ada gambar dipilih",
@@ -16,12 +39,12 @@
         "current_icon": "Ikon saat ini",
         "date_format": "Format Tanggal",
         "date_formats": {
-            "F_j_Y": "Juli 15, 2026 — F j, Y",
-            "Y_m_d": "2026-07-15 — Y-m-d (ISO)",
             "d_m_Y": "15/07/2026 — d/m/Y",
             "d_m_Y_dot": "15.07.2026 — d.m.Y",
+            "F_j_Y": "Juli 15, 2026 — F j, Y",
             "j_F_Y": "15 Juli 2026 — j F Y",
-            "m_d_Y": "07/15/2026 — m/d/Y"
+            "m_d_Y": "07/15/2026 — m/d/Y",
+            "Y_m_d": "2026-07-15 — Y-m-d (ISO)"
         },
         "days": {
             "monday": "Senin",
@@ -34,17 +57,6 @@
         "icon_too_large": "Ikon situs tidak boleh lebih besar dari 2MB.",
         "locale_time": "Bahasa & Zona Waktu",
         "new_icon_preview": "Ikon baru (pratinjau)",
-        "analytics": {
-            "domain": "Domain situs Plausible",
-            "domain_placeholder": "xlocal.id",
-            "measurement_id": "ID pengukuran GA4",
-            "provider": "Penyedia analitik",
-            "provider_ga4": "Google Analytics 4",
-            "provider_hint": "Hanya dimuat setelah pengunjung menerima cookie di banner persetujuan.",
-            "provider_none": "Nonaktif",
-            "provider_plausible": "Plausible Analytics",
-            "title": "Analitik"
-        },
         "new_user_default_role": "Peran Bawaan Pengguna Baru",
         "restore_default": "Kembalikan bawaan",
         "save_success": "Pengaturan umum berhasil diperbarui.",
@@ -62,14 +74,28 @@
         "tagline_placeholder": "Deskripsi singkat situs Anda",
         "time_format": "Format Waktu",
         "time_formats": {
-            "H_i": "16:23 — H:i (24 Jam)",
-            "g_i_A": "4:23 PM — g:i A",
             "g_i_a": "4:23 pm — g:i a",
+            "g_i_A": "4:23 PM — g:i A",
+            "H_i": "16:23 — H:i (24 Jam)",
             "h_i_A": "04:23 PM — h:i A"
         },
         "timezone": "Zona Waktu",
         "title": "Pengaturan Umum",
         "week_starts_on": "Awal Minggu"
+    },
+    "passkeys": {
+        "add_button": "Tambah passkey",
+        "cancel": "Batal",
+        "description": "Kelola passkey Anda untuk masuk tanpa kata sandi",
+        "empty_description": "Tambahkan passkey untuk masuk tanpa kata sandi",
+        "empty_title": "Belum ada passkey",
+        "name_hint": "Nama membantu Anda mengenali passkey ini nanti.",
+        "name_label": "Nama passkey",
+        "name_placeholder": "mis., MacBook Pro, iPhone",
+        "not_supported": "Passkey tidak didukung di browser ini.",
+        "register_button": "Daftarkan passkey",
+        "registering": "Mendaftarkan...",
+        "title": "Passkey"
     },
     "password": {
         "description": "Perbarui kata sandi Anda",
@@ -222,5 +248,14 @@
         "save_success": "Pengaturan tema berhasil diperbarui.",
         "title": "Pengaturan Tema"
     },
-    "title": "Pengaturan"
+    "title": "Pengaturan",
+    "two_factor": {
+        "continue_setup": "Lanjutkan pengaturan",
+        "description": "Kelola pengaturan autentikasi dua faktor Anda",
+        "disable_button": "Nonaktifkan 2FA",
+        "disabled_info": "Saat Anda mengaktifkan autentikasi dua faktor, Anda akan diminta memasukkan PIN aman saat masuk. PIN ini dapat diperoleh dari aplikasi TOTP di ponsel Anda.",
+        "enable_button": "Aktifkan 2FA",
+        "enabled_info": "Anda akan diminta memasukkan PIN aman acak saat masuk, yang dapat diperoleh dari aplikasi TOTP di ponsel Anda.",
+        "title": "Autentikasi dua faktor"
+    }
 }

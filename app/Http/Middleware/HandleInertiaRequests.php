@@ -51,6 +51,10 @@ class HandleInertiaRequests extends Middleware
             'time_format' => 'H:i',
         ];
 
+        $pwaThemeColor = '#4f46e5';
+        $pwaIcon = asset('apple-touch-icon.png');
+        $pwaTitle = config('app.name', 'Stream xLocal');
+
         try {
             $siteSettings['site_title'] = Setting::get('site_title', config('app.name'));
             $siteSettings['site_icon'] = Setting::get('site_icon');
@@ -70,6 +74,10 @@ class HandleInertiaRequests extends Middleware
             $siteSettings['seo_default_og_image'] = Setting::get('radio_seo_default_og_image', '');
             $siteSettings['seo_meta_keywords'] = Setting::get('radio_seo_meta_keywords', 'radio, streaming, live');
             $siteSettings['radio_cs_whatsapp_number'] = Setting::get('radio_cs_whatsapp_number', config('radio.customer_support.whatsapp_number'));
+
+            $pwaThemeColor = Setting::get('pwa_theme_color', '#4f46e5');
+            $pwaIcon = Setting::get('pwa_icon') ?: $siteSettings['site_icon'] ?: asset('apple-touch-icon.png');
+            $pwaTitle = Setting::get('pwa_name') ?: $siteSettings['site_title'] ?: config('app.name', 'Stream xLocal');
         } catch (\Throwable) {
             // settings table not yet migrated
         }
@@ -119,9 +127,9 @@ class HandleInertiaRequests extends Middleware
             'siteSettings' => $siteSettings,
             'pwa' => [
                 'manifestUrl' => route('pwa.manifest'),
-                'themeColor' => Setting::get('pwa_theme_color', '#4f46e5'),
-                'icon' => Setting::get('pwa_icon') ?: Setting::get('site_icon') ?: asset('apple-touch-icon.png'),
-                'title' => Setting::get('pwa_name') ?: Setting::get('site_title', config('app.name', 'Stream xLocal')),
+                'themeColor' => $pwaThemeColor,
+                'icon' => $pwaIcon,
+                'title' => $pwaTitle,
             ],
         ];
     }

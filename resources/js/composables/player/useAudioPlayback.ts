@@ -374,13 +374,6 @@ export function useAudioPlayback() {
             recovery.resetRetryCount();
             recovery.releaseReconnect();
 
-            // Autoplay is now unlocked (a user gesture resumed the stream) —
-            // drop the transient autoplay-mute so audio can be heard again.
-            if (autoplayMuted) {
-                autoplayMuted = false;
-                applyVolume(state);
-            }
-
             const stallDurationMs = lastWaitingTimestamp
                 ? Math.round(performance.now() - lastWaitingTimestamp)
                 : null;
@@ -410,36 +403,9 @@ export function useAudioPlayback() {
                 }
             }
 
-            if (isStreamProxyDebug()) {
-                if (!initialPlayLogged) {
-                    initialPlayLogged = true;
-                    console.log(
-                        `[StreamProxy Advanced Debug] HTML5 'playing' event (initial start):`,
-                        {
-                            stationId: station.id,
-                            stationName: station.name,
-                            activeSrc: audio?.src,
-                            diagnostics: getAudioDiagnostics(audio),
-                        },
-                    );
-                } else {
-                    console.log(
-                        `[StreamProxy Advanced Debug] HTML5 'playing' event (resumed after ${stallDurationMs ?? 0}ms stall):`,
-                        {
-                            stationId: station.id,
-                            stationName: station.name,
-                            stallDurationMs,
-                            diagnostics: getAudioDiagnostics(audio),
-                        },
-                    );
-                }
-            }
-
             // The first `playing` event proves the stream produced audio at
             // least once. From here on a `waiting` that outlasts the 4s budget
-            // is a genuine mid-stream stall and arms the recovery timer. This
-            // is set OUTSIDE the isStreamProxyDebug() block above — the stall
-            // timer is the production recovery path, not a debug aid.
+            // is a genuine mid-stream stall and arms the recovery timer.
             initialPlayLogged = true;
 
             if (startLiveness && state.station) {
@@ -755,6 +721,9 @@ export function useAudioPlayback() {
 
     function setVolume(v: number, state: PlayerState): void {
         state.volume = Math.max(0, Math.min(1, v));
+
+        // Explicit volume interaction counts as a user gesture — lift transient autoplay-mute.
+        autoplayMuted = false;
 
         applyVolume(state);
     }

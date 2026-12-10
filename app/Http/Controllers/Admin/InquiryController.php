@@ -13,7 +13,11 @@ class InquiryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $type = in_array($request->string('type')->toString(), [Inquiry::TYPE_CONTACT, Inquiry::TYPE_PRO_REQUEST], true)
+        $type = in_array(
+            $request->string('type')->toString(),
+            [Inquiry::TYPE_CONTACT, Inquiry::TYPE_PRO_REQUEST, Inquiry::TYPE_STATION_SUBMISSION],
+            true
+        )
             ? $request->string('type')->toString()
             : null;
         $status = in_array($request->string('status')->toString(), [Inquiry::STATUS_NEW, Inquiry::STATUS_READ, Inquiry::STATUS_ARCHIVED], true)

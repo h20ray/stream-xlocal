@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Banner\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Modules\Banner\Http\Resources\BannerResource;
 use Modules\Banner\Models\Banner;
 use Modules\Banner\Models\BannerClickLog;
@@ -23,6 +25,10 @@ class BannerController extends Controller
 
         // Validate placement page key
         if (! in_array($page, ['home', 'discover'], true)) {
+            return response()->json(['data' => []]);
+        }
+
+        if (Setting::get('banner_enabled', 'true') !== 'true') {
             return response()->json(['data' => []]);
         }
 
@@ -55,13 +61,16 @@ class BannerController extends Controller
             $page = 'home';
         }
 
+        $userAgent = $request->userAgent();
+        $referer = $request->header('referer');
+
         // Log the click event
         BannerClickLog::create([
             'banner_id' => $banner->id,
             'page' => $page,
             'ip' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'referer' => $request->header('referer'),
+            'user_agent' => is_string($userAgent) ? Str::substr($userAgent, 0, 255) : null,
+            'referer' => is_string($referer) ? Str::substr($referer, 0, 255) : null,
             'clicked_at' => now(),
         ]);
 

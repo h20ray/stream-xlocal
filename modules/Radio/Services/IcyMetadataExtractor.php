@@ -9,12 +9,14 @@ class IcyMetadataExtractor
 {
     public function __construct(
         protected ?TrackSanitizer $sanitizer = null,
+        protected ?UrlSafetyGuard $urlSafety = null,
     ) {
         // TrackSanitizer has no constructor dependencies (it uses facades at
         // call time), so a plain `new` keeps this class constructible outside
         // the container — e.g. in a pure unit test — while Laravel still
         // auto-resolves it when injected.
         $this->sanitizer = $this->sanitizer ?? new TrackSanitizer;
+        $this->urlSafety = $this->urlSafety ?? new UrlSafetyGuard;
     }
 
     /**
@@ -29,6 +31,10 @@ class IcyMetadataExtractor
      */
     public function extractFromIcyStream(string $streamUrl): ?MetadataInfo
     {
+        if (! $this->urlSafety->isAllowed($streamUrl)) {
+            return null;
+        }
+
         $deadline = intdiv(hrtime(true), 1_000_000) + self::MAX_PROBE_MS;
 
         $opts = [
@@ -36,6 +42,7 @@ class IcyMetadataExtractor
                 'method' => 'GET',
                 'header' => "Icy-MetaData: 1\r\nUser-Agent: VLC/3.0.18",
                 'timeout' => 3,
+                'follow_location' => 0,
             ],
         ];
 
@@ -166,6 +173,10 @@ class IcyMetadataExtractor
             if ($meta['timed_out']) {
                 break;
             }
+        }
+
+        if (strlen($data) < $length) {
+            return null;
         }
 
         return $data;

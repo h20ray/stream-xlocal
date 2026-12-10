@@ -62,7 +62,7 @@ class GeneralSettingsTest extends TestCase
             ->post(route('admin.settings.general.update'), [
                 'site_title' => 'My Custom Site',
                 'tagline' => 'Best site ever',
-                'new_user_default_role' => UserRole::Admin->value,
+                'new_user_default_role' => UserRole::User->value,
                 'site_language' => 'id',
                 'timezone' => 'Asia/Makassar',
                 'date_format' => 'd/m/Y',
@@ -76,7 +76,7 @@ class GeneralSettingsTest extends TestCase
 
         $this->assertDatabaseHas('settings', ['key' => 'site_title', 'value' => 'My Custom Site']);
         $this->assertDatabaseHas('settings', ['key' => 'tagline', 'value' => 'Best site ever']);
-        $this->assertDatabaseHas('settings', ['key' => 'new_user_default_role', 'value' => 'admin']);
+        $this->assertDatabaseHas('settings', ['key' => 'new_user_default_role', 'value' => 'user']);
         $this->assertDatabaseHas('settings', ['key' => 'site_language', 'value' => 'id']);
         $this->assertDatabaseHas('settings', ['key' => 'timezone', 'value' => 'Asia/Makassar']);
         $this->assertDatabaseHas('settings', ['key' => 'date_format', 'value' => 'd/m/Y']);
@@ -233,5 +233,65 @@ class GeneralSettingsTest extends TestCase
             ]);
 
         $response->assertSessionHasErrors('site_icon');
+    }
+
+    public function test_non_super_admin_cannot_set_privileged_default_role(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        foreach ([UserRole::Admin->value, UserRole::SuperAdmin->value] as $role) {
+            $response = $this
+                ->actingAs($admin)
+                ->post(route('admin.settings.general.update'), [
+                    'site_title' => 'Test',
+                    'new_user_default_role' => $role,
+                    'site_language' => 'en',
+                    'timezone' => 'Asia/Jakarta',
+                    'date_format' => 'H:i',
+                    'time_format' => 'H:i',
+                    'week_starts_on' => 'Monday',
+                ]);
+
+            $response->assertSessionHasErrors('new_user_default_role');
+        }
+    }
+
+    public function test_super_admin_cannot_set_super_admin_as_default_role(): void
+    {
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+
+        $response = $this
+            ->actingAs($superAdmin)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::SuperAdmin->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'time_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+            ]);
+
+        $response->assertSessionHasErrors('new_user_default_role');
+    }
+
+    public function test_multipart_string_boolean_remove_site_icon_is_accepted(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $response = $this
+            ->actingAs($admin)
+            ->post(route('admin.settings.general.update'), [
+                'site_title' => 'Test',
+                'new_user_default_role' => UserRole::User->value,
+                'site_language' => 'en',
+                'timezone' => 'Asia/Jakarta',
+                'date_format' => 'H:i',
+                'time_format' => 'H:i',
+                'week_starts_on' => 'Monday',
+                'remove_site_icon' => 'false',
+            ]);
+
+        $response->assertSessionHasNoErrors();
     }
 }

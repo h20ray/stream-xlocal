@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\GeneralSettingsUpdateRequest;
 use App\Models\Setting;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -17,8 +18,12 @@ class GeneralSettingsController extends Controller
     /**
      * Show the admin general settings page.
      */
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
+        $availableRoles = $request->user()?->role === UserRole::SuperAdmin
+            ? array_values(array_filter(UserRole::cases(), fn (UserRole $role): bool => $role !== UserRole::SuperAdmin))
+            : [UserRole::User];
+
         return Inertia::render('admin/settings/General', [
             'settings' => [
                 'site_title' => Setting::get('site_title', config('app.name')),
@@ -39,7 +44,7 @@ class GeneralSettingsController extends Controller
             'roles' => array_map(fn (UserRole $role) => [
                 'name' => $role->name,
                 'value' => $role->value,
-            ], UserRole::cases()),
+            ], $availableRoles),
         ]);
     }
 
@@ -69,10 +74,10 @@ class GeneralSettingsController extends Controller
 
             if (! $stored) {
                 // Fall back to storing the original uploaded file when processing fails
-                $path = $request->file('site_icon')->storeAs('public', 'favicon.png');
+                $path = $request->file('site_icon')->storeAs('', 'favicon.png', 'public');
 
                 if ($path !== false) {
-                    Setting::set('site_icon', Storage::url($path));
+                    Setting::set('site_icon', Storage::disk('public')->url($path));
                 }
             }
         } elseif ($request->boolean('remove_site_icon')) {
@@ -96,9 +101,11 @@ class GeneralSettingsController extends Controller
             return;
         }
 
-        $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+        $oldPath = preg_match('#/?storage/(.+)$#', $oldIcon, $matches)
+            ? ltrim($matches[1], '/')
+            : ltrim(str_replace(Storage::url(''), '', $oldIcon), '/');
 
-        if (Storage::disk('public')->exists($oldPath)) {
+        if ($oldPath !== '' && ! str_contains($oldPath, '..') && Storage::disk('public')->exists($oldPath)) {
             Storage::disk('public')->delete($oldPath);
         }
     }

@@ -183,8 +183,34 @@ class TopChartService
             return $stale;
         }
 
-        // 3. Cold build fallback
-        return $this->warmCache($limit, true);
+        // 3. Cold build fallback — guard with cache lock to prevent stampedes
+        $lock = Cache::lock("radio.top_chart.warm_lock.{$limit}", 60);
+        if ($lock->get()) {
+            try {
+                // Re-check live cache in case another request just populated it
+                $fresh = Cache::get(self::liveCacheKey($limit));
+                if (is_array($fresh) && $fresh !== []) {
+                    /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $fresh */
+                    return $fresh;
+                }
+
+                return $this->warmCache($limit, true);
+            } finally {
+                $lock->release();
+            }
+        }
+
+        // Another worker is already building the cold chart; return stale or empty rather than stampeding.
+        $fallback = Cache::get(self::liveCacheKey($limit)) ?? Cache::get(self::staleCacheKey($limit));
+
+        if (is_array($fallback)) {
+            /** @var list<array{rank: int, title: string, artist: string, genre: string|null, artwork_url: string|null, play_count: int, movement: 'up'|'down'|'new'|'steady', movement_delta: int, preview_url: string|null, deep_links: array{spotify: string, apple_music: string, youtube_music: string}}> $list */
+            $list = array_values($fallback);
+
+            return $list;
+        }
+
+        return [];
     }
 
     /**

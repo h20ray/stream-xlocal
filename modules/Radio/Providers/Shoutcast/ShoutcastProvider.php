@@ -11,6 +11,7 @@ use Modules\Radio\DTO\ListenersInfo;
 use Modules\Radio\DTO\MetadataInfo;
 use Modules\Radio\DTO\StreamDetection;
 use Modules\Radio\Providers\Concerns\ProbesStreamHealth;
+use Modules\Radio\Services\Stream\StreamHealthCheck;
 use Modules\Radio\Services\Stream\StreamTypeDetector;
 
 class ShoutcastProvider implements ProviderContract
@@ -62,13 +63,7 @@ class ShoutcastProvider implements ProviderContract
      */
     public function validate(string $url): bool
     {
-        try {
-            $response = Http::timeout(3)->connectTimeout(2)->get($url);
-
-            return $response->successful();
-        } catch (\Throwable) {
-            return false;
-        }
+        return app(StreamHealthCheck::class)->check($url)['up'];
     }
 
     /**

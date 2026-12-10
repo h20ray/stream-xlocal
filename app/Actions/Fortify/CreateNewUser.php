@@ -26,11 +26,14 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
+        $defaultRoleValue = Setting::get('new_user_default_role', UserRole::User->value) ?? UserRole::User->value;
+        $role = UserRole::tryFrom($defaultRoleValue) ?? UserRole::User;
+
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
-            'role' => Setting::get('new_user_default_role', UserRole::User->value),
+            'role' => $role,
             'password_changed_at' => now(),
         ]);
     }

@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, setLayoutProps, useForm } from '@inertiajs/vue3';
 import { ShieldAlert } from '@lucide/vue';
+import { watchEffect } from 'vue';
+import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
-defineOptions({
-    layout: {
-        title: 'Change Your Password',
-        description: 'You must change the default password before continuing.',
-    },
+const { t } = useI18n();
+
+watchEffect(() => {
+    setLayoutProps({
+        title: t('auth.force_password_change.title'),
+        description: t('auth.force_password_change.description'),
+    });
 });
 
 const form = useForm({
@@ -26,7 +30,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Change Password Required" />
+    <Head :title="$t('auth.force_password_change.head_title')" />
 
     <div class="flex flex-col items-center gap-4">
         <div
@@ -37,15 +41,16 @@ function submit() {
 
         <div class="text-center">
             <p class="text-sm text-muted-foreground">
-                For security purposes, you must change your password before you
-                can access the application.
+                {{ $t('auth.force_password_change.notice') }}
             </p>
         </div>
     </div>
 
     <form @submit.prevent="submit" class="flex flex-col gap-6">
         <div class="grid gap-2">
-            <Label for="password">New Password</Label>
+            <Label for="password">{{
+                $t('auth.force_password_change.new_label')
+            }}</Label>
             <input
                 id="password"
                 v-model="form.password"
@@ -53,13 +58,15 @@ function submit() {
                 class="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
                 required
                 autocomplete="new-password"
-                placeholder="Enter a new password"
+                :placeholder="$t('auth.force_password_change.new_placeholder')"
             />
             <InputError :message="form.errors.password" />
         </div>
 
         <div class="grid gap-2">
-            <Label for="password_confirmation">Confirm Password</Label>
+            <Label for="password_confirmation">{{
+                $t('auth.force_password_change.confirm_label')
+            }}</Label>
             <input
                 id="password_confirmation"
                 v-model="form.password_confirmation"
@@ -67,13 +74,15 @@ function submit() {
                 class="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
                 required
                 autocomplete="new-password"
-                placeholder="Confirm new password"
+                :placeholder="
+                    $t('auth.force_password_change.confirm_placeholder')
+                "
             />
         </div>
 
         <Button type="submit" class="w-full" :disabled="form.processing">
             <Spinner v-if="form.processing" />
-            Change Password
+            {{ $t('auth.force_password_change.submit') }}
         </Button>
     </form>
 </template>

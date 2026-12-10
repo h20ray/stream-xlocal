@@ -85,11 +85,6 @@
         "updated": "Banner updated successfully.",
         "upload_image": "Upload Image"
     },
-    "slider": {
-        "go_to_slide": "Go to slide {n}",
-        "next": "Next banner",
-        "previous": "Previous banner"
-    },
     "settings": {
         "autoplay_interval": "Autoplay Interval (ms)",
         "autoplay_interval_desc": "Time in milliseconds between automatic slide transitions. Minimum 1000ms.",
@@ -107,5 +102,10 @@
         "transition_desc": "The animation used when switching between banner slides.",
         "transition_fade": "Fade",
         "transition_slide": "Slide"
+    },
+    "slider": {
+        "go_to_slide": "Go to slide {n}",
+        "next": "Next banner",
+        "previous": "Previous banner"
     }
 }

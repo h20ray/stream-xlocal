@@ -1,17 +1,31 @@
-const CACHE_NAME = 'stream-xlocal-cache-v2';
+const CACHE_NAME = 'stream-xlocal-cache-v3';
 const OFFLINE_URL = '/offline';
+const MAX_DYNAMIC_CACHE_ENTRIES = 100;
 
-const ASSETS_TO_CACHE = [
-    OFFLINE_URL,
-    '/favicon.svg',
-    '/manifest.json'
-];
+const ASSETS_TO_CACHE = [OFFLINE_URL, '/favicon.svg'];
+
+async function trimCache(cache, maxEntries) {
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) {
+        return;
+    }
+
+    const overflow = keys.length - maxEntries;
+    for (let i = 0; i < overflow; i++) {
+        const key = keys[i];
+        const pathname = new URL(key.url).pathname;
+        if (ASSETS_TO_CACHE.includes(pathname)) {
+            continue;
+        }
+        await cache.delete(key);
+    }
+}
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
             return cache.addAll(ASSETS_TO_CACHE);
-        })
+        }),
     );
     self.skipWaiting();
 });
@@ -24,9 +38,9 @@ self.addEventListener('activate', (event) => {
                     if (cacheName !== CACHE_NAME) {
                         return caches.delete(cacheName);
                     }
-                })
+                }),
             );
-        })
+        }),
     );
     self.clients.claim();
 });
@@ -44,6 +58,16 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(event.request.url);
 
+    // Never intercept cross-origin requests (external streams, artwork, CDNs, fonts)
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    // Never cache or intercept the service worker script itself
+    if (url.pathname === '/sw.js') {
+        return;
+    }
+
     // Skip streaming audio endpoints, live event streams, analytics/API requests, hot-reload servers, admin paths, and dynamic game/currency actions
     if (
         url.pathname.includes('/api/') ||
@@ -60,10 +84,37 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Network-first for manifest.json so admin PWA setting updates take effect immediately
+    if (url.pathname === '/manifest.json') {
+        event.respondWith(
+            fetch(event.request)
+                .then((response) => {
+                    if (response.status === 200) {
+                        const responseToCache = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => {
+                            cache.put(event.request, responseToCache);
+                        });
+                    }
+                    return response;
+                })
+                .catch(() =>
+                    caches.match(event.request).then(
+                        (cached) =>
+                            cached ||
+                            new Response('Service Unavailable', {
+                                status: 503,
+                                statusText: 'Service Unavailable',
+                            }),
+                    ),
+                ),
+        );
+        return;
+    }
+
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                // If response is successful, cache static assets
+                // If response is successful, cache same-origin static assets
                 const isStaticAsset =
                     url.pathname.startsWith('/build/') ||
                     url.pathname.startsWith('/fonts/') ||
@@ -77,8 +128,9 @@ self.addEventListener('fetch', (event) => {
 
                 if (response.status === 200 && isStaticAsset) {
                     const responseToCache = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(event.request, responseToCache);
+                    caches.open(CACHE_NAME).then(async (cache) => {
+                        await cache.put(event.request, responseToCache);
+                        await trimCache(cache, MAX_DYNAMIC_CACHE_ENTRIES);
                     });
                 }
                 return response;
@@ -91,19 +143,28 @@ self.addEventListener('fetch', (event) => {
                     }
 
                     // For page navigation requests, return the offline page or fallback HTML response
-                    if (event.request.mode === 'navigate' || event.request.headers.get('accept')?.includes('text/html')) {
-                        return caches.match(OFFLINE_URL).then((offlineResponse) => {
-                            return (
-                                offlineResponse ||
-                                new Response(
-                                    '<!DOCTYPE html><html><head><title>Offline</title></head><body><h1>Offline</h1><p>You are currently offline.</p></body></html>',
-                                    {
-                                        status: 503,
-                                        headers: { 'Content-Type': 'text/html' },
-                                    }
-                                )
-                            );
-                        });
+                    if (
+                        event.request.mode === 'navigate' ||
+                        event.request.headers
+                            .get('accept')
+                            ?.includes('text/html')
+                    ) {
+                        return caches
+                            .match(OFFLINE_URL)
+                            .then((offlineResponse) => {
+                                return (
+                                    offlineResponse ||
+                                    new Response(
+                                        '<!DOCTYPE html><html><head><title>Offline</title></head><body><h1>Offline</h1><p>You are currently offline.</p></body></html>',
+                                        {
+                                            status: 503,
+                                            headers: {
+                                                'Content-Type': 'text/html',
+                                            },
+                                        },
+                                    )
+                                );
+                            });
                     }
 
                     return new Response('Service Unavailable', {
@@ -111,6 +172,6 @@ self.addEventListener('fetch', (event) => {
                         statusText: 'Service Unavailable',
                     });
                 });
-            })
+            }),
     );
 });

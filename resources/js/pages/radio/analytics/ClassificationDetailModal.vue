@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { recategorize } from '@/routes/admin/radio/analytics';
 import ClassificationFilterBar from './ClassificationFilterBar.vue';
 import ClassificationTable from './ClassificationTable.vue';
 import TrackMergeDialog from './TrackMergeDialog.vue';
@@ -312,7 +313,7 @@ async function handleReclassify(item: Item, newType: string): Promise<void> {
                 ) as HTMLMetaElement
             )?.content || '';
 
-        const res = await fetch('/admin/radio/analytics/recategorize', {
+        const res = await fetch(recategorize.url(), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

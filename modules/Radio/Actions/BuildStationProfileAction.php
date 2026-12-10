@@ -22,11 +22,14 @@ class BuildStationProfileAction
      */
     public function handle(RadioStation $station, Request $request): array
     {
-        $gallery = $station->galleryImages->map(fn ($img) => [
-            'id' => $img->id,
-            'url' => $img->url,
-            'alt' => $img->alt ?? $station->name,
-        ])->values()->toArray();
+        $gallery = [];
+        foreach ($station->galleryImages as $img) {
+            $gallery[] = [
+                'id' => $img->id,
+                'url' => $img->url,
+                'alt' => $img->alt ?? $station->name,
+            ];
+        }
 
         $name = $station->name;
         $city = $station->city;

@@ -48,6 +48,12 @@ class PwaSettingsController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        if ($request->has('remove_pwa_icon')) {
+            $request->merge([
+                'remove_pwa_icon' => $request->boolean('remove_pwa_icon'),
+            ]);
+        }
+
         $validated = $request->validate([
             'pwa_name' => ['required', 'string', 'max:255'],
             'pwa_short_name' => ['required', 'string', 'max:255'],
@@ -67,10 +73,10 @@ class PwaSettingsController extends Controller
         if ($request->hasFile('pwa_icon')) {
             $this->deleteOldPwaIcon();
 
-            $path = $request->file('pwa_icon')->storeAs('public', 'pwa_icon.png');
+            $path = $request->file('pwa_icon')->storeAs('', 'pwa_icon.png', 'public');
 
             if ($path !== false) {
-                Setting::set('pwa_icon', Storage::url($path));
+                Setting::set('pwa_icon', Storage::disk('public')->url($path));
             }
         } elseif ($request->boolean('remove_pwa_icon')) {
             $this->deleteOldPwaIcon();
@@ -96,9 +102,11 @@ class PwaSettingsController extends Controller
             return;
         }
 
-        $oldPath = str_replace(Storage::url(''), '', $oldIcon);
+        $oldPath = preg_match('#/?storage/(.+)$#', $oldIcon, $matches)
+            ? ltrim($matches[1], '/')
+            : ltrim(str_replace(Storage::url(''), '', $oldIcon), '/');
 
-        if (Storage::disk('public')->exists($oldPath)) {
+        if ($oldPath !== '' && ! str_contains($oldPath, '..') && Storage::disk('public')->exists($oldPath)) {
             Storage::disk('public')->delete($oldPath);
         }
     }
