@@ -6,6 +6,7 @@ use App\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Modules\News\Services\Public\StationLatestNews;
 use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioNetwork;
@@ -14,7 +15,8 @@ use Modules\Radio\Models\RadioStation;
 class BuildStationProfileAction
 {
     /**
-     * Build the station profile page props (gallery, related stations, follow state).
+     * Build the station profile page props (gallery, related stations, follow
+     * state, latest newsroom posts).
      *
      * Caller should eager-load these relations before passing the model:
      *   - metadataCache, activePromotions, galleryImages, taxonomies, category
@@ -179,6 +181,7 @@ class BuildStationProfileAction
             'isFollowing' => $isFollowing,
             'editUrl' => $editUrl,
             'stationPwa' => $stationPwa,
+            'latestNews' => app(StationLatestNews::class)->forStation($station),
         ];
     }
 

@@ -12,8 +12,10 @@ import {
 } from '@/lib/andoruColorSystem';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 import type { SocialLink } from '@/types';
+import type { StationLatestNewsData } from './news/types';
 import StationGalleryGrid from './station/components/StationGalleryGrid.vue';
 import StationHeroHeader from './station/components/StationHeroHeader.vue';
+import StationLatestNews from './station/components/StationLatestNews.vue';
 import StationNetworkGrid from './station/components/StationNetworkGrid.vue';
 import StationRelatedGrid from './station/components/StationRelatedGrid.vue';
 import StationSocialBar from './station/components/StationSocialBar.vue';
@@ -33,10 +35,12 @@ const props = withDefaults(
         isFollowing: boolean;
         editUrl: string | null;
         isLoading?: boolean;
+        latestNews?: StationLatestNewsData | null;
     }>(),
     {
         network: null,
         isLoading: false,
+        latestNews: null,
     },
 );
 
@@ -385,6 +389,11 @@ function handleRequestClick(): void {
                                 </div>
                             </Card>
                         </section>
+
+                        <StationLatestNews
+                            v-if="latestNews && latestNews.posts.length"
+                            :news="latestNews"
+                        />
 
                         <StationGalleryGrid
                             v-if="gallery.length"

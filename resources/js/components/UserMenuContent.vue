@@ -6,6 +6,7 @@ import {
     LogOut,
     Monitor,
     Moon,
+    Newspaper,
     Settings,
     Star,
     Sun,
@@ -28,6 +29,7 @@ import { useProfile } from '@/composables/useProfile';
 import { i18n, setLocale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import type { Locale } from '@/lib/i18n';
 import { logout } from '@/routes';
+import { home as newsroomHome } from '@/routes/partner/news';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
 
@@ -46,6 +48,13 @@ const isRewardPluginEnabled = computed(
 );
 
 const { profile, profileUrl } = useProfile();
+
+// Shared by NewsServiceProvider: newsrooms this user can write for.
+const hasNewsroom = computed(
+    () =>
+        ((page.props.newsroomStations as unknown[] | undefined) ?? []).length >
+        0,
+);
 
 const localeLabels: Record<Locale, string> = {
     en: 'English',
@@ -116,6 +125,15 @@ defineProps<Props>();
             >
                 <Star class="mr-2 h-4 w-4" />
                 {{ $t('rewards.nav.my_rewards') }}
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="hasNewsroom" :as-child="true">
+            <Link
+                class="flex w-full cursor-pointer items-center"
+                :href="newsroomHome()"
+            >
+                <Newspaper class="mr-2 h-4 w-4" />
+                {{ $t('news_admin.nav.menu_link') }}
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">

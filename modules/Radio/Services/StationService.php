@@ -130,6 +130,15 @@ class StationService
             }
         }
 
+        // The admin station form rebuilds settings_json from its own fields.
+        // Keep the newsroom settings (managed by the News module) when the
+        // incoming payload does not carry them.
+        if (isset($data['settings_json']) && is_array($data['settings_json'])
+            && ! array_key_exists('newsroom', $data['settings_json'])
+            && isset($station->settings_json['newsroom'])) {
+            $data['settings_json']['newsroom'] = $station->settings_json['newsroom'];
+        }
+
         $oldValues = $station->only(['name', 'stream_url', 'provider', 'status', 'settings_json']);
 
         $fillable = (new RadioStation)->getFillable();
