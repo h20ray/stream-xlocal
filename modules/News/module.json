@@ -1,0 +1,7 @@
+{
+    "name": "News",
+    "version": "1.0.0",
+    "description": "Per-station Newsroom for Pro stations: posts, categories, tags, newsroom roles and the WordPress importer.",
+    "providers": ["Modules\\News\\Providers\\NewsServiceProvider"],
+    "dependencies": ["Radio"]
+}

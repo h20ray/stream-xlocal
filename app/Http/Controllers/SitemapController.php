@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Modules\News\Services\Public\NewsSitemapBuilder;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Analytics\TopChartService;
 
@@ -17,7 +18,7 @@ class SitemapController extends Controller
     /**
      * Display the main sitemap index.
      */
-    public function index(): Response
+    public function index(NewsSitemapBuilder $newsSitemaps): Response
     {
         $appUrl = SeoService::getAuthoritativeAppUrl();
 
@@ -42,6 +43,14 @@ class SitemapController extends Controller
         $xml .= '    <loc>'.htmlspecialchars($appUrl.'/sitemap-stations.xml', ENT_XML1).'</loc>'.PHP_EOL;
         $xml .= '    <lastmod>'.$latestStationDate.'</lastmod>'.PHP_EOL;
         $xml .= '  </sitemap>'.PHP_EOL;
+
+        // One news sitemap per station whose newsroom is available.
+        foreach ($newsSitemaps->indexEntries() as $entry) {
+            $xml .= '  <sitemap>'.PHP_EOL;
+            $xml .= '    <loc>'.htmlspecialchars($entry['loc'], ENT_XML1).'</loc>'.PHP_EOL;
+            $xml .= '    <lastmod>'.$entry['lastmod'].'</lastmod>'.PHP_EOL;
+            $xml .= '  </sitemap>'.PHP_EOL;
+        }
 
         $xml .= '</sitemapindex>';
 
