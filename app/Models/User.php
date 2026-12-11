@@ -87,6 +87,19 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Stations where this user has a newsroom role (radio_station_user.newsroom_role).
+     *
+     * @return BelongsToMany<RadioStation, $this>
+     */
+    public function newsroomStations(): BelongsToMany
+    {
+        return $this->belongsToMany(RadioStation::class, 'radio_station_user', 'user_id', 'station_id')
+            ->wherePivotNotNull('newsroom_role')
+            ->withPivot('role', 'newsroom_role')
+            ->withTimestamps();
+    }
+
+    /**
      * Whether this user may manage radio analytics (re-categorization, merging).
      *
      * Single source of truth shared by the radio-manager middleware and the

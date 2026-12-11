@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Modules\News\Enums\NewsroomRole;
 
 /**
  * @property int $id
@@ -245,6 +246,41 @@ class RadioStation extends Model
             ->wherePivot('role', 'manager')
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * Users with a newsroom role on this station (radio_station_user.newsroom_role).
+     *
+     * Rows are shared with managers(): to revoke only newsroom access use
+     * updateExistingPivot($userId, ['newsroom_role' => null]); detaching here
+     * would also remove the user's manager row. New rows get the pivot's
+     * default `role` ('viewer'), which grants no station-manager access.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function newsroomMembers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'radio_station_user', 'station_id', 'user_id')
+            ->wherePivotNotNull('newsroom_role')
+            ->withPivot('role', 'newsroom_role')
+            ->withTimestamps();
+    }
+
+    /**
+     * The user's newsroom role on this station. The station owner
+     * (radio_stations.user_id) is always Owner.
+     */
+    public function newsroomRoleFor(User $user): ?NewsroomRole
+    {
+        if ($this->user_id !== null && $this->user_id === $user->id) {
+            return NewsroomRole::Owner;
+        }
+
+        $role = $this->newsroomMembers()
+            ->where('users.id', $user->id)
+            ->value('radio_station_user.newsroom_role');
+
+        return is_string($role) ? NewsroomRole::tryFrom($role) : null;
     }
 
     /**

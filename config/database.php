@@ -84,6 +84,26 @@ return [
             ]) : [],
         ],
 
+        /*
+         * Read-only legacy WordPress database used by `news:import-wordpress`
+         * (e.g. the USM Jaya mirror `wp_usmjaya`). Never written to.
+         */
+        'wp_legacy' => [
+            'driver' => env('WP_LEGACY_DB_DRIVER', 'mariadb'),
+            'host' => env('WP_LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('WP_LEGACY_DB_PORT', '3306'),
+            'database' => env('WP_LEGACY_DB_DATABASE', 'wp_legacy'),
+            'username' => env('WP_LEGACY_DB_USERNAME', 'root'),
+            'password' => env('WP_LEGACY_DB_PASSWORD', ''),
+            'unix_socket' => env('WP_LEGACY_DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

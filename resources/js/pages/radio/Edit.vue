@@ -10,6 +10,7 @@ import StationBrandingCard from './edit/components/StationBrandingCard.vue';
 import StationCropDialog from './edit/components/StationCropDialog.vue';
 import StationHeader from './edit/components/StationHeader.vue';
 import StationManagersCard from './edit/components/StationManagersCard.vue';
+import StationNewsroomPanel from './edit/components/StationNewsroomPanel.vue';
 import StationPublishCard from './edit/components/StationPublishCard.vue';
 import { useStationCropper } from './edit/composables/useStationCropper';
 import { useStationForm } from './edit/composables/useStationForm';
@@ -251,6 +252,14 @@ const {
                     :pwa-icon-preview="pwaIconPreview"
                     @file-select="handleFileSelect"
                     @remove-image="handleRemoveImage"
+                />
+
+                <StationNewsroomPanel
+                    v-show="activeTab === 'premium'"
+                    :station-id="station.data.id"
+                    :is-premium="station.data.is_premium ?? false"
+                    :settings="station.data.settings_json?.newsroom"
+                    :alias="station.data.custom_slug || station.data.slug"
                 />
             </div>
 

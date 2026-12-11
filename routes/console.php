@@ -44,3 +44,8 @@ Schedule::command('radio:warm-top-chart --force')
 Schedule::command('radio:prune-analytics')
     ->daily()
     ->withoutOverlapping();
+
+// Newsroom: publish "Terjadwal" posts whose publish time has passed.
+Schedule::command('news:publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping();
