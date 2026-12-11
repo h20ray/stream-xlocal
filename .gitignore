@@ -28,3 +28,15 @@ yarn-error.log
 /.vscode
 /.zed
 storage/installed
+
+# Pokémon TCG Pocket art and card data are not redistributed.
+/modules/Ptcg/Resources/dataset/
+/public/images/card-back.jpg
+/public/images/expansions/
+/public/images/icons/card-aspects/
+/public/images/icons/card-rarity/
+/public/images/icons/pokemon-types/
+/public/images/webp/
+/public/icons/card-aspects/
+/public/icons/card-rarity/
+/public/icons/pokemon-types/

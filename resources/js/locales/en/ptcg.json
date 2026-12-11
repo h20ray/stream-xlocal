@@ -124,6 +124,8 @@
         "claiming": "Claiming...",
         "coin_balance": "Coin Balance",
         "daily_coins": "+500 Coins Daily",
+        "empty_catalog_body": "The card catalog is empty. Pack art and card data are not included in this repository.",
+        "empty_catalog_title": "No packs in the catalog",
         "expansion_set": "Expansion Set",
         "pack_count_plural": "{count} Packs",
         "pack_count_singular": "1 Pack",

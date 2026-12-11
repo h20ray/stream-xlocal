@@ -40,11 +40,11 @@ return [
     |--------------------------------------------------------------------------
     | Dataset Import
     |--------------------------------------------------------------------------
-    | Absolute path to the Pokémon TCG Pocket dataset used by
-    | `xlocal:ptcg-import`. Defaults to the dataset bundled with this module
-    | (`Resources/dataset`), so a fresh clone imports out of the box — no
-    | external dependency. Override to re-seed from an updated copy via
-    | PTCG_DATASET_PATH in .env or --dataset= per run.
+    | Absolute path to a local Pokémon TCG Pocket dataset used by
+    | `xlocal:ptcg-import`. The default directory is
+    | `Resources/dataset`, which is gitignored and not shipped. When that
+    | directory is missing, the import command leaves the catalog empty.
+    | Point PTCG_DATASET_PATH or --dataset= at a local copy to seed it.
     */
     'import_dataset' => env('PTCG_DATASET_PATH', dirname(__DIR__).DIRECTORY_SEPARATOR.'Resources'.DIRECTORY_SEPARATOR.'dataset'),
 ];

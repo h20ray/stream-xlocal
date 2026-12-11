@@ -254,6 +254,11 @@ class PackController extends Controller
                 'success' => false,
                 'message' => "Insufficient PokéCoins. You need at least {$packCost} PokéCoins to open a booster pack.",
             ], 422);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The card catalog is empty, so this pack cannot be opened.',
+            ], 422);
         } catch (\Throwable $e) {
             Log::error('Failed to open PTCG booster pack.', [
                 'trainer_id' => $trainerId,

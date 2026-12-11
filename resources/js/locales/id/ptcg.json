@@ -124,6 +124,8 @@
         "claiming": "Mengklaim...",
         "coin_balance": "Saldo Koin",
         "daily_coins": "+500 Koin Harian",
+        "empty_catalog_body": "Katalog kartu kosong. Ilustrasi paket dan data kartu tidak disertakan di repositori ini.",
+        "empty_catalog_title": "Tidak ada paket di katalog",
         "expansion_set": "Set Ekspansi",
         "pack_count_plural": "{count} Paket",
         "pack_count_singular": "1 Paket",

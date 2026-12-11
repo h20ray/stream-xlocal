@@ -460,7 +460,20 @@ const goToBinder = () => {
             <Transition name="stage-fade" mode="out-in">
                 <!-- ================= STAGE 1: BOOSTER PACK SHOP SELECTION ================= -->
                 <div
-                    v-if="stage === 'select'"
+                    v-if="stage === 'select' && allPacks.length === 0"
+                    key="stage-empty"
+                    class="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center"
+                >
+                    <h2 class="text-lg font-semibold">
+                        {{ t('ptcg.pack_shop.empty_catalog_title') }}
+                    </h2>
+                    <p class="max-w-md text-sm text-muted-foreground">
+                        {{ t('ptcg.pack_shop.empty_catalog_body') }}
+                    </p>
+                </div>
+
+                <div
+                    v-else-if="stage === 'select'"
                     key="stage-select"
                     class="flex min-h-0 w-full flex-1 flex-col space-y-3 sm:space-y-4 lg:flex-row lg:items-stretch lg:gap-6 lg:space-y-0 xl:gap-8"
                 >

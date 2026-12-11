@@ -132,6 +132,10 @@ class PackOpeningService
      */
     public function openPack(string $trainerId, Pack $pack, TrainerWallet $wallet): array
     {
+        if ($this->getPackCardPool($pack)->isEmpty()) {
+            throw new \InvalidArgumentException('PTCG card catalog is empty.');
+        }
+
         $cost = $this->getPackCost();
         $godPackChance = (float) config('xlocal-ptcg.god_pack_chance', self::GOD_PACK_CHANCE);
 

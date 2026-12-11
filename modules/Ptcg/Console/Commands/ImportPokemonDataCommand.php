@@ -37,9 +37,18 @@ class ImportPokemonDataCommand extends Command
         }
 
         if (! is_dir($datasetPath)) {
-            $this->error("Dataset path not found at {$datasetPath}");
+            $bundledDataset = dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'Resources'.DIRECTORY_SEPARATOR.'dataset';
+            $usesBundledDefault = ! $this->option('dataset') && $datasetPath === $bundledDataset;
 
-            return self::FAILURE;
+            if (! $usesBundledDefault) {
+                $this->error("Dataset path not found at {$datasetPath}");
+
+                return self::FAILURE;
+            }
+
+            $this->warn('Pokémon TCG dataset is not bundled. The catalog stays empty until you pass --dataset or set PTCG_DATASET_PATH.');
+
+            return self::SUCCESS;
         }
 
         $this->info('Starting xLocal Pokémon TCG Pocket dataset import...');
