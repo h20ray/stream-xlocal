@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,11 @@ class EnsurePasswordIsChanged
         }
 
         if ($this->shouldPassThrough($request)) {
+            return $next($request);
+        }
+
+        // A super admin signed in as this user must not set their password.
+        if ($request->session()->has(Impersonation::SESSION_KEY)) {
             return $next($request);
         }
 

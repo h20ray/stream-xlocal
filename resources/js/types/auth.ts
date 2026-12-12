@@ -33,6 +33,8 @@ export type RadioPermissions = {
 
 export type Auth = {
     user: User;
+    /** Super admin signed in as this user ("Login as"), if any. */
+    impersonator: string | null;
     profile: ProfileSummary | null;
     can: {
         radio: RadioPermissions;

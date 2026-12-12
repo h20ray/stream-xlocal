@@ -28,6 +28,10 @@
         "time": "Time"
     },
     "error": "Error",
+    "impersonation": {
+        "banner": "You're signed in as {user} (by {admin}). Password and security settings are locked.",
+        "leave": "Back to my account"
+    },
     "maintenance": {
         "message": "We'll be back shortly.",
         "title": "Down for Maintenance"

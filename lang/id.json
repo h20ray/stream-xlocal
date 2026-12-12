@@ -282,5 +282,7 @@
     "Invite sent to :email.": "Undangan dikirim ke :email.",
     "The invite email could not be sent. Try again later.": "Email undangan gagal dikirim. Coba lagi nanti.",
     ":name can now manage :station.": ":name sekarang bisa mengelola :station.",
-    "You already manage this station.": "Kamu sudah mengelola stasiun ini."
+    "You already manage this station.": "Kamu sudah mengelola stasiun ini.",
+    "You are now signed in as :name.": "Kamu sekarang login sebagai :name.",
+    "This action is not available while signed in as another user.": "Tindakan ini tidak tersedia saat login sebagai user lain."
 }

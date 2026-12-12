@@ -14,6 +14,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import DashboardFloatingPlayer from '@/components/DashboardFloatingPlayer.vue';
+import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import { Toaster } from '@/components/ui/sonner';
 import PartnerNewsNav from '@/layouts/partner/PartnerNewsNav.vue';
@@ -92,6 +93,7 @@ function isActive(href: string): boolean {
 
 <template>
     <div class="flex min-h-screen bg-gray-950">
+        <ImpersonationBanner />
         <!-- Mobile backdrop -->
         <div
             v-if="isSidebarOpen"

@@ -23,6 +23,7 @@
     "email_verified": "Email Terverifikasi",
     "email_verified_desc": "Tandai alamat email ini sebagai terverifikasi sekarang.",
     "form_description": "Konfigurasi profil pengguna, kredensial, dan peran akses.",
+    "login_as": "Login sebagai user ini",
     "name": "Nama Lengkap",
     "name_placeholder": "Nama Pengguna",
     "no_users_found": "Tidak ada pengguna yang cocok dengan kriteria Anda.",

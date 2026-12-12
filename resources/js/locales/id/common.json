@@ -28,6 +28,10 @@
         "time": "Waktu"
     },
     "error": "Gagal",
+    "impersonation": {
+        "banner": "Kamu sedang login sebagai {user} (oleh {admin}). Pengaturan password dan keamanan dikunci.",
+        "leave": "Kembali ke akun saya"
+    },
     "maintenance": {
         "message": "Kami akan segera kembali.",
         "title": "Sedang Perawatan"

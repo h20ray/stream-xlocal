@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import {
     CheckCircle2,
     LayoutGrid,
+    LogIn,
     MoreHorizontal,
     Plus,
     Search,
@@ -46,7 +47,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { create, destroy, edit, index } from '@/routes/admin/users';
+import {
+    create,
+    destroy,
+    edit,
+    impersonate,
+    index,
+} from '@/routes/admin/users';
 
 interface UserItem {
     id: number;
@@ -56,6 +63,7 @@ interface UserItem {
     email_verified_at: string | null;
     created_at: string | null;
     is_current_user: boolean;
+    can_impersonate: boolean;
 }
 
 interface Props {
@@ -162,6 +170,10 @@ const getRoleBadgeVariant = (role: string) => {
         default:
             return 'outline';
     }
+};
+
+const loginAs = (user: UserItem) => {
+    router.post(impersonate.url({ user: user.id }));
 };
 
 const confirmDelete = (user: UserItem) => {
@@ -485,6 +497,16 @@ const formatDate = (dateStr: string | null) => {
                                                         }}
                                                     </Link>
                                                 </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    v-if="u.can_impersonate"
+                                                    class="cursor-pointer"
+                                                    @click="loginAs(u)"
+                                                >
+                                                    <LogIn
+                                                        class="mr-2 size-4"
+                                                    />
+                                                    {{ t('users.login_as') }}
+                                                </DropdownMenuItem>
                                                 <template
                                                     v-if="!u.is_current_user"
                                                 >
@@ -582,6 +604,14 @@ const formatDate = (dateStr: string | null) => {
                                             <UserCog class="mr-2 size-4" />
                                             {{ t('users.edit_user') }}
                                         </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        v-if="u.can_impersonate"
+                                        class="cursor-pointer"
+                                        @click="loginAs(u)"
+                                    >
+                                        <LogIn class="mr-2 size-4" />
+                                        {{ t('users.login_as') }}
                                     </DropdownMenuItem>
                                     <template v-if="!u.is_current_user">
                                         <DropdownMenuSeparator />
