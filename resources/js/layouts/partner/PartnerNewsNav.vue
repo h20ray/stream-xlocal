@@ -3,6 +3,13 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { FilePlus, Files, Newspaper, Settings, Tags, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from '@/components/ui/sidebar';
 import { settings } from '@/routes/partner/news';
 import categories from '@/routes/partner/news/categories';
 import posts from '@/routes/partner/news/posts';
@@ -14,8 +21,6 @@ import team from '@/routes/partner/news/team';
  * one (global admins). Sub-items follow WordPress "Posts" menu order.
  */
 type NewsroomLink = { id: number; name: string };
-
-const emit = defineEmits<{ navigate: [] }>();
 
 const { t } = useI18n();
 const page = usePage();
@@ -106,41 +111,43 @@ const otherStations = computed(() =>
 </script>
 
 <template>
-    <div v-if="items.length" class="space-y-1">
-        <p
-            class="flex items-center gap-2 px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-white/40 uppercase"
-        >
-            <Newspaper class="size-4" />
+    <SidebarGroup v-if="items.length">
+        <SidebarGroupLabel class="gap-2">
+            <Newspaper />
             {{ $t('news_admin.nav.news') }}
-        </p>
-        <Link
-            v-for="item in items"
-            :key="item.key"
-            :href="item.href"
-            class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base font-medium transition-colors"
-            :class="
-                item.active(page.url)
-                    ? 'bg-purple-500/10 text-purple-300'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
-            "
-            @click="emit('navigate')"
-        >
-            <component :is="item.icon" class="size-5 shrink-0" />
-            {{ item.title }}
-        </Link>
+        </SidebarGroupLabel>
+        <SidebarMenu>
+            <SidebarMenuItem v-for="item in items" :key="item.key">
+                <SidebarMenuButton
+                    as-child
+                    size="lg"
+                    class="text-base"
+                    :is-active="item.active(page.url)"
+                    :tooltip="item.title"
+                >
+                    <Link :href="item.href">
+                        <component :is="item.icon" />
+                        <span>{{ item.title }}</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
         <template v-if="otherStations.length">
-            <p class="px-3 pt-3 pb-1 text-xs text-white/40">
+            <SidebarGroupLabel class="mt-2">
                 {{ $t('news_admin.nav.other_newsrooms') }}
-            </p>
-            <Link
-                v-for="station in otherStations"
-                :key="station.id"
-                :href="posts.index.url(station.id)"
-                class="flex min-h-10 items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/5 hover:text-white"
-                @click="emit('navigate')"
-            >
-                {{ station.name }}
-            </Link>
+            </SidebarGroupLabel>
+            <SidebarMenu>
+                <SidebarMenuItem
+                    v-for="station in otherStations"
+                    :key="station.id"
+                >
+                    <SidebarMenuButton as-child :tooltip="station.name">
+                        <Link :href="posts.index.url(station.id)">
+                            <span>{{ station.name }}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
         </template>
-    </div>
+    </SidebarGroup>
 </template>
