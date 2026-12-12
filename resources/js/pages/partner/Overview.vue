@@ -40,10 +40,10 @@ const { t } = useI18n();
 
     <div class="space-y-6">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ t('partner.overview.title') }}
             </h2>
-            <p class="text-sm text-white/50">
+            <p class="text-sm text-muted-foreground">
                 {{
                     t('partner.overview.subtitle') ||
                     'View real-time station metrics and performance.'
@@ -53,22 +53,22 @@ const { t } = useI18n();
 
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <!-- Listeners -->
-            <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+            <Card>
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ t('partner.overview.listeners') }}
                     </CardTitle>
-                    <Users class="size-4 text-purple-400" />
+                    <Users class="size-4 text-primary" />
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
                         {{ station.metadata.listeners }}
                     </div>
-                    <p class="text-xs text-white/40">
+                    <p class="text-xs text-muted-foreground">
                         {{
                             t('partner.overview.listeners_desc') ||
                             'Current active streams'
@@ -78,12 +78,12 @@ const { t } = useI18n();
             </Card>
 
             <!-- Health Status -->
-            <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+            <Card>
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
                         {{ t('partner.overview.health') }}
                     </CardTitle>
@@ -91,8 +91,8 @@ const { t } = useI18n();
                         class="size-4"
                         :class="
                             station.health_status === 'healthy'
-                                ? 'text-emerald-400'
-                                : 'text-amber-400'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-amber-600 dark:text-amber-400'
                         "
                     />
                 </CardHeader>
@@ -100,7 +100,7 @@ const { t } = useI18n();
                     <div class="text-2xl font-bold capitalize">
                         {{ station.health_status }}
                     </div>
-                    <p class="text-xs text-white/40">
+                    <p class="text-xs text-muted-foreground">
                         {{
                             t('partner.overview.health_desc') ||
                             'Live stream status'
@@ -110,24 +110,22 @@ const { t } = useI18n();
             </Card>
 
             <!-- Stream URL -->
-            <Card
-                class="border-white/5 bg-white/5 text-white backdrop-blur-md sm:col-span-2"
-            >
+            <Card class="sm:col-span-2">
                 <CardHeader
                     class="flex flex-row items-center justify-between pb-2"
                 >
                     <CardTitle
-                        class="text-xs font-semibold tracking-wider text-white/50 uppercase"
+                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
                     >
-                        {{ t('partner.overview.stream') || 'Stream URL' }}
+                        {{ t('partner.overview.stream') }}
                     </CardTitle>
-                    <Radio class="size-4 text-blue-400" />
+                    <Radio class="size-4 text-primary" />
                 </CardHeader>
                 <CardContent>
-                    <div class="truncate font-mono text-sm text-white/80">
+                    <div class="truncate font-mono text-sm text-foreground">
                         {{ station.stream_url }}
                     </div>
-                    <p class="text-xs text-white/40">
+                    <p class="text-xs text-muted-foreground">
                         {{
                             t('partner.overview.stream_desc') ||
                             'Broadcast source URL'
@@ -139,15 +137,13 @@ const { t } = useI18n();
 
         <div class="grid gap-6 md:grid-cols-3">
             <!-- Now Playing details -->
-            <Card
-                class="border-white/5 bg-white/5 text-white backdrop-blur-md md:col-span-2"
-            >
+            <Card class="md:col-span-2">
                 <CardHeader>
-                    <CardTitle class="text-white">{{
+                    <CardTitle>{{
                         t('partner.overview.now_playing') ||
                         'Currently Broadcasting'
                     }}</CardTitle>
-                    <CardDescription class="text-white/40">
+                    <CardDescription>
                         {{
                             t('partner.overview.now_playing_desc') ||
                             'Metadata received from active stream'
@@ -156,17 +152,15 @@ const { t } = useI18n();
                 </CardHeader>
                 <CardContent class="flex items-center gap-4">
                     <div
-                        class="flex size-16 shrink-0 items-center justify-center rounded-lg bg-white/10"
+                        class="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted"
                     >
-                        <Activity
-                            class="size-6 animate-pulse text-purple-400"
-                        />
+                        <Activity class="size-6 animate-pulse text-primary" />
                     </div>
                     <div class="min-w-0">
-                        <div class="truncate text-lg font-semibold text-white">
+                        <div class="truncate text-lg font-semibold">
                             {{ station.metadata.title || 'Offline' }}
                         </div>
-                        <div class="truncate text-sm text-white/50">
+                        <div class="truncate text-sm text-muted-foreground">
                             {{
                                 station.metadata.artist ||
                                 'No metadata available'
@@ -177,38 +171,34 @@ const { t } = useI18n();
             </Card>
 
             <!-- Status card -->
-            <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+            <Card>
                 <CardHeader>
-                    <CardTitle class="text-white">{{
-                        t('partner.overview.station_info') || 'Station Details'
+                    <CardTitle>{{
+                        t('partner.overview.station_info')
                     }}</CardTitle>
                 </CardHeader>
                 <CardContent class="space-y-4">
-                    <div
-                        class="flex justify-between border-b border-white/5 pb-2 text-sm"
-                    >
-                        <span class="text-white/40">{{
-                            t('partner.overview.status') || 'Status'
+                    <div class="flex justify-between border-b pb-2 text-sm">
+                        <span class="text-muted-foreground">{{
+                            t('partner.overview.status')
                         }}</span>
-                        <span class="font-medium text-white capitalize">{{
+                        <span class="font-medium capitalize">{{
                             station.status
                         }}</span>
                     </div>
-                    <div
-                        class="flex justify-between border-b border-white/5 pb-2 text-sm"
-                    >
-                        <span class="text-white/40">{{
-                            t('partner.overview.visibility') || 'Visibility'
+                    <div class="flex justify-between border-b pb-2 text-sm">
+                        <span class="text-muted-foreground">{{
+                            t('partner.overview.visibility')
                         }}</span>
-                        <span class="font-medium text-white capitalize">{{
+                        <span class="font-medium capitalize">{{
                             station.visibility
                         }}</span>
                     </div>
                     <div class="flex justify-between text-sm">
-                        <span class="text-white/40">{{
-                            t('partner.overview.custom_url') || 'Custom Slug'
+                        <span class="text-muted-foreground">{{
+                            t('partner.overview.custom_url')
                         }}</span>
-                        <span class="font-mono text-purple-400">{{
+                        <span class="font-mono text-primary">{{
                             station.custom_slug || '-'
                         }}</span>
                     </div>
