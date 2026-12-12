@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import {
     destroy as destroyPost,
     edit as editPost,
@@ -74,142 +85,160 @@ function deletePermanently(row: PostRow): void {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-md border border-white/15">
-        <table class="w-full text-left text-base">
-            <thead class="bg-white/5 text-sm text-white/70">
-                <tr>
-                    <th scope="col" class="px-4 py-3 font-semibold">
+    <Card class="gap-0 overflow-hidden py-0">
+        <Table class="text-base">
+            <TableHeader class="bg-muted/50">
+                <TableRow>
+                    <TableHead class="h-12 px-4 text-sm font-semibold">
                         {{ $t('news_admin.posts.col_title') }}
-                    </th>
-                    <th
-                        scope="col"
-                        class="hidden px-4 py-3 font-semibold md:table-cell"
+                    </TableHead>
+                    <TableHead
+                        class="hidden h-12 px-4 text-sm font-semibold md:table-cell"
                     >
                         {{ $t('news_admin.posts.col_author') }}
-                    </th>
-                    <th
-                        scope="col"
-                        class="hidden px-4 py-3 font-semibold lg:table-cell"
+                    </TableHead>
+                    <TableHead
+                        class="hidden h-12 px-4 text-sm font-semibold lg:table-cell"
                     >
                         {{ $t('news_admin.posts.col_categories') }}
-                    </th>
-                    <th
-                        scope="col"
-                        class="hidden px-4 py-3 font-semibold md:table-cell"
+                    </TableHead>
+                    <TableHead
+                        class="hidden h-12 px-4 text-sm font-semibold md:table-cell"
                     >
                         {{ $t('news_admin.posts.col_date') }}
-                    </th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-white/10">
-                <tr v-if="!rows.length">
-                    <td colspan="4" class="px-4 py-8 text-center text-white/60">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow v-if="!rows.length">
+                    <TableCell
+                        colspan="4"
+                        class="px-4 py-8 text-center text-muted-foreground"
+                    >
                         {{ $t('news_admin.posts.empty') }}
-                    </td>
-                </tr>
-                <tr
-                    v-for="row in rows"
-                    :key="row.id"
-                    class="group align-top hover:bg-white/5"
-                >
-                    <td class="px-4 py-3">
+                    </TableCell>
+                </TableRow>
+                <TableRow v-for="row in rows" :key="row.id" class="align-top">
+                    <TableCell class="px-4 py-3 whitespace-normal">
                         <div class="font-semibold">
                             <Link
                                 v-if="row.can.update"
                                 :href="editPost.url(ids(row))"
-                                class="text-blue-300 hover:text-blue-200 hover:underline"
+                                class="text-primary hover:underline"
                                 >{{ title(row) }}</Link
                             >
-                            <span v-else class="text-white">{{
-                                title(row)
-                            }}</span>
+                            <span v-else>{{ title(row) }}</span>
                             <span
                                 v-if="
                                     currentStatus === 'all' &&
                                     row.status !== 'published'
                                 "
-                                class="font-normal text-white/60"
+                                class="font-normal text-muted-foreground"
                             >
                                 — {{ row.status_label }}</span
                             >
-                            <span
+                            <Badge
                                 v-if="row.is_featured"
-                                class="ml-2 rounded bg-amber-400/20 px-1.5 py-0.5 text-xs font-semibold text-amber-200"
+                                variant="outline"
+                                class="ml-2 border-transparent bg-amber-500/10 text-amber-600 dark:text-amber-400"
                                 >{{
                                     $t('news_admin.posts.featured_badge')
-                                }}</span
+                                }}</Badge
                             >
                         </div>
-                        <p class="mt-1 text-sm text-white/60 md:hidden">
+                        <p class="mt-1 text-sm text-muted-foreground md:hidden">
                             {{ row.author ?? '—' }} ·
                             {{ formatDate(row.date) }}
                         </p>
-                        <!-- Row actions: on hover/focus like WordPress; always shown on touch screens -->
-                        <div
-                            class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
-                        >
-                            <Link
+                        <!-- Row actions: always visible (newsroom: nothing hidden) -->
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <Button
                                 v-if="row.can.update"
-                                :href="editPost.url(ids(row))"
-                                class="text-blue-300 underline"
-                                >{{ $t('news_admin.posts.edit') }}</Link
+                                variant="outline"
+                                size="lg"
+                                class="text-base"
+                                as-child
                             >
-                            <button
+                                <Link :href="editPost.url(ids(row))">{{
+                                    $t('news_admin.posts.edit')
+                                }}</Link>
+                            </Button>
+                            <Button
                                 v-if="row.can.delete"
                                 type="button"
-                                class="text-red-300 underline"
+                                variant="outline"
+                                size="lg"
+                                class="text-base text-destructive hover:text-destructive"
                                 @click="moveToTrash(row)"
                             >
                                 {{ $t('news_admin.posts.trash') }}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 v-if="row.can.restore"
                                 type="button"
-                                class="text-blue-300 underline"
+                                variant="outline"
+                                size="lg"
+                                class="text-base"
                                 @click="restore(row)"
                             >
                                 {{ $t('news_admin.posts.restore') }}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 v-if="row.can.force_delete"
                                 type="button"
-                                class="text-red-300 underline"
+                                variant="outline"
+                                size="lg"
+                                class="text-base text-destructive hover:text-destructive"
                                 @click="deletePermanently(row)"
                             >
                                 {{ $t('news_admin.posts.delete_permanently') }}
-                            </button>
-                            <a
+                            </Button>
+                            <Button
                                 v-if="row.public_url"
-                                :href="row.public_url"
-                                target="_blank"
-                                rel="noopener"
-                                class="text-blue-300 underline"
-                                >{{ $t('news_admin.posts.view') }}</a
+                                variant="ghost"
+                                size="lg"
+                                class="text-base"
+                                as-child
                             >
-                            <a
+                                <a
+                                    :href="row.public_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{{ $t('news_admin.posts.view') }}</a
+                                >
+                            </Button>
+                            <Button
                                 v-else-if="row.status !== 'trash'"
-                                :href="previewPost.url(ids(row))"
-                                target="_blank"
-                                rel="noopener"
-                                class="text-blue-300 underline"
-                                >{{ $t('news_admin.posts.preview') }}</a
+                                variant="ghost"
+                                size="lg"
+                                class="text-base"
+                                as-child
                             >
+                                <a
+                                    :href="previewPost.url(ids(row))"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >{{ $t('news_admin.posts.preview') }}</a
+                                >
+                            </Button>
                         </div>
-                    </td>
-                    <td class="hidden px-4 py-3 md:table-cell">
+                    </TableCell>
+                    <TableCell class="hidden px-4 py-3 md:table-cell">
                         {{ row.author ?? '—' }}
-                    </td>
-                    <td class="hidden px-4 py-3 lg:table-cell">
+                    </TableCell>
+                    <TableCell
+                        class="hidden px-4 py-3 whitespace-normal lg:table-cell"
+                    >
                         {{ row.categories.join(', ') || '—' }}
-                    </td>
-                    <td class="hidden px-4 py-3 text-sm md:table-cell">
-                        <span class="block text-white/60">{{
+                    </TableCell>
+                    <TableCell class="hidden px-4 py-3 text-sm md:table-cell">
+                        <span class="block text-muted-foreground">{{
                             $t(`news_admin.posts.date_${row.date_kind}`)
                         }}</span>
                         {{ formatDate(row.date) }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                    </TableCell>
+                </TableRow>
+            </TableBody>
+        </Table>
+    </Card>
 </template>

@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { store as storeCategory } from '@/routes/partner/news/categories';
 import type { NewsCategoryNode } from '../types';
 
@@ -8,9 +20,19 @@ const props = defineProps<{
     categories: NewsCategoryNode[];
 }>();
 
+const NO_PARENT = 'none';
+
 const form = useForm<{ name: string; parent_id: number | '' }>({
     name: '',
     parent_id: '',
+});
+
+// Reka Select needs string values; keep the form's number | '' shape.
+const parentValue = computed<string>({
+    get: () => (form.parent_id === '' ? NO_PARENT : String(form.parent_id)),
+    set: (value) => {
+        form.parent_id = value === NO_PARENT ? '' : Number(value);
+    },
 });
 
 function submit(): void {
@@ -25,63 +47,73 @@ function submit(): void {
 </script>
 
 <template>
-    <form class="space-y-4" @submit.prevent="submit">
-        <h3 class="text-lg font-semibold text-white">
-            {{ $t('news_admin.categories_page.add_title') }}
-        </h3>
-        <div class="space-y-1">
-            <label
-                for="news-category-name"
-                class="block font-semibold text-white"
-                >{{ $t('news_admin.categories_page.name') }}</label
-            >
-            <input
-                id="news-category-name"
-                v-model="form.name"
-                type="text"
-                maxlength="100"
-                required
-                class="h-11 w-full rounded border border-white/20 bg-white px-3 text-base text-gray-900"
-            />
-            <p class="text-sm text-white/60">
-                {{ $t('news_admin.categories_page.name_hint') }}
-            </p>
-            <p v-if="form.errors.name" class="text-sm text-red-300">
-                {{ form.errors.name }}
-            </p>
-        </div>
-        <div class="space-y-1">
-            <label
-                for="news-category-parent"
-                class="block font-semibold text-white"
-                >{{ $t('news_admin.categories_page.parent') }}</label
-            >
-            <select
-                id="news-category-parent"
-                v-model="form.parent_id"
-                class="h-11 w-full rounded border border-white/20 bg-white px-2 text-base text-gray-900"
-            >
-                <option value="">
-                    {{ $t('news_admin.categories_page.parent_none') }}
-                </option>
-                <option
-                    v-for="category in categories"
-                    :key="category.id"
-                    :value="category.id"
-                >
-                    {{ '— '.repeat(category.depth) + category.name }}
-                </option>
-            </select>
-            <p v-if="form.errors.parent_id" class="text-sm text-red-300">
-                {{ form.errors.parent_id }}
-            </p>
-        </div>
-        <button
-            type="submit"
-            class="min-h-11 rounded-md bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
-            :disabled="form.processing"
-        >
-            {{ $t('news_admin.categories_page.add_button') }}
-        </button>
-    </form>
+    <Card class="h-fit">
+        <CardHeader>
+            <CardTitle class="text-lg">
+                {{ $t('news_admin.categories_page.add_title') }}
+            </CardTitle>
+        </CardHeader>
+        <CardContent>
+            <form class="space-y-4" @submit.prevent="submit">
+                <div class="space-y-2">
+                    <Label for="news-category-name" class="text-base">{{
+                        $t('news_admin.categories_page.name')
+                    }}</Label>
+                    <Input
+                        id="news-category-name"
+                        v-model="form.name"
+                        type="text"
+                        maxlength="100"
+                        required
+                        class="h-11 md:text-base"
+                    />
+                    <p class="text-sm text-muted-foreground">
+                        {{ $t('news_admin.categories_page.name_hint') }}
+                    </p>
+                    <p v-if="form.errors.name" class="text-sm text-destructive">
+                        {{ form.errors.name }}
+                    </p>
+                </div>
+                <div class="space-y-2">
+                    <Label for="news-category-parent" class="text-base">{{
+                        $t('news_admin.categories_page.parent')
+                    }}</Label>
+                    <Select v-model="parentValue">
+                        <SelectTrigger
+                            id="news-category-parent"
+                            class="h-11 w-full md:text-base"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem :value="NO_PARENT" class="text-base">
+                                {{
+                                    $t('news_admin.categories_page.parent_none')
+                                }}
+                            </SelectItem>
+                            <SelectItem
+                                v-for="category in categories"
+                                :key="category.id"
+                                :value="String(category.id)"
+                                class="text-base"
+                            >
+                                {{
+                                    '— '.repeat(category.depth) + category.name
+                                }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <p
+                        v-if="form.errors.parent_id"
+                        class="text-sm text-destructive"
+                    >
+                        {{ form.errors.parent_id }}
+                    </p>
+                </div>
+                <Button type="submit" size="xl" :disabled="form.processing">
+                    {{ $t('news_admin.categories_page.add_button') }}
+                </Button>
+            </form>
+        </CardContent>
+    </Card>
 </template>

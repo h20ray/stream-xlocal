@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import SidebarBox from './SidebarBox.vue';
 
 const isFeatured = defineModel<boolean>({ required: true });
@@ -6,15 +8,22 @@ const isFeatured = defineModel<boolean>({ required: true });
 
 <template>
     <SidebarBox :title="$t('news_admin.featured_flag.title')">
-        <label class="flex min-h-10 cursor-pointer items-center gap-3">
-            <input
-                v-model="isFeatured"
-                type="checkbox"
-                class="size-5 accent-blue-500"
+        <div class="flex min-h-10 items-center gap-3">
+            <Checkbox
+                id="news-is-featured"
+                :key="isFeatured ? 'featured' : 'not-featured'"
+                class="size-5"
+                :model-value="isFeatured"
+                @update:model-value="(value) => (isFeatured = value === true)"
             />
-            <span>{{ $t('news_admin.featured_flag.label') }}</span>
-        </label>
-        <p class="text-sm text-white/60">
+            <Label
+                for="news-is-featured"
+                class="cursor-pointer py-2 text-base font-normal"
+            >
+                {{ $t('news_admin.featured_flag.label') }}
+            </Label>
+        </div>
+        <p class="text-sm text-muted-foreground">
             {{ $t('news_admin.featured_flag.hint') }}
         </p>
     </SidebarBox>

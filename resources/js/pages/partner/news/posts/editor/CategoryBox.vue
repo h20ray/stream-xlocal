@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { store as storeCategory } from '@/routes/partner/news/categories';
 import type { NewsCategoryNode } from '../../types';
 import SidebarBox from './SidebarBox.vue';
@@ -18,6 +29,16 @@ const newName = ref('');
 const newParentId = ref<number | ''>('');
 const error = ref<string | null>(null);
 const processing = ref(false);
+
+/** Reka Select needs string values; '' (no parent) maps to a sentinel. */
+const NO_PARENT = 'none';
+const parentSelectValue = computed<string>({
+    get: () =>
+        newParentId.value === '' ? NO_PARENT : String(newParentId.value),
+    set: (value) => {
+        newParentId.value = value === NO_PARENT ? '' : Number(value);
+    },
+});
 
 function toggle(id: number, checked: boolean): void {
     selected.value = checked
@@ -72,85 +93,95 @@ function addCategory(): void {
 
 <template>
     <SidebarBox :title="$t('news_admin.categories_box.title')">
-        <p v-if="!categories.length" class="text-white/60">
+        <p v-if="!categories.length" class="text-muted-foreground">
             {{ $t('news_admin.categories_box.empty') }}
         </p>
         <ul
             v-else
-            class="max-h-72 space-y-1 overflow-y-auto rounded border border-white/10 bg-gray-950/50 p-2"
+            class="max-h-72 space-y-1 overflow-y-auto rounded-md border bg-muted/40 p-2"
         >
             <li
                 v-for="category in categories"
                 :key="category.id"
                 :style="{ paddingLeft: `${category.depth * 1.25}rem` }"
             >
-                <label
-                    class="flex min-h-10 cursor-pointer items-center gap-3 rounded px-1 hover:bg-white/5"
+                <div
+                    class="flex min-h-10 items-center gap-3 rounded px-1 hover:bg-muted/50"
                 >
-                    <input
-                        type="checkbox"
-                        class="size-5 accent-blue-500"
-                        :checked="selected.includes(category.id)"
-                        @change="
-                            toggle(
-                                category.id,
-                                ($event.target as HTMLInputElement).checked,
-                            )
+                    <Checkbox
+                        :id="`news-category-${category.id}`"
+                        :key="`${category.id}-${selected.includes(category.id)}`"
+                        class="size-5"
+                        :model-value="selected.includes(category.id)"
+                        @update:model-value="
+                            (value) => toggle(category.id, value === true)
                         "
                     />
-                    <span>{{ category.name }}</span>
-                </label>
+                    <Label
+                        :for="`news-category-${category.id}`"
+                        class="flex-1 cursor-pointer py-2 text-base font-normal"
+                    >
+                        {{ category.name }}
+                    </Label>
+                </div>
             </li>
         </ul>
 
         <template v-if="canAdd">
-            <button
+            <Button
                 v-if="!isAdding"
                 type="button"
-                class="text-blue-300 underline hover:text-blue-200"
+                variant="link"
+                class="h-auto p-0 text-base underline"
                 @click="isAdding = true"
             >
                 {{ $t('news_admin.categories_box.add_new') }}
-            </button>
+            </Button>
             <form v-else class="space-y-2" @submit.prevent="addCategory">
-                <label for="news-new-category" class="sr-only">{{
+                <Label for="news-new-category" class="sr-only">{{
                     $t('news_admin.categories_box.new_name')
-                }}</label>
-                <input
+                }}</Label>
+                <Input
                     id="news-new-category"
                     v-model="newName"
                     type="text"
                     maxlength="100"
-                    class="h-11 w-full rounded border border-white/30 bg-white px-3 text-base text-gray-900"
+                    class="h-11 md:text-base"
                     :placeholder="$t('news_admin.categories_box.new_name')"
                 />
-                <label for="news-new-category-parent" class="sr-only">{{
+                <Label for="news-new-category-parent" class="sr-only">{{
                     $t('news_admin.categories_box.parent')
-                }}</label>
-                <select
-                    id="news-new-category-parent"
-                    v-model="newParentId"
-                    class="h-11 w-full rounded border border-white/30 bg-white px-2 text-base text-gray-900"
-                >
-                    <option value="">
-                        {{ $t('news_admin.categories_box.parent_none') }}
-                    </option>
-                    <option
-                        v-for="category in categories"
-                        :key="category.id"
-                        :value="category.id"
+                }}</Label>
+                <Select v-model="parentSelectValue">
+                    <SelectTrigger
+                        id="news-new-category-parent"
+                        class="h-11 w-full md:text-base"
                     >
-                        {{ '— '.repeat(category.depth) + category.name }}
-                    </option>
-                </select>
-                <p v-if="error" class="text-sm text-red-300">{{ error }}</p>
-                <button
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem :value="NO_PARENT" class="text-base">
+                            {{ $t('news_admin.categories_box.parent_none') }}
+                        </SelectItem>
+                        <SelectItem
+                            v-for="category in categories"
+                            :key="category.id"
+                            :value="String(category.id)"
+                            class="text-base"
+                        >
+                            {{ '— '.repeat(category.depth) + category.name }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+                <Button
                     type="submit"
-                    class="min-h-10 rounded border border-white/30 px-3 font-semibold hover:bg-white/10 disabled:opacity-50"
+                    variant="outline"
+                    class="h-10 text-base"
                     :disabled="processing || !newName.trim()"
                 >
                     {{ $t('news_admin.categories_box.add_button') }}
-                </button>
+                </Button>
             </form>
         </template>
     </SidebarBox>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { MediaItem } from './useMediaLibrary';
 
 const props = defineProps<{
@@ -48,59 +51,61 @@ async function removeItem(message: string): Promise<void> {
 </script>
 
 <template>
-    <div class="space-y-3 text-gray-900">
+    <div class="space-y-3">
         <h3 class="text-base font-semibold">
             {{ $t('news_admin.media.details') }}
         </h3>
         <img
             :src="item.url"
             :alt="item.alt ?? ''"
-            class="max-h-48 w-full rounded border border-gray-200 bg-gray-100 object-contain"
+            class="max-h-48 w-full rounded-md border bg-muted object-contain"
         />
-        <p class="text-sm break-all text-gray-600">
+        <p class="text-sm break-all text-muted-foreground">
             {{ item.name }}
             <span v-if="item.width && item.height">
                 · {{ item.width }} × {{ item.height }}
             </span>
         </p>
         <form class="space-y-2" @submit.prevent="submitAlt">
-            <label for="news-media-alt" class="block text-sm font-semibold">
+            <Label for="news-media-alt" class="text-sm font-semibold">
                 {{ $t('news_admin.media.alt') }}
-            </label>
-            <input
+            </Label>
+            <Input
                 id="news-media-alt"
                 v-model="alt"
                 type="text"
                 maxlength="255"
-                class="h-11 w-full rounded border border-gray-400 px-3 text-base"
+                class="h-11 md:text-base"
                 @input="savedMessage = false"
             />
-            <p class="text-xs text-gray-600">
+            <p class="text-xs text-muted-foreground">
                 {{ $t('news_admin.media.alt_hint') }}
             </p>
             <div class="flex items-center gap-3">
-                <button
+                <Button
                     type="submit"
-                    class="min-h-10 rounded border border-gray-400 bg-white px-3 text-sm font-semibold hover:bg-gray-100 disabled:opacity-50"
+                    variant="outline"
+                    class="h-10 font-semibold"
                     :disabled="isSaving"
                 >
                     {{ $t('news_admin.media.save_alt') }}
-                </button>
+                </Button>
                 <span
                     v-if="savedMessage"
-                    class="text-sm text-green-700"
+                    class="text-sm text-emerald-600 dark:text-emerald-400"
                     aria-live="polite"
                 >
                     {{ $t('news_admin.media.alt_saved') }}
                 </span>
             </div>
         </form>
-        <button
+        <Button
             type="button"
-            class="text-sm text-red-700 underline hover:text-red-900"
+            variant="link"
+            class="h-auto p-0 text-sm text-destructive underline"
             @click="removeItem($t('news_admin.media.confirm_delete'))"
         >
             {{ $t('news_admin.media.delete') }}
-        </button>
+        </Button>
     </div>
 </template>

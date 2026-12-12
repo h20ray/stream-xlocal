@@ -2,6 +2,8 @@
 import { Camera, Upload } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { MediaItem } from './useMediaLibrary';
 
 const props = defineProps<{
@@ -100,20 +102,27 @@ function onDrop(event: DragEvent): void {
             class="flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed px-4 py-10 text-center"
             :class="
                 isDragging
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-300 bg-gray-50'
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border bg-muted/40'
             "
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
             @drop.prevent="onDrop"
         >
-            <p class="text-xl font-semibold text-gray-800">
+            <p class="text-xl font-semibold">
                 {{ $t('news_admin.media.drop_here') }}
             </p>
-            <p class="text-gray-600">{{ $t('news_admin.media.or') }}</p>
+            <p class="text-base text-muted-foreground">
+                {{ $t('news_admin.media.or') }}
+            </p>
             <div class="flex flex-wrap justify-center gap-3">
                 <label
-                    class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-blue-600 bg-white px-5 text-base font-semibold text-blue-700 hover:bg-blue-50"
+                    :class="
+                        cn(
+                            buttonVariants({ size: 'xl' }),
+                            'h-12 cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50',
+                        )
+                    "
                 >
                     <Upload class="size-5" />
                     {{ $t('news_admin.media.select_files') }}
@@ -126,7 +135,12 @@ function onDrop(event: DragEvent): void {
                     />
                 </label>
                 <label
-                    class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-gray-400 bg-white px-5 text-base font-semibold text-gray-800 hover:bg-gray-100 md:hidden"
+                    :class="
+                        cn(
+                            buttonVariants({ variant: 'outline', size: 'xl' }),
+                            'h-12 cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50 md:hidden',
+                        )
+                    "
                 >
                     <Camera class="size-5" />
                     {{ $t('news_admin.media.camera') }}
@@ -139,7 +153,7 @@ function onDrop(event: DragEvent): void {
                     />
                 </label>
             </div>
-            <p class="text-sm text-gray-600">
+            <p class="text-sm text-muted-foreground">
                 {{ $t('news_admin.media.max_size', { size: maxUploadMb }) }}
             </p>
         </div>
@@ -150,11 +164,11 @@ function onDrop(event: DragEvent): void {
                 :key="status.key"
                 class="rounded-md border px-3 py-2 text-sm"
                 :class="{
-                    'border-gray-300 bg-white text-gray-700':
+                    'bg-card text-muted-foreground':
                         status.state === 'uploading',
-                    'border-green-300 bg-green-50 text-green-800':
+                    'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400':
                         status.state === 'done',
-                    'border-red-300 bg-red-50 text-red-800':
+                    'border-destructive/40 bg-destructive/10 text-destructive':
                         status.state === 'failed',
                 }"
             >

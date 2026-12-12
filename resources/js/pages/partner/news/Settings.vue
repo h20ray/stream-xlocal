@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { Button } from '@/components/ui/button';
 import type { NewsStation, NewsViewer } from './types';
 
 defineProps<{
@@ -33,16 +34,16 @@ async function copy(url: string): Promise<void> {
 
     <div class="max-w-3xl space-y-5">
         <div>
-            <h2 class="text-2xl font-bold text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ $t('news_admin.settings.title') }}
             </h2>
-            <p class="text-base text-white/60">
+            <p class="text-base text-muted-foreground">
                 {{ $t('news_admin.settings.subtitle') }}
             </p>
         </div>
 
         <dl
-            class="divide-y divide-white/10 rounded-md border border-white/15 bg-gray-900 text-base"
+            class="divide-y rounded-xl border bg-card text-base text-card-foreground shadow-sm"
         >
             <div
                 v-for="link in [
@@ -52,7 +53,7 @@ async function copy(url: string): Promise<void> {
                 :key="link.key"
                 class="space-y-2 p-4"
             >
-                <dt class="font-semibold text-white">
+                <dt class="font-semibold">
                     {{ $t(`news_admin.settings.${link.key}`) }}
                 </dt>
                 <dd class="flex flex-wrap items-center gap-3">
@@ -60,12 +61,13 @@ async function copy(url: string): Promise<void> {
                         :href="link.url"
                         target="_blank"
                         rel="noopener"
-                        class="break-all text-blue-300 underline"
+                        class="break-all text-primary underline underline-offset-4"
                         >{{ link.url }}</a
                     >
-                    <button
+                    <Button
                         type="button"
-                        class="min-h-9 rounded border border-white/30 px-3 text-sm text-white hover:bg-white/10"
+                        variant="outline"
+                        size="xl"
                         @click="copy(link.url)"
                     >
                         {{
@@ -73,14 +75,14 @@ async function copy(url: string): Promise<void> {
                                 ? $t('news_admin.settings.copied')
                                 : $t('news_admin.settings.copy')
                         }}
-                    </button>
+                    </Button>
                 </dd>
             </div>
             <div class="space-y-1 p-4">
-                <dt class="font-semibold text-white">
+                <dt class="font-semibold">
                     {{ $t('news_admin.settings.status') }}
                 </dt>
-                <dd class="text-white/80">
+                <dd class="text-muted-foreground">
                     {{
                         settings.enabled
                             ? $t('news_admin.settings.enabled')
@@ -89,21 +91,21 @@ async function copy(url: string): Promise<void> {
                 </dd>
             </div>
             <div class="space-y-1 p-4">
-                <dt class="font-semibold text-white">
+                <dt class="font-semibold">
                     {{ $t('news_admin.settings.path') }}
                 </dt>
-                <dd class="text-white/80">/{{ settings.path }}</dd>
+                <dd class="text-muted-foreground">/{{ settings.path }}</dd>
             </div>
         </dl>
 
         <p
             v-if="!settings.is_public"
-            class="rounded-md border border-amber-400/40 bg-amber-400/10 p-4 text-base text-amber-100"
+            class="rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-base text-amber-700 dark:text-amber-300"
         >
             {{ $t('news_admin.settings.not_public') }}
         </p>
 
-        <p class="text-base text-white/70">
+        <p class="text-base text-muted-foreground">
             {{ $t('news_admin.settings.pro_note') }}
         </p>
     </div>

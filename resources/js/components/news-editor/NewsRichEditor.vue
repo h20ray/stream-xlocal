@@ -121,12 +121,12 @@ defineExpose({ insertImage });
 
 <template>
     <div
-        class="overflow-hidden rounded-md border border-gray-300 bg-white text-gray-900 shadow-sm"
+        class="overflow-hidden rounded-md border border-input bg-card text-card-foreground shadow-xs"
     >
         <EditorToolbar v-if="editor && editable !== false" :editor="editor" />
         <EditorContent :editor="editor" />
         <div
-            class="border-t border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600"
+            class="border-t bg-muted/50 px-4 py-2 text-sm text-muted-foreground"
         >
             {{ $t('news_admin.editor.word_count', { count: wordCount }) }}
         </div>
@@ -170,14 +170,14 @@ defineExpose({ insertImage });
 }
 
 :deep(.news-prose blockquote) {
-    border-left: 4px solid #9ca3af;
+    border-left: 4px solid var(--border);
     padding-left: 1rem;
-    color: #374151;
+    color: var(--muted-foreground);
     font-style: italic;
 }
 
 :deep(.news-prose a) {
-    color: #1d4ed8;
+    color: var(--primary);
     text-decoration: underline;
 }
 
@@ -189,7 +189,7 @@ defineExpose({ insertImage });
 
 :deep(.news-prose img.ProseMirror-selectednode),
 :deep(.news-prose iframe.ProseMirror-selectednode) {
-    outline: 3px solid #2563eb;
+    outline: 3px solid var(--ring);
 }
 
 :deep(.news-prose iframe) {
@@ -198,14 +198,14 @@ defineExpose({ insertImage });
 }
 
 :deep(.news-prose hr) {
-    border-top: 2px solid #d1d5db;
+    border-top: 2px solid var(--border);
 }
 
 :deep(.news-prose p.is-editor-empty:first-child::before) {
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: #9ca3af;
+    color: var(--muted-foreground);
     pointer-events: none;
 }
 </style>

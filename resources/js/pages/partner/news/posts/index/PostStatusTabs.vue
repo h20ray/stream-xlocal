@@ -31,22 +31,22 @@ function href(status: string): string {
                 >
                     <span
                         v-if="index > 0"
-                        class="mr-1 text-white/30"
+                        class="mr-1 text-muted-foreground/50"
                         aria-hidden="true"
                         >|</span
                     >
                     <Link
                         :href="href(status)"
-                        class="rounded px-1.5 py-1 hover:text-blue-200"
+                        class="rounded-md px-2 py-1 hover:bg-muted/50"
                         :class="
                             current === status
-                                ? 'font-bold text-white'
-                                : 'text-blue-300 underline'
+                                ? 'bg-accent font-bold text-accent-foreground'
+                                : 'text-primary underline underline-offset-4'
                         "
                         :aria-current="current === status ? 'page' : undefined"
                     >
                         {{ $t(`news_admin.status.${status}`) }}
-                        <span class="text-white/60"
+                        <span class="text-muted-foreground"
                             >({{ counts[status] ?? 0 }})</span
                         >
                     </Link>

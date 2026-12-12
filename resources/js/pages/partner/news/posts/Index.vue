@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import AdminTablePagination from '@/components/AdminTablePagination.vue';
+import { Button } from '@/components/ui/button';
 import { create as createPost } from '@/routes/partner/news/posts';
 import type { NewsCategoryNode, NewsStation, NewsViewer } from '../types';
 import PostFilters from './index/PostFilters.vue';
@@ -39,15 +40,14 @@ defineProps<{
 
     <div class="space-y-5">
         <div class="flex flex-wrap items-center gap-4">
-            <h2 class="text-2xl font-bold text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ $t('news_admin.posts.title') }}
             </h2>
-            <Link
-                :href="createPost.url(station.id)"
-                class="inline-flex min-h-11 items-center rounded-md border border-blue-400 px-4 text-base font-semibold text-blue-200 hover:bg-blue-500/20"
-            >
-                {{ $t('news_admin.posts.add_new') }}
-            </Link>
+            <Button variant="outline" size="xl" as-child>
+                <Link :href="createPost.url(station.id)">
+                    {{ $t('news_admin.posts.add_new') }}
+                </Link>
+            </Button>
         </div>
 
         <PostStatusTabs
@@ -63,7 +63,7 @@ defineProps<{
             :months="months"
         />
 
-        <p class="text-sm text-white/60">
+        <p class="text-base text-muted-foreground">
             {{ $t('news_admin.posts.items', { count: posts.meta.total }) }}
         </p>
 

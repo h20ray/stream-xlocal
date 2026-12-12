@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -63,32 +64,29 @@ function choose(): void {
 <template>
     <Dialog v-model:open="open">
         <DialogContent
-            class="flex max-h-[92vh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden bg-white p-0 text-gray-900 sm:max-w-5xl"
+            class="flex max-h-[92vh] w-[96vw] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
         >
-            <DialogHeader class="border-b border-gray-200 px-5 py-4">
-                <DialogTitle class="text-xl text-gray-900">
+            <DialogHeader class="border-b px-5 py-4">
+                <DialogTitle class="text-xl">
                     {{ $t('news_admin.media.title') }}
                 </DialogTitle>
-                <DialogDescription class="text-gray-600">
+                <DialogDescription class="text-base">
                     {{ $t('news_admin.media.description') }}
                 </DialogDescription>
             </DialogHeader>
 
-            <div
-                class="flex gap-1 border-b border-gray-200 px-5"
-                role="tablist"
-            >
+            <div class="flex gap-1 border-b px-5" role="tablist">
                 <button
                     v-for="name in ['upload', 'library'] as const"
                     :key="name"
                     type="button"
                     role="tab"
                     :aria-selected="tab === name"
-                    class="-mb-px min-h-11 border-b-2 px-4 text-base font-semibold"
+                    class="-mb-px min-h-11 border-b-2 px-4 text-base font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     :class="
                         tab === name
-                            ? 'border-blue-600 text-blue-700'
-                            : 'border-transparent text-gray-600 hover:text-gray-900'
+                            ? 'border-primary text-foreground'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
                     "
                     @click="tab = name"
                 >
@@ -118,7 +116,7 @@ function choose(): void {
                 </div>
                 <aside
                     v-if="selected && tab === 'library'"
-                    class="border-t border-gray-200 bg-gray-50 p-5 md:border-t-0 md:border-l"
+                    class="border-t bg-muted/40 p-5 md:border-t-0 md:border-l"
                 >
                     <MediaDetails
                         :item="selected"
@@ -130,17 +128,16 @@ function choose(): void {
                 </aside>
             </div>
 
-            <div
-                class="flex justify-end border-t border-gray-200 bg-gray-50 px-5 py-3"
-            >
-                <button
+            <div class="flex justify-end border-t bg-muted/40 px-5 py-3">
+                <Button
                     type="button"
-                    class="min-h-12 rounded-md bg-blue-600 px-6 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    size="xl"
+                    class="h-12"
                     :disabled="!selected"
                     @click="choose"
                 >
                     {{ $t(actionLabel) }}
-                </button>
+                </Button>
             </div>
         </DialogContent>
     </Dialog>

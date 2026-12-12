@@ -21,10 +21,10 @@ const roleKeys = ['owner', 'editor', 'author', 'contributor'];
 
     <div class="space-y-5">
         <div>
-            <h2 class="text-2xl font-bold text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ $t('news_admin.team.title') }}
             </h2>
-            <p class="text-base text-white/60">
+            <p class="text-base text-muted-foreground">
                 {{ $t('news_admin.team.subtitle') }}
             </p>
         </div>
@@ -45,20 +45,20 @@ const roleKeys = ['owner', 'editor', 'author', 'contributor'];
             </div>
 
             <aside
-                class="h-fit space-y-3 rounded-md border border-white/15 bg-gray-900 p-5"
+                class="h-fit space-y-3 rounded-xl border bg-card p-5 text-card-foreground shadow-sm"
             >
-                <h3 class="text-lg font-semibold text-white">
+                <h3 class="text-lg font-semibold">
                     {{ $t('news_admin.team.roles_title') }}
                 </h3>
                 <dl class="space-y-3 text-base">
                     <div v-for="key in roleKeys" :key="key">
-                        <dt class="font-semibold text-white">
+                        <dt class="font-semibold">
                             {{
                                 roles.find((role) => role.value === key)
                                     ?.label ?? key
                             }}
                         </dt>
-                        <dd class="text-white/70">
+                        <dd class="text-muted-foreground">
                             {{ $t(`news_admin.team.role_desc.${key}`) }}
                         </dd>
                     </div>

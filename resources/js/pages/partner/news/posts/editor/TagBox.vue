@@ -2,6 +2,10 @@
 import { useHttp } from '@inertiajs/vue3';
 import { X } from '@lucide/vue';
 import { onBeforeUnmount, ref } from 'vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { search as searchTags } from '@/routes/partner/news/tags';
 import SidebarBox from './SidebarBox.vue';
 
@@ -82,16 +86,16 @@ onBeforeUnmount(() => {
 <template>
     <SidebarBox :title="$t('news_admin.tags_box.title')">
         <form class="flex gap-2" @submit.prevent="addFromInput">
-            <label for="news-tag-input" class="sr-only">{{
+            <Label for="news-tag-input" class="sr-only">{{
                 $t('news_admin.tags_box.title')
-            }}</label>
-            <input
+            }}</Label>
+            <Input
                 id="news-tag-input"
                 v-model="input"
                 type="text"
                 list="news-tag-suggestions"
                 autocomplete="off"
-                class="h-11 min-w-0 flex-1 rounded border border-white/30 bg-white px-3 text-base text-gray-900"
+                class="h-11 min-w-0 flex-1 md:text-base"
                 :placeholder="$t('news_admin.tags_box.placeholder')"
                 @input="onInput"
             />
@@ -102,31 +106,29 @@ onBeforeUnmount(() => {
                     :value="suggestion"
                 />
             </datalist>
-            <button
-                type="submit"
-                class="min-h-11 rounded border border-white/30 px-3 font-semibold hover:bg-white/10"
-            >
+            <Button type="submit" variant="outline" size="xl" class="px-3">
                 {{ $t('news_admin.tags_box.add') }}
-            </button>
+            </Button>
         </form>
-        <p class="text-sm text-white/60">
+        <p class="text-sm text-muted-foreground">
             {{ $t('news_admin.tags_box.hint') }}
         </p>
         <ul v-if="tags.length" class="flex flex-wrap gap-2">
-            <li
-                v-for="tag in tags"
-                :key="tag"
-                class="inline-flex items-center gap-1 rounded-full bg-white/10 py-1 pr-1 pl-3"
-            >
-                {{ tag }}
-                <button
-                    type="button"
-                    class="flex size-7 items-center justify-center rounded-full hover:bg-red-500/30"
-                    :aria-label="$t('news_admin.tags_box.remove', { tag })"
-                    @click="remove(tag)"
+            <li v-for="tag in tags" :key="tag">
+                <Badge
+                    variant="secondary"
+                    class="gap-1 rounded-full py-1 pr-1 pl-3 text-base font-normal"
                 >
-                    <X class="size-4" />
-                </button>
+                    {{ tag }}
+                    <button
+                        type="button"
+                        class="flex size-7 items-center justify-center rounded-full outline-none hover:bg-destructive/15 hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        :aria-label="$t('news_admin.tags_box.remove', { tag })"
+                        @click="remove(tag)"
+                    >
+                        <X class="size-4" />
+                    </button>
+                </Badge>
             </li>
         </ul>
     </SidebarBox>

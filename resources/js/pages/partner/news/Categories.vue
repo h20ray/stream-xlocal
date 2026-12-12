@@ -16,10 +16,10 @@ defineProps<{
 
     <div class="space-y-5">
         <div>
-            <h2 class="text-2xl font-bold text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ $t('news_admin.categories_page.title') }}
             </h2>
-            <p class="text-base text-white/60">
+            <p class="text-base text-muted-foreground">
                 {{ $t('news_admin.categories_page.subtitle') }}
             </p>
         </div>

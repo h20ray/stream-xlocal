@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
 import SidebarBox from './SidebarBox.vue';
 
 defineProps<{
@@ -16,7 +17,7 @@ const emit = defineEmits<{
         <template v-if="imageUrl">
             <button
                 type="button"
-                class="block w-full overflow-hidden rounded border border-white/15"
+                class="block w-full overflow-hidden rounded-md border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 :aria-label="$t('news_admin.featured_box.replace')"
                 @click="emit('choose')"
             >
@@ -27,29 +28,32 @@ const emit = defineEmits<{
                 />
             </button>
             <div class="flex flex-wrap gap-x-4 gap-y-2">
-                <button
+                <Button
                     type="button"
-                    class="text-blue-300 underline hover:text-blue-200"
+                    variant="link"
+                    class="h-auto p-0 text-base underline"
                     @click="emit('choose')"
                 >
                     {{ $t('news_admin.featured_box.replace') }}
-                </button>
-                <button
+                </Button>
+                <Button
                     type="button"
-                    class="text-red-300 underline hover:text-red-200"
+                    variant="link"
+                    class="h-auto p-0 text-base text-destructive underline"
                     @click="emit('remove')"
                 >
                     {{ $t('news_admin.featured_box.remove') }}
-                </button>
+                </Button>
             </div>
         </template>
-        <button
+        <Button
             v-else
             type="button"
-            class="text-blue-300 underline hover:text-blue-200"
+            variant="link"
+            class="h-auto p-0 text-base underline"
             @click="emit('choose')"
         >
             {{ $t('news_admin.featured_box.set') }}
-        </button>
+        </Button>
     </SidebarBox>
 </template>
