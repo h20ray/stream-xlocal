@@ -45,7 +45,6 @@ return [
         'cannot_change_self' => 'You cannot change or revoke your own role.',
         'email' => 'Email',
         'is_station_owner' => 'The station owner is always the Newsroom Owner and cannot be changed.',
-        'no_account' => 'There is no xlocal account with this email yet. Ask the person to sign up first at :url with the same email, then invite them again.',
         'role' => 'Role',
     ],
 ];

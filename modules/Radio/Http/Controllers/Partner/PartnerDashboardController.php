@@ -4,13 +4,9 @@ namespace Modules\Radio\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,6 +17,7 @@ use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioStationImage;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Modules\Radio\Services\Image\RadioImageUploadService;
+use Modules\Radio\Services\StationTeam;
 
 class PartnerDashboardController extends Controller
 {
@@ -278,11 +275,9 @@ class PartnerDashboardController extends Controller
 
     /**
      * Invite (or attach) another account as a co-manager of the caller's
-     * station. Brand-new accounts receive a password reset link so they can
-     * claim the account themselves; the reset action also satisfies the
-     * force-password-change gate.
+     * station. Unknown emails get an account plus an invite link.
      */
-    public function inviteTeamMember(Request $request): RedirectResponse
+    public function inviteTeamMember(Request $request, StationTeam $team): RedirectResponse
     {
         $station = $this->resolveStation($request);
         $inviter = $request->user();
@@ -291,44 +286,13 @@ class PartnerDashboardController extends Controller
             'email' => ['required', 'email', 'max:255'],
         ]);
 
-        $email = Str::lower($validated['email']);
-
-        if (strcasecmp($email, (string) $inviter->email) === 0) {
+        if (strcasecmp(trim($validated['email']), (string) $inviter->email) === 0) {
             return back()->withErrors(['email' => __('You already manage this station.')]);
         }
 
-        $user = User::where('email', $email)->first();
-        $isNewUser = $user === null;
+        $user = $team->findByEmail($validated['email']) ?? $team->createInvitedAccount($validated['email']);
 
-        if ($isNewUser) {
-            $user = new User;
-            $user->name = Str::before($email, '@');
-            $user->email = $email;
-            $user->password = Str::password(16);
-            $user->role = UserRole::RadioManager;
-            $user->save();
-        } elseif ($user->role === UserRole::User) {
-            // Only lift plain listeners to RadioManager; never downgrade or
-            // touch staff/admin roles that grant broader access.
-            $user->role = UserRole::RadioManager;
-            $user->save();
-        }
-
-        $station->managers()->syncWithoutDetaching([$user->id => ['role' => 'manager']]);
-
-        if ($isNewUser) {
-            try {
-                Password::sendResetLink(['email' => $user->email]);
-            } catch (\Throwable $e) {
-                // The pivot grant still holds; the admin can also trigger a
-                // password reset from the users screen when mail is down.
-                Log::warning('Failed to send partner invite email', [
-                    'station_id' => $station->id,
-                    'email' => $email,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
+        $team->grant($station, $user, StationTeam::MANAGER);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -339,31 +303,17 @@ class PartnerDashboardController extends Controller
     }
 
     /**
-     * Remove a co-manager from the caller's station. Users that no longer
-     * manage any station are demoted back to the listener role.
+     * Remove a co-manager from the caller's station.
      */
-    public function removeTeamMember(Request $request, User $manager): RedirectResponse
+    public function removeTeamMember(Request $request, User $manager, StationTeam $team): RedirectResponse
     {
         $station = $this->resolveStation($request);
 
-        $isManager = $station->managers()->where('users.id', $manager->id)->exists();
-
-        if (! $isManager) {
+        if (! $station->managers()->where('users.id', $manager->id)->exists()) {
             abort(404);
         }
 
-        $station->managers()->detach($manager->id);
-
-        if ($manager->role === UserRole::RadioManager) {
-            $stillManaging = RadioStation::whereHas('managers', function ($query) use ($manager) {
-                $query->where('users.id', $manager->id);
-            })->exists();
-
-            if (! $stillManaging) {
-                $manager->role = UserRole::User;
-                $manager->save();
-            }
-        }
+        $team->revoke($station, $manager);
 
         Inertia::flash('toast', [
             'type' => 'success',

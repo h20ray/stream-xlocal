@@ -213,7 +213,7 @@
         "email": "Email",
         "email_placeholder": "reporter{'@'}example.com",
         "invite": "Add to Team",
-        "invite_hint": "Enter the email of the reporter's xlocal account. No account yet? Ask them to sign up first at:",
+        "invite_hint": "Enter the reporter's email. No xlocal account yet? One is created and they get an email to set their password.",
         "invite_title": "Add Member",
         "members": "Members",
         "revoke": "Revoke Access",

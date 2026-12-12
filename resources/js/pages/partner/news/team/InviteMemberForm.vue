@@ -6,7 +6,6 @@ const props = defineProps<{
     stationId: number;
     roles: { value: string; label: string }[];
     assignableRoles: string[];
-    registerUrl: string;
 }>();
 
 const form = useForm({
@@ -32,13 +31,6 @@ function submit(): void {
         </h3>
         <p class="text-base text-white/70">
             {{ $t('news_admin.team.invite_hint') }}
-            <a
-                :href="registerUrl"
-                target="_blank"
-                rel="noopener"
-                class="break-all text-blue-300 underline"
-                >{{ registerUrl }}</a
-            >
         </p>
         <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
             <div class="space-y-1">

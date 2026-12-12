@@ -273,5 +273,14 @@
     "Yes": "Ya",
     "You are receiving this email because we received a password reset request for your account.": "Anda menerima surel ini karena kami menerima permintaan pengaturan ulang kata sandi untuk akun anda.",
     "You left the team \":name\"": "You left the team \":name\"",
-    "You've been invited to join :teamName": "You've been invited to join :teamName"
+    "You've been invited to join :teamName": "You've been invited to join :teamName",
+    "No account uses this email yet. Create one and email an invite?": "Belum ada akun dengan email ini. Buat akun dan kirim undangan lewat email?",
+    "Account created for :email and the invite was sent.": "Akun untuk :email dibuat dan undangan sudah dikirim.",
+    ":name was added to :station.": ":name ditambahkan ke :station.",
+    "Access for :name was updated.": "Akses :name diperbarui.",
+    ":name was removed from :station.": ":name dihapus dari :station.",
+    "Invite sent to :email.": "Undangan dikirim ke :email.",
+    "The invite email could not be sent. Try again later.": "Email undangan gagal dikirim. Coba lagi nanti.",
+    ":name can now manage :station.": ":name sekarang bisa mengelola :station.",
+    "You already manage this station.": "Kamu sudah mengelola stasiun ini."
 }

@@ -120,23 +120,22 @@ class NewsModelsTest extends TestCase
         $this->assertTrue($parent->children->first()->is($child));
     }
 
-    public function test_newsroom_member_helpers_keep_manager_relation_intact(): void
+    public function test_station_managers_are_newsroom_owners(): void
     {
         $station = $this->createStation();
         $manager = User::factory()->create();
         $reporter = User::factory()->create();
 
         $station->managers()->attach($manager->id, ['role' => 'manager']);
-        $station->newsroomMembers()->attach($reporter->id, ['newsroom_role' => NewsroomRole::Contributor->value]);
-        $station->managers()->updateExistingPivot($manager->id, ['newsroom_role' => NewsroomRole::Editor->value]);
+        $station->teamMembers()->attach($reporter->id, ['newsroom_role' => NewsroomRole::Contributor->value]);
 
-        $this->assertSame(NewsroomRole::Editor, $station->newsroomRoleFor($manager));
+        $this->assertSame(NewsroomRole::Owner, $station->newsroomRoleFor($manager));
         $this->assertSame(NewsroomRole::Contributor, $station->newsroomRoleFor($reporter));
         $this->assertSame([$manager->id], $station->managers()->pluck('users.id')->all());
-        $this->assertEqualsCanonicalizing([$manager->id, $reporter->id], $station->newsroomMembers()->pluck('users.id')->all());
+        $this->assertSame([$station->id], $manager->newsroomStations()->pluck('radio_stations.id')->all());
         $this->assertSame([$station->id], $reporter->newsroomStations()->pluck('radio_stations.id')->all());
 
-        $station->newsroomMembers()->updateExistingPivot($reporter->id, ['newsroom_role' => null]);
+        $station->teamMembers()->updateExistingPivot($reporter->id, ['newsroom_role' => null]);
         $this->assertNull($station->newsroomRoleFor($reporter));
         $this->assertSame([], $reporter->newsroomStations()->pluck('radio_stations.id')->all());
     }

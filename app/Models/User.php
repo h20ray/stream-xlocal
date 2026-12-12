@@ -87,14 +87,18 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Stations where this user has a newsroom role (radio_station_user.newsroom_role).
+     * Stations whose newsroom this user can open: a newsroom role
+     * (radio_station_user.newsroom_role) or manager access (newsroom Owner).
      *
      * @return BelongsToMany<RadioStation, $this>
      */
     public function newsroomStations(): BelongsToMany
     {
         return $this->belongsToMany(RadioStation::class, 'radio_station_user', 'user_id', 'station_id')
-            ->wherePivotNotNull('newsroom_role')
+            ->where(function ($query): void {
+                $query->whereNotNull('radio_station_user.newsroom_role')
+                    ->orWhere('radio_station_user.role', 'manager');
+            })
             ->withPivot('role', 'newsroom_role')
             ->withTimestamps();
     }

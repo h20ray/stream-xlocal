@@ -12,6 +12,7 @@ use Modules\Radio\Http\Controllers\Admin\StationImportExportController;
 use Modules\Radio\Http\Controllers\Admin\StationLyricsController;
 use Modules\Radio\Http\Controllers\Admin\StationMonitoringController;
 use Modules\Radio\Http\Controllers\Admin\StationNetworkController;
+use Modules\Radio\Http\Controllers\Admin\StationTeamController;
 use Modules\Radio\Http\Controllers\Admin\XLocalSettingsController;
 use Modules\Radio\Http\Controllers\Admin\XLocalStationController;
 use Modules\Radio\Http\Controllers\Front\SongRequestController;
@@ -31,8 +32,10 @@ Route::middleware(['web'])->group(function () {
         Route::put('stations/{id}/quick', [XLocalStationController::class, 'quickUpdate'])->name('stations.quick-update');
         Route::delete('stations/{id}', [XLocalStationController::class, 'destroy'])->name('stations.destroy');
         Route::post('stations/{id}/duplicate', [XLocalStationController::class, 'duplicate'])->name('stations.duplicate');
-        Route::post('stations/{id}/managers', [XLocalStationController::class, 'attachManager'])->name('stations.managers.attach');
-        Route::delete('stations/{id}/managers/{userId}', [XLocalStationController::class, 'detachManager'])->name('stations.managers.detach');
+        Route::post('stations/{id}/team', [StationTeamController::class, 'store'])->name('stations.team.store');
+        Route::put('stations/{id}/team/{user}', [StationTeamController::class, 'update'])->name('stations.team.update');
+        Route::delete('stations/{id}/team/{user}', [StationTeamController::class, 'destroy'])->name('stations.team.destroy');
+        Route::post('stations/{id}/team/{user}/invite', [StationTeamController::class, 'resendInvite'])->name('stations.team.invite');
         Route::get('stations/{id}/history', [XLocalStationController::class, 'songHistory'])->name('stations.history');
 
         // Categories CRUD

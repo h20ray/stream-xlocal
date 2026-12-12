@@ -213,7 +213,7 @@
         "email": "Email",
         "email_placeholder": "wartawan{'@'}contoh.com",
         "invite": "Tambahkan ke Tim",
-        "invite_hint": "Masukkan email akun xlocal milik wartawan. Belum punya akun? Minta mereka mendaftar dulu di:",
+        "invite_hint": "Masukkan email wartawan. Belum punya akun xlocal? Akun dibuatkan dan mereka menerima email untuk membuat password.",
         "invite_title": "Tambah Anggota",
         "members": "Anggota",
         "revoke": "Cabut Akses",

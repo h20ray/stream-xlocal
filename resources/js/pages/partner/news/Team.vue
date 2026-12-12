@@ -11,7 +11,6 @@ defineProps<{
     members: TeamMember[];
     roles: { value: string; label: string }[];
     assignableRoles: string[];
-    registerUrl: string;
 }>();
 
 const roleKeys = ['owner', 'editor', 'author', 'contributor'];
@@ -36,7 +35,6 @@ const roleKeys = ['owner', 'editor', 'author', 'contributor'];
                     :station-id="station.id"
                     :roles="roles"
                     :assignable-roles="assignableRoles"
-                    :register-url="registerUrl"
                 />
                 <MemberList
                     :station-id="station.id"

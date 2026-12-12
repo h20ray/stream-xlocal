@@ -57,16 +57,6 @@ class XLocalStationController extends Controller
         return $this->managementController->duplicate($id);
     }
 
-    public function attachManager(Request $request, int $id): RedirectResponse
-    {
-        return $this->managementController->attachManager($request, $id);
-    }
-
-    public function detachManager(int $id, int $userId): RedirectResponse
-    {
-        return $this->managementController->detachManager($id, $userId);
-    }
-
     public function destroy(int $id, DeleteStationAction $action): RedirectResponse
     {
         return $this->managementController->destroy($id, $action);

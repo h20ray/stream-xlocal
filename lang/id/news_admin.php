@@ -45,7 +45,6 @@ return [
         'cannot_change_self' => 'Anda tidak bisa mengubah atau mencabut peran Anda sendiri.',
         'email' => 'Email',
         'is_station_owner' => 'Pemilik stasiun selalu menjadi Pemilik Ruang Berita dan tidak bisa diubah.',
-        'no_account' => 'Belum ada akun xlocal dengan email ini. Minta orang tersebut mendaftar dulu di :url dengan email yang sama, lalu undang lagi.',
         'role' => 'Peran',
     ],
 ];

@@ -191,7 +191,7 @@ class NewsPostPolicyTest extends TestCase
 
         foreach ([$available, $notPremium, $disabled] as $station) {
             /** @var RadioStation $station */
-            $station->newsroomMembers()->attach($user->id, ['newsroom_role' => NewsroomRole::Author->value]);
+            $station->teamMembers()->attach($user->id, ['newsroom_role' => NewsroomRole::Author->value]);
         }
 
         $this->assertTrue($user->can('news.access', $available));
