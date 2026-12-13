@@ -199,8 +199,8 @@ Materialized view usage:
 - Enables low-latency reporting without scanning raw history at query time
 
 Retention policy:
-- Keep historical aggregates for longer than raw events (e.g., 1–2 years)
-- Archive or compress older periods to balance storage and query needs
+- Snapshots older than 90 days are pruned daily (`RadioStationAnalytics::RETENTION_DAYS`, `MassPrunable`, scheduled via `model:prune` in `routes/console.php`)
+- Admin and partner dashboards read at most 30 days
 
 **Section sources**
 - [2026_07_15_230000_create_radio_station_analytics_table.php](file://modules/Radio/Database/Migrations/2026_07_15_230000_create_radio_station_analytics_table.php)
@@ -292,12 +292,14 @@ Typical analytical queries:
 - Partitioning:
   - Partition radio_song_history by created_at (monthly) to improve range scans and simplify lifecycle management
 - Retention:
-  - radio_song_history: purge/archive after N days (e.g., 90)
-  - radio_station_analytics: retain longer (e.g., 1–2 years), optionally compress older partitions
+  - radio_song_history: not pruned; Top Chart, analytics and harvester stats read it
+  - radio_station_analytics: 90 days
+  - radio_station_health_logs: 7 days
+  - radio_harvester_logs: 7 days
 
 Cleanup workflow:
-- Scheduled job deletes/archives old partitions
-- Ensures referential integrity and avoids locking hot paths
+- Each pruned model uses Laravel's `MassPrunable` with a `prunable()` query based on its `RETENTION_DAYS` constant
+- `routes/console.php` runs `model:prune` daily for those models; deletes run in chunks of 1000 to avoid long locks
 
 **Section sources**
 - [2026_07_15_190000_create_song_history_table.php](file://modules/Radio/Database/Migrations/2026_07_15_190000_create_song_history_table.php)

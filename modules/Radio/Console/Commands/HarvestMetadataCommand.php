@@ -43,13 +43,6 @@ class HarvestMetadataCommand extends Command
     {
         $force = (bool) $this->option('force');
 
-        // Prune probe log history older than 30 days so the table stays bounded.
-        try {
-            RadioHarvesterLog::where('created_at', '<', now()->subDays(30))->delete();
-        } catch (\Throwable $e) {
-            // fail-silent for pruning error
-        }
-
         // Record scheduler heartbeat immediately so cron health status reflects active scheduler executions,
         // regardless of whether this tick actually harvests (plugin disabled or interval not elapsed yet).
         Setting::set('auto_harvester_last_run_at', now()->toIso8601String());

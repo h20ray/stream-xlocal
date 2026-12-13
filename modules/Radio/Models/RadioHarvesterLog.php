@@ -3,6 +3,8 @@
 namespace Modules\Radio\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -22,6 +24,13 @@ use Illuminate\Support\Carbon;
 #[Fillable(['station_id', 'status', 'message', 'title', 'artist', 'listeners', 'response_ms'])]
 class RadioHarvesterLog extends Model
 {
+    use MassPrunable;
+
+    /**
+     * Number of days of probe log history to retain.
+     */
+    public const RETENTION_DAYS = 7;
+
     /**
      * The table associated with the model.
      *
@@ -41,6 +50,16 @@ class RadioHarvesterLog extends Model
             'listeners' => 'integer',
             'response_ms' => 'integer',
         ];
+    }
+
+    /**
+     * Get the prunable model query (pruned daily by `model:prune`).
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        return static::where('created_at', '<', now()->subDays(self::RETENTION_DAYS));
     }
 
     /**

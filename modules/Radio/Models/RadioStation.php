@@ -264,6 +264,10 @@ class RadioStation extends Model
     /**
      * The user's newsroom role on this station. The station owner
      * (radio_stations.user_id) and the station's managers are Owner.
+     * Reuses a loaded `teamMembers` relation (lists of stations eager-load
+     * it constrained to the viewer) instead of querying the pivot. A loaded
+     * relation must contain `$user` if they are a member: one constrained to
+     * a different user makes this return null.
      */
     public function newsroomRoleFor(User $user): ?NewsroomRole
     {
@@ -271,7 +275,11 @@ class RadioStation extends Model
             return NewsroomRole::Owner;
         }
 
-        $pivot = $this->teamMembers()->where('users.id', $user->id)->first()?->getRelationValue('pivot');
+        $member = $this->relationLoaded('teamMembers')
+            ? $this->teamMembers->firstWhere('id', $user->id)
+            : $this->teamMembers()->where('users.id', $user->id)->first();
+
+        $pivot = $member?->getRelationValue('pivot');
 
         if ($pivot === null) {
             return null;

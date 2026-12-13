@@ -275,22 +275,17 @@ Design considerations:
 - [2026_07_15_150000_create_radio_tables.php](file://modules/Radio/Database/Migrations/2026_07_15_150000_create_radio_tables.php)
 
 ### Automated Cleanup Policies
-Retention and cleanup strategies:
+Retention and cleanup:
 - Retention policy:
-  - Keep health logs for a configurable period (e.g., 30 days) controlled by settings.
+  - Health logs are kept for 7 days (`RadioStationHealthLog::RETENTION_DAYS`). The admin UI only reads the latest checks (30 per station, 100 overall), so older rows have no reader.
 - Cleanup job:
-  - Scheduled task deletes records older than the retention window.
-  - Batch deletion to minimize lock contention.
-- Archival option:
-  - Export older logs to cold storage before deletion.
-
-Configuration keys:
-- health.logs.retention_days
-- health.logs.cleanup_batch_size
+  - `RadioStationHealthLog` uses Laravel's `MassPrunable`; its `prunable()` query selects rows whose `checked_at` is older than the retention window.
+  - `routes/console.php` schedules `php artisan model:prune --model=...` daily. Rows are deleted in chunks of 1000 to keep lock time short.
+  - Deleting rows does not shrink InnoDB files. After a large one-off prune, run `OPTIMIZE TABLE radio_station_health_logs` during low traffic.
 
 **Section sources**
-- [radio.php](file://modules/Radio/Config/radio.php)
-- [Setting.php](file://app/Models/Setting.php)
+- [RadioStationHealthLog.php](file://modules/Radio/Models/RadioStationHealthLog.php)
+- [console.php](file://routes/console.php)
 
 ### Integration with External Monitoring Systems
 Integration points:
@@ -417,9 +412,8 @@ Stream XLocal’s health monitoring system centers around the radio_station_heal
 - [Setting.php](file://app/Models/Setting.php)
 
 ### Cleanup Policy Keys
-- health.logs.retention_days
-- health.logs.cleanup_batch_size
+There are no settings keys for retention. The window is the `RETENTION_DAYS` constant on the model, enforced by the daily `model:prune` schedule.
 
 **Section sources**
-- [radio.php](file://modules/Radio/Config/radio.php)
-- [Setting.php](file://app/Models/Setting.php)
+- [RadioStationHealthLog.php](file://modules/Radio/Models/RadioStationHealthLog.php)
+- [console.php](file://routes/console.php)

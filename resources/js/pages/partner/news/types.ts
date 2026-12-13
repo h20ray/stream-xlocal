@@ -84,3 +84,13 @@ export interface DashboardPost {
 
 /** Post count per status tab; `all` excludes the trash. */
 export type NewsStatusCounts = Record<NewsPostStatus | 'all', number>;
+
+/** One newsroom card on the /partner/newsroom portal (NewsroomPortal). */
+export interface PortalNewsroom extends NewsStation {
+    role_label: string | null;
+    /** Null when the viewer cannot review other members' posts. */
+    pending_count: number | null;
+    published_count: number;
+    last_published_at: string | null;
+    public_url: string | null;
+}

@@ -125,6 +125,7 @@
     },
     "nav": {
         "add_new": "Add New",
+        "all_newsrooms": "All newsrooms",
         "all_posts": "All Posts",
         "categories": "Categories",
         "dashboard": "Dashboard",
@@ -134,6 +135,20 @@
         "settings": "Settings",
         "switch_newsroom": "Switch newsroom",
         "team": "Team"
+    },
+    "portal": {
+        "empty": "No newsroom is active yet.",
+        "enable": "Turn on newsroom",
+        "inactive_description": "These Pro stations can use the newsroom. Turn it on from the Premium tab of the station settings.",
+        "inactive_title": "Pro stations without a newsroom",
+        "last_published": "Last published {date}",
+        "never_published": "Nothing published yet",
+        "open": "Open dashboard",
+        "pending": "{count} awaiting review",
+        "published": "{count} published",
+        "subtitle": "Choose a newsroom to manage.",
+        "title": "Newsrooms",
+        "view_site": "View site"
     },
     "posts": {
         "actions": "Actions for \"{title}\"",

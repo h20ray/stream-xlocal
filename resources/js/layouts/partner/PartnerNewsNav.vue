@@ -5,6 +5,7 @@ import {
     ChevronsUpDown,
     FilePlus,
     Files,
+    LayoutGrid,
     LayoutDashboard,
     Settings,
     Tags,
@@ -17,6 +18,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -26,7 +28,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, settings } from '@/routes/partner/news';
+import { dashboard, home, settings } from '@/routes/partner/news';
 import categories from '@/routes/partner/news/categories';
 import posts from '@/routes/partner/news/posts';
 import team from '@/routes/partner/news/team';
@@ -34,9 +36,11 @@ import team from '@/routes/partner/news/team';
 /**
  * "Berita" section of the partner sidebar. Shown when the user can open at
  * least one newsroom (shared `newsroomStations` prop) or is already inside
- * one (global admins). Users with several newsrooms switch between them from
- * the group label. Categories and Team depend on the newsroom role, which is
- * only known on newsroom pages (`viewer` prop).
+ * one (global admins). The group label leads to the /partner/newsroom portal:
+ * a plain link with one newsroom (the portal redirects straight back to it
+ * unless there are inactive stations to show), a switcher with several.
+ * Categories and Team depend on the newsroom role, which is only known on
+ * newsroom pages (`viewer` prop).
  */
 type NewsroomLink = { id: number; name: string };
 
@@ -148,8 +152,14 @@ function switchTo(stationId: number): void {
 
 <template>
     <SidebarGroup v-if="items.length">
-        <SidebarGroupLabel v-if="stations.length < 2">
-            {{ $t('news_admin.nav.news') }}
+        <SidebarGroupLabel
+            v-if="stations.length < 2"
+            as-child
+            class="cursor-pointer transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        >
+            <Link :href="home.url()">
+                {{ $t('news_admin.nav.news') }}
+            </Link>
         </SidebarGroupLabel>
         <DropdownMenu v-else>
             <DropdownMenuTrigger as-child>
@@ -179,6 +189,11 @@ function switchTo(stationId: number): void {
                         v-if="station.id === currentStationId"
                         class="ml-auto size-4"
                     />
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem @select="router.visit(home.url())">
+                    <LayoutGrid />
+                    {{ $t('news_admin.nav.all_newsrooms') }}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

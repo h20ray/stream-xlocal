@@ -277,7 +277,7 @@ RADIO_CATEGORIES ||--o{ RADIO_STATIONS : "groups"
 - Key fields: station reference, title, artist, play timestamp.
 - Relationships: Foreign key to radio_stations.
 - Indexes: Composite index on (station_id, played_at) for range queries; index on (title, artist) for search.
-- Cleanup policy: Old records pruned by retention job based on configured days; partitioning recommended for large datasets.
+- Cleanup policy: Not pruned. Top Chart and analytics read this history, so it grows with play volume.
 - Data types: strings for metadata, timestamp for ordering and analysis.
 
 **Section sources**

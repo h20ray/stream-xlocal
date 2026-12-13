@@ -167,6 +167,35 @@ class NewsPostIndexTest extends TestCase
             ->assertRedirect(route('partner.news.dashboard', $station));
     }
 
+    public function test_global_admins_see_every_available_newsroom_regardless_of_station_count(): void
+    {
+        // More non-premium stations than the old 50-row cap, all sorting
+        // before the newsrooms, must not push the newsrooms out of the list.
+        for ($i = 0; $i < 55; $i++) {
+            $this->createStation(['name' => sprintf('Aa Station %02d', $i)], premium: false, newsroomEnabled: false);
+        }
+        $first = $this->createStation(['name' => 'Zb Newsroom']);
+        $second = $this->createStation(['name' => 'Zc Newsroom']);
+        $this->createStation(['name' => 'Zd Disabled'], newsroomEnabled: false);
+        $this->createStation(['name' => 'Ze Not Premium'], premium: false);
+        $admin = $this->actor('admin', $first);
+
+        $this->actingAs($admin)
+            ->get(route('partner.news.posts.index', $first))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('newsroomStations', 2)
+                ->where('newsroomStations.0.id', $first->id)
+                ->where('newsroomStations.1.id', $second->id)
+            );
+
+        $this->actingAs($admin)
+            ->get(route('partner.news.home'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('partner/news/Portal')
+                ->has('newsrooms', 2)
+            );
+    }
+
     public function test_plain_newsroom_members_cannot_open_radio_management(): void
     {
         $station = $this->newsroomStation();

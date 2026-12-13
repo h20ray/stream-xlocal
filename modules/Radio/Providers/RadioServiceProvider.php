@@ -13,7 +13,6 @@ use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
 use Modules\Radio\Console\Commands\ClearLyricsCacheCommand;
 use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\HarvestMetadataCommand;
-use Modules\Radio\Console\Commands\PruneAnalyticsCommand;
 use Modules\Radio\Console\Commands\UpdateGeoIpDatabaseCommand;
 use Modules\Radio\Console\Commands\WarmTopChartCommand;
 use Modules\Radio\Contracts\ProviderContract;
@@ -131,7 +130,6 @@ class RadioServiceProvider extends ServiceProvider
             ClearLyricsCacheCommand::class,
             EnrichGenresCommand::class,
             HarvestMetadataCommand::class,
-            PruneAnalyticsCommand::class,
             UpdateGeoIpDatabaseCommand::class,
             WarmTopChartCommand::class,
         ]);

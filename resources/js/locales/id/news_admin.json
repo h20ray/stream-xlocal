@@ -125,6 +125,7 @@
     },
     "nav": {
         "add_new": "Tambah Baru",
+        "all_newsrooms": "Semua ruang berita",
         "all_posts": "Semua Berita",
         "categories": "Kategori",
         "dashboard": "Dasbor",
@@ -134,6 +135,20 @@
         "settings": "Pengaturan",
         "switch_newsroom": "Ganti ruang berita",
         "team": "Tim Redaksi"
+    },
+    "portal": {
+        "empty": "Belum ada ruang berita yang aktif.",
+        "enable": "Aktifkan Ruang Berita",
+        "inactive_description": "Stasiun Pro ini bisa memakai Ruang Berita. Aktifkan dari tab Premium di pengaturan stasiun.",
+        "inactive_title": "Stasiun Pro yang belum memakai Ruang Berita",
+        "last_published": "Terakhir terbit {date}",
+        "never_published": "Belum ada berita terbit",
+        "open": "Buka dasbor",
+        "pending": "{count} menunggu tinjauan",
+        "published": "{count} berita terbit",
+        "subtitle": "Pilih ruang berita yang ingin dikelola.",
+        "title": "Ruang Berita",
+        "view_site": "Lihat situs"
     },
     "posts": {
         "actions": "Aksi untuk \"{title}\"",

@@ -54,15 +54,16 @@ class NewsroomPresenter
 
     /**
      * Owner, editor or global admin: may manage every post of the station,
-     * including the "Berita Unggulan" flag.
+     * including the "Berita Unggulan" flag. Pass `$role` when the caller has
+     * already resolved it, to skip resolving it again.
      */
-    public static function managesAllPosts(RadioStation $station, User $user): bool
+    public static function managesAllPosts(RadioStation $station, User $user, ?NewsroomRole $role = null): bool
     {
         if (in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin], true)) {
             return true;
         }
 
-        return $station->newsroomRoleFor($user)?->canManageAllPosts() ?? false;
+        return ($role ?? $station->newsroomRoleFor($user))?->canManageAllPosts() ?? false;
     }
 
     /**

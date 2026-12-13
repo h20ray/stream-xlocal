@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Schedule;
 use Modules\Radio\Jobs\FetchMetadataJob;
 use Modules\Radio\Jobs\HealthCheckJob;
+use Modules\Radio\Models\RadioHarvesterLog;
+use Modules\Radio\Models\RadioStationAnalytics;
+use Modules\Radio\Models\RadioStationHealthLog;
 
 // Synchronize radio metadata every 5 seconds
 Schedule::job(new FetchMetadataJob)->everyFiveSeconds();
@@ -40,8 +43,14 @@ Schedule::command('radio:warm-top-chart --force')
     ->everyThirtyMinutes()
     ->withoutOverlapping();
 
-// Prune old raw listener count analytics snapshots daily to keep the database bounded.
-Schedule::command('radio:prune-analytics')
+// Prune high-volume radio log tables daily in chunks to keep the database bounded.
+// Retention windows live in each model's prunable() method. Modules are outside
+// app/Models, so model:prune cannot discover them and they are listed here.
+Schedule::command('model:prune', ['--model' => [
+    RadioStationHealthLog::class,
+    RadioHarvesterLog::class,
+    RadioStationAnalytics::class,
+]])
     ->daily()
     ->withoutOverlapping();
 
