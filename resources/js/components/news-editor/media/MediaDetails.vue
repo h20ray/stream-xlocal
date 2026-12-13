@@ -52,7 +52,7 @@ async function removeItem(message: string): Promise<void> {
 
 <template>
     <div class="space-y-3">
-        <h3 class="text-base font-semibold">
+        <h3 class="text-sm font-semibold">
             {{ $t('news_admin.media.details') }}
         </h3>
         <img
@@ -75,7 +75,6 @@ async function removeItem(message: string): Promise<void> {
                 v-model="alt"
                 type="text"
                 maxlength="255"
-                class="h-11 md:text-base"
                 @input="savedMessage = false"
             />
             <p class="text-xs text-muted-foreground">

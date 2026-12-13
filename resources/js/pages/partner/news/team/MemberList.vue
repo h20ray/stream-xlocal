@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -51,14 +52,10 @@ function changeRole(member: TeamMember, event: Event): void {
     );
 }
 
+const memberToRevoke = ref<TeamMember | null>(null);
+
 function revoke(member: TeamMember): void {
-    if (
-        !window.confirm(
-            t('news_admin.team.confirm_revoke', { name: member.name }),
-        )
-    ) {
-        return;
-    }
+    memberToRevoke.value = null;
 
     router.delete(
         destroyMember.url({ newsStation: props.stationId, member: member.id }),
@@ -71,7 +68,7 @@ function revoke(member: TeamMember): void {
     <div
         class="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm"
     >
-        <h3 class="border-b bg-muted/50 px-4 py-3 text-lg font-semibold">
+        <h3 class="border-b bg-muted/50 px-4 py-3 text-base font-semibold">
             {{ $t('news_admin.team.members') }}
         </h3>
         <ul class="divide-y">
@@ -81,7 +78,7 @@ function revoke(member: TeamMember): void {
                 class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
                 <div class="min-w-0">
-                    <p class="text-base font-semibold">
+                    <p class="text-sm font-semibold">
                         {{ member.name }}
                         <span
                             v-if="member.id === currentUserId"
@@ -102,7 +99,7 @@ function revoke(member: TeamMember): void {
                         >
                         <select
                             :id="`news-role-${member.id}`"
-                            class="h-11 rounded-md border border-input bg-background px-3 text-base text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+                            class="rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
                             :value="member.role"
                             @change="changeRole(member, $event)"
                         >
@@ -123,9 +120,8 @@ function revoke(member: TeamMember): void {
                         <Button
                             type="button"
                             variant="outline"
-                            size="xl"
                             class="text-destructive hover:text-destructive"
-                            @click="revoke(member)"
+                            @click="memberToRevoke = member"
                         >
                             {{ $t('news_admin.team.revoke') }}
                         </Button>
@@ -144,4 +140,18 @@ function revoke(member: TeamMember): void {
             </li>
         </ul>
     </div>
+    <ConfirmDialog
+        :open="memberToRevoke !== null"
+        :title="t('news_admin.team.revoke')"
+        :description="
+            memberToRevoke
+                ? t('news_admin.team.confirm_revoke', {
+                      name: memberToRevoke.name,
+                  })
+                : undefined
+        "
+        :confirm-label="t('news_admin.team.revoke')"
+        @update:open="(open) => !open && (memberToRevoke = null)"
+        @confirm="memberToRevoke && revoke(memberToRevoke)"
+    />
 </template>

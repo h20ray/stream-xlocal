@@ -69,7 +69,7 @@ function confirm(): void {
                 v-model="draft"
                 type="text"
                 maxlength="200"
-                class="h-9 w-auto min-w-0 flex-1 md:text-base"
+                class="h-9 w-auto min-w-0 flex-1"
                 @keydown.enter.prevent="confirm"
             />
             <Button

@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AdminTablePagination from '@/components/AdminTablePagination.vue';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { create as createPost } from '@/routes/partner/news/posts';
-import type { NewsCategoryNode, NewsStation, NewsViewer } from '../types';
+import type {
+    NewsCategoryNode,
+    NewsStation,
+    NewsStatusCounts,
+    NewsViewer,
+} from '../types';
 import PostFilters from './index/PostFilters.vue';
 import PostStatusTabs from './index/PostStatusTabs.vue';
 import PostTable from './index/PostTable.vue';
@@ -23,7 +31,7 @@ defineProps<{
         };
         links: { url: string | null; label: string; active: boolean }[];
     };
-    counts: Record<string, number>;
+    counts: NewsStatusCounts;
     filters: {
         status: string;
         search: string;
@@ -38,44 +46,53 @@ defineProps<{
 <template>
     <Head :title="$t('news_admin.posts.title')" />
 
-    <div class="space-y-5">
-        <div class="flex flex-wrap items-center gap-4">
-            <h2 class="text-2xl font-bold tracking-tight">
-                {{ $t('news_admin.posts.title') }}
-            </h2>
-            <Button variant="outline" size="xl" as-child>
-                <Link :href="createPost.url(station.id)">
-                    {{ $t('news_admin.posts.add_new') }}
-                </Link>
-            </Button>
-        </div>
+    <div class="space-y-6">
+        <AdminPageHeader
+            :title="$t('news_admin.posts.title')"
+            :description="$t('news_admin.posts.subtitle')"
+        >
+            <template #actions>
+                <Button as-child>
+                    <Link :href="createPost.url(station.id)">
+                        <Plus />
+                        {{ $t('news_admin.posts.add_new') }}
+                    </Link>
+                </Button>
+            </template>
+        </AdminPageHeader>
 
-        <PostStatusTabs
-            :station-id="station.id"
-            :current="filters.status"
-            :counts="counts"
-        />
+        <Card class="gap-0 overflow-hidden py-0">
+            <PostStatusTabs
+                class="border-b px-2"
+                :station-id="station.id"
+                :current="filters.status"
+                :counts="counts"
+            />
 
-        <PostFilters
-            :station-id="station.id"
-            :filters="filters"
-            :categories="categories"
-            :months="months"
-        />
+            <PostFilters
+                class="border-b p-4"
+                :station-id="station.id"
+                :filters="filters"
+                :categories="categories"
+                :months="months"
+            />
 
-        <p class="text-base text-muted-foreground">
-            {{ $t('news_admin.posts.items', { count: posts.meta.total }) }}
-        </p>
+            <PostTable
+                :station-id="station.id"
+                :rows="posts.data"
+                :current-status="filters.status"
+                :has-filters="
+                    Boolean(filters.search || filters.category || filters.month)
+                "
+            />
 
-        <PostTable
-            :station-id="station.id"
-            :rows="posts.data"
-            :current-status="filters.status"
-        />
-
-        <AdminTablePagination
-            :links="posts.links"
-            :label="$t('news_admin.posts.items', { count: posts.meta.total })"
-        />
+            <AdminTablePagination
+                class="border-t px-4 py-3"
+                :links="posts.links"
+                :label="
+                    $t('news_admin.posts.items', { count: posts.meta.total })
+                "
+            />
+        </Card>
     </div>
 </template>

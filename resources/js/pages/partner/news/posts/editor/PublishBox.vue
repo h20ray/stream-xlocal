@@ -99,29 +99,18 @@ function switchToDraft(): void {
             <Button
                 type="button"
                 variant="outline"
-                size="xl"
                 :disabled="processing || !can.update"
                 @click="emit('save', 'draft')"
             >
                 {{ draftLabel }}
             </Button>
-            <Button
-                type="button"
-                variant="outline"
-                size="xl"
-                @click="emit('preview')"
-            >
+            <Button type="button" variant="outline" @click="emit('preview')">
                 <Eye />
                 {{ $t('news_admin.publish_box.preview') }}
             </Button>
         </div>
         <div v-else class="flex justify-end">
-            <Button
-                type="button"
-                variant="outline"
-                size="xl"
-                @click="emit('preview')"
-            >
+            <Button type="button" variant="outline" @click="emit('preview')">
                 <Eye />
                 {{ $t('news_admin.publish_box.preview') }}
             </Button>
@@ -176,7 +165,6 @@ function switchToDraft(): void {
                             id="news-published-at"
                             v-model="publishedAt"
                             type="datetime-local"
-                            class="h-11 md:text-base"
                         />
                         <p class="text-sm text-muted-foreground">
                             {{ $t('news_admin.publish_box.date_hint') }}
@@ -212,7 +200,7 @@ function switchToDraft(): void {
                 v-if="exists && can.delete"
                 type="button"
                 variant="link"
-                class="h-auto p-0 text-base text-destructive underline"
+                class="h-auto p-0 text-sm text-destructive underline"
                 @click="emit('trash')"
             >
                 {{ $t('news_admin.publish_box.move_to_trash') }}
@@ -220,8 +208,6 @@ function switchToDraft(): void {
             <span v-else />
             <Button
                 type="button"
-                size="xl"
-                class="h-12 text-lg"
                 :disabled="
                     processing ||
                     !can.update ||

@@ -18,7 +18,7 @@ const excerpt = defineModel<string>({ required: true });
             v-model="excerpt"
             rows="4"
             maxlength="1000"
-            class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+            class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
         <p class="text-sm text-muted-foreground">
             {{ $t('news_admin.excerpt_box.hint') }}

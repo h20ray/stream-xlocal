@@ -112,15 +112,15 @@ function onDrop(event: DragEvent): void {
             <p class="text-xl font-semibold">
                 {{ $t('news_admin.media.drop_here') }}
             </p>
-            <p class="text-base text-muted-foreground">
+            <p class="text-sm text-muted-foreground">
                 {{ $t('news_admin.media.or') }}
             </p>
             <div class="flex flex-wrap justify-center gap-3">
                 <label
                     :class="
                         cn(
-                            buttonVariants({ size: 'xl' }),
-                            'h-12 cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50',
+                            buttonVariants(),
+                            'cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50',
                         )
                     "
                 >
@@ -137,8 +137,8 @@ function onDrop(event: DragEvent): void {
                 <label
                     :class="
                         cn(
-                            buttonVariants({ variant: 'outline', size: 'xl' }),
-                            'h-12 cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50 md:hidden',
+                            buttonVariants({ variant: 'outline' }),
+                            'cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50 md:hidden',
                         )
                     "
                 >

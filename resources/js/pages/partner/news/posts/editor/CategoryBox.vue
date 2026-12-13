@@ -119,7 +119,7 @@ function addCategory(): void {
                     />
                     <Label
                         :for="`news-category-${category.id}`"
-                        class="flex-1 cursor-pointer py-2 text-base font-normal"
+                        class="flex-1 cursor-pointer py-2 text-sm font-normal"
                     >
                         {{ category.name }}
                     </Label>
@@ -132,7 +132,7 @@ function addCategory(): void {
                 v-if="!isAdding"
                 type="button"
                 variant="link"
-                class="h-auto p-0 text-base underline"
+                class="h-auto p-0 text-sm underline"
                 @click="isAdding = true"
             >
                 {{ $t('news_admin.categories_box.add_new') }}
@@ -146,28 +146,24 @@ function addCategory(): void {
                     v-model="newName"
                     type="text"
                     maxlength="100"
-                    class="h-11 md:text-base"
                     :placeholder="$t('news_admin.categories_box.new_name')"
                 />
                 <Label for="news-new-category-parent" class="sr-only">{{
                     $t('news_admin.categories_box.parent')
                 }}</Label>
                 <Select v-model="parentSelectValue">
-                    <SelectTrigger
-                        id="news-new-category-parent"
-                        class="h-11 w-full md:text-base"
-                    >
+                    <SelectTrigger id="news-new-category-parent" class="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem :value="NO_PARENT" class="text-base">
+                        <SelectItem :value="NO_PARENT" class="text-sm">
                             {{ $t('news_admin.categories_box.parent_none') }}
                         </SelectItem>
                         <SelectItem
                             v-for="category in categories"
                             :key="category.id"
                             :value="String(category.id)"
-                            class="text-base"
+                            class="text-sm"
                         >
                             {{ '— '.repeat(category.depth) + category.name }}
                         </SelectItem>
@@ -177,7 +173,7 @@ function addCategory(): void {
                 <Button
                     type="submit"
                     variant="outline"
-                    class="h-10 text-base"
+                    class="h-10 text-sm"
                     :disabled="processing || !newName.trim()"
                 >
                     {{ $t('news_admin.categories_box.add_button') }}

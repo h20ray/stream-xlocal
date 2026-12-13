@@ -26,7 +26,7 @@ defineProps<{
 
     <div class="mx-auto max-w-3xl space-y-4">
         <div
-            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-4 text-base text-amber-700 dark:text-amber-300"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300"
         >
             <span>
                 {{ $t('news_admin.preview.banner') }}

@@ -70,7 +70,7 @@ function choose(): void {
                 <DialogTitle class="text-xl">
                     {{ $t('news_admin.media.title') }}
                 </DialogTitle>
-                <DialogDescription class="text-base">
+                <DialogDescription class="text-sm">
                     {{ $t('news_admin.media.description') }}
                 </DialogDescription>
             </DialogHeader>
@@ -82,7 +82,7 @@ function choose(): void {
                     type="button"
                     role="tab"
                     :aria-selected="tab === name"
-                    class="-mb-px min-h-11 border-b-2 px-4 text-base font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="-mb-px min-h-9 border-b-2 px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     :class="
                         tab === name
                             ? 'border-primary text-foreground'
@@ -129,13 +129,7 @@ function choose(): void {
             </div>
 
             <div class="flex justify-end border-t bg-muted/40 px-5 py-3">
-                <Button
-                    type="button"
-                    size="xl"
-                    class="h-12"
-                    :disabled="!selected"
-                    @click="choose"
-                >
+                <Button type="button" :disabled="!selected" @click="choose">
                     {{ $t(actionLabel) }}
                 </Button>
             </div>

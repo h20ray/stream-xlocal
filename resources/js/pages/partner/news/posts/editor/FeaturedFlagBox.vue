@@ -18,7 +18,7 @@ const isFeatured = defineModel<boolean>({ required: true });
             />
             <Label
                 for="news-is-featured"
-                class="cursor-pointer py-2 text-base font-normal"
+                class="cursor-pointer py-2 text-sm font-normal"
             >
                 {{ $t('news_admin.featured_flag.label') }}
             </Label>

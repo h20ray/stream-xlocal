@@ -1,8 +1,24 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { FilePlus, Files, Newspaper, Settings, Tags, Users } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    Check,
+    ChevronsUpDown,
+    FilePlus,
+    Files,
+    LayoutDashboard,
+    Settings,
+    Tags,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -10,7 +26,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { settings } from '@/routes/partner/news';
+import { dashboard, settings } from '@/routes/partner/news';
 import categories from '@/routes/partner/news/categories';
 import posts from '@/routes/partner/news/posts';
 import team from '@/routes/partner/news/team';
@@ -18,7 +34,9 @@ import team from '@/routes/partner/news/team';
 /**
  * "Berita" section of the partner sidebar. Shown when the user can open at
  * least one newsroom (shared `newsroomStations` prop) or is already inside
- * one (global admins). Sub-items follow WordPress "Posts" menu order.
+ * one (global admins). Users with several newsrooms switch between them from
+ * the group label. Categories and Team depend on the newsroom role, which is
+ * only known on newsroom pages (`viewer` prop).
  */
 type NewsroomLink = { id: number; name: string };
 
@@ -46,7 +64,15 @@ const currentStationId = computed<number | null>(() => {
     return stations.value[0]?.id ?? null;
 });
 
-const isInNewsroom = computed(() => page.url.startsWith('/partner/newsroom/'));
+const currentStationName = computed(
+    () =>
+        stations.value.find((s) => s.id === currentStationId.value)?.name ??
+        null,
+);
+
+function path(url: string): string {
+    return url.split('?')[0];
+}
 
 const items = computed(() => {
     const id = currentStationId.value;
@@ -55,42 +81,50 @@ const items = computed(() => {
         return [];
     }
 
+    const base = `/partner/newsroom/${id}`;
     const list = [
+        {
+            key: 'dashboard',
+            title: t('news_admin.nav.dashboard'),
+            href: dashboard.url(id),
+            icon: LayoutDashboard,
+            active: (url: string) => path(url) === base,
+        },
         {
             key: 'posts',
             title: t('news_admin.nav.all_posts'),
             href: posts.index.url(id),
             icon: Files,
             active: (url: string) =>
-                url.startsWith(`/partner/newsroom/${id}/posts`) &&
-                !url.includes('/create'),
+                url.startsWith(`${base}/posts`) &&
+                !url.startsWith(`${base}/posts/create`),
         },
         {
             key: 'create',
             title: t('news_admin.nav.add_new'),
             href: posts.create.url(id),
             icon: FilePlus,
-            active: (url: string) => url.includes('/posts/create'),
+            active: (url: string) => url.startsWith(`${base}/posts/create`),
         },
     ];
 
-    if (isInNewsroom.value && viewer.value?.can_manage_categories) {
+    if (viewer.value?.can_manage_categories) {
         list.push({
             key: 'categories',
             title: t('news_admin.nav.categories'),
             href: categories.index.url(id),
             icon: Tags,
-            active: (url: string) => url.includes('/categories'),
+            active: (url: string) => url.startsWith(`${base}/categories`),
         });
     }
 
-    if (isInNewsroom.value && viewer.value?.can_manage_team) {
+    if (viewer.value?.can_manage_team) {
         list.push({
             key: 'team',
             title: t('news_admin.nav.team'),
             href: team.index.url(id),
             icon: Users,
-            active: (url: string) => url.includes(`/newsroom/${id}/team`),
+            active: (url: string) => url.startsWith(`${base}/team`),
         });
     }
 
@@ -99,29 +133,59 @@ const items = computed(() => {
         title: t('news_admin.nav.settings'),
         href: settings.url(id),
         icon: Settings,
-        active: (url: string) => url.includes(`/newsroom/${id}/settings`),
+        active: (url: string) => url.startsWith(`${base}/settings`),
     });
 
     return list;
 });
 
-const otherStations = computed(() =>
-    stations.value.filter((station) => station.id !== currentStationId.value),
-);
+function switchTo(stationId: number): void {
+    if (stationId !== currentStationId.value) {
+        router.visit(dashboard.url(stationId));
+    }
+}
 </script>
 
 <template>
     <SidebarGroup v-if="items.length">
-        <SidebarGroupLabel class="gap-2">
-            <Newspaper />
+        <SidebarGroupLabel v-if="stations.length < 2">
             {{ $t('news_admin.nav.news') }}
         </SidebarGroupLabel>
+        <DropdownMenu v-else>
+            <DropdownMenuTrigger as-child>
+                <button
+                    type="button"
+                    class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-colors group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2"
+                    :aria-label="$t('news_admin.nav.switch_newsroom')"
+                >
+                    <span class="truncate">
+                        {{ $t('news_admin.nav.news') }} ·
+                        {{ currentStationName }}
+                    </span>
+                    <ChevronsUpDown class="ml-auto size-3.5 shrink-0" />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-60">
+                <DropdownMenuLabel class="text-xs text-muted-foreground">
+                    {{ $t('news_admin.nav.switch_newsroom') }}
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                    v-for="station in stations"
+                    :key="station.id"
+                    @select="switchTo(station.id)"
+                >
+                    <span class="truncate">{{ station.name }}</span>
+                    <Check
+                        v-if="station.id === currentStationId"
+                        class="ml-auto size-4"
+                    />
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
         <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item.key">
                 <SidebarMenuButton
                     as-child
-                    size="lg"
-                    class="text-base"
                     :is-active="item.active(page.url)"
                     :tooltip="item.title"
                 >
@@ -132,22 +196,5 @@ const otherStations = computed(() =>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
-        <template v-if="otherStations.length">
-            <SidebarGroupLabel class="mt-2">
-                {{ $t('news_admin.nav.other_newsrooms') }}
-            </SidebarGroupLabel>
-            <SidebarMenu>
-                <SidebarMenuItem
-                    v-for="station in otherStations"
-                    :key="station.id"
-                >
-                    <SidebarMenuButton as-child :tooltip="station.name">
-                        <Link :href="posts.index.url(station.id)">
-                            <span>{{ station.name }}</span>
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
-        </template>
     </SidebarGroup>
 </template>

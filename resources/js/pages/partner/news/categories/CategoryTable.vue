@@ -2,6 +2,7 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -75,16 +76,10 @@ function saveEdit(category: NewsCategoryNode): void {
     );
 }
 
+const categoryToDelete = ref<NewsCategoryNode | null>(null);
+
 function remove(category: NewsCategoryNode): void {
-    if (
-        !window.confirm(
-            t('news_admin.categories_page.confirm_delete', {
-                name: category.name,
-            }),
-        )
-    ) {
-        return;
-    }
+    categoryToDelete.value = null;
 
     router.delete(
         destroyCategory.url({
@@ -98,16 +93,16 @@ function remove(category: NewsCategoryNode): void {
 
 <template>
     <Card class="gap-0 overflow-hidden py-0">
-        <Table class="text-base">
+        <Table class="text-sm">
             <TableHeader class="bg-muted/50">
                 <TableRow>
-                    <TableHead class="h-12 px-4 text-sm">
+                    <TableHead class="px-4 text-sm">
                         {{ $t('news_admin.categories_page.col_name') }}
                     </TableHead>
-                    <TableHead class="hidden h-12 px-4 text-sm sm:table-cell">
+                    <TableHead class="hidden px-4 text-sm sm:table-cell">
                         {{ $t('news_admin.categories_page.col_slug') }}
                     </TableHead>
-                    <TableHead class="h-12 px-4 text-right text-sm">
+                    <TableHead class="px-4 text-right text-sm">
                         {{ $t('news_admin.categories_page.col_count') }}
                     </TableHead>
                 </TableRow>
@@ -144,7 +139,6 @@ function remove(category: NewsCategoryNode): void {
                                 v-model="form.name"
                                 type="text"
                                 maxlength="100"
-                                class="h-11 md:text-base"
                             />
                             <Label
                                 :for="`news-cat-parent-${category.id}`"
@@ -156,14 +150,14 @@ function remove(category: NewsCategoryNode): void {
                             <Select v-model="parentValue">
                                 <SelectTrigger
                                     :id="`news-cat-parent-${category.id}`"
-                                    class="h-11 w-full md:text-base"
+                                    class="w-full"
                                 >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem
                                         :value="NO_PARENT"
-                                        class="text-base"
+                                        class="text-sm"
                                     >
                                         {{
                                             $t(
@@ -177,7 +171,7 @@ function remove(category: NewsCategoryNode): void {
                                         )"
                                         :key="option.id"
                                         :value="String(option.id)"
-                                        class="text-base"
+                                        class="text-sm"
                                     >
                                         {{
                                             '— '.repeat(option.depth) +
@@ -195,7 +189,6 @@ function remove(category: NewsCategoryNode): void {
                             <div class="flex flex-wrap gap-3">
                                 <Button
                                     type="submit"
-                                    size="xl"
                                     :disabled="form.processing"
                                 >
                                     {{ $t('news_admin.categories_page.save') }}
@@ -203,7 +196,6 @@ function remove(category: NewsCategoryNode): void {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="xl"
                                     @click="editingId = null"
                                 >
                                     {{ $t('news_admin.common.cancel') }}
@@ -219,8 +211,7 @@ function remove(category: NewsCategoryNode): void {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="lg"
-                                    class="text-base"
+                                    class="text-sm"
                                     @click="startEdit(category)"
                                 >
                                     {{ $t('news_admin.categories_page.edit') }}
@@ -228,9 +219,8 @@ function remove(category: NewsCategoryNode): void {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="lg"
-                                    class="text-base text-destructive hover:text-destructive"
-                                    @click="remove(category)"
+                                    class="text-sm text-destructive hover:text-destructive"
+                                    @click="categoryToDelete = category"
                                 >
                                     {{
                                         $t('news_admin.categories_page.delete')
@@ -251,4 +241,18 @@ function remove(category: NewsCategoryNode): void {
             </TableBody>
         </Table>
     </Card>
+    <ConfirmDialog
+        :open="categoryToDelete !== null"
+        :title="t('news_admin.categories_page.delete')"
+        :description="
+            categoryToDelete
+                ? t('news_admin.categories_page.confirm_delete', {
+                      name: categoryToDelete.name,
+                  })
+                : undefined
+        "
+        :confirm-label="t('news_admin.categories_page.delete')"
+        @update:open="(open) => !open && (categoryToDelete = null)"
+        @confirm="categoryToDelete && remove(categoryToDelete)"
+    />
 </template>

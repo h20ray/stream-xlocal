@@ -22,7 +22,7 @@ const isOpen = ref(props.defaultOpen);
         <h3>
             <button
                 type="button"
-                class="flex min-h-12 w-full items-center justify-between gap-2 px-4 text-left text-base font-semibold transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="flex min-h-9 w-full items-center justify-between gap-2 px-4 text-left text-sm font-semibold transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 :class="isOpen ? 'border-b' : ''"
                 :aria-expanded="isOpen"
                 @click="isOpen = !isOpen"
@@ -34,7 +34,7 @@ const isOpen = ref(props.defaultOpen);
                 />
             </button>
         </h3>
-        <CardContent v-show="isOpen" class="space-y-3 p-4 text-base">
+        <CardContent v-show="isOpen" class="space-y-3 p-4 text-sm">
             <slot />
         </CardContent>
     </Card>

@@ -195,7 +195,7 @@ const buttons = computed(() => [
         }}</label>
         <select
             id="news-block-type"
-            class="h-10 rounded-md border border-input bg-background px-2 text-base text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+            class="h-10 rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             :value="blockType"
             @change="setBlockType"
         >

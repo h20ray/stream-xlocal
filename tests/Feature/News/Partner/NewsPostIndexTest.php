@@ -151,7 +151,7 @@ class NewsPostIndexTest extends TestCase
 
         $this->actingAs($reporter)
             ->get(route('partner.news.home'))
-            ->assertRedirect(route('partner.news.posts.index', $station));
+            ->assertRedirect(route('partner.news.dashboard', $station));
 
         $this->actingAs($this->actor('none', $station))
             ->get(route('partner.news.home'))
@@ -164,7 +164,7 @@ class NewsPostIndexTest extends TestCase
 
         $this->actingAs($this->actor('admin', $station))
             ->get(route('partner.news.home'))
-            ->assertRedirect(route('partner.news.posts.index', $station));
+            ->assertRedirect(route('partner.news.dashboard', $station));
     }
 
     public function test_plain_newsroom_members_cannot_open_radio_management(): void

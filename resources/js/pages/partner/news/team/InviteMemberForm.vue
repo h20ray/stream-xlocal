@@ -36,15 +36,15 @@ function submit(): void {
         class="space-y-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm"
         @submit.prevent="submit"
     >
-        <h3 class="text-lg font-semibold">
+        <h3 class="text-base font-semibold">
             {{ $t('news_admin.team.invite_title') }}
         </h3>
-        <p class="text-base text-muted-foreground">
+        <p class="text-sm text-muted-foreground">
             {{ $t('news_admin.team.invite_hint') }}
         </p>
         <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
             <div class="space-y-2">
-                <Label for="news-invite-email" class="text-base">{{
+                <Label for="news-invite-email" class="text-sm">{{
                     $t('news_admin.team.email')
                 }}</Label>
                 <Input
@@ -53,19 +53,15 @@ function submit(): void {
                     type="email"
                     required
                     autocomplete="off"
-                    class="h-11 md:text-base"
                     :placeholder="$t('news_admin.team.email_placeholder')"
                 />
             </div>
             <div class="space-y-2">
-                <Label for="news-invite-role" class="text-base">{{
+                <Label for="news-invite-role" class="text-sm">{{
                     $t('news_admin.team.role')
                 }}</Label>
                 <Select v-model="form.role">
-                    <SelectTrigger
-                        id="news-invite-role"
-                        class="h-11 w-full md:text-base"
-                    >
+                    <SelectTrigger id="news-invite-role" class="w-full">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -75,7 +71,7 @@ function submit(): void {
                             )"
                             :key="role.value"
                             :value="role.value"
-                            class="text-base"
+                            class="text-sm"
                         >
                             {{ role.label }}
                         </SelectItem>
@@ -88,12 +84,12 @@ function submit(): void {
         </p>
         <p
             v-if="form.errors.email || form.errors.role"
-            class="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-base text-destructive"
+            class="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"
         >
             {{ form.errors.email || form.errors.role }}
         </p>
-        <Button type="submit" size="xl" :disabled="form.processing">
+        <Button type="submit" :disabled="form.processing">
             {{ $t('news_admin.team.invite') }}
         </Button>
     </form>

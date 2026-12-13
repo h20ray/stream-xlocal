@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
                 type="text"
                 list="news-tag-suggestions"
                 autocomplete="off"
-                class="h-11 min-w-0 flex-1 md:text-base"
+                class="min-w-0 flex-1"
                 :placeholder="$t('news_admin.tags_box.placeholder')"
                 @input="onInput"
             />
@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
                     :value="suggestion"
                 />
             </datalist>
-            <Button type="submit" variant="outline" size="xl" class="px-3">
+            <Button type="submit" variant="outline" class="px-3">
                 {{ $t('news_admin.tags_box.add') }}
             </Button>
         </form>
@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
             <li v-for="tag in tags" :key="tag">
                 <Badge
                     variant="secondary"
-                    class="gap-1 rounded-full py-1 pr-1 pl-3 text-base font-normal"
+                    class="gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-normal"
                 >
                     {{ tag }}
                     <button

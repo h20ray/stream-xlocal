@@ -49,14 +49,14 @@ function submit(): void {
 <template>
     <Card class="h-fit">
         <CardHeader>
-            <CardTitle class="text-lg">
+            <CardTitle>
                 {{ $t('news_admin.categories_page.add_title') }}
             </CardTitle>
         </CardHeader>
         <CardContent>
             <form class="space-y-4" @submit.prevent="submit">
                 <div class="space-y-2">
-                    <Label for="news-category-name" class="text-base">{{
+                    <Label for="news-category-name" class="text-sm">{{
                         $t('news_admin.categories_page.name')
                     }}</Label>
                     <Input
@@ -65,7 +65,6 @@ function submit(): void {
                         type="text"
                         maxlength="100"
                         required
-                        class="h-11 md:text-base"
                     />
                     <p class="text-sm text-muted-foreground">
                         {{ $t('news_admin.categories_page.name_hint') }}
@@ -75,18 +74,15 @@ function submit(): void {
                     </p>
                 </div>
                 <div class="space-y-2">
-                    <Label for="news-category-parent" class="text-base">{{
+                    <Label for="news-category-parent" class="text-sm">{{
                         $t('news_admin.categories_page.parent')
                     }}</Label>
                     <Select v-model="parentValue">
-                        <SelectTrigger
-                            id="news-category-parent"
-                            class="h-11 w-full md:text-base"
-                        >
+                        <SelectTrigger id="news-category-parent" class="w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem :value="NO_PARENT" class="text-base">
+                            <SelectItem :value="NO_PARENT" class="text-sm">
                                 {{
                                     $t('news_admin.categories_page.parent_none')
                                 }}
@@ -95,7 +91,7 @@ function submit(): void {
                                 v-for="category in categories"
                                 :key="category.id"
                                 :value="String(category.id)"
-                                class="text-base"
+                                class="text-sm"
                             >
                                 {{
                                     '— '.repeat(category.depth) + category.name
@@ -110,7 +106,7 @@ function submit(): void {
                         {{ form.errors.parent_id }}
                     </p>
                 </div>
-                <Button type="submit" size="xl" :disabled="form.processing">
+                <Button type="submit" :disabled="form.processing">
                     {{ $t('news_admin.categories_page.add_button') }}
                 </Button>
             </form>

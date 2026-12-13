@@ -32,6 +32,7 @@ use Modules\Radio\Models\RadioStation;
  * @property NewsPostStatus $status
  * @property bool $is_featured
  * @property string|null $featured_image_url
+ * @property int $view_count
  * @property CarbonInterface|null $published_at
  * @property int|null $legacy_wp_id
  * @property string|null $legacy_url
@@ -68,6 +69,7 @@ class NewsPost extends Model
         return [
             'status' => NewsPostStatus::class,
             'is_featured' => 'boolean',
+            'view_count' => 'integer',
             'published_at' => 'datetime',
             'legacy_wp_id' => 'integer',
         ];

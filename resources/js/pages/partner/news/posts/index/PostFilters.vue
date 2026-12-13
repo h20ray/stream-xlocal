@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { Search } from '@lucide/vue';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -110,70 +111,68 @@ function apply(): void {
 
 <template>
     <form
-        class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+        class="flex flex-col gap-3 lg:flex-row lg:items-center"
         @submit.prevent="apply"
     >
-        <div class="flex flex-wrap gap-2">
-            <Label for="news-filter-month" class="sr-only">{{
-                $t('news_admin.posts.filter_month')
+        <div class="relative lg:w-72">
+            <Label for="news-search" class="sr-only">{{
+                $t('news_admin.posts.search_label')
             }}</Label>
-            <Select v-model="monthValue">
-                <SelectTrigger
-                    id="news-filter-month"
-                    class="h-11 min-w-44 md:text-base"
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem :value="ALL" class="text-base">
-                        {{ $t('news_admin.posts.all_dates') }}
-                    </SelectItem>
-                    <SelectItem
-                        v-for="month in months"
-                        :key="month"
-                        :value="month"
-                        class="text-base"
-                    >
-                        {{ monthLabel(month) }}
-                    </SelectItem>
-                </SelectContent>
-            </Select>
+            <Search
+                class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+                id="news-search"
+                v-model="state.search"
+                type="search"
+                class="pl-8"
+                :placeholder="$t('news_admin.posts.search_placeholder')"
+            />
+        </div>
+        <div class="flex flex-wrap gap-2 lg:ml-auto">
             <Label for="news-filter-category" class="sr-only">{{
                 $t('news_admin.posts.filter_category')
             }}</Label>
             <Select v-model="categoryValue">
                 <SelectTrigger
                     id="news-filter-category"
-                    class="h-11 max-w-60 min-w-44 md:text-base"
+                    class="max-w-60 min-w-40"
                 >
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem :value="ALL" class="text-base">
+                    <SelectItem :value="ALL">
                         {{ $t('news_admin.posts.all_categories') }}
                     </SelectItem>
                     <SelectItem
                         v-for="category in categories"
                         :key="category.id"
                         :value="String(category.id)"
-                        class="text-base"
                     >
                         {{ '— '.repeat(category.depth) + category.name }}
                     </SelectItem>
                 </SelectContent>
             </Select>
-        </div>
-        <div class="flex gap-2">
-            <Label for="news-search" class="sr-only">{{
-                $t('news_admin.posts.search_label')
+            <Label for="news-filter-month" class="sr-only">{{
+                $t('news_admin.posts.filter_month')
             }}</Label>
-            <Input
-                id="news-search"
-                v-model="state.search"
-                type="search"
-                class="h-11 min-w-0 flex-1 md:text-base lg:w-64"
-                :placeholder="$t('news_admin.posts.search_placeholder')"
-            />
+            <Select v-model="monthValue">
+                <SelectTrigger id="news-filter-month" class="min-w-40">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem :value="ALL">
+                        {{ $t('news_admin.posts.all_dates') }}
+                    </SelectItem>
+                    <SelectItem
+                        v-for="month in months"
+                        :key="month"
+                        :value="month"
+                    >
+                        {{ monthLabel(month) }}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
         </div>
     </form>
 </template>

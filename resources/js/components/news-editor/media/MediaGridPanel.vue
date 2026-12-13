@@ -20,7 +20,7 @@ const emit = defineEmits<{
     <div class="space-y-4">
         <p
             v-if="!items.length && !isLoading"
-            class="rounded-md border bg-muted/50 p-6 text-center text-base text-muted-foreground"
+            class="rounded-md border bg-muted/50 p-6 text-center text-sm text-muted-foreground"
         >
             {{ $t('news_admin.media.empty') }}
         </p>
@@ -66,7 +66,6 @@ const emit = defineEmits<{
                 v-else-if="hasMore"
                 type="button"
                 variant="outline"
-                size="xl"
                 @click="emit('loadMore')"
             >
                 {{ $t('news_admin.media.load_more') }}

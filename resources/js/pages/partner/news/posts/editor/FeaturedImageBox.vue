@@ -31,7 +31,7 @@ const emit = defineEmits<{
                 <Button
                     type="button"
                     variant="link"
-                    class="h-auto p-0 text-base underline"
+                    class="h-auto p-0 text-sm underline"
                     @click="emit('choose')"
                 >
                     {{ $t('news_admin.featured_box.replace') }}
@@ -39,7 +39,7 @@ const emit = defineEmits<{
                 <Button
                     type="button"
                     variant="link"
-                    class="h-auto p-0 text-base text-destructive underline"
+                    class="h-auto p-0 text-sm text-destructive underline"
                     @click="emit('remove')"
                 >
                     {{ $t('news_admin.featured_box.remove') }}
@@ -50,7 +50,7 @@ const emit = defineEmits<{
             v-else
             type="button"
             variant="link"
-            class="h-auto p-0 text-base underline"
+            class="h-auto p-0 text-sm underline"
             @click="emit('choose')"
         >
             {{ $t('news_admin.featured_box.set') }}

@@ -8,6 +8,7 @@ use Modules\News\Http\Controllers\Partner\NewsPostEditorController;
 use Modules\News\Http\Controllers\Partner\NewsPostIndexController;
 use Modules\News\Http\Controllers\Partner\NewsPostPreviewController;
 use Modules\News\Http\Controllers\Partner\NewsPostTrashController;
+use Modules\News\Http\Controllers\Partner\NewsroomDashboardController;
 use Modules\News\Http\Controllers\Partner\NewsroomHomeController;
 use Modules\News\Http\Controllers\Partner\NewsroomSettingsController;
 use Modules\News\Http\Controllers\Partner\NewsTagSearchController;
@@ -41,6 +42,8 @@ Route::middleware(['web', 'auth', 'verified', 'can:news.access,newsStation'])
     ->whereNumber('newsStation')
     ->name('partner.news.')
     ->group(function (): void {
+        Route::get('/', NewsroomDashboardController::class)->name('dashboard');
+
         // Posts ("Semua Berita", "Tambah Baru", editor, autosave, trash)
         Route::get('posts', NewsPostIndexController::class)->name('posts.index');
         Route::get('posts/create', [NewsPostEditorController::class, 'create'])->name('posts.create');

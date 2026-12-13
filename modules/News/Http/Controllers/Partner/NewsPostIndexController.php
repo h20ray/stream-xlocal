@@ -73,7 +73,7 @@ class NewsPostIndexController extends Controller
                 ],
                 'links' => $posts->linkCollection()->toArray(),
             ],
-            'counts' => $this->counts($newsStation),
+            'counts' => $presenter->statusCounts($newsStation),
             'filters' => [
                 'status' => $status,
                 'search' => $search,
@@ -110,6 +110,8 @@ class NewsPostIndexController extends Controller
                 default => 'modified',
             },
             'is_featured' => $post->is_featured,
+            'featured_image_url' => $post->featured_image_url,
+            'view_count' => $post->view_count,
             'public_url' => $presenter->publicPostUrl($station, $post),
             'can' => $isTrashView
                 ? [
@@ -125,31 +127,6 @@ class NewsPostIndexController extends Controller
                     'force_delete' => false,
                 ],
         ];
-    }
-
-    /**
-     * Number of posts per status tab; "all" excludes the trash like WordPress.
-     *
-     * @return array<string, int>
-     */
-    private function counts(RadioStation $station): array
-    {
-        $byStatus = NewsPost::query()
-            ->forStation($station)
-            ->select('status', DB::raw('count(*) as aggregate'))
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
-
-        $counts = ['all' => 0];
-        foreach (NewsPostStatus::cases() as $case) {
-            $counts[$case->value] = (int) ($byStatus[$case->value] ?? 0);
-
-            if ($case !== NewsPostStatus::Trash) {
-                $counts['all'] += $counts[$case->value];
-            }
-        }
-
-        return $counts;
     }
 
     /**

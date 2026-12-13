@@ -4,6 +4,7 @@ namespace Modules\News\Services\Editor;
 
 use App\Models\User;
 use App\UserRole;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Modules\News\Enums\NewsPostStatus;
 use Modules\News\Enums\NewsroomRole;
@@ -62,6 +63,32 @@ class NewsroomPresenter
         }
 
         return $station->newsroomRoleFor($user)?->canManageAllPosts() ?? false;
+    }
+
+    /**
+     * Number of posts per status, plus "all" (every status except the trash).
+     * Used by the post list tabs and the newsroom dashboard.
+     *
+     * @return array<string, int>
+     */
+    public function statusCounts(RadioStation $station): array
+    {
+        $byStatus = NewsPost::query()
+            ->forStation($station)
+            ->select('status', DB::raw('count(*) as aggregate'))
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $counts = ['all' => 0];
+        foreach (NewsPostStatus::cases() as $case) {
+            $counts[$case->value] = (int) ($byStatus[$case->value] ?? 0);
+
+            if ($case !== NewsPostStatus::Trash) {
+                $counts['all'] += $counts[$case->value];
+            }
+        }
+
+        return $counts;
     }
 
     /**
