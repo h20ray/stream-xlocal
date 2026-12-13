@@ -34,11 +34,12 @@ final class PublicNewsQuery
      */
     public static function search(Builder $query, string $term): Builder
     {
-        $like = '%'.$term.'%';
+        // Typed % and _ match literally; '!' is the escape on every driver.
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
 
         return $query->where(function (Builder $inner) use ($like): void {
-            $inner->where('title', 'like', $like)
-                ->orWhere('excerpt', 'like', $like);
+            $inner->whereRaw("title like ? escape '!'", [$like])
+                ->orWhereRaw("excerpt like ? escape '!'", [$like]);
         });
     }
 }

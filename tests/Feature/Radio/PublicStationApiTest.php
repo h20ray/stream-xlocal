@@ -68,6 +68,28 @@ class PublicStationApiTest extends TestCase
         ]);
     }
 
+    public function test_public_api_never_exposes_the_lyrics_api_key(): void
+    {
+        RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Lyrics Key Station',
+            'slug' => 'lyrics-key-station',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'settings_json' => ['lyrics_api_key' => 'secret-key-123', 'lyrics_enabled' => true],
+        ]);
+
+        foreach (['api.radio.stations.show', 'api.radio.stations.nowplaying'] as $route) {
+            $response = $this->getJson(route($route, ['slug' => 'lyrics-key-station']));
+
+            $response->assertOk();
+            $this->assertStringNotContainsString('secret-key-123', (string) $response->getContent());
+        }
+
+        $this->assertStringNotContainsString('secret-key-123', (string) $this->getJson(route('api.radio.stations.index'))->getContent());
+    }
+
     public function test_public_search_endpoint_filters_by_genre_and_returns_top_genres(): void
     {
         RadioStation::create([

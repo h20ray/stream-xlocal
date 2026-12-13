@@ -29,15 +29,35 @@ class NewsroomStationResolver
     {
         $station = $this->findStationByAlias($alias);
 
-        if (! $station || $station->status !== 'published' || $station->visibility !== 'public') {
-            return null;
-        }
-
-        if (! NewsroomSettings::isAvailable($station)) {
+        if (! $station || ! $this->isPublicNewsroom($station)) {
             return null;
         }
 
         return NewsroomSettings::forStation($station)->path === $newsPath ? $station : null;
+    }
+
+    /**
+     * The station behind api/v1/stations/{slug}/news: looked up by id or slug
+     * like the Radio public API, with the same visibility and newsroom rules
+     * as find(). Null when the newsroom is off or the Pro plan lapsed.
+     */
+    public function findForApi(string $slug): ?RadioStation
+    {
+        $station = ctype_digit($slug)
+            ? RadioStation::query()->find((int) $slug)
+            : RadioStation::query()->where('slug', $slug)->first();
+
+        return $station && $this->isPublicNewsroom($station) ? $station : null;
+    }
+
+    /**
+     * A published, public station whose newsroom is on and paid for.
+     */
+    private function isPublicNewsroom(RadioStation $station): bool
+    {
+        return $station->status === 'published'
+            && $station->visibility === 'public'
+            && NewsroomSettings::isAvailable($station);
     }
 
     /**

@@ -9,6 +9,24 @@ use Modules\Radio\Http\Controllers\Front\StreamProxyController;
 class StationResource extends JsonResource
 {
     /**
+     * Server-side secrets stripped from settings_json unless withSecrets() is called.
+     */
+    public const SECRET_SETTINGS = ['lyrics_api_key'];
+
+    private bool $includeSecrets = false;
+
+    /**
+     * Keep secret settings in the output. Only for the admin station editor,
+     * which must round-trip them so a save does not wipe them.
+     */
+    public function withSecrets(): static
+    {
+        $this->includeSecrets = true;
+
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed>
@@ -17,6 +35,10 @@ class StationResource extends JsonResource
     {
         $settings = $this->settings_json ?? [];
         $isPremium = $this->isPremium();
+
+        if (! $this->includeSecrets) {
+            $settings = array_diff_key($settings, array_flip(self::SECRET_SETTINGS));
+        }
 
         // Title text-effects are premium-only; hide them for non-premium
         // stations so leftovers from a previous premium period never leak

@@ -113,7 +113,7 @@ class RadioServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Routes/partner.php');
 
         Route::prefix('api/v1')
-            ->middleware(['api', 'throttle:60,1'])
+            ->middleware(['api', 'throttle:public-api'])
             ->group(__DIR__.'/../Routes/api.php');
 
         // Allow publishing the config file

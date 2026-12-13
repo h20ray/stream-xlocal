@@ -5,10 +5,13 @@ namespace App\Providers;
 use App\Models\Setting;
 use App\Services\Ptcg\RewardTrainerWallet;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
         $this->shareViewSettings();
         $this->handleInertiaExceptions();
     }
@@ -94,6 +98,16 @@ class AppServiceProvider extends ServiceProvider
             View::share('seoKeywords', 'radio, streaming, live');
             View::share('seoUrl', request()->url());
         }
+    }
+
+    /**
+     * Named limiter for the public api/v1 groups (Radio, News). Native apps
+     * on mobile carrier NAT share one IP, so the budget is wider than the
+     * anonymous throttle:60,1 used by web groups, and kept separate from it.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(300)->by($request->ip()));
     }
 
     /**

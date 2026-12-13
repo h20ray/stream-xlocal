@@ -194,4 +194,16 @@ class AdminStationTeamTest extends TestCase
                 ->where('team.1.pending', true)
                 ->where('teamAccessLevels', ['manager', 'editor', 'author', 'contributor']));
     }
+
+    public function test_admin_station_editor_keeps_the_lyrics_api_key_so_saving_does_not_wipe_it(): void
+    {
+        $this->station->update(['settings_json' => ['lyrics_api_key' => 'secret-key-123']]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.radio.stations.edit', ['id' => $this->station->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('radio/Edit')
+                ->where('station.data.settings_json.lyrics_api_key', 'secret-key-123'));
+    }
 }

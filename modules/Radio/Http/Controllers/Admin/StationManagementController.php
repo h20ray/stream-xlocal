@@ -103,7 +103,7 @@ class StationManagementController extends Controller
         ];
 
         return Inertia::render('radio/Edit', [
-            'station' => new StationResource($station),
+            'station' => (new StationResource($station))->withSecrets(),
             'team' => $this->stationTeam->rows($station),
             'teamAccessLevels' => StationTeam::accessLevels(),
             'categories' => CategoryResource::collection($categories),

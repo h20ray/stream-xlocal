@@ -17,6 +17,7 @@ use Modules\News\Services\Editor\NewsroomNavigation;
 use Modules\News\Services\NewsHtmlSanitizer;
 use Modules\News\Services\NewsroomSettings;
 use Modules\News\Services\NewsroomStationResolver;
+use Modules\News\Services\Public\NewsCacheVersion;
 use Modules\Radio\Models\RadioStation;
 
 class NewsServiceProvider extends ServiceProvider
@@ -44,6 +45,10 @@ class NewsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../Routes/partner.php');
         $this->loadRoutesFrom(__DIR__.'/../Routes/admin.php');
 
+        Route::prefix('api/v1')
+            ->middleware(['api', 'throttle:public-api'])
+            ->group(__DIR__.'/../Routes/api.php');
+
         // The public newsroom routes start with two wildcards
         // ({alias}/{newsPath}), so they must be registered after every other
         // route (routes/web.php is loaded once all providers have booted) or
@@ -63,6 +68,22 @@ class NewsServiceProvider extends ServiceProvider
         $this->registerGates();
 
         $this->shareNewsroomNavigation();
+
+        $this->bumpCacheOnStationBrandingChange();
+    }
+
+    /**
+     * Cached newsroom output (API listings, RSS, sitemap) embeds the
+     * station's name, slug, logo and colours, so drop it when those change.
+     * Other station saves (health checks, metadata) leave the cache alone.
+     */
+    protected function bumpCacheOnStationBrandingChange(): void
+    {
+        RadioStation::saved(function (RadioStation $station): void {
+            if ($station->wasChanged(['name', 'slug', 'logo_url', 'banner_url', 'cover_url', 'primary_color', 'frequency', 'city', 'settings_json'])) {
+                NewsCacheVersion::bump($station->id);
+            }
+        });
     }
 
     /**
