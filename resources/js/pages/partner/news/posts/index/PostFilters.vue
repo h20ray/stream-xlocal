@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, reactive } from 'vue';
-import { Button } from '@/components/ui/button';
+import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -39,6 +38,7 @@ const monthValue = computed<string>({
     get: () => state.month || ALL,
     set: (value) => {
         state.month = value === ALL ? '' : value;
+        apply();
     },
 });
 
@@ -46,6 +46,7 @@ const categoryValue = computed<string>({
     get: () => (state.category === '' ? ALL : String(state.category)),
     set: (value) => {
         state.category = value === ALL ? '' : Number(value);
+        apply();
     },
 });
 
@@ -58,7 +59,24 @@ function monthLabel(month: string): string {
     });
 }
 
+// Everything applies by itself: filters on change, search after a short
+// typing pause (Enter applies at once).
+const SEARCH_DELAY_MS = 400;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+watch(
+    () => state.search,
+    () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(apply, SEARCH_DELAY_MS);
+    },
+);
+
+onBeforeUnmount(() => clearTimeout(searchTimer));
+
 function apply(): void {
+    clearTimeout(searchTimer);
+
     const query: Record<string, string | number> = {};
 
     if (props.filters.status !== 'all') {
@@ -82,6 +100,9 @@ function apply(): void {
         {},
         {
             preserveScroll: true,
+            // Keep the search box (and its focus) while results refresh.
+            preserveState: true,
+            replace: true,
         },
     );
 }
@@ -141,9 +162,6 @@ function apply(): void {
                     </SelectItem>
                 </SelectContent>
             </Select>
-            <Button type="submit" variant="outline" size="xl">
-                {{ $t('news_admin.posts.filter') }}
-            </Button>
         </div>
         <div class="flex gap-2">
             <Label for="news-search" class="sr-only">{{
@@ -156,9 +174,6 @@ function apply(): void {
                 class="h-11 min-w-0 flex-1 md:text-base lg:w-64"
                 :placeholder="$t('news_admin.posts.search_placeholder')"
             />
-            <Button type="submit" variant="outline" size="xl">
-                {{ $t('news_admin.posts.search_button') }}
-            </Button>
         </div>
     </form>
 </template>
