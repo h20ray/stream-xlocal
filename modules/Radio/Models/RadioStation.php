@@ -249,26 +249,21 @@ class RadioStation extends Model
     }
 
     /**
-     * Users with a newsroom role on this station (radio_station_user.newsroom_role).
-     *
-     * Rows are shared with managers(): to revoke only newsroom access use
-     * updateExistingPivot($userId, ['newsroom_role' => null]); detaching here
-     * would also remove the user's manager row. New rows get the pivot's
-     * default `role` ('viewer'), which grants no station-manager access.
+     * Every row of the station team (radio_station_user) with its pivot.
+     * Access levels are owned by Modules\Radio\Services\StationTeam.
      *
      * @return BelongsToMany<User, $this>
      */
-    public function newsroomMembers(): BelongsToMany
+    public function teamMembers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'radio_station_user', 'station_id', 'user_id')
-            ->wherePivotNotNull('newsroom_role')
             ->withPivot('role', 'newsroom_role')
             ->withTimestamps();
     }
 
     /**
      * The user's newsroom role on this station. The station owner
-     * (radio_stations.user_id) is always Owner.
+     * (radio_stations.user_id) and the station's managers are Owner.
      */
     public function newsroomRoleFor(User $user): ?NewsroomRole
     {
@@ -276,9 +271,17 @@ class RadioStation extends Model
             return NewsroomRole::Owner;
         }
 
-        $role = $this->newsroomMembers()
-            ->where('users.id', $user->id)
-            ->value('radio_station_user.newsroom_role');
+        $pivot = $this->teamMembers()->where('users.id', $user->id)->first()?->getRelationValue('pivot');
+
+        if ($pivot === null) {
+            return null;
+        }
+
+        if ($pivot->getAttribute('role') === 'manager') {
+            return NewsroomRole::Owner;
+        }
+
+        $role = $pivot->getAttribute('newsroom_role');
 
         return is_string($role) ? NewsroomRole::tryFrom($role) : null;
     }

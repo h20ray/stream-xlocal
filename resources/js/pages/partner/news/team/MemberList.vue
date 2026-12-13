@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
     destroy as destroyMember,
     update as updateMember,
@@ -48,14 +52,10 @@ function changeRole(member: TeamMember, event: Event): void {
     );
 }
 
+const memberToRevoke = ref<TeamMember | null>(null);
+
 function revoke(member: TeamMember): void {
-    if (
-        !window.confirm(
-            t('news_admin.team.confirm_revoke', { name: member.name }),
-        )
-    ) {
-        return;
-    }
+    memberToRevoke.value = null;
 
     router.delete(
         destroyMember.url({ newsStation: props.stationId, member: member.id }),
@@ -65,41 +65,41 @@ function revoke(member: TeamMember): void {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-md border border-white/15">
-        <h3
-            class="border-b border-white/10 bg-white/5 px-4 py-3 text-lg font-semibold text-white"
-        >
+    <div
+        class="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm"
+    >
+        <h3 class="border-b bg-muted/50 px-4 py-3 text-base font-semibold">
             {{ $t('news_admin.team.members') }}
         </h3>
-        <ul class="divide-y divide-white/10">
+        <ul class="divide-y">
             <li
                 v-for="member in members"
                 :key="member.id"
                 class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
                 <div class="min-w-0">
-                    <p class="font-semibold text-white">
+                    <p class="text-sm font-semibold">
                         {{ member.name }}
                         <span
                             v-if="member.id === currentUserId"
-                            class="font-normal text-white/60"
+                            class="font-normal text-muted-foreground"
                             >{{ $t('news_admin.team.you') }}</span
                         >
                     </p>
-                    <p class="text-sm break-all text-white/60">
+                    <p class="text-sm break-all text-muted-foreground">
                         {{ member.email }}
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <template v-if="canChange(member)">
-                        <label
+                        <Label
                             :for="`news-role-${member.id}`"
                             class="sr-only"
-                            >{{ $t('news_admin.team.change_role') }}</label
+                            >{{ $t('news_admin.team.change_role') }}</Label
                         >
                         <select
                             :id="`news-role-${member.id}`"
-                            class="h-11 rounded border border-white/20 bg-white px-2 text-base text-gray-900"
+                            class="rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
                             :value="member.role"
                             @change="changeRole(member, $event)"
                         >
@@ -117,25 +117,41 @@ function revoke(member: TeamMember): void {
                                 {{ role.label }}
                             </option>
                         </select>
-                        <button
+                        <Button
                             type="button"
-                            class="min-h-11 rounded border border-red-400/50 px-3 text-base text-red-200 hover:bg-red-500/20"
-                            @click="revoke(member)"
+                            variant="outline"
+                            class="text-destructive hover:text-destructive"
+                            @click="memberToRevoke = member"
                         >
                             {{ $t('news_admin.team.revoke') }}
-                        </button>
+                        </Button>
                     </template>
-                    <span
+                    <Badge
                         v-else
-                        class="rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white"
+                        variant="secondary"
+                        class="rounded-full px-3 py-1 text-sm font-semibold"
                     >
                         {{ member.role_label }}
                         <template v-if="member.is_station_owner">
                             · {{ $t('news_admin.team.station_owner') }}
                         </template>
-                    </span>
+                    </Badge>
                 </div>
             </li>
         </ul>
     </div>
+    <ConfirmDialog
+        :open="memberToRevoke !== null"
+        :title="t('news_admin.team.revoke')"
+        :description="
+            memberToRevoke
+                ? t('news_admin.team.confirm_revoke', {
+                      name: memberToRevoke.name,
+                  })
+                : undefined
+        "
+        :confirm-label="t('news_admin.team.revoke')"
+        @update:open="(open) => !open && (memberToRevoke = null)"
+        @confirm="memberToRevoke && revoke(memberToRevoke)"
+    />
 </template>

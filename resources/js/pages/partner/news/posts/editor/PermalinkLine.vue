@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /**
  * "Permalink: https://xlocal.id/usmjaya/berita/judul-berita [Sunting]"
@@ -37,50 +40,55 @@ function confirm(): void {
 
 <template>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
-        <span class="font-semibold text-white/80">{{
+        <span class="font-semibold text-foreground">{{
             $t('news_admin.editor.permalink')
         }}</span>
         <template v-if="!isEditing">
-            <span class="break-all text-white/70"
-                >{{ baseUrl }}/<strong class="text-white">{{
+            <span class="break-all text-muted-foreground"
+                >{{ baseUrl }}/<strong class="text-foreground">{{
                     (edited ? slug : currentSlug) || '…'
                 }}</strong></span
             >
-            <button
+            <Button
                 type="button"
-                class="min-h-8 rounded border border-white/30 px-2 text-sm hover:bg-white/10"
+                variant="outline"
+                size="sm"
+                class="text-sm"
                 @click="startEditing"
             >
                 {{ $t('news_admin.editor.edit_slug') }}
-            </button>
+            </Button>
         </template>
         <template v-else>
-            <span class="text-white/70">{{ baseUrl }}/</span>
-            <label for="news-slug" class="sr-only">{{
+            <span class="text-muted-foreground">{{ baseUrl }}/</span>
+            <Label for="news-slug" class="sr-only">{{
                 $t('news_admin.editor.slug')
-            }}</label>
-            <input
+            }}</Label>
+            <Input
                 id="news-slug"
                 v-model="draft"
                 type="text"
                 maxlength="200"
-                class="h-9 min-w-0 flex-1 rounded border border-white/30 bg-white px-2 text-base text-gray-900"
+                class="h-9 w-auto min-w-0 flex-1"
                 @keydown.enter.prevent="confirm"
             />
-            <button
+            <Button
                 type="button"
-                class="min-h-8 rounded border border-white/30 px-3 text-sm font-semibold hover:bg-white/10"
+                variant="outline"
+                size="sm"
+                class="text-sm font-semibold"
                 @click="confirm"
             >
                 {{ $t('news_admin.common.ok') }}
-            </button>
-            <button
+            </Button>
+            <Button
                 type="button"
-                class="text-sm text-blue-300 underline"
+                variant="link"
+                class="h-auto p-0 text-sm underline"
                 @click="isEditing = false"
             >
                 {{ $t('news_admin.common.cancel') }}
-            </button>
+            </Button>
         </template>
     </div>
 </template>

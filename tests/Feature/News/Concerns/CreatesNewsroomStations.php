@@ -38,7 +38,7 @@ trait CreatesNewsroomStations
     protected function createMember(RadioStation $station, NewsroomRole $role, array $attributes = []): User
     {
         $user = User::factory()->create($attributes);
-        $station->newsroomMembers()->attach($user->id, ['newsroom_role' => $role->value]);
+        $station->teamMembers()->attach($user->id, ['newsroom_role' => $role->value]);
 
         return $user;
     }

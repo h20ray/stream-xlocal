@@ -8,6 +8,7 @@ import {
     removeTeamMember as removeManager,
 } from '@/actions/Modules/Radio/Http/Controllers/Partner/PartnerDashboardController';
 import InputError from '@/components/InputError.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -99,21 +100,19 @@ const executeRemove = () => {
             class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-white">
+                <h2 class="text-2xl font-bold tracking-tight">
                     {{ t('partner.nav.team') }}
                 </h2>
-                <p class="text-sm text-white/50">
+                <p class="text-sm text-muted-foreground">
                     {{ t('partner.team.subtitle') }}
                 </p>
             </div>
         </div>
 
-        <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+        <Card>
             <CardHeader>
-                <CardTitle class="text-white">{{
-                    t('partner.team.title')
-                }}</CardTitle>
-                <CardDescription class="text-white/40">
+                <CardTitle>{{ t('partner.team.title') }}</CardTitle>
+                <CardDescription>
                     {{ t('partner.team.desc') }}
                 </CardDescription>
             </CardHeader>
@@ -133,21 +132,16 @@ const executeRemove = () => {
                             required
                             autocomplete="email"
                             :placeholder="t('partner.team.email_placeholder')"
-                            class="border-white/10 bg-white/5 text-white placeholder:text-white/30"
                         />
                         <InputError :message="inviteForm.errors.email" />
                     </div>
-                    <Button
-                        type="submit"
-                        class="rounded-full bg-gradient-to-r from-purple-600 to-blue-600 px-5 py-2 text-sm font-semibold text-white transition-all hover:from-purple-500 hover:to-blue-500"
-                        :disabled="inviteForm.processing"
-                    >
+                    <Button type="submit" :disabled="inviteForm.processing">
                         <UserPlus class="mr-2 size-4" />
                         {{ t('partner.team.invite') }}
                     </Button>
                 </form>
 
-                <div class="mt-6 divide-y divide-white/5">
+                <div class="mt-6 divide-y">
                     <div
                         v-for="manager in station.managers"
                         :key="manager.id"
@@ -155,30 +149,28 @@ const executeRemove = () => {
                     >
                         <div class="flex items-center gap-3">
                             <div
-                                class="flex size-10 items-center justify-center rounded-full bg-white/10"
+                                class="flex size-10 items-center justify-center rounded-full bg-muted"
                             >
-                                <Shield class="size-5 text-purple-400" />
+                                <Shield class="size-5 text-primary" />
                             </div>
                             <div>
-                                <div class="text-sm font-medium text-white">
+                                <div class="text-sm font-medium">
                                     {{ manager.name }}
                                 </div>
-                                <div class="text-xs text-white/40">
+                                <div class="text-xs text-muted-foreground">
                                     {{ manager.email }}
                                 </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <div
-                                class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white capitalize"
-                            >
+                            <Badge variant="secondary" class="capitalize">
                                 {{ manager.pivot?.role || 'editor' }}
-                            </div>
+                            </Badge>
                             <Button
                                 v-if="manager.email !== authUserEmail"
                                 variant="ghost"
                                 size="icon"
-                                class="size-8 text-white/40 hover:bg-white/10 hover:text-red-400"
+                                class="size-8 text-muted-foreground hover:text-destructive"
                                 :aria-label="t('partner.team.remove')"
                                 @click="confirmRemove(manager)"
                             >

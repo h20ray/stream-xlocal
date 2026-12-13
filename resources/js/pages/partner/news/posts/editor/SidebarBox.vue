@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
 import { ref } from 'vue';
+import { Card, CardContent } from '@/components/ui/card';
 
 /**
  * WordPress "postbox": a titled sidebar box that can be folded away.
@@ -17,25 +18,24 @@ const isOpen = ref(props.defaultOpen);
 </script>
 
 <template>
-    <section
-        class="overflow-hidden rounded-md border border-white/15 bg-gray-900"
-    >
+    <Card class="gap-0 overflow-hidden py-0">
         <h3>
             <button
                 type="button"
-                class="flex min-h-12 w-full items-center justify-between gap-2 border-b border-white/10 px-4 text-left text-base font-semibold text-white hover:bg-white/5"
+                class="flex min-h-9 w-full items-center justify-between gap-2 px-4 text-left text-sm font-semibold transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                :class="isOpen ? 'border-b' : ''"
                 :aria-expanded="isOpen"
                 @click="isOpen = !isOpen"
             >
                 {{ title }}
                 <ChevronDown
-                    class="size-5 shrink-0 text-white/60 transition-transform"
+                    class="size-5 shrink-0 text-muted-foreground transition-transform"
                     :class="isOpen ? 'rotate-180' : ''"
                 />
             </button>
         </h3>
-        <div v-show="isOpen" class="space-y-3 p-4 text-base text-white/90">
+        <CardContent v-show="isOpen" class="space-y-3 p-4 text-sm">
             <slot />
-        </div>
-    </section>
+        </CardContent>
+    </Card>
 </template>

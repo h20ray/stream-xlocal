@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\GeneralSettingsController;
+use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\PwaSettingsController;
 use App\Http\Controllers\Admin\ThemeSettingsController;
@@ -11,6 +12,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::redirect('settings', '/admin/settings/general');
 
     Route::resource('users', UserController::class)->except(['show']);
+    Route::post('users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('users.impersonate');
 
     Route::get('inquiries', [InquiryController::class, 'index'])->name('inquiries.index');
     Route::patch('inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');
@@ -24,3 +26,5 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('settings/pwa', [PwaSettingsController::class, 'edit'])->name('settings.pwa.edit');
     Route::post('settings/pwa', [PwaSettingsController::class, 'update'])->name('settings.pwa.update');
 });
+
+Route::middleware('auth')->delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');

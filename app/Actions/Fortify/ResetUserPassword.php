@@ -14,6 +14,10 @@ class ResetUserPassword implements ResetsUserPasswords
     /**
      * Validate and reset the user's forgotten password.
      *
+     * The reset link was delivered to the account's mailbox, so completing it
+     * proves the email address: unverified accounts (e.g. invited station
+     * team members) become verified here.
+     *
      * @param  array<string, string>  $input
      */
     public function reset(User $user, array $input): void
@@ -25,6 +29,7 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => $input['password'],
             'password_changed_at' => now(),
+            'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Services\Impersonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
@@ -104,6 +105,7 @@ class HandleInertiaRequests extends Middleware
             'menu' => app(MenuRegistry::class)->getGroups(),
             'auth' => [
                 'user' => $user,
+                'impersonator' => $this->impersonatorName($request),
                 'profile' => $profileSummary,
                 'can' => $user ? [
                     'radio' => [
@@ -116,6 +118,9 @@ class HandleInertiaRequests extends Middleware
                         // shared so the client UI can mirror it without duplicating roles.
                         'manage' => $user->isRadioManager(),
                     ],
+                    // Mirrors the partner routes: radio-manager middleware plus
+                    // an owned or managed station (PartnerDashboardController).
+                    'partner' => $user->isRadioManager() && $user->partnerStation() !== null,
                     'reward' => [
                         // Authoritative server gates for the Reward module, shared so
                         // the client can mirror them without duplicating role lists.
@@ -132,5 +137,21 @@ class HandleInertiaRequests extends Middleware
                 'title' => $pwaTitle,
             ],
         ];
+    }
+
+    /**
+     * Name of the super admin signed in as the current user, if any.
+     */
+    private function impersonatorName(Request $request): ?string
+    {
+        if (! $request->hasSession() || ! $request->user()) {
+            return null;
+        }
+
+        $impersonation = app(Impersonation::class);
+
+        return $impersonation->isImpersonating($request)
+            ? $impersonation->impersonator($request)?->name
+            : null;
     }
 }

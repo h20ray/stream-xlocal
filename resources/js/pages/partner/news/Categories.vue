@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import CategoryForm from './categories/CategoryForm.vue';
 import CategoryTable from './categories/CategoryTable.vue';
 import type { NewsCategoryNode, NewsStation, NewsViewer } from './types';
@@ -14,15 +15,11 @@ defineProps<{
 <template>
     <Head :title="$t('news_admin.categories_page.title')" />
 
-    <div class="space-y-5">
-        <div>
-            <h2 class="text-2xl font-bold text-white">
-                {{ $t('news_admin.categories_page.title') }}
-            </h2>
-            <p class="text-base text-white/60">
-                {{ $t('news_admin.categories_page.subtitle') }}
-            </p>
-        </div>
+    <div class="space-y-6">
+        <AdminPageHeader
+            :title="$t('news_admin.categories_page.title')"
+            :description="$t('news_admin.categories_page.subtitle')"
+        />
 
         <div class="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
             <CategoryForm :station-id="station.id" :categories="categories" />

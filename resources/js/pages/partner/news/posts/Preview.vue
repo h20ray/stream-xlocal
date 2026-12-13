@@ -26,7 +26,7 @@ defineProps<{
 
     <div class="mx-auto max-w-3xl space-y-4">
         <div
-            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-400/40 bg-amber-400/10 p-4 text-base text-amber-100"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300"
         >
             <span>
                 {{ $t('news_admin.preview.banner') }}
@@ -40,7 +40,7 @@ defineProps<{
                             newsPost: post.id,
                         })
                     "
-                    class="text-blue-300 underline"
+                    class="font-semibold text-primary underline underline-offset-4"
                 >
                     {{ $t('news_admin.preview.back') }}
                 </Link>
@@ -49,24 +49,26 @@ defineProps<{
                     :href="post.public_url"
                     target="_blank"
                     rel="noopener"
-                    class="text-blue-300 underline"
+                    class="font-semibold text-primary underline underline-offset-4"
                 >
                     {{ $t('news_admin.preview.view_live') }}
                 </a>
             </div>
         </div>
 
-        <article class="rounded-md bg-white p-5 text-gray-900 sm:p-8">
+        <article
+            class="rounded-xl border bg-card p-5 text-card-foreground shadow-sm sm:p-8"
+        >
             <p
                 v-if="post.categories.length"
-                class="text-sm font-semibold tracking-wide text-blue-700 uppercase"
+                class="text-sm font-semibold tracking-wide text-primary uppercase"
             >
                 {{ post.categories.join(', ') }}
             </p>
             <h1 class="mt-2 text-3xl leading-tight font-bold">
                 {{ post.title || $t('news_admin.posts.untitled') }}
             </h1>
-            <p class="mt-2 text-sm text-gray-600">
+            <p class="mt-2 text-sm text-muted-foreground">
                 <span v-if="post.author">{{ post.author }}</span>
                 <span v-if="post.published_at">
                     · {{ new Date(post.published_at).toLocaleString() }}
@@ -115,13 +117,14 @@ defineProps<{
 }
 
 .news-preview-body :deep(blockquote) {
-    border-left: 4px solid #9ca3af;
+    border-left: 4px solid var(--border);
+    color: var(--muted-foreground);
     padding-left: 1rem;
     font-style: italic;
 }
 
 .news-preview-body :deep(a) {
-    color: #1d4ed8;
+    color: var(--primary);
     text-decoration: underline;
 }
 

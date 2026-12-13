@@ -9,9 +9,9 @@ import AndoruM3ExpressiveStudio from '@/pages/radio/components/AndoruM3Expressiv
 import StationBrandingCard from './edit/components/StationBrandingCard.vue';
 import StationCropDialog from './edit/components/StationCropDialog.vue';
 import StationHeader from './edit/components/StationHeader.vue';
-import StationManagersCard from './edit/components/StationManagersCard.vue';
 import StationNewsroomPanel from './edit/components/StationNewsroomPanel.vue';
 import StationPublishCard from './edit/components/StationPublishCard.vue';
+import StationTeamCard from './edit/components/StationTeamCard.vue';
 import { useStationCropper } from './edit/composables/useStationCropper';
 import { useStationForm } from './edit/composables/useStationForm';
 import type { StationData } from './edit/composables/useStationForm';
@@ -49,7 +49,14 @@ const props = defineProps<{
     collections: { data: Collection[] };
     networks?: Network[];
     availableProviders?: Record<string, boolean>;
-    managers?: Array<{ id: number; name: string; email: string }>;
+    team?: Array<{
+        id: number;
+        name: string;
+        email: string;
+        access: string;
+        pending: boolean;
+    }>;
+    teamAccessLevels?: string[];
 }>();
 
 const { t } = useI18n();
@@ -275,10 +282,11 @@ const {
 
                 <StationPublishCard :form="form" />
 
-                <StationManagersCard
-                    v-if="managers"
+                <StationTeamCard
+                    v-if="team && teamAccessLevels"
                     :station-id="station.data.id"
-                    :managers="managers"
+                    :members="team"
+                    :access-levels="teamAccessLevels"
                 />
             </div>
         </div>

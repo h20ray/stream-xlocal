@@ -117,28 +117,23 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
             class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-white">
+                <h2 class="text-2xl font-bold tracking-tight">
                     {{ t('partner.nav.media') }}
                 </h2>
-                <p class="text-sm text-white/50">
+                <p class="text-sm text-muted-foreground">
                     {{ t('partner.media.subtitle') }}
                 </p>
             </div>
-            <Button
-                class="rounded-full bg-gradient-to-r from-purple-600 to-blue-600 px-5 py-2 text-sm font-semibold text-white transition-all hover:from-purple-500 hover:to-blue-500"
-                @click="openUploadDialog"
-            >
+            <Button @click="openUploadDialog">
                 <Plus class="mr-2 size-4" />
                 {{ t('partner.media.upload') }}
             </Button>
         </div>
 
-        <Card class="border-white/5 bg-white/5 text-white backdrop-blur-md">
+        <Card>
             <CardHeader>
-                <CardTitle class="text-white">{{
-                    t('partner.media.gallery_title')
-                }}</CardTitle>
-                <CardDescription class="text-white/40">
+                <CardTitle>{{ t('partner.media.gallery_title') }}</CardTitle>
+                <CardDescription>
                     {{ t('partner.media.gallery_desc') }}
                 </CardDescription>
             </CardHeader>
@@ -150,7 +145,7 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
                     <div
                         v-for="image in station.gallery_images"
                         :key="image.id"
-                        class="group relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-white/5"
+                        class="group relative aspect-video overflow-hidden rounded-xl border bg-muted/50"
                     >
                         <img
                             :src="image.image_url"
@@ -159,7 +154,7 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
                         />
                         <div
                             v-if="image.caption"
-                            class="absolute inset-x-0 bottom-0 truncate bg-black/60 p-2 text-xs"
+                            class="absolute inset-x-0 bottom-0 truncate bg-black/60 p-2 text-xs text-white"
                         >
                             {{ image.caption }}
                         </div>
@@ -176,9 +171,9 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
                 </div>
                 <div
                     v-else
-                    class="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/5 text-white/40"
+                    class="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30"
                 >
-                    <ImageIcon class="mb-3 size-12 text-white/20" />
+                    <ImageIcon class="mb-3 size-12 text-muted-foreground/60" />
                     <p class="text-sm font-medium">
                         {{ t('partner.media.no_images') }}
                     </p>
@@ -213,16 +208,17 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
                             class="hidden"
                             @change="handleFileChange"
                         />
-                        <button
+                        <Button
                             type="button"
-                            class="flex h-20 w-full items-center justify-center rounded-lg border border-dashed border-white/20 bg-white/5 text-sm text-white/50 transition-colors hover:border-white/40 hover:text-white/80"
+                            variant="outline"
+                            class="h-20 w-full border-dashed text-muted-foreground"
                             @click="fileInputRef?.click()"
                         >
                             {{
                                 selectedFileName ||
                                 t('partner.media.choose_image')
                             }}
-                        </button>
+                        </Button>
                         <InputError :message="uploadForm.errors.image" />
                     </div>
 
@@ -237,7 +233,6 @@ const hasImages = (props.station.gallery_images?.length ?? 0) > 0;
                             :placeholder="
                                 t('partner.media.caption_placeholder')
                             "
-                            class="border-white/10 bg-white/5 text-white placeholder:text-white/30"
                         />
                         <InputError :message="uploadForm.errors.caption" />
                     </div>

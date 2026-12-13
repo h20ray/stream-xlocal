@@ -4,8 +4,10 @@ namespace Tests\Feature\News\Partner;
 
 use App\Models\User;
 use App\UserRole;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\News\Enums\NewsroomRole;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,15 +72,18 @@ class NewsTeamTest extends TestCase
         $this->assertNull($station->newsroomRoleFor($reporter));
     }
 
-    public function test_unknown_email_explains_how_to_register(): void
+    public function test_unknown_email_gets_an_account_and_an_invite(): void
     {
+        Notification::fake();
         $station = $this->newsroomStation();
 
         $this->actingAs($this->actor('owner', $station))
             ->post(route('partner.news.team.store', $station), ['email' => 'belum@example.com', 'role' => 'contributor'])
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame(0, User::query()->where('email', 'belum@example.com')->count());
+        $user = User::query()->where('email', 'belum@example.com')->firstOrFail();
+        $this->assertSame(NewsroomRole::Contributor, $station->newsroomRoleFor($user));
+        Notification::assertSentTo($user, ResetPassword::class);
     }
 
     public function test_station_owner_cannot_be_changed_or_removed(): void
@@ -108,22 +113,19 @@ class NewsTeamTest extends TestCase
         $this->put(route('partner.news.team.update', [$station, $stranger]), ['role' => 'editor'])->assertNotFound();
     }
 
-    public function test_revoking_keeps_an_existing_station_manager_row(): void
+    public function test_station_managers_are_owners_and_cannot_be_changed_here(): void
     {
         $station = $this->newsroomStation();
         $manager = User::factory()->create(['role' => UserRole::RadioManager->value]);
         $station->managers()->attach($manager->id, ['role' => 'manager']);
         $this->actingAs($this->actor('owner', $station));
 
+        $this->assertSame(NewsroomRole::Owner, $station->newsroomRoleFor($manager));
         $this->post(route('partner.news.team.store', $station), ['email' => $manager->email, 'role' => 'editor'])
-            ->assertSessionHasNoErrors();
-        $this->assertSame(NewsroomRole::Editor, $station->newsroomRoleFor($manager));
-
-        $this->delete(route('partner.news.team.destroy', [$station, $manager]));
+            ->assertSessionHasErrors('email');
+        $this->delete(route('partner.news.team.destroy', [$station, $manager]))->assertForbidden();
 
         $row = DB::table('radio_station_user')->where('station_id', $station->id)->where('user_id', $manager->id)->first();
-        $this->assertNotNull($row);
         $this->assertSame('manager', $row->role);
-        $this->assertNull($row->newsroom_role);
     }
 }

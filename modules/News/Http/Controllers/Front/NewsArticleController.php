@@ -5,10 +5,12 @@ namespace Modules\News\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\News\Services\Public\NewsPostPresenter;
 use Modules\News\Services\Public\NewsSeo;
+use Modules\News\Services\Public\NewsViewCounter;
 use Modules\News\Services\Public\PublicNewsQuery;
 use Modules\Radio\Models\RadioStation;
 
@@ -21,13 +23,15 @@ class NewsArticleController extends Controller
 
     public function __construct(private readonly NewsPostPresenter $presenter) {}
 
-    public function __invoke(RadioStation $newsroomStation, string $newsPath, string $slug): Response
+    public function __invoke(Request $request, NewsViewCounter $views, RadioStation $newsroomStation, string $newsPath, string $slug): Response
     {
         $station = $newsroomStation;
         $post = PublicNewsQuery::for($station)
             ->where('slug', $slug)
             ->with(['author', 'tags' => fn (Relation $query) => $query->orderBy('name')])
             ->firstOrFail();
+
+        $views->record($request, $post);
 
         $categoryIds = $post->categories->modelKeys();
         $related = $categoryIds === []

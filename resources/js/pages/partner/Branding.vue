@@ -116,10 +116,10 @@ function submit() {
 
     <div class="space-y-6">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ t('partner.branding.title') }}
             </h2>
-            <p class="text-sm text-white/50">
+            <p class="text-sm text-muted-foreground">
                 {{
                     t('partner.branding.subtitle') ||
                     'Customize your public profile appearance.'
@@ -130,15 +130,13 @@ function submit() {
         <form @submit.prevent="submit" class="space-y-6">
             <div class="grid gap-6 md:grid-cols-3">
                 <!-- Colors Card -->
-                <Card
-                    class="border-white/5 bg-white/5 text-white backdrop-blur-md md:col-span-1"
-                >
+                <Card class="md:col-span-1">
                     <CardHeader>
-                        <CardTitle class="flex items-center gap-2 text-white">
-                            <Palette class="size-5 text-purple-400" />
-                            {{ t('partner.branding.colors') || 'Theme Colors' }}
+                        <CardTitle class="flex items-center gap-2">
+                            <Palette class="size-5 text-primary" />
+                            {{ t('partner.branding.colors') }}
                         </CardTitle>
-                        <CardDescription class="text-white/40">
+                        <CardDescription>
                             {{
                                 t('partner.branding.colors_desc') ||
                                 'Define primary, secondary, and accent colors for branding.'
@@ -148,7 +146,7 @@ function submit() {
                     <CardContent class="space-y-4">
                         <!-- Primary Color -->
                         <div class="space-y-2">
-                            <Label for="primary_color" class="text-white/80">
+                            <Label for="primary_color">
                                 {{ t('partner.branding.primary_color') }}
                             </Label>
                             <div class="flex items-center gap-3">
@@ -156,12 +154,12 @@ function submit() {
                                     id="primary_color"
                                     type="color"
                                     v-model="form.primary_color"
-                                    class="size-10 cursor-pointer rounded-lg border-white/10 bg-white/5 p-1"
+                                    class="size-10 cursor-pointer rounded-lg bg-muted/50 p-1"
                                 />
                                 <Input
                                     type="text"
                                     v-model="form.primary_color"
-                                    class="flex-1 border-white/10 bg-white/5 text-white"
+                                    class="flex-1"
                                     placeholder="#000000"
                                 />
                             </div>
@@ -170,7 +168,7 @@ function submit() {
 
                         <!-- Secondary Color -->
                         <div class="space-y-2">
-                            <Label for="secondary_color" class="text-white/80">
+                            <Label for="secondary_color">
                                 {{ t('partner.branding.secondary_color') }}
                             </Label>
                             <div class="flex items-center gap-3">
@@ -178,12 +176,12 @@ function submit() {
                                     id="secondary_color"
                                     type="color"
                                     v-model="form.secondary_color"
-                                    class="size-10 cursor-pointer rounded-lg border-white/10 bg-white/5 p-1"
+                                    class="size-10 cursor-pointer rounded-lg bg-muted/50 p-1"
                                 />
                                 <Input
                                     type="text"
                                     v-model="form.secondary_color"
-                                    class="flex-1 border-white/10 bg-white/5 text-white"
+                                    class="flex-1"
                                     placeholder="#000000"
                                 />
                             </div>
@@ -191,7 +189,7 @@ function submit() {
 
                         <!-- Accent Color -->
                         <div class="space-y-2">
-                            <Label for="accent_color" class="text-white/80">
+                            <Label for="accent_color">
                                 {{ t('partner.branding.accent_color') }}
                             </Label>
                             <div class="flex items-center gap-3">
@@ -199,12 +197,12 @@ function submit() {
                                     id="accent_color"
                                     type="color"
                                     v-model="form.accent_color"
-                                    class="size-10 cursor-pointer rounded-lg border-white/10 bg-white/5 p-1"
+                                    class="size-10 cursor-pointer rounded-lg bg-muted/50 p-1"
                                 />
                                 <Input
                                     type="text"
                                     v-model="form.accent_color"
-                                    class="flex-1 border-white/10 bg-white/5 text-white"
+                                    class="flex-1"
                                     placeholder="#000000"
                                 />
                             </div>
@@ -213,14 +211,12 @@ function submit() {
                 </Card>
 
                 <!-- Media Assets Card -->
-                <Card
-                    class="border-white/5 bg-white/5 text-white backdrop-blur-md md:col-span-2"
-                >
+                <Card class="md:col-span-2">
                     <CardHeader>
-                        <CardTitle class="text-white">
+                        <CardTitle>
                             {{ t('partner.branding.media') }}
                         </CardTitle>
-                        <CardDescription class="text-white/40">
+                        <CardDescription>
                             {{
                                 t('partner.branding.media_desc') ||
                                 'Upload your station logo, banner, and profile cover image.'
@@ -231,11 +227,11 @@ function submit() {
                         <!-- Logo Upload -->
                         <div class="grid gap-4 sm:grid-cols-3">
                             <div class="sm:col-span-1">
-                                <Label class="mb-2 block text-white/80">{{
+                                <Label class="mb-2 block">{{
                                     t('partner.branding.logo')
                                 }}</Label>
                                 <div
-                                    class="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed border-white/20 bg-white/5 transition-colors hover:bg-white/10"
+                                    class="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed bg-muted/50 transition-colors hover:bg-muted"
                                 >
                                     <img
                                         v-if="logoPreview"
@@ -245,7 +241,7 @@ function submit() {
                                     />
                                     <Upload
                                         v-else
-                                        class="size-8 text-white/20"
+                                        class="size-8 text-muted-foreground/60"
                                     />
                                     <input
                                         type="file"
@@ -260,11 +256,11 @@ function submit() {
 
                             <!-- Cover Image Upload -->
                             <div class="sm:col-span-2">
-                                <Label class="mb-2 block text-white/80">{{
+                                <Label class="mb-2 block">{{
                                     t('partner.branding.cover')
                                 }}</Label>
                                 <div
-                                    class="relative flex h-40 items-center justify-center overflow-hidden rounded-xl border border-dashed border-white/20 bg-white/5 transition-colors hover:bg-white/10"
+                                    class="relative flex h-40 items-center justify-center overflow-hidden rounded-xl border border-dashed bg-muted/50 transition-colors hover:bg-muted"
                                 >
                                     <img
                                         v-if="coverPreview"
@@ -274,7 +270,7 @@ function submit() {
                                     />
                                     <Upload
                                         v-else
-                                        class="size-8 text-white/20"
+                                        class="size-8 text-muted-foreground/60"
                                     />
                                     <input
                                         type="file"
@@ -290,11 +286,11 @@ function submit() {
 
                         <!-- Banner Upload -->
                         <div class="space-y-2">
-                            <Label class="block text-white/80">{{
+                            <Label class="block">{{
                                 t('partner.branding.banner')
                             }}</Label>
                             <div
-                                class="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-dashed border-white/20 bg-white/5 transition-colors hover:bg-white/10"
+                                class="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-dashed bg-muted/50 transition-colors hover:bg-muted"
                             >
                                 <img
                                     v-if="bannerPreview"
@@ -302,7 +298,10 @@ function submit() {
                                     alt="Banner Preview"
                                     class="size-full object-cover"
                                 />
-                                <Upload v-else class="size-8 text-white/20" />
+                                <Upload
+                                    v-else
+                                    class="size-8 text-muted-foreground/60"
+                                />
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -319,14 +318,10 @@ function submit() {
 
             <!-- Submit Button -->
             <div class="flex justify-end gap-3">
-                <Button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="rounded-full bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-2.5 font-semibold text-white transition-all hover:from-purple-500 hover:to-blue-500"
-                >
+                <Button type="submit" :disabled="form.processing">
                     {{
                         form.processing
-                            ? t('partner.branding.saving') || 'Saving...'
+                            ? t('partner.branding.saving')
                             : t('partner.branding.save')
                     }}
                 </Button>

@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -16,19 +14,19 @@ use Inertia\Response;
 use Modules\News\Enums\NewsroomRole;
 use Modules\News\Services\Editor\NewsroomPresenter;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\StationTeam;
 
 /**
- * "Tim Redaksi": the station owner (and global admins) invite existing
- * xlocal accounts, change their newsroom role and revoke access.
+ * "Tim Redaksi": newsroom Owners (the station owner and station managers)
+ * and global admins add members, change their newsroom role and revoke
+ * access. Emails without an account get one plus an invite link.
  *
- * The role lives in radio_station_user.newsroom_role. Revoking sets it to
- * null and never detaches the row, which may also carry a manager role.
- * The station owner (radio_stations.user_id) is always Owner and cannot be
- * changed or removed here.
+ * Access is owned by StationTeam. Owners are listed but cannot be changed
+ * here: manager access is granted from the admin station screen.
  */
 class NewsTeamController extends Controller
 {
-    private const PIVOT_TABLE = 'radio_station_user';
+    public function __construct(private readonly StationTeam $team) {}
 
     public function index(Request $request, RadioStation $newsStation, NewsroomPresenter $presenter): Response
     {
@@ -41,15 +39,16 @@ class NewsTeamController extends Controller
             $members[] = $this->memberRow($owner, NewsroomRole::Owner, true);
         }
 
-        foreach ($newsStation->newsroomMembers()->orderBy('name')->get() as $member) {
+        foreach ($this->team->members($newsStation) as $member) {
             if ($owner && $member->id === $owner->id) {
                 continue;
             }
 
-            $role = NewsroomRole::tryFrom((string) $member->getRelationValue('pivot')?->getAttribute('newsroom_role'));
-            if ($role) {
-                $members[] = $this->memberRow($member, $role, false);
-            }
+            $access = StationTeam::access($member);
+            $isManager = $access === StationTeam::MANAGER;
+            $role = $isManager ? NewsroomRole::Owner : NewsroomRole::from((string) $access);
+
+            $members[] = $this->memberRow($member, $role, $isManager);
         }
 
         return Inertia::render('partner/news/Team', [
@@ -57,8 +56,7 @@ class NewsTeamController extends Controller
             'viewer' => $presenter->viewer($newsStation, $request->user()),
             'members' => $members,
             'roles' => $presenter->roleOptions(),
-            'assignableRoles' => $this->assignableRoles(),
-            'registerUrl' => route('register'),
+            'assignableRoles' => StationTeam::newsroomLevels(),
         ]);
     }
 
@@ -68,25 +66,21 @@ class NewsTeamController extends Controller
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'role' => ['required', Rule::in($this->assignableRoles())],
+            'role' => ['required', Rule::in(StationTeam::newsroomLevels())],
         ], [], [
             'email' => __('news_admin.team.email'),
             'role' => __('news_admin.team.role'),
         ]);
 
-        $user = User::query()->where('email', Str::lower($validated['email']))->first();
+        $user = $this->team->findByEmail($validated['email']);
 
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => __('news_admin.team.no_account', ['url' => route('register')]),
-            ]);
-        }
-
-        if ($newsStation->user_id === $user->id) {
+        if ($user && $newsStation->newsroomRoleFor($user) === NewsroomRole::Owner) {
             throw ValidationException::withMessages(['email' => __('news_admin.team.is_station_owner')]);
         }
 
-        $this->setRole($newsStation, $user, $validated['role']);
+        $user ??= $this->team->createInvitedAccount($validated['email']);
+
+        $this->team->grant($newsStation, $user, $validated['role']);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('news_admin.flash.member_added', [
             'name' => $user->name,
@@ -102,10 +96,10 @@ class NewsTeamController extends Controller
         $this->ensureChangeable($request, $newsStation, $member);
 
         $validated = $request->validate([
-            'role' => ['required', Rule::in($this->assignableRoles())],
+            'role' => ['required', Rule::in(StationTeam::newsroomLevels())],
         ]);
 
-        $this->setRole($newsStation, $member, $validated['role']);
+        $this->team->grant($newsStation, $member, $validated['role']);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('news_admin.flash.member_updated', ['name' => $member->name])]);
 
@@ -117,7 +111,7 @@ class NewsTeamController extends Controller
         Gate::authorize('news.manage-team', $newsStation);
         $this->ensureChangeable($request, $newsStation, $member);
 
-        $newsStation->newsroomMembers()->updateExistingPivot($member->id, ['newsroom_role' => null]);
+        $this->team->revoke($newsStation, $member);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('news_admin.flash.member_removed', ['name' => $member->name])]);
 
@@ -125,40 +119,17 @@ class NewsTeamController extends Controller
     }
 
     /**
-     * Roles the team screen can hand out. Owner stays tied to the station's
-     * owner account.
-     *
-     * @return list<string>
+     * Only newsroom-only members (editor, author, contributor) are managed
+     * here; Owners come from the station owner or manager access.
      */
-    private function assignableRoles(): array
-    {
-        return [NewsroomRole::Editor->value, NewsroomRole::Author->value, NewsroomRole::Contributor->value];
-    }
-
     private function ensureChangeable(Request $request, RadioStation $station, User $member): void
     {
-        abort_if($station->user_id === $member->id, 403, __('news_admin.team.is_station_owner'));
         abort_if($request->user()?->id === $member->id, 403, __('news_admin.team.cannot_change_self'));
-        abort_unless($station->newsroomMembers()->where('users.id', $member->id)->exists(), 404);
-    }
 
-    private function setRole(RadioStation $station, User $user, string $role): void
-    {
-        $hasRow = DB::table(self::PIVOT_TABLE)
-            ->where('station_id', $station->id)
-            ->where('user_id', $user->id)
-            ->exists();
+        $role = $station->newsroomRoleFor($member);
 
-        if ($hasRow) {
-            DB::table(self::PIVOT_TABLE)
-                ->where('station_id', $station->id)
-                ->where('user_id', $user->id)
-                ->update(['newsroom_role' => $role, 'updated_at' => now()]);
-
-            return;
-        }
-
-        $station->newsroomMembers()->attach($user->id, ['newsroom_role' => $role]);
+        abort_if($role === null, 404);
+        abort_if($role === NewsroomRole::Owner, 403, __('news_admin.team.is_station_owner'));
     }
 
     /**

@@ -1,9 +1,32 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { FilePlus, Files, Newspaper, Settings, Tags, Users } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    Check,
+    ChevronsUpDown,
+    FilePlus,
+    Files,
+    LayoutDashboard,
+    Settings,
+    Tags,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { settings } from '@/routes/partner/news';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import { dashboard, settings } from '@/routes/partner/news';
 import categories from '@/routes/partner/news/categories';
 import posts from '@/routes/partner/news/posts';
 import team from '@/routes/partner/news/team';
@@ -11,11 +34,11 @@ import team from '@/routes/partner/news/team';
 /**
  * "Berita" section of the partner sidebar. Shown when the user can open at
  * least one newsroom (shared `newsroomStations` prop) or is already inside
- * one (global admins). Sub-items follow WordPress "Posts" menu order.
+ * one (global admins). Users with several newsrooms switch between them from
+ * the group label. Categories and Team depend on the newsroom role, which is
+ * only known on newsroom pages (`viewer` prop).
  */
 type NewsroomLink = { id: number; name: string };
-
-const emit = defineEmits<{ navigate: [] }>();
 
 const { t } = useI18n();
 const page = usePage();
@@ -41,7 +64,15 @@ const currentStationId = computed<number | null>(() => {
     return stations.value[0]?.id ?? null;
 });
 
-const isInNewsroom = computed(() => page.url.startsWith('/partner/newsroom/'));
+const currentStationName = computed(
+    () =>
+        stations.value.find((s) => s.id === currentStationId.value)?.name ??
+        null,
+);
+
+function path(url: string): string {
+    return url.split('?')[0];
+}
 
 const items = computed(() => {
     const id = currentStationId.value;
@@ -50,42 +81,50 @@ const items = computed(() => {
         return [];
     }
 
+    const base = `/partner/newsroom/${id}`;
     const list = [
+        {
+            key: 'dashboard',
+            title: t('news_admin.nav.dashboard'),
+            href: dashboard.url(id),
+            icon: LayoutDashboard,
+            active: (url: string) => path(url) === base,
+        },
         {
             key: 'posts',
             title: t('news_admin.nav.all_posts'),
             href: posts.index.url(id),
             icon: Files,
             active: (url: string) =>
-                url.startsWith(`/partner/newsroom/${id}/posts`) &&
-                !url.includes('/create'),
+                url.startsWith(`${base}/posts`) &&
+                !url.startsWith(`${base}/posts/create`),
         },
         {
             key: 'create',
             title: t('news_admin.nav.add_new'),
             href: posts.create.url(id),
             icon: FilePlus,
-            active: (url: string) => url.includes('/posts/create'),
+            active: (url: string) => url.startsWith(`${base}/posts/create`),
         },
     ];
 
-    if (isInNewsroom.value && viewer.value?.can_manage_categories) {
+    if (viewer.value?.can_manage_categories) {
         list.push({
             key: 'categories',
             title: t('news_admin.nav.categories'),
             href: categories.index.url(id),
             icon: Tags,
-            active: (url: string) => url.includes('/categories'),
+            active: (url: string) => url.startsWith(`${base}/categories`),
         });
     }
 
-    if (isInNewsroom.value && viewer.value?.can_manage_team) {
+    if (viewer.value?.can_manage_team) {
         list.push({
             key: 'team',
             title: t('news_admin.nav.team'),
             href: team.index.url(id),
             icon: Users,
-            active: (url: string) => url.includes(`/newsroom/${id}/team`),
+            active: (url: string) => url.startsWith(`${base}/team`),
         });
     }
 
@@ -94,53 +133,68 @@ const items = computed(() => {
         title: t('news_admin.nav.settings'),
         href: settings.url(id),
         icon: Settings,
-        active: (url: string) => url.includes(`/newsroom/${id}/settings`),
+        active: (url: string) => url.startsWith(`${base}/settings`),
     });
 
     return list;
 });
 
-const otherStations = computed(() =>
-    stations.value.filter((station) => station.id !== currentStationId.value),
-);
+function switchTo(stationId: number): void {
+    if (stationId !== currentStationId.value) {
+        router.visit(dashboard.url(stationId));
+    }
+}
 </script>
 
 <template>
-    <div v-if="items.length" class="space-y-1">
-        <p
-            class="flex items-center gap-2 px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-white/40 uppercase"
-        >
-            <Newspaper class="size-4" />
+    <SidebarGroup v-if="items.length">
+        <SidebarGroupLabel v-if="stations.length < 2">
             {{ $t('news_admin.nav.news') }}
-        </p>
-        <Link
-            v-for="item in items"
-            :key="item.key"
-            :href="item.href"
-            class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base font-medium transition-colors"
-            :class="
-                item.active(page.url)
-                    ? 'bg-purple-500/10 text-purple-300'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
-            "
-            @click="emit('navigate')"
-        >
-            <component :is="item.icon" class="size-5 shrink-0" />
-            {{ item.title }}
-        </Link>
-        <template v-if="otherStations.length">
-            <p class="px-3 pt-3 pb-1 text-xs text-white/40">
-                {{ $t('news_admin.nav.other_newsrooms') }}
-            </p>
-            <Link
-                v-for="station in otherStations"
-                :key="station.id"
-                :href="posts.index.url(station.id)"
-                class="flex min-h-10 items-center rounded-lg px-3 text-sm text-white/60 hover:bg-white/5 hover:text-white"
-                @click="emit('navigate')"
-            >
-                {{ station.name }}
-            </Link>
-        </template>
-    </div>
+        </SidebarGroupLabel>
+        <DropdownMenu v-else>
+            <DropdownMenuTrigger as-child>
+                <button
+                    type="button"
+                    class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-colors group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2"
+                    :aria-label="$t('news_admin.nav.switch_newsroom')"
+                >
+                    <span class="truncate">
+                        {{ $t('news_admin.nav.news') }} ·
+                        {{ currentStationName }}
+                    </span>
+                    <ChevronsUpDown class="ml-auto size-3.5 shrink-0" />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-60">
+                <DropdownMenuLabel class="text-xs text-muted-foreground">
+                    {{ $t('news_admin.nav.switch_newsroom') }}
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                    v-for="station in stations"
+                    :key="station.id"
+                    @select="switchTo(station.id)"
+                >
+                    <span class="truncate">{{ station.name }}</span>
+                    <Check
+                        v-if="station.id === currentStationId"
+                        class="ml-auto size-4"
+                    />
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+        <SidebarMenu>
+            <SidebarMenuItem v-for="item in items" :key="item.key">
+                <SidebarMenuButton
+                    as-child
+                    :is-active="item.active(page.url)"
+                    :tooltip="item.title"
+                >
+                    <Link :href="item.href">
+                        <component :is="item.icon" />
+                        <span>{{ item.title }}</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+    </SidebarGroup>
 </template>

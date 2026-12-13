@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import type { MediaItem } from './useMediaLibrary';
 
 defineProps<{
@@ -19,7 +20,7 @@ const emit = defineEmits<{
     <div class="space-y-4">
         <p
             v-if="!items.length && !isLoading"
-            class="rounded border border-gray-200 bg-gray-50 p-6 text-center text-base text-gray-700"
+            class="rounded-md border bg-muted/50 p-6 text-center text-sm text-muted-foreground"
         >
             {{ $t('news_admin.media.empty') }}
         </p>
@@ -34,11 +35,11 @@ const emit = defineEmits<{
                     type="button"
                     role="option"
                     :aria-selected="selectedId === item.id"
-                    class="relative block aspect-square w-full overflow-hidden rounded border-2 bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+                    class="relative block aspect-square w-full overflow-hidden rounded-md border-2 bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     :class="
                         selectedId === item.id
-                            ? 'border-blue-600'
-                            : 'border-transparent hover:border-gray-400'
+                            ? 'border-primary'
+                            : 'border-transparent hover:border-muted-foreground/50'
                     "
                     @click="emit('select', item)"
                 >
@@ -50,7 +51,7 @@ const emit = defineEmits<{
                     />
                     <span
                         v-if="selectedId === item.id"
-                        class="absolute top-1 right-1 flex size-6 items-center justify-center rounded bg-blue-600 text-white"
+                        class="absolute top-1 right-1 flex size-6 items-center justify-center rounded bg-primary text-primary-foreground"
                     >
                         <Check class="size-4" />
                     </span>
@@ -58,17 +59,17 @@ const emit = defineEmits<{
             </li>
         </ul>
         <div class="text-center">
-            <p v-if="isLoading" class="text-sm text-gray-600">
+            <p v-if="isLoading" class="text-sm text-muted-foreground">
                 {{ $t('news_admin.common.loading') }}
             </p>
-            <button
+            <Button
                 v-else-if="hasMore"
                 type="button"
-                class="min-h-10 rounded border border-gray-400 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-gray-100"
+                variant="outline"
                 @click="emit('loadMore')"
             >
                 {{ $t('news_admin.media.load_more') }}
-            </button>
+            </Button>
         </div>
     </div>
 </template>

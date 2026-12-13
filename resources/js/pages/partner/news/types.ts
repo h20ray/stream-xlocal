@@ -68,3 +68,19 @@ export interface EditorFormData {
     tags: string[];
     published_at: string;
 }
+
+/** Compact post row on the newsroom dashboard. */
+export interface DashboardPost {
+    id: number;
+    title: string;
+    status: NewsPostStatus;
+    status_label: string;
+    author: string | null;
+    date: string | null;
+    can_edit: boolean;
+    public_url: string | null;
+    view_count: number;
+}
+
+/** Post count per status tab; `all` excludes the trash. */
+export type NewsStatusCounts = Record<NewsPostStatus | 'all', number>;

@@ -1,7 +1,27 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import {
     destroy as destroyCategory,
     update as updateCategory,
@@ -19,6 +39,16 @@ const editingId = ref<number | null>(null);
 const form = useForm<{ name: string; parent_id: number | '' }>({
     name: '',
     parent_id: '',
+});
+
+const NO_PARENT = 'none';
+
+// Reka Select needs string values; keep the form's number | '' shape.
+const parentValue = computed<string>({
+    get: () => (form.parent_id === '' ? NO_PARENT : String(form.parent_id)),
+    set: (value) => {
+        form.parent_id = value === NO_PARENT ? '' : Number(value);
+    },
 });
 
 function startEdit(category: NewsCategoryNode): void {
@@ -46,16 +76,10 @@ function saveEdit(category: NewsCategoryNode): void {
     );
 }
 
+const categoryToDelete = ref<NewsCategoryNode | null>(null);
+
 function remove(category: NewsCategoryNode): void {
-    if (
-        !window.confirm(
-            t('news_admin.categories_page.confirm_delete', {
-                name: category.name,
-            }),
-        )
-    ) {
-        return;
-    }
+    categoryToDelete.value = null;
 
     router.delete(
         destroyCategory.url({
@@ -68,141 +92,167 @@ function remove(category: NewsCategoryNode): void {
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-md border border-white/15">
-        <table class="w-full text-left text-base">
-            <thead class="bg-white/5 text-sm text-white/70">
-                <tr>
-                    <th scope="col" class="px-4 py-3">
+    <Card class="gap-0 overflow-hidden py-0">
+        <Table class="text-sm">
+            <TableHeader class="bg-muted/50">
+                <TableRow>
+                    <TableHead class="px-4 text-sm">
                         {{ $t('news_admin.categories_page.col_name') }}
-                    </th>
-                    <th scope="col" class="hidden px-4 py-3 sm:table-cell">
+                    </TableHead>
+                    <TableHead class="hidden px-4 text-sm sm:table-cell">
                         {{ $t('news_admin.categories_page.col_slug') }}
-                    </th>
-                    <th scope="col" class="px-4 py-3 text-right">
+                    </TableHead>
+                    <TableHead class="px-4 text-right text-sm">
                         {{ $t('news_admin.categories_page.col_count') }}
-                    </th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-white/10">
-                <tr v-if="!categories.length">
-                    <td colspan="3" class="px-4 py-8 text-center text-white/60">
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                <TableRow v-if="!categories.length">
+                    <TableCell
+                        colspan="3"
+                        class="px-4 py-8 text-center text-muted-foreground"
+                    >
                         {{ $t('news_admin.categories_page.empty') }}
-                    </td>
-                </tr>
-                <tr
+                    </TableCell>
+                </TableRow>
+                <TableRow
                     v-for="category in categories"
                     :key="category.id"
-                    class="group align-top hover:bg-white/5"
+                    class="align-top"
                 >
-                    <td class="px-4 py-3">
+                    <TableCell class="px-4 py-3 whitespace-normal">
                         <form
                             v-if="editingId === category.id"
                             class="space-y-2"
                             @submit.prevent="saveEdit(category)"
                         >
-                            <label
+                            <Label
                                 :for="`news-cat-name-${category.id}`"
                                 class="sr-only"
                                 >{{
                                     $t('news_admin.categories_page.name')
-                                }}</label
+                                }}</Label
                             >
-                            <input
+                            <Input
                                 :id="`news-cat-name-${category.id}`"
                                 v-model="form.name"
                                 type="text"
                                 maxlength="100"
-                                class="h-11 w-full rounded border border-white/20 bg-white px-3 text-gray-900"
                             />
-                            <label
+                            <Label
                                 :for="`news-cat-parent-${category.id}`"
                                 class="sr-only"
                                 >{{
                                     $t('news_admin.categories_page.parent')
-                                }}</label
+                                }}</Label
                             >
-                            <select
-                                :id="`news-cat-parent-${category.id}`"
-                                v-model="form.parent_id"
-                                class="h-11 w-full rounded border border-white/20 bg-white px-2 text-gray-900"
-                            >
-                                <option value="">
-                                    {{
-                                        $t(
-                                            'news_admin.categories_page.parent_none',
-                                        )
-                                    }}
-                                </option>
-                                <option
-                                    v-for="option in categories.filter(
-                                        (item) => item.id !== category.id,
-                                    )"
-                                    :key="option.id"
-                                    :value="option.id"
+                            <Select v-model="parentValue">
+                                <SelectTrigger
+                                    :id="`news-cat-parent-${category.id}`"
+                                    class="w-full"
                                 >
-                                    {{
-                                        '— '.repeat(option.depth) + option.name
-                                    }}
-                                </option>
-                            </select>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        :value="NO_PARENT"
+                                        class="text-sm"
+                                    >
+                                        {{
+                                            $t(
+                                                'news_admin.categories_page.parent_none',
+                                            )
+                                        }}
+                                    </SelectItem>
+                                    <SelectItem
+                                        v-for="option in categories.filter(
+                                            (item) => item.id !== category.id,
+                                        )"
+                                        :key="option.id"
+                                        :value="String(option.id)"
+                                        class="text-sm"
+                                    >
+                                        {{
+                                            '— '.repeat(option.depth) +
+                                            option.name
+                                        }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                             <p
                                 v-if="form.errors.name || form.errors.parent_id"
-                                class="text-sm text-red-300"
+                                class="text-sm text-destructive"
                             >
                                 {{ form.errors.name || form.errors.parent_id }}
                             </p>
-                            <div class="flex gap-3">
-                                <button
+                            <div class="flex flex-wrap gap-3">
+                                <Button
                                     type="submit"
-                                    class="min-h-10 rounded bg-blue-600 px-4 font-semibold text-white hover:bg-blue-500"
                                     :disabled="form.processing"
                                 >
                                     {{ $t('news_admin.categories_page.save') }}
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                     type="button"
-                                    class="text-blue-300 underline"
+                                    variant="outline"
                                     @click="editingId = null"
                                 >
                                     {{ $t('news_admin.common.cancel') }}
-                                </button>
+                                </Button>
                             </div>
                         </form>
                         <template v-else>
-                            <span class="font-semibold text-white"
+                            <span class="font-semibold"
                                 >{{ '— '.repeat(category.depth)
                                 }}{{ category.name }}</span
                             >
-                            <div
-                                class="mt-1 flex gap-3 text-sm md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
-                            >
-                                <button
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <Button
                                     type="button"
-                                    class="text-blue-300 underline"
+                                    variant="outline"
+                                    class="text-sm"
                                     @click="startEdit(category)"
                                 >
                                     {{ $t('news_admin.categories_page.edit') }}
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                     type="button"
-                                    class="text-red-300 underline"
-                                    @click="remove(category)"
+                                    variant="outline"
+                                    class="text-sm text-destructive hover:text-destructive"
+                                    @click="categoryToDelete = category"
                                 >
                                     {{
                                         $t('news_admin.categories_page.delete')
                                     }}
-                                </button>
+                                </Button>
                             </div>
                         </template>
-                    </td>
-                    <td class="hidden px-4 py-3 text-white/70 sm:table-cell">
+                    </TableCell>
+                    <TableCell
+                        class="hidden px-4 py-3 text-muted-foreground sm:table-cell"
+                    >
                         {{ category.slug }}
-                    </td>
-                    <td class="px-4 py-3 text-right text-white/80">
+                    </TableCell>
+                    <TableCell class="px-4 py-3 text-right">
                         {{ category.posts_count }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                    </TableCell>
+                </TableRow>
+            </TableBody>
+        </Table>
+    </Card>
+    <ConfirmDialog
+        :open="categoryToDelete !== null"
+        :title="t('news_admin.categories_page.delete')"
+        :description="
+            categoryToDelete
+                ? t('news_admin.categories_page.confirm_delete', {
+                      name: categoryToDelete.name,
+                  })
+                : undefined
+        "
+        :confirm-label="t('news_admin.categories_page.delete')"
+        @update:open="(open) => !open && (categoryToDelete = null)"
+        @confirm="categoryToDelete && remove(categoryToDelete)"
+    />
 </template>

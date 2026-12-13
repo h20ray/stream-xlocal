@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserStoreRequest;
 use App\Http\Requests\Admin\UserUpdateRequest;
 use App\Models\User;
+use App\Services\Impersonation;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,9 @@ class UserController extends Controller
             $query->whereNull('email_verified_at');
         }
 
+        $actor = $request->user();
+        $impersonation = app(Impersonation::class);
+
         $users = $query->orderBy($sortBy, $sortOrder)
             ->paginate(10)
             ->withQueryString()
@@ -60,7 +64,8 @@ class UserController extends Controller
                 'role' => $user->role->value,
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'created_at' => $user->created_at?->toIso8601String(),
-                'is_current_user' => $request->user()?->id === $user->id,
+                'is_current_user' => $actor?->id === $user->id,
+                'can_impersonate' => $actor !== null && $impersonation->canImpersonate($actor, $user),
             ]);
 
         return Inertia::render('admin/users/Index', [

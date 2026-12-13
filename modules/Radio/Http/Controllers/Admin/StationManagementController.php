@@ -4,8 +4,6 @@ namespace Modules\Radio\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
-use App\Models\User;
-use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,12 +25,14 @@ use Modules\Radio\Models\RadioNetwork;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Image\RadioImageUploadService;
 use Modules\Radio\Services\StationService;
+use Modules\Radio\Services\StationTeam;
 
 class StationManagementController extends Controller
 {
     public function __construct(
         protected StationService $stationService,
         protected RadioImageUploadService $imageService,
+        protected StationTeam $stationTeam,
     ) {}
 
     public function index(Request $request): Response
@@ -102,92 +102,16 @@ class StationManagementController extends Controller
             'manual' => filter_var(Setting::get('provider_manual_enabled', 'true'), FILTER_VALIDATE_BOOLEAN),
         ];
 
-        $managers = [];
-
-        foreach ($station->managers()->get() as $manager) {
-            $managers[] = [
-                'id' => $manager->id,
-                'name' => $manager->name,
-                'email' => $manager->email,
-            ];
-        }
-
         return Inertia::render('radio/Edit', [
             'station' => new StationResource($station),
-            'managers' => $managers,
+            'team' => $this->stationTeam->rows($station),
+            'teamAccessLevels' => StationTeam::accessLevels(),
             'categories' => CategoryResource::collection($categories),
             'genres' => $this->genreList(),
             'collections' => CollectionResource::collection($collections),
             'networks' => $networks,
             'availableProviders' => $availableProviders,
         ]);
-    }
-
-    /**
-     * Attach an existing account as a manager of the station. Plain listeners
-     * are lifted to the RadioManager role; staff roles are left untouched.
-     */
-    public function attachManager(Request $request, int $id): RedirectResponse
-    {
-        Gate::authorize('radio.update');
-
-        $station = RadioStation::findOrFail($id);
-
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-        ]);
-
-        $user = User::where('email', $validated['email'])->first();
-
-        if (! $user) {
-            return back()->withErrors(['email' => __('No account found with that email address.')]);
-        }
-
-        if (in_array($user->role, [UserRole::User, UserRole::RadioManager], true)) {
-            $user->role = UserRole::RadioManager;
-            $user->save();
-        }
-
-        $station->managers()->syncWithoutDetaching([$user->id => ['role' => 'manager']]);
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __(':name can now manage :station.', ['name' => $user->name, 'station' => $station->name]),
-        ]);
-
-        return back();
-    }
-
-    /**
-     * Detach a manager from the station. RadioManager accounts that no longer
-     * manage any station are demoted back to the listener role.
-     */
-    public function detachManager(int $id, int $userId): RedirectResponse
-    {
-        Gate::authorize('radio.update');
-
-        $station = RadioStation::findOrFail($id);
-        $user = User::findOrFail($userId);
-
-        $station->managers()->detach($user->id);
-
-        if ($user->role === UserRole::RadioManager) {
-            $stillManaging = RadioStation::whereHas('managers', function ($query) use ($user) {
-                $query->where('users.id', $user->id);
-            })->exists();
-
-            if (! $stillManaging) {
-                $user->role = UserRole::User;
-                $user->save();
-            }
-        }
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __(':name was removed from :station.', ['name' => $user->name, 'station' => $station->name]),
-        ]);
-
-        return back();
     }
 
     public function store(CreateStationRequest $request, CreateStationAction $action): RedirectResponse

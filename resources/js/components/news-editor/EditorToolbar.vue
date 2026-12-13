@@ -186,7 +186,7 @@ const buttons = computed(() => [
 
 <template>
     <div
-        class="flex flex-wrap items-center gap-1 border-b border-gray-300 bg-gray-100 p-1.5"
+        class="flex flex-wrap items-center gap-1 border-b bg-muted/60 p-1.5"
         role="toolbar"
         :aria-label="$t('news_admin.toolbar.label')"
     >
@@ -195,7 +195,7 @@ const buttons = computed(() => [
         }}</label>
         <select
             id="news-block-type"
-            class="h-10 rounded border border-gray-300 bg-white px-2 text-base text-gray-900"
+            class="h-10 rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             :value="blockType"
             @change="setBlockType"
         >
@@ -211,10 +211,10 @@ const buttons = computed(() => [
             v-for="button in buttons"
             :key="button.key"
             type="button"
-            class="flex size-10 items-center justify-center rounded text-gray-800 hover:bg-white hover:shadow-sm focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+            class="flex size-10 items-center justify-center rounded-md text-foreground transition-colors outline-none hover:bg-background hover:shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50"
             :class="
                 button.active
-                    ? 'bg-white shadow-inner ring-1 ring-gray-400'
+                    ? 'bg-accent text-accent-foreground shadow-inner ring-1 ring-border'
                     : ''
             "
             :title="button.label"

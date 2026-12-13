@@ -2,6 +2,17 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { i18n } from '@/lib/i18n';
 
+/**
+ * Replaces PHP-style format tokens in one pass, so letters inside an already
+ * substituted value (the "m" in "December") are never replaced again.
+ */
+export function replaceTokens(
+    format: string,
+    values: Record<string, string>,
+): string {
+    return format.replace(/[A-Za-z]/g, (token) => values[token] ?? token);
+}
+
 export function useDateFormatter() {
     const page = usePage();
 
@@ -71,13 +82,14 @@ export function useDateFormatter() {
                 }
             });
 
-            return fmt
-                .replace('F', monthLong)
-                .replace('M', monthShort)
-                .replace('j', String(dayVal))
-                .replace('d', pad(dayVal))
-                .replace('m', pad(monthVal))
-                .replace('Y', String(yearVal));
+            return replaceTokens(fmt, {
+                F: monthLong,
+                M: monthShort,
+                j: String(dayVal),
+                d: pad(dayVal),
+                m: pad(monthVal),
+                Y: String(yearVal),
+            });
         } catch {
             return String(iso);
         }
@@ -121,14 +133,15 @@ export function useDateFormatter() {
 
             const h12 = h24 % 12 || 12;
 
-            return timeFormat.value
-                .replace('H', pad(h24))
-                .replace('i', pad(min))
-                .replace('s', pad(sec))
-                .replace('g', String(h12))
-                .replace('h', pad(h12))
-                .replace('A', h24 >= 12 ? 'PM' : 'AM')
-                .replace('a', h24 >= 12 ? 'pm' : 'am');
+            return replaceTokens(timeFormat.value, {
+                H: pad(h24),
+                i: pad(min),
+                s: pad(sec),
+                g: String(h12),
+                h: pad(h12),
+                A: h24 >= 12 ? 'PM' : 'AM',
+                a: h24 >= 12 ? 'pm' : 'am',
+            });
         } catch {
             return String(iso);
         }

@@ -10,7 +10,7 @@ use Modules\News\Services\Editor\NewsroomNavigation;
 
 /**
  * /partner/newsroom: entry point linked from the user menu. Sends the user
- * to the post list of the first newsroom they can work in.
+ * to the dashboard of the first newsroom they can work in.
  */
 class NewsroomHomeController extends Controller
 {
@@ -23,6 +23,6 @@ class NewsroomHomeController extends Controller
 
         abort_if($stations === [], 403, __('news_admin.nav.no_newsroom'));
 
-        return to_route('partner.news.posts.index', ['newsStation' => $stations[0]['id']]);
+        return to_route('partner.news.dashboard', ['newsStation' => $stations[0]['id']]);
     }
 }

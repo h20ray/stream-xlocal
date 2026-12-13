@@ -48,10 +48,10 @@ function submit() {
 
     <div class="space-y-6">
         <div>
-            <h2 class="text-2xl font-bold tracking-tight text-white">
+            <h2 class="text-2xl font-bold tracking-tight">
                 {{ t('partner.seo.title') }}
             </h2>
-            <p class="text-sm text-white/50">
+            <p class="text-sm text-muted-foreground">
                 {{ t('partner.seo.description') }}
             </p>
         </div>
@@ -59,29 +59,26 @@ function submit() {
         <form @submit.prevent="submit" class="space-y-6">
             <div class="grid gap-6 md:grid-cols-2">
                 <!-- Search Engine Meta Card -->
-                <Card
-                    class="border-white/5 bg-white/5 text-white backdrop-blur-md"
-                >
+                <Card>
                     <CardHeader>
-                        <CardTitle class="flex items-center gap-2 text-white">
-                            <Search class="size-5 text-purple-400" />
+                        <CardTitle class="flex items-center gap-2">
+                            <Search class="size-5 text-primary" />
                             {{ t('partner.seo.title') }}
                         </CardTitle>
-                        <CardDescription class="text-white/40">
+                        <CardDescription>
                             {{ t('partner.seo.description') }}
                         </CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-4">
                         <!-- Meta Title -->
                         <div class="space-y-2">
-                            <Label for="seo_title" class="text-white/80">
+                            <Label for="seo_title">
                                 {{ t('partner.seo.meta_title') }}
                             </Label>
                             <Input
                                 id="seo_title"
                                 type="text"
                                 v-model="form.seo_title"
-                                class="border-white/10 bg-white/5 text-white"
                                 :placeholder="t('partner.seo.meta_title_hint')"
                             />
                             <InputError :message="form.errors.seo_title" />
@@ -89,14 +86,14 @@ function submit() {
 
                         <!-- Meta Description -->
                         <div class="space-y-2">
-                            <Label for="seo_description" class="text-white/80">
+                            <Label for="seo_description">
                                 {{ t('partner.seo.meta_description') }}
                             </Label>
                             <textarea
                                 id="seo_description"
                                 v-model="form.seo_description"
                                 rows="4"
-                                class="flex min-h-[80px] w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                class="min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
                             ></textarea>
                             <InputError
                                 :message="form.errors.seo_description"
@@ -106,28 +103,25 @@ function submit() {
                 </Card>
 
                 <!-- Custom URL Card -->
-                <Card
-                    class="border-white/5 bg-white/5 text-white backdrop-blur-md"
-                >
+                <Card>
                     <CardHeader>
-                        <CardTitle class="flex items-center gap-2 text-white">
-                            <Link2 class="size-5 text-blue-400" />
+                        <CardTitle class="flex items-center gap-2">
+                            <Link2 class="size-5 text-primary" />
                             {{ t('partner.seo.custom_slug') }}
                         </CardTitle>
-                        <CardDescription class="text-white/40">
+                        <CardDescription>
                             {{ t('partner.seo.custom_slug_hint') }}
                         </CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-4">
                         <div class="space-y-2">
-                            <Label for="custom_slug" class="text-white/80">
+                            <Label for="custom_slug">
                                 {{ t('partner.seo.custom_slug') }}
                             </Label>
                             <Input
                                 id="custom_slug"
                                 type="text"
                                 v-model="form.custom_slug"
-                                class="border-white/10 bg-white/5 text-white"
                             />
                             <InputError :message="form.errors.custom_slug" />
                         </div>
@@ -137,11 +131,7 @@ function submit() {
 
             <!-- Submit Button -->
             <div class="flex justify-end gap-3">
-                <Button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="rounded-full bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-2.5 font-semibold text-white transition-all hover:from-purple-500 hover:to-blue-500"
-                >
+                <Button type="submit" :disabled="form.processing">
                     {{ t('partner.seo.save') }}
                 </Button>
             </div>

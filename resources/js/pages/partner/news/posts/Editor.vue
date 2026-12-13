@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ImagePlus } from '@lucide/vue';
+import { ArrowLeft, ImagePlus, Info } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MediaLibraryDialog from '@/components/news-editor/media/MediaLibraryDialog.vue';
 import type { MediaItem } from '@/components/news-editor/media/useMediaLibrary';
 import NewsRichEditor from '@/components/news-editor/NewsRichEditor.vue';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     index as postsIndex,
     preview as previewPost,
@@ -13,6 +18,7 @@ import {
     trash as trashPost,
     update as updatePost,
 } from '@/routes/partner/news/posts';
+import { postStatusClass } from '../postStatus';
 import type {
     EditorCan,
     EditorFormData,
@@ -209,41 +215,55 @@ const pageTitle = computed(() =>
 <template>
     <Head :title="pageTitle" />
 
-    <div class="space-y-5">
+    <div class="space-y-6">
         <div class="flex flex-wrap items-center gap-3">
-            <h2 class="text-2xl font-bold text-white">{{ pageTitle }}</h2>
-            <Link
-                :href="postsIndex.url(station.id)"
-                class="text-base text-blue-300 underline hover:text-blue-200"
+            <Button
+                variant="ghost"
+                size="icon"
+                class="-ml-2"
+                as-child
+                :aria-label="$t('news_admin.editor.back_to_list')"
             >
-                {{ $t('news_admin.editor.back_to_list') }}
-            </Link>
+                <Link :href="postsIndex.url(station.id)">
+                    <ArrowLeft />
+                </Link>
+            </Button>
+            <h1 class="text-2xl font-semibold tracking-tight">
+                {{ pageTitle }}
+            </h1>
+            <Badge
+                v-if="post"
+                variant="outline"
+                :class="postStatusClass(post.status)"
+            >
+                {{ post.status_label }}
+            </Badge>
         </div>
 
-        <p
-            v-if="isReadOnly"
-            class="rounded-md border border-amber-400/40 bg-amber-400/10 p-4 text-base text-amber-100"
-        >
-            {{ $t('news_admin.editor.read_only') }}
-        </p>
+        <Alert v-if="isReadOnly">
+            <Info />
+            <AlertDescription>
+                {{ $t('news_admin.editor.read_only') }}
+            </AlertDescription>
+        </Alert>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <!-- Main column: title, permalink, media button, editor -->
             <div class="min-w-0 space-y-3">
-                <label for="news-title" class="sr-only">{{
+                <Label for="news-title" class="sr-only">{{
                     $t('news_admin.fields.title')
-                }}</label>
-                <input
+                }}</Label>
+                <Input
                     id="news-title"
                     v-model="form.title"
                     type="text"
                     maxlength="255"
-                    class="h-14 w-full rounded-md border border-gray-300 bg-white px-4 text-2xl font-semibold text-gray-900 placeholder:text-gray-400"
+                    class="h-auto border-0 bg-transparent px-0 py-2 text-3xl font-semibold shadow-none focus-visible:ring-0 md:text-3xl dark:bg-transparent"
                     :placeholder="$t('news_admin.editor.title_placeholder')"
                     :readonly="isReadOnly"
                     @blur="autosave.saveNow"
                 />
-                <p v-if="form.errors.title" class="text-base text-red-300">
+                <p v-if="form.errors.title" class="text-sm text-destructive">
                     {{ form.errors.title }}
                 </p>
 
@@ -256,18 +276,20 @@ const pageTitle = computed(() =>
                 />
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <button
+                    <Button
                         type="button"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/30 bg-white/5 px-4 text-base font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+                        variant="outline"
                         :disabled="isReadOnly"
                         @click="openMedia('insert')"
                     >
-                        <ImagePlus class="size-5" />
+                        <ImagePlus />
                         {{ $t('news_admin.editor.add_media') }}
-                    </button>
-                    <span class="text-sm text-white/70" aria-live="polite">{{
-                        autosaveMessage
-                    }}</span>
+                    </Button>
+                    <span
+                        class="text-sm text-muted-foreground"
+                        aria-live="polite"
+                        >{{ autosaveMessage }}</span
+                    >
                 </div>
 
                 <NewsRichEditor
@@ -277,7 +299,7 @@ const pageTitle = computed(() =>
                     :placeholder="$t('news_admin.editor.body_placeholder')"
                     @blur="autosave.saveNow"
                 />
-                <p v-if="form.errors.body" class="text-base text-red-300">
+                <p v-if="form.errors.body" class="text-sm text-destructive">
                     {{ form.errors.body }}
                 </p>
             </div>
@@ -297,7 +319,7 @@ const pageTitle = computed(() =>
                 />
                 <p
                     v-if="form.errors.published_at"
-                    class="text-base text-red-300"
+                    class="text-sm text-destructive"
                 >
                     {{ form.errors.published_at }}
                 </p>

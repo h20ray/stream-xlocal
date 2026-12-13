@@ -7,6 +7,7 @@ import CookieConsent from '@/components/CookieConsent.vue';
 import FrontFooter from '@/components/front/FrontFooter.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
+import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
 import OfflineBanner from '@/components/OfflineBanner.vue';
 import XPetDock from '@/components/xpet/XPetDock.vue';
 import { syncPwaHead, usePwaInstall } from '@/composables/usePwaInstall';
@@ -67,6 +68,7 @@ watchEffect(() => {
 
         <AppContent variant="sidebar" class="relative">
             <OfflineBanner />
+            <ImpersonationBanner />
             <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
             <div
