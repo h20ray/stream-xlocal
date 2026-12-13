@@ -374,20 +374,7 @@ class PartnerDashboardController extends Controller
      */
     protected function resolveStation(Request $request): RadioStation
     {
-        $user = $request->user();
-
-        $station = RadioStation::where('user_id', $user->id)->first();
-
-        if (! $station) {
-            $station = RadioStation::whereHas('managers', function ($query) use ($user) {
-                $query->where('users.id', $user->id);
-            })->first();
-        }
-
-        if (! $station) {
-            abort(403, 'No station assigned to this account.');
-        }
-
-        return $station;
+        return $request->user()->partnerStation()
+            ?? abort(403, 'No station assigned to this account.');
     }
 }

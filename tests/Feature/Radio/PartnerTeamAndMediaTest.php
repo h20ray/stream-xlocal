@@ -184,4 +184,23 @@ class PartnerTeamAndMediaTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseMissing('radio_station_images', ['id' => $image->id]);
     }
+
+    public function test_partner_dashboard_flag_follows_station_access(): void
+    {
+        $coManager = User::factory()->create(['role' => UserRole::RadioManager]);
+        $this->station->managers()->attach($coManager->id, ['role' => 'manager']);
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+
+        foreach ([$this->manager, $coManager] as $user) {
+            $this->actingAs($user)->get(route('partner.overview'))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->where('auth.can.partner', true));
+        }
+
+        // A global admin without a station must not get the station menu,
+        // because every partner page would answer 403.
+        $this->actingAs($admin)->get(route('partner.overview'))->assertForbidden();
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->where('auth.can.partner', false));
+    }
 }

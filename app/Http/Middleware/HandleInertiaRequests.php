@@ -118,6 +118,9 @@ class HandleInertiaRequests extends Middleware
                         // shared so the client UI can mirror it without duplicating roles.
                         'manage' => $user->isRadioManager(),
                     ],
+                    // Mirrors the partner routes: radio-manager middleware plus
+                    // an owned or managed station (PartnerDashboardController).
+                    'partner' => $user->isRadioManager() && $user->partnerStation() !== null,
                     'reward' => [
                         // Authoritative server gates for the Reward module, shared so
                         // the client can mirror them without duplicating role lists.

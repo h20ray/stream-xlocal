@@ -38,6 +38,8 @@ export type Auth = {
     profile: ProfileSummary | null;
     can: {
         radio: RadioPermissions;
+        /** Can open the partner station dashboard (/partner). */
+        partner: boolean;
     } | null;
 };
 

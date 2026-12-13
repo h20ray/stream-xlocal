@@ -42,14 +42,12 @@ const station = computed(
         } | null,
 );
 
-const canManageRadio = computed(
-    () =>
-        (page.props.auth?.can as { radio?: { manage?: boolean } } | null)?.radio
-            ?.manage ?? false,
-);
+// Server-computed: radio-manager role AND an owned/managed station. Global
+// admins without a station only get the newsroom section.
+const canOpenPartner = computed(() => page.props.auth?.can?.partner ?? false);
 
 const stationNavItems = computed<NavItem[]>(() =>
-    canManageRadio.value
+    canOpenPartner.value
         ? [
               {
                   title: t('partner.nav.overview'),

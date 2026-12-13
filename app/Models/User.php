@@ -104,6 +104,19 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * The station this user runs from the partner dashboard: the one they
+     * own, else the first one they manage. Null for accounts without a
+     * station (e.g. global admins), which the partner dashboard rejects.
+     */
+    public function partnerStation(): ?RadioStation
+    {
+        return RadioStation::query()->where('user_id', $this->id)->first()
+            ?? RadioStation::query()
+                ->whereHas('managers', fn ($query) => $query->whereKey($this->id))
+                ->first();
+    }
+
+    /**
      * Whether this user may manage radio analytics (re-categorization, merging).
      *
      * Single source of truth shared by the radio-manager middleware and the
