@@ -199,7 +199,7 @@ const topStreaks = computed(() => props.stats.top_streaks || []);
                             <span
                                 class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
                             >
-                                #{{ idx + 1 }}
+                                #{{ Number(idx) + 1 }}
                             </span>
                             <div>
                                 <div

@@ -48,7 +48,7 @@ describe('useAnimationVisibility', () => {
         const w2 = mount(Harness);
 
         const addedVisibilityCalls = addListenerSpy.mock.calls.filter(
-            ([event]) => event === 'visibilitychange',
+            ([event]: unknown[]) => event === 'visibilitychange',
         );
         expect(addedVisibilityCalls).toHaveLength(1);
         expect(observeSpy).toHaveBeenCalledTimes(2);
@@ -56,14 +56,14 @@ describe('useAnimationVisibility', () => {
         w1.unmount();
         expect(disconnectSpy).toHaveBeenCalledTimes(1);
         const removedAfterFirst = removeListenerSpy.mock.calls.filter(
-            ([event]) => event === 'visibilitychange',
+            ([event]: unknown[]) => event === 'visibilitychange',
         );
         expect(removedAfterFirst).toHaveLength(0);
 
         w2.unmount();
         expect(disconnectSpy).toHaveBeenCalledTimes(2);
         const removedAfterSecond = removeListenerSpy.mock.calls.filter(
-            ([event]) => event === 'visibilitychange',
+            ([event]: unknown[]) => event === 'visibilitychange',
         );
         expect(removedAfterSecond).toHaveLength(1);
     });
