@@ -195,7 +195,7 @@ async function handleSave() {
                             $t('xpet.admin.cosmetics.type')
                         }}</Label>
                         <Select v-model="formType">
-                            <SelectTrigger class="rounded-2xl">
+                            <SelectTrigger class="w-full rounded-2xl">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent class="rounded-2xl">
@@ -213,7 +213,7 @@ async function handleSave() {
                             $t('xpet.admin.cosmetics.rarity')
                         }}</Label>
                         <Select v-model="formRarity">
-                            <SelectTrigger class="rounded-2xl">
+                            <SelectTrigger class="w-full rounded-2xl">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent class="rounded-2xl">

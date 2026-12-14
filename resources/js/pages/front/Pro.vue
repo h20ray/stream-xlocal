@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 const { t } = useI18n();
 
@@ -208,13 +209,11 @@ const submit = () => {
                         <Label for="pro-message">{{
                             t('front.pro.message')
                         }}</Label>
-                        <textarea
+                        <Textarea
                             id="pro-message"
                             v-model="form.message"
                             rows="4"
-                            data-slot="textarea"
                             :placeholder="t('front.pro.message_placeholder')"
-                            class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 md:text-sm"
                         />
                         <InputError :message="form.errors.message" />
                     </div>

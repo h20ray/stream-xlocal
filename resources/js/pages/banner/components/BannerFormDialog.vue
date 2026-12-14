@@ -277,7 +277,7 @@ function submit() {
                             >{{ $t('banner.banners.link_target') }}</Label
                         >
                         <Select v-model="form.link_target">
-                            <SelectTrigger id="banner-target">
+                            <SelectTrigger id="banner-target" class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

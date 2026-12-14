@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 defineProps<{
     form: any;
@@ -54,12 +55,12 @@ defineProps<{
                     <Label for="seo-desc">{{
                         $t('radio.stations.seo.description')
                     }}</Label>
-                    <textarea
+                    <Textarea
                         id="seo-desc"
                         v-model="form.seo_description"
                         rows="4"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    ></textarea>
+                        class="min-h-[80px]"
+                    />
                 </div>
             </CardContent>
         </Card>

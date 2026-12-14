@@ -20,6 +20,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import TagInput from '@/components/ui/tag-input/TagInput.vue';
+import { Textarea } from '@/components/ui/textarea';
 import { generateSmartTags } from '@/constants/locationData';
 import StationFrequencyField from '@/pages/radio/components/StationFrequencyField.vue';
 import StationLocationFields from '@/pages/radio/components/StationLocationFields.vue';
@@ -156,12 +157,12 @@ watch(
                     <Label for="desc">{{
                         $t('radio.stations.description')
                     }}</Label>
-                    <textarea
+                    <Textarea
                         id="desc"
                         v-model="form.description"
                         rows="10"
-                        class="flex min-h-[220px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    ></textarea>
+                        class="min-h-[220px]"
+                    />
                 </div>
 
                 <!-- Tags & Smart Auto-Fill -->

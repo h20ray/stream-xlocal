@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { update } from '@/routes/partner/seo';
 
 interface StationProps {
@@ -89,12 +90,12 @@ function submit() {
                             <Label for="seo_description">
                                 {{ t('partner.seo.meta_description') }}
                             </Label>
-                            <textarea
+                            <Textarea
                                 id="seo_description"
                                 v-model="form.seo_description"
                                 rows="4"
-                                class="min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-                            ></textarea>
+                                class="min-h-[80px]"
+                            />
                             <InputError
                                 :message="form.errors.seo_description"
                             />

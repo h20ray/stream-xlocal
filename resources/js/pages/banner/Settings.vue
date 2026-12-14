@@ -142,7 +142,10 @@ function submit() {
                                 >{{ $t('banner.settings.transition') }}</Label
                             >
                             <Select v-model="form.banner_transition">
-                                <SelectTrigger id="banner-transition">
+                                <SelectTrigger
+                                    id="banner-transition"
+                                    class="w-full"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

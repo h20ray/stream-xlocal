@@ -2,19 +2,15 @@ import type {
     AndoruM3WallpaperComposition,
     AndoruM3WallpaperOptions,
 } from '../andoruM3WallpaperEngine';
-import { renderAbstractCollage } from './renderAbstractCollage';
-import { renderAuraGlow } from './renderAuraGlow';
 import { renderBentoMosaic } from './renderBentoMosaic';
-import { renderCosmicNebula } from './renderCosmicNebula';
-import { renderCyberGrid } from './renderCyberGrid';
-import { renderExpressiveWaves } from './renderExpressiveWaves';
-import { renderFluidBlobs } from './renderFluidBlobs';
-import { renderGeometricShapes } from './renderGeometricShapes';
-import { renderGlassOrbs } from './renderGlassOrbs';
-import { renderLiquidRipple } from './renderLiquidRipple';
+import { renderCustomImage } from './renderCustomImage';
+import { renderEditorialGeometric } from './renderEditorialGeometric';
+import { renderFluidRibbons } from './renderFluidRibbons';
 import { renderMinimalistMesh } from './renderMinimalistMesh';
-import { renderPrismaticCaustics } from './renderPrismaticCaustics';
-import { renderRadialSunburst } from './renderRadialSunburst';
+import { renderPrismGlass } from './renderPrismGlass';
+import { renderSilkAurora } from './renderSilkAurora';
+import { renderSolidColor } from './renderSolidColor';
+import { renderStudioSpotlight } from './renderStudioSpotlight';
 import { renderTopographicContour } from './renderTopographicContour';
 
 export type CompositionRenderer = (
@@ -29,20 +25,16 @@ export const COMPOSITION_RENDERERS: Record<
     AndoruM3WallpaperComposition,
     CompositionRenderer
 > = {
-    fluid_blobs: renderFluidBlobs,
-    aura_glow: renderAuraGlow,
-    expressive_waves: renderExpressiveWaves,
+    solid_color: renderSolidColor,
+    custom_image: renderCustomImage,
+    silk_aurora: renderSilkAurora,
+    fluid_ribbons: renderFluidRibbons,
     bento_mosaic: renderBentoMosaic,
-    minimalist_mesh: renderMinimalistMesh,
-    geometric_shapes: renderGeometricShapes,
-    cosmic_nebula: renderCosmicNebula,
-    prismatic_caustics: renderPrismaticCaustics,
     topographic_contour: renderTopographicContour,
-    radial_sunburst: renderRadialSunburst,
-    cyber_grid: renderCyberGrid,
-    abstract_collage: renderAbstractCollage,
-    liquid_ripple: renderLiquidRipple,
-    glass_orbs: renderGlassOrbs,
+    studio_spotlight: renderStudioSpotlight,
+    editorial_geometric: renderEditorialGeometric,
+    prism_glass: renderPrismGlass,
+    minimalist_mesh: renderMinimalistMesh,
 };
 
 export function renderAndoruM3Composition(
@@ -53,6 +45,6 @@ export function renderAndoruM3Composition(
     options: AndoruM3WallpaperOptions,
     prng: () => number,
 ): void {
-    const renderer = COMPOSITION_RENDERERS[composition] ?? renderFluidBlobs;
+    const renderer = COMPOSITION_RENDERERS[composition] ?? renderSilkAurora;
     renderer(ctx, width, height, options, prng);
 }

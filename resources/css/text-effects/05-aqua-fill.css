@@ -13,7 +13,6 @@
     background-clip: text;
     -webkit-text-fill-color: transparent;
     animation: fx-liquid-wave 4s ease-in-out infinite alternate;
-    will-change: background-position;
 }
 @keyframes fx-liquid-wave {
     0% {

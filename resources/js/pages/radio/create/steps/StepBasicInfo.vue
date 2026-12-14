@@ -18,6 +18,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import {
     Tooltip,
     TooltipContent,
@@ -157,12 +158,12 @@ function handleAutoGenerateTags() {
                     <Label for="desc">{{
                         $t('radio.stations.description')
                     }}</Label>
-                    <textarea
+                    <Textarea
                         id="desc"
                         v-model="form.description"
                         rows="10"
-                        class="flex min-h-[220px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    ></textarea>
+                        class="min-h-[220px]"
+                    />
                 </div>
 
                 <div class="space-y-2">
@@ -353,7 +354,7 @@ function handleAutoGenerateTags() {
                             $t('radio.stations.status')
                         }}</Label>
                         <Select v-model="form.status">
-                            <SelectTrigger>
+                            <SelectTrigger class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -371,7 +372,7 @@ function handleAutoGenerateTags() {
                             $t('radio.stations.visibility')
                         }}</Label>
                         <Select v-model="form.visibility">
-                            <SelectTrigger>
+                            <SelectTrigger class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

@@ -248,7 +248,7 @@ function healthDot(status: string) {
                 </div>
                 <div class="w-full sm:w-40">
                     <Select v-model="healthFilter">
-                        <SelectTrigger>
+                        <SelectTrigger class="w-full">
                             <SelectValue
                                 :placeholder="$t('radio.monitoring.all_status')"
                             />

@@ -1,17 +1,33 @@
 <script setup lang="ts">
-import { Dices, Moon, RotateCcw, Sun } from '@lucide/vue';
+import {
+    AlertTriangle,
+    Dices,
+    Moon,
+    RotateCcw,
+    ShieldCheck,
+    Sun,
+    Wand2,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import type { AndoruM3WallpaperAspectRatio } from '@/lib/andoruM3/andoruM3WallpaperEngine';
+import type { AndoruM3WcagReport } from '@/lib/andoruM3/andoruM3Contrast';
+import type {
+    AndoruM3WallpaperAspectRatio,
+    AndoruM3WallpaperComposition,
+} from '@/lib/andoruM3/andoruM3WallpaperEngine';
 
 defineProps<{
     isDark: boolean;
     activeAspect: AndoruM3WallpaperAspectRatio;
+    composition: AndoruM3WallpaperComposition;
+    wcagReport: AndoruM3WcagReport | null;
 }>();
 
 const emit = defineEmits<{
     (e: 'toggleDark'): void;
     (e: 'shuffleSeed'): void;
     (e: 'reset'): void;
+    (e: 'applyRecommendedMode'): void;
+    (e: 'autoAdjustSolidTone'): void;
 }>();
 </script>
 
@@ -80,6 +96,68 @@ const emit = defineEmits<{
             ]"
         >
             <slot />
+        </div>
+
+        <div
+            v-if="wcagReport"
+            class="mt-3 flex flex-wrap items-center justify-center gap-2"
+        >
+            <span
+                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-xs"
+                :class="
+                    wcagReport.passesAA
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                        : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                "
+            >
+                <ShieldCheck v-if="wcagReport.passesAA" class="size-3.5" />
+                <AlertTriangle v-else class="size-3.5" />
+                <span>
+                    {{
+                        wcagReport.passesAA
+                            ? $t('radio.stations.m3_wcag_pass', {
+                                  level: wcagReport.level,
+                                  ratio: wcagReport.ratio,
+                              })
+                            : $t('radio.stations.m3_wcag_low', {
+                                  ratio: wcagReport.ratio,
+                              })
+                    }}
+                </span>
+            </span>
+
+            <Button
+                v-if="
+                    !wcagReport.passesAA &&
+                    wcagReport.recommendedIsDark !== isDark
+                "
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-6 gap-1 rounded-full px-2.5 text-[11px]"
+                @click="emit('applyRecommendedMode')"
+            >
+                <Wand2 class="size-3" />
+                <span>
+                    {{
+                        wcagReport.recommendedIsDark
+                            ? $t('radio.stations.m3_wcag_switch_dark')
+                            : $t('radio.stations.m3_wcag_switch_light')
+                    }}
+                </span>
+            </Button>
+
+            <Button
+                v-if="!wcagReport.passesAA && composition === 'solid_color'"
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-6 gap-1 rounded-full px-2.5 text-[11px]"
+                @click="emit('autoAdjustSolidTone')"
+            >
+                <Wand2 class="size-3" />
+                <span>{{ $t('radio.stations.m3_solid_tone_fix') }}</span>
+            </Button>
         </div>
     </div>
 </template>

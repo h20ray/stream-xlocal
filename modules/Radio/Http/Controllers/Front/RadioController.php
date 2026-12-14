@@ -16,9 +16,14 @@ use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\GeoIp\GeoIpService;
 use Modules\Radio\Services\GeoIp\ProximityStationResolver;
+use Modules\Radio\Services\StationSearchService;
 
 class RadioController extends Controller
 {
+    public function __construct(
+        protected StationSearchService $stationSearchService,
+    ) {}
+
     /**
      * Display the radio homepage with a soft-selling randomized discovery feed.
      */
@@ -166,13 +171,11 @@ class RadioController extends Controller
         }
 
         if ($request->filled('q')) {
-            $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string) $request->input('q'));
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('city', 'like', "%{$search}%")
-                    ->orWhere('genre', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
+            $this->stationSearchService->applyToQuery(
+                $query,
+                (string) $request->input('q'),
+                includeDescription: true,
+            );
         }
 
         $hasFilters = $request->filled('city') || $request->filled('genre') || $request->filled('country') || $request->filled('language') || $request->filled('q');
@@ -290,14 +293,11 @@ class RadioController extends Controller
         }
 
         if ($q !== '') {
-            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
-            $query->where(function ($queryBuilder) use ($escaped) {
-                $queryBuilder->where('name', 'like', "%{$escaped}%")
-                    ->orWhere('city', 'like', "%{$escaped}%")
-                    ->orWhere('genre', 'like', "%{$escaped}%")
-                    ->orWhere('country', 'like', "%{$escaped}%")
-                    ->orWhere('description', 'like', "%{$escaped}%");
-            });
+            $this->stationSearchService->applyToQuery(
+                $query,
+                $q,
+                includeDescription: true,
+            );
         }
 
         $stations = $query->orderByDesc('id')->take($limit)->get();

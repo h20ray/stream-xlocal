@@ -318,7 +318,7 @@ async function handleReset() {
                                 $t('xpet.admin.inspector.evolution_stage')
                             }}</Label>
                             <Select v-model="formStage">
-                                <SelectTrigger class="rounded-2xl">
+                                <SelectTrigger class="w-full rounded-2xl">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent class="rounded-2xl">
@@ -339,7 +339,7 @@ async function handleReset() {
                                 $t('xpet.admin.inspector.equipped_skin')
                             }}</Label>
                             <Select v-model="formSkin">
-                                <SelectTrigger class="rounded-2xl">
+                                <SelectTrigger class="w-full rounded-2xl">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent class="max-h-56 rounded-2xl">

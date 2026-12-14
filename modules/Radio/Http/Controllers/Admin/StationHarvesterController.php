@@ -16,9 +16,14 @@ use Modules\Radio\Models\RadioHarvesterLog;
 use Modules\Radio\Models\RadioMetadataCache;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\StationSearchService;
 
 class StationHarvesterController extends Controller
 {
+    public function __construct(
+        protected StationSearchService $stationSearchService,
+    ) {}
+
     /**
      * Display plugins page.
      */
@@ -55,16 +60,18 @@ class StationHarvesterController extends Controller
 
         $query = RadioStation::query()
             ->where('status', 'published')
-            ->select('id', 'name', 'slug', 'logo_url')
-            ->orderBy('name');
+            ->select('id', 'name', 'slug', 'logo_url');
 
         if ($search !== '') {
-            $escaped = addcslashes($search, '%_\\');
-            $query->where(function ($q) use ($escaped) {
-                $q->where('name', 'like', "%{$escaped}%")
-                    ->orWhere('slug', 'like', "%{$escaped}%");
-            });
+            $this->stationSearchService->applyToQuery(
+                $query,
+                $search,
+                includeDescription: false,
+                limit: 8,
+            );
         }
+
+        $query->orderBy('name');
 
         if ($exclude !== []) {
             $query->whereNotIn('id', $exclude);

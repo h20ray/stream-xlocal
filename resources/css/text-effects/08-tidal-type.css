@@ -10,7 +10,7 @@
     will-change: transform;
     transition: color 400ms ease-out;
     animation: fx-wave 1.8s linear infinite;
-    animation-delay: calc(var(--i) * 0.12s);
+    animation-delay: calc(var(--i-mod, var(--i)) * 0.12s);
 }
 
 .is-active .fx-wave span,

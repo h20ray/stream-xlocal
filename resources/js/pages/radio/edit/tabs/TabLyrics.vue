@@ -62,7 +62,7 @@ defineProps<{
                         $t('radio.stations.lyrics_provider')
                     }}</Label>
                     <Select v-model="form.settings_json.lyrics_provider">
-                        <SelectTrigger>
+                        <SelectTrigger class="w-full">
                             <SelectValue
                                 :placeholder="
                                     $t('radio.stations.select_provider')

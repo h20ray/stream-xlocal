@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Modules\News\Enums\NewsroomRole;
+use Modules\Radio\Services\StationSearchService;
 
 /**
  * @property int $id
@@ -26,6 +27,7 @@ use Modules\News\Enums\NewsroomRole;
  * @property string|null $frequency
  * @property string $slug
  * @property string|null $description
+ * @property string|null $search_text
  * @property string|null $website
  * @property string|null $country
  * @property string|null $city
@@ -81,6 +83,68 @@ use Modules\News\Enums\NewsroomRole;
 class RadioStation extends Model
 {
     use HasFactory, SoftDeletes;
+
+    /**
+     * The "booted" method of the model.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (RadioStation $station): void {
+            $indexedAttributes = [
+                'name',
+                'frequency',
+                'slug',
+                'custom_slug',
+                'city',
+                'country',
+                'genre',
+                'tags',
+                'network_id',
+            ];
+
+            if ($station->isDirty($indexedAttributes) || empty($station->search_text)) {
+                $station->search_text = StationSearchService::buildSearchText($station);
+            }
+        });
+
+        static::saved(function (): void {
+            StationSearchService::flushIndexCache();
+        });
+
+        static::deleted(function (): void {
+            StationSearchService::flushIndexCache();
+        });
+    }
+
+    /**
+     * Curated list of supported premium station title effect IDs.
+     *
+     * @var array<int, string>
+     */
+    public const TITLE_EFFECTS = [
+        'aurora',
+        'liquid',
+        'ember',
+        'mesh',
+        'chrome',
+        'spotlight',
+        'foil',
+        'starlight',
+        'wave',
+        'heartbeat',
+        'mirror',
+        'pendulum',
+        'neon',
+        'extrude',
+        'anaglyph',
+        'sundial',
+        'glitch',
+        'sliced',
+        'duotone',
+        'scanner',
+        'hologram',
+        'prismcut',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -349,6 +413,30 @@ class RadioStation extends Model
     {
         return $query->where('status', 'published')
             ->where('visibility', 'public');
+    }
+
+    /**
+     * Scope to apply tolerant and fuzzy station search.
+     *
+     * @param  Builder<RadioStation>  $query
+     * @return Builder<RadioStation>
+     */
+    public function scopeSearch(
+        Builder $query,
+        string $term,
+        bool $includeDescription = true,
+        bool $enableFuzzyFallback = true,
+        ?int $limit = null,
+        int $fuzzyThreshold = 5,
+    ): Builder {
+        return app(StationSearchService::class)->applyToQuery(
+            $query,
+            $term,
+            $includeDescription,
+            $enableFuzzyFallback,
+            $limit,
+            $fuzzyThreshold,
+        );
     }
 
     /**

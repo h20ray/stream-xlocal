@@ -9,7 +9,8 @@ export interface SearchStation extends StationLike {
     description?: string | null;
     followers_count?: number;
     fuzzyScore?: number;
-    matchType?: 'name' | 'city' | 'genre' | 'country' | 'none';
+    matchType?:
+        'name' | 'frequency' | 'slug' | 'city' | 'genre' | 'country' | 'none';
 }
 
 export interface SearchCity {
@@ -188,7 +189,26 @@ export function fuzzyMatch(
         return { matches: true, score: 500 - subIdx };
     }
 
-    // 3. Subsequence fuzzy match
+    // 3. Compact alphanumeric normalization match (e.g. "usmjaya" vs "USM Jaya", "1014" vs "101.4 FM")
+    const compactP = p.replace(/[^a-z0-9]/g, '');
+    const compactT = t.replace(/[^a-z0-9]/g, '');
+
+    if (compactP.length > 0) {
+        if (compactT.startsWith(compactP)) {
+            return {
+                matches: true,
+                score: 800 - (compactT.length - compactP.length),
+            };
+        }
+
+        const compactSubIdx = compactT.indexOf(compactP);
+
+        if (compactSubIdx !== -1) {
+            return { matches: true, score: 450 - compactSubIdx };
+        }
+    }
+
+    // 4. Subsequence fuzzy match
     let pIdx = 0;
     let score = 0;
     let prevMatchedIdx = -2;
@@ -224,17 +244,31 @@ export function rankStations(
     const scored = stations
         .map((s) => {
             const nameMatch = fuzzyMatch(q, s.name);
+            const frequencyMatch = fuzzyMatch(q, s.frequency || '');
+            const slugMatch = fuzzyMatch(q, s.slug || '');
             const cityMatch = fuzzyMatch(q, s.city || '');
             const genreMatch = fuzzyMatch(q, s.genre || '');
             const countryMatch = fuzzyMatch(q, s.country || '');
 
             let maxScore = -1;
-            let matchType: 'name' | 'city' | 'genre' | 'country' | 'none' =
-                'none';
+            let matchType: NonNullable<SearchStation['matchType']> = 'none';
 
             if (nameMatch.matches) {
                 maxScore = nameMatch.score + 50;
                 matchType = 'name';
+            }
+
+            if (
+                frequencyMatch.matches &&
+                frequencyMatch.score + 40 > maxScore
+            ) {
+                maxScore = frequencyMatch.score + 40;
+                matchType = 'frequency';
+            }
+
+            if (slugMatch.matches && slugMatch.score + 35 > maxScore) {
+                maxScore = slugMatch.score + 35;
+                matchType = 'slug';
             }
 
             if (cityMatch.matches && cityMatch.score + 30 > maxScore) {
@@ -252,13 +286,19 @@ export function rankStations(
                 matchType = 'country';
             }
 
+            // Preserve server-returned stations (e.g. typo, alias, tag, or
+            // description matches) with a baseline score in server order.
+            if (maxScore < 0) {
+                maxScore = 1;
+                matchType = 'none';
+            }
+
             return {
                 ...s,
                 fuzzyScore: maxScore,
                 matchType,
             };
         })
-        .filter((s) => (s.fuzzyScore ?? -1) >= 0)
         .sort((a, b) => (b.fuzzyScore ?? 0) - (a.fuzzyScore ?? 0));
 
     return scored;

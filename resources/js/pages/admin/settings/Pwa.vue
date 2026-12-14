@@ -14,6 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { update as updatePwaRoute } from '@/routes/admin/settings/pwa';
 
 interface PwaSettings {
@@ -164,17 +165,17 @@ function submit() {
                                 class="text-sm font-medium text-foreground/90"
                                 >{{ $t('settings.pwa.pwa_description') }}</Label
                             >
-                            <textarea
+                            <Textarea
                                 id="pwa_description"
                                 v-model="form.pwa_description"
                                 rows="4"
-                                class="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                class="min-h-[100px]"
                                 :placeholder="
                                     $t(
                                         'settings.pwa.pwa_description_placeholder',
                                     )
                                 "
-                            ></textarea>
+                            />
                             <p class="text-xs text-muted-foreground/80">
                                 {{ $t('settings.pwa.pwa_description_desc') }}
                             </p>

@@ -1,8 +1,12 @@
 import type { AndoruM3WallpaperOptions } from '../andoruM3WallpaperEngine';
-import { getAndoruM3ThemeRoles } from './utils';
+import {
+    fillBaseGradient,
+    getArtisticPalette,
+    getLuminousBlendMode,
+} from './utils';
 
 /**
- * 5. Minimalist Mesh (Multi-stop angular studio gradients)
+ * Minimalist Mesh: Calibrated 4-corner multi-hue studio gradient with clean center.
  */
 export function renderMinimalistMesh(
     ctx: CanvasRenderingContext2D,
@@ -11,36 +15,62 @@ export function renderMinimalistMesh(
     options: AndoruM3WallpaperOptions,
     prng: () => number,
 ): void {
-    const roles = getAndoruM3ThemeRoles(options);
+    const artistic = getArtisticPalette(options);
     const angle = prng() * Math.PI * 2;
-    const x0 = width * 0.5 + Math.cos(angle) * width * 0.6;
-    const y0 = height * 0.5 + Math.sin(angle) * height * 0.6;
-    const x1 = width * 0.5 - Math.cos(angle) * width * 0.6;
-    const y1 = height * 0.5 - Math.sin(angle) * height * 0.6;
-
-    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-    grad.addColorStop(0, roles.surface.hex);
-    grad.addColorStop(0.35, roles.primaryContainer.hex);
-    grad.addColorStop(0.7, roles.secondaryContainer.hex);
-    grad.addColorStop(1, roles.tertiaryContainer.hex);
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    const radial = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.4,
-        0,
-        width * 0.5,
-        height * 0.4,
-        Math.max(width, height) * 0.6,
+    fillBaseGradient(
+        ctx,
+        width,
+        height,
+        artistic.baseStart,
+        artistic.baseEnd,
+        angle,
     );
-    radial.addColorStop(0, `${roles.primary.hex}44`);
-    radial.addColorStop(1, `${roles.surfaceDim.hex}00`);
+
+    const maxDim = Math.max(width, height);
+    const corners = [
+        {
+            x: width * (0.05 + prng() * 0.15),
+            y: height * (0.05 + prng() * 0.15),
+            color: artistic.vivid,
+        },
+        {
+            x: width * (0.8 + prng() * 0.15),
+            y: height * (0.08 + prng() * 0.15),
+            color: artistic.accent1,
+        },
+        {
+            x: width * (0.1 + prng() * 0.15),
+            y: height * (0.78 + prng() * 0.15),
+            color: artistic.accent2,
+        },
+        {
+            x: width * (0.78 + prng() * 0.15),
+            y: height * (0.78 + prng() * 0.15),
+            color: artistic.mid,
+        },
+    ];
 
     ctx.save();
-    ctx.globalAlpha = 0.6;
-    ctx.fillStyle = radial;
-    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = getLuminousBlendMode(options.isDark);
+
+    for (const corner of corners) {
+        const r = maxDim * (0.55 + prng() * 0.15);
+        const grad = ctx.createRadialGradient(
+            corner.x,
+            corner.y,
+            0,
+            corner.x,
+            corner.y,
+            r,
+        );
+        grad.addColorStop(0, `${corner.color}aa`);
+        grad.addColorStop(0.55, `${corner.color}33`);
+        grad.addColorStop(1, `${corner.color}00`);
+
+        ctx.globalAlpha = options.isDark ? 0.56 : 0.42;
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+    }
+
     ctx.restore();
 }

@@ -71,9 +71,13 @@ const studio = useAndoruM3Studio(
                 <StudioCanvasStage
                     :is-dark="studio.isDark.value"
                     :active-aspect="studio.activeAspect.value"
+                    :composition="studio.composition.value"
+                    :wcag-report="studio.wcagReport.value"
                     @toggle-dark="studio.isDark.value = !studio.isDark.value"
                     @shuffle-seed="studio.shuffleSeed"
                     @reset="studio.handleReset"
+                    @apply-recommended-mode="studio.applyRecommendedMode"
+                    @auto-adjust-solid-tone="studio.autoAdjustSolidTone"
                 >
                     <canvas
                         :ref="
@@ -101,15 +105,36 @@ const studio = useAndoruM3Studio(
                         :extracted-colors="studio.extractedColors.value"
                         :selected-seed-hex="studio.selectedSeedHex.value"
                         :variant="studio.variant.value"
+                        :contrast-level="studio.contrastLevel.value"
                         @update:selected-seed-hex="
                             studio.selectedSeedHex.value = $event
                         "
                         @update:variant="studio.variant.value = $event"
+                        @update:contrast-level="
+                            studio.contrastLevel.value = $event
+                        "
                     />
 
                     <StudioCompositionCard
                         :composition="studio.composition.value"
+                        :solid-color-mode="studio.solidColorMode.value"
+                        :custom-solid-hex="studio.customSolidHex.value"
+                        :custom-bg-preview-src="studio.customBgPreviewSrc.value"
+                        :custom-bg-overlay-opacity="
+                            studio.customBgOverlayOpacity.value
+                        "
                         @update:composition="studio.composition.value = $event"
+                        @update:solid-color-mode="
+                            studio.solidColorMode.value = $event
+                        "
+                        @update:custom-solid-hex="
+                            studio.customSolidHex.value = $event
+                        "
+                        @upload-custom-bg="studio.handleCustomBgUpload"
+                        @clear-custom-bg="studio.clearCustomBg"
+                        @update:custom-bg-overlay-opacity="
+                            studio.customBgOverlayOpacity.value = $event
+                        "
                     />
 
                     <StudioTextureCard
@@ -126,17 +151,21 @@ const studio = useAndoruM3Studio(
                         :include-logo="studio.includeLogo.value"
                         :logo-scale="studio.logoScale.value"
                         :logo-elevation="studio.logoElevation.value"
+                        :adaptive-backdrop="studio.adaptiveBackdrop.value"
                         @update:include-logo="studio.includeLogo.value = $event"
                         @update:logo-scale="studio.logoScale.value = $event"
                         @update:logo-elevation="
                             studio.logoElevation.value = $event
+                        "
+                        @update:adaptive-backdrop="
+                            studio.adaptiveBackdrop.value = $event
                         "
                     />
 
                     <StudioBrandSyncCard
                         :sync-brand-color="studio.syncBrandColor.value"
                         :current-primary-hex="
-                            studio.currentRoles.value.primary.hex
+                            studio.currentTheme.value.brandSyncHex
                         "
                         @update:sync-brand-color="
                             studio.syncBrandColor.value = $event

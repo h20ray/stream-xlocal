@@ -197,7 +197,10 @@ const downloadSampleJson = () => {
                                 $t('radio.imports.policy_label')
                             }}</Label>
                             <Select v-model="form.policy">
-                                <SelectTrigger id="policy-select">
+                                <SelectTrigger
+                                    id="policy-select"
+                                    class="w-full"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

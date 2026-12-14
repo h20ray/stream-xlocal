@@ -8,7 +8,7 @@
     display: inline-block;
     transform-origin: 50% -80%;
     animation: fx-pendulum 1.8s ease-in-out infinite;
-    animation-delay: calc(var(--i) * -0.12s);
+    animation-delay: calc(var(--i-mod, var(--i)) * -0.12s);
 }
 .fx-pendulum span:nth-child(even) {
     color: var(--andoru-ink-3);
@@ -16,9 +16,9 @@
 @keyframes fx-pendulum {
     0%,
     100% {
-        transform: rotate(10deg);
+        transform: rotate(6deg);
     }
     50% {
-        transform: rotate(-10deg);
+        transform: rotate(-6deg);
     }
 }

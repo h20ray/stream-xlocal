@@ -3,6 +3,7 @@ import { Sparkles } from '@lucide/vue';
 import { useId } from 'vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import type { AndoruM3AdaptiveBackdropMode } from '@/lib/andoruM3/andoruM3WallpaperEngine';
 import StudioSlider from './StudioSlider.vue';
 
 const includeLogoId = `m3_include_logo-${useId()}`;
@@ -12,13 +13,17 @@ defineProps<{
     includeLogo: boolean;
     logoScale: number;
     logoElevation: number;
+    adaptiveBackdrop: AndoruM3AdaptiveBackdropMode;
 }>();
 
 const emit = defineEmits<{
     (e: 'update:includeLogo', value: boolean): void;
     (e: 'update:logoScale', value: number): void;
     (e: 'update:logoElevation', value: number): void;
+    (e: 'update:adaptiveBackdrop', value: AndoruM3AdaptiveBackdropMode): void;
 }>();
+
+const backdropModes: AndoruM3AdaptiveBackdropMode[] = ['auto', 'on', 'off'];
 </script>
 
 <template>
@@ -66,6 +71,28 @@ const emit = defineEmits<{
                 "
                 @update:model-value="emit('update:logoElevation', $event)"
             />
+
+            <div class="space-y-1.5 pt-1">
+                <Label class="text-[11px] text-muted-foreground">
+                    {{ $t('radio.stations.m3_logo_backdrop') }}
+                </Label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button
+                        v-for="mode in backdropModes"
+                        :key="mode"
+                        type="button"
+                        class="inline-flex items-center justify-center rounded-xl border px-2.5 py-1.5 text-xs font-medium shadow-xs transition-all"
+                        :class="
+                            adaptiveBackdrop === mode
+                                ? 'border-primary bg-primary/10 font-semibold text-primary ring-2 ring-primary/20'
+                                : 'border-border/80 bg-background/50 text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                        "
+                        @click="emit('update:adaptiveBackdrop', mode)"
+                    >
+                        {{ $t(`radio.stations.m3_backdrop_${mode}`) }}
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </template>

@@ -80,7 +80,7 @@ const isOpen = computed({
                         $t('radio.stations.category')
                     }}</Label>
                     <Select v-model="props.form.category_id">
-                        <SelectTrigger id="quick_category">
+                        <SelectTrigger id="quick_category" class="w-full">
                             <SelectValue
                                 :placeholder="$t('radio.stations.category')"
                             />
@@ -104,7 +104,7 @@ const isOpen = computed({
                             $t('radio.stations.status')
                         }}</Label>
                         <Select v-model="props.form.status">
-                            <SelectTrigger id="quick_status">
+                            <SelectTrigger id="quick_status" class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -121,7 +121,7 @@ const isOpen = computed({
                             $t('radio.stations.visibility')
                         }}</Label>
                         <Select v-model="props.form.visibility">
-                            <SelectTrigger id="quick_visibility">
+                            <SelectTrigger id="quick_visibility" class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import ProfileImageFields from '@/pages/settings/profile/ProfileImageFields.vue';
 import ProfileVisibilityCard from '@/pages/settings/profile/ProfileVisibilityCard.vue';
 import type { ProfileIdentityData } from './types';
@@ -164,14 +165,12 @@ function submit(): void {
                             {{ form.bio?.length || 0 }} / 500
                         </span>
                     </div>
-                    <textarea
+                    <Textarea
                         id="profile_bio"
                         v-model="form.bio"
                         rows="3"
                         maxlength="500"
-                        data-slot="textarea"
                         :placeholder="$t('settings.profile.bio_placeholder')"
-                        class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 md:text-sm"
                     />
                     <InputError :message="form.errors.bio" />
                 </div>

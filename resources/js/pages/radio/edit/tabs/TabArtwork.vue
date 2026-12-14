@@ -72,7 +72,7 @@ const emit = defineEmits<{
                             (v) => (form.settings_json.artwork_source = v)
                         "
                     >
-                        <SelectTrigger>
+                        <SelectTrigger class="w-full">
                             <SelectValue
                                 :placeholder="
                                     $t('radio.stations.select_source')

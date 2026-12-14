@@ -15,23 +15,23 @@ describe('andoruM3WallpaperEngine', () => {
         expect(ANDORU_M3_DIMENSIONS.mobile.height).toBe(1920);
     });
 
-    it('renders wallpaper to canvas across all 14 compositions without error', () => {
+    it('renders wallpaper to canvas across all 10 curated compositions without error', () => {
         const theme = generateAndoruM3Theme('#7c3aed', 'expressive');
+        const customBg = document.createElement('canvas');
+        customBg.width = 100;
+        customBg.height = 100;
+
         const compositions = [
-            'fluid_blobs',
-            'aura_glow',
-            'expressive_waves',
+            'solid_color',
+            'custom_image',
+            'silk_aurora',
+            'fluid_ribbons',
             'bento_mosaic',
-            'minimalist_mesh',
-            'geometric_shapes',
-            'cosmic_nebula',
-            'prismatic_caustics',
             'topographic_contour',
-            'radial_sunburst',
-            'cyber_grid',
-            'abstract_collage',
-            'liquid_ripple',
-            'glass_orbs',
+            'studio_spotlight',
+            'editorial_geometric',
+            'prism_glass',
+            'minimalist_mesh',
         ] as const;
 
         for (const composition of compositions) {
@@ -42,7 +42,10 @@ describe('andoruM3WallpaperEngine', () => {
                 aspectRatio: 'logo',
                 customWidth: 200,
                 customHeight: 200,
-                grainIntensity: 0.25,
+                grainIntensity: 0.005,
+                blurAmount: 4,
+                customBackgroundImage: customBg,
+                solidColorMode: 'primary_container',
             });
 
             expect(result).toBe(canvas);
@@ -51,55 +54,39 @@ describe('andoruM3WallpaperEngine', () => {
         }
     });
 
-    it('supports rendering in both dark and light modes with high grain intensity', () => {
+    it('supports rendering in both dark and light modes with adaptive backdrop', () => {
         const theme = generateAndoruM3Theme('#4f46e5', 'vibrant');
         const canvas = document.createElement('canvas');
+        const logoCanvas = document.createElement('canvas');
+        logoCanvas.width = 80;
+        logoCanvas.height = 80;
 
         const darkCanvas = renderAndoruM3WallpaperToCanvas(canvas, {
             theme,
             isDark: true,
-            composition: 'cosmic_nebula',
+            composition: 'silk_aurora',
             aspectRatio: 'banner',
             customWidth: 160,
             customHeight: 90,
-            grainIntensity: 0.35,
+            grainIntensity: 0.015,
+            adaptiveBackdrop: 'on',
+            includeLogo: true,
+            logoImage: logoCanvas,
         });
         expect(darkCanvas.width).toBe(160);
 
         const lightCanvas = renderAndoruM3WallpaperToCanvas(canvas, {
             theme,
             isDark: false,
-            composition: 'geometric_shapes',
+            composition: 'editorial_geometric',
             aspectRatio: 'banner',
             customWidth: 160,
             customHeight: 90,
-            grainIntensity: 0.35,
-        });
-        expect(lightCanvas.width).toBe(160);
-    });
-
-    it('renders logo overlay onto wallpaper when includeLogo is true', () => {
-        const theme = generateAndoruM3Theme('#7c3aed', 'expressive');
-        const canvas = document.createElement('canvas');
-
-        const logoCanvas = document.createElement('canvas');
-        logoCanvas.width = 100;
-        logoCanvas.height = 100;
-
-        const result = renderAndoruM3WallpaperToCanvas(canvas, {
-            theme,
-            composition: 'fluid_blobs',
-            aspectRatio: 'banner',
-            customWidth: 320,
-            customHeight: 180,
+            grainIntensity: 0.015,
+            adaptiveBackdrop: 'auto',
             includeLogo: true,
             logoImage: logoCanvas,
-            logoScale: 0.5,
-            logoElevation: 3,
         });
-
-        expect(result).toBe(canvas);
-        expect(canvas.width).toBe(320);
-        expect(canvas.height).toBe(180);
+        expect(lightCanvas.width).toBe(160);
     });
 });

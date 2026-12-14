@@ -1,19 +1,24 @@
 import type { AndoruM3WallpaperOptions } from './andoruM3WallpaperEngine';
 
-/**
- * Composite the Logo on Top Layer with scale and elevation drop-shadow
- */
-export function renderLogoOverlay(
-    ctx: CanvasRenderingContext2D,
+export interface LogoRect {
+    drawX: number;
+    drawY: number;
+    drawW: number;
+    drawH: number;
+}
+
+export interface LogoBackdropConfig {
+    active: boolean;
+    scrimColor: 'dark' | 'light';
+    alpha: number;
+}
+
+export function computeLogoRect(
     width: number,
     height: number,
-    options: AndoruM3WallpaperOptions,
-): void {
-    if (!options.includeLogo || !options.logoImage) {
-        return;
-    }
-
-    const img = options.logoImage;
+    img: HTMLImageElement | HTMLCanvasElement,
+    logoScale = 0.6,
+): LogoRect | null {
     let imgW =
         img instanceof HTMLImageElement
             ? img.naturalWidth || img.width
@@ -32,8 +37,6 @@ export function renderLogoOverlay(
             img.width > 0 ||
             img.height > 0)
     ) {
-        // Default only the missing axis instead of copying the known one,
-        // which would fabricate a square and distort the logo's aspect ratio.
         if (!imgW) {
             imgW = 512;
         }
@@ -44,10 +47,10 @@ export function renderLogoOverlay(
     }
 
     if (!imgW || !imgH) {
-        return;
+        return null;
     }
 
-    const scale = Math.max(0.2, Math.min(0.9, options.logoScale ?? 0.6));
+    const scale = Math.max(0.2, Math.min(0.9, logoScale));
     const targetMax = Math.min(width, height) * scale;
     const imgRatio = imgW / imgH;
 
@@ -62,28 +65,84 @@ export function renderLogoOverlay(
         drawW = targetMax * imgRatio;
     }
 
-    const drawX = (width - drawW) / 2;
-    const drawY = (height - drawH) / 2;
+    return {
+        drawX: (width - drawW) * 0.5,
+        drawY: (height - drawH) * 0.5,
+        drawW,
+        drawH,
+    };
+}
 
-    const elevation = options.logoElevation ?? 2;
+/**
+ * Composite the Logo on Top Layer with optional WCAG safe-zone backdrop and proportional shadow.
+ */
+export function renderLogoOverlay(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    options: AndoruM3WallpaperOptions,
+    backdrop?: LogoBackdropConfig,
+): void {
+    if (!options.includeLogo || !options.logoImage) {
+        return;
+    }
+
+    const rect = computeLogoRect(
+        width,
+        height,
+        options.logoImage,
+        options.logoScale ?? 0.6,
+    );
+
+    if (!rect) {
+        return;
+    }
+
+    const { drawX, drawY, drawW, drawH } = rect;
+    const cx = drawX + drawW * 0.5;
+    const cy = drawY + drawH * 0.5;
 
     ctx.save();
 
-    if (elevation > 0) {
-        const shadowBlur = elevation * 12;
-        const shadowOffsetY = elevation * 6;
-        const shadowColor = options.isDark
-            ? 'rgba(0, 0, 0, 0.75)'
-            : 'rgba(0, 0, 0, 0.3)';
+    if (backdrop?.active && backdrop.alpha > 0) {
+        const radius = Math.max(drawW, drawH) * 0.92;
+        const rgb =
+            backdrop.scrimColor === 'dark' ? '6, 8, 16' : '250, 251, 255';
+        const scrimGrad = ctx.createRadialGradient(
+            cx,
+            cy,
+            radius * 0.12,
+            cx,
+            cy,
+            radius,
+        );
+        scrimGrad.addColorStop(0, `rgba(${rgb}, ${backdrop.alpha})`);
+        scrimGrad.addColorStop(
+            0.55,
+            `rgba(${rgb}, ${(backdrop.alpha * 0.68).toFixed(2)})`,
+        );
+        scrimGrad.addColorStop(1, `rgba(${rgb}, 0)`);
 
-        ctx.shadowColor = shadowColor;
-        ctx.shadowBlur = shadowBlur;
+        ctx.fillStyle = scrimGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    const elevation = options.logoElevation ?? 2;
+
+    if (elevation > 0) {
+        const resScale = Math.max(0.25, Math.min(width, height) / 1080);
+        ctx.shadowColor = options.isDark
+            ? 'rgba(0, 0, 0, 0.75)'
+            : 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = elevation * 12 * resScale;
         ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = shadowOffsetY;
+        ctx.shadowOffsetY = elevation * 6 * resScale;
     }
 
     try {
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.drawImage(options.logoImage, drawX, drawY, drawW, drawH);
     } catch {
         // Suppress drawing error if image element is broken or invalid
     }

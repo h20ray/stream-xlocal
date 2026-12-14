@@ -24,6 +24,7 @@ use Modules\Radio\Models\RadioGenre;
 use Modules\Radio\Models\RadioNetwork;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\Image\RadioImageUploadService;
+use Modules\Radio\Services\StationSearchService;
 use Modules\Radio\Services\StationService;
 use Modules\Radio\Services\StationTeam;
 
@@ -33,6 +34,7 @@ class StationManagementController extends Controller
         protected StationService $stationService,
         protected RadioImageUploadService $imageService,
         protected StationTeam $stationTeam,
+        protected StationSearchService $stationSearchService,
     ) {}
 
     public function index(Request $request): Response
@@ -40,12 +42,11 @@ class StationManagementController extends Controller
         $query = RadioStation::with(['category', 'metadataCache', 'collections']);
 
         if ($request->filled('search')) {
-            $search = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('genre', 'like', "%{$search}%")
-                    ->orWhere('frequency', 'like', "%{$search}%");
-            });
+            $this->stationSearchService->applyToQuery(
+                $query,
+                (string) $request->input('search'),
+                includeDescription: false,
+            );
         }
 
         if ($request->filled('category_id')) {

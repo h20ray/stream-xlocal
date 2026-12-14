@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Image as ImageIcon, Info, Trash2, Upload } from '@lucide/vue';
-import AndoruTextEffect from '@/components/AndoruTextEffect.vue';
 import ColorSafetyBadge from '@/components/ColorSafetyBadge.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -15,13 +14,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { ANDORU_TEXT_EFFECTS } from '@/lib/andoruTextFxCatalog';
 import SocialLinksEditor from '@/pages/radio/components/SocialLinksEditor.vue';
+import TitleEffectPicker from './TitleEffectPicker.vue';
 
 defineProps<{
     form: any;
@@ -155,17 +155,17 @@ const emit = defineEmits<{
                             $t('radio.stations.premium_pwa_description')
                         }}</Label
                     >
-                    <textarea
+                    <Textarea
                         id="pwa_description"
                         v-model="form.settings_json.pwa_description"
                         rows="3"
-                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        class="min-h-[80px]"
                         :placeholder="
                             $t(
                                 'radio.stations.premium_pwa_description_placeholder',
                             )
                         "
-                    ></textarea>
+                    />
                     <p class="text-xs text-muted-foreground/80">
                         {{ $t('radio.stations.premium_pwa_description_desc') }}
                     </p>
@@ -443,81 +443,15 @@ const emit = defineEmits<{
                     $t('radio.stations.title_effect_card_desc')
                 }}</CardDescription>
             </CardHeader>
-            <CardContent class="space-y-4 pt-4">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <!-- Effect Selection -->
-                    <div class="space-y-2">
-                        <Label for="title_effect" class="text-sm font-medium">
-                            {{ $t('radio.stations.title_effect_select') }}
-                        </Label>
-                        <select
-                            id="title_effect"
-                            v-model="form.settings_json.title_effect"
-                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                        >
-                            <option value="none">
-                                {{ $t('common.none') }}
-                            </option>
-                            <option
-                                v-for="fx in ANDORU_TEXT_EFFECTS"
-                                :key="fx.id"
-                                :value="fx.id"
-                            >
-                                {{ fx.name }} ({{ fx.category }})
-                            </option>
-                        </select>
-                    </div>
-
-                    <!-- Trigger Mode -->
-                    <div class="space-y-2">
-                        <Label
-                            for="title_effect_trigger"
-                            class="text-sm font-medium"
-                        >
-                            {{ $t('radio.stations.title_effect_trigger') }}
-                        </Label>
-                        <select
-                            id="title_effect_trigger"
-                            v-model="form.settings_json.title_effect_trigger"
-                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                        >
-                            <option value="hover">
-                                {{ $t('radio.stations.trigger_hover') }}
-                            </option>
-                            <option value="click">
-                                {{ $t('radio.stations.trigger_click') }}
-                            </option>
-                            <option value="always">
-                                {{ $t('radio.stations.trigger_always') }}
-                            </option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Live Preview Stage -->
-                <div
-                    class="space-y-2 rounded-lg border border-border/80 bg-muted/40 p-4"
-                >
-                    <Label
-                        class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-                    >
-                        {{ $t('radio.stations.title_effect_preview') }}
-                    </Label>
-                    <div
-                        class="flex min-h-20 items-center justify-center overflow-visible rounded-md bg-background/80 p-4 shadow-inner"
-                    >
-                        <AndoruTextEffect
-                            :text="form.name || $t('common.radio_station')"
-                            :effect="form.settings_json.title_effect"
-                            :trigger="form.settings_json.title_effect_trigger"
-                            custom-class="text-xl font-bold"
-                            :seed-color="
-                                form.primary_color ||
-                                form.settings_json.pwa_theme_color
-                            "
-                        />
-                    </div>
-                </div>
+            <CardContent class="pt-4">
+                <TitleEffectPicker
+                    v-model:effect="form.settings_json.title_effect"
+                    v-model:trigger="form.settings_json.title_effect_trigger"
+                    :station-name="form.name"
+                    :seed-color="
+                        form.primary_color || form.settings_json.pwa_theme_color
+                    "
+                />
             </CardContent>
         </Card>
 

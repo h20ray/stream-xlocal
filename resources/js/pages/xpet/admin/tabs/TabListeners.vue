@@ -118,7 +118,7 @@ function handleSaved() {
                 <!-- Stage Filter -->
                 <div class="w-36">
                     <Select v-model="filterStage">
-                        <SelectTrigger class="h-9 text-xs">
+                        <SelectTrigger class="h-9 w-full text-xs">
                             <SelectValue
                                 :placeholder="
                                     $t('xpet.admin.listeners.all_stages')

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { i18n } from '@/lib/i18n';
 import { store as categoriesStore } from '@/routes/admin/radio/categories';
 import { update as categoriesUpdate } from '@/routes/admin/radio/categories';
@@ -331,12 +332,12 @@ function deleteCategory(id: number) {
                         <Label for="create-desc">{{
                             $t('radio.categories.description')
                         }}</Label>
-                        <textarea
+                        <Textarea
                             id="create-desc"
                             v-model="createForm.description"
                             rows="3"
-                            class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                        ></textarea>
+                            class="min-h-[80px]"
+                        />
                         <InputError :message="createForm.errors.description" />
                     </div>
 
@@ -389,12 +390,12 @@ function deleteCategory(id: number) {
                         <Label for="edit-desc">{{
                             $t('radio.categories.description')
                         }}</Label>
-                        <textarea
+                        <Textarea
                             id="edit-desc"
                             v-model="editForm.description"
                             rows="3"
-                            class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                        ></textarea>
+                            class="min-h-[80px]"
+                        />
                         <InputError :message="editForm.errors.description" />
                     </div>
 

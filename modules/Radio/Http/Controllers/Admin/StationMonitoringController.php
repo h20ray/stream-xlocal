@@ -17,12 +17,14 @@ use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationHealthLog;
 use Modules\Radio\Services\HealthService;
 use Modules\Radio\Services\MetadataService;
+use Modules\Radio\Services\StationSearchService;
 
 class StationMonitoringController extends Controller
 {
     public function __construct(
         protected HealthService $healthService,
         protected MetadataService $metadataService,
+        protected StationSearchService $stationSearchService,
     ) {}
 
     public function index(Request $request): Response
@@ -45,8 +47,11 @@ class StationMonitoringController extends Controller
         $query = RadioStation::with('metadataCache');
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where('name', 'like', "%{$search}%");
+            $this->stationSearchService->applyToQuery(
+                $query,
+                (string) $request->input('search'),
+                includeDescription: false,
+            );
         }
 
         if ($request->filled('health')) {

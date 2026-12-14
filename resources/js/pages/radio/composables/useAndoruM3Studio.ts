@@ -12,8 +12,14 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { analyzeAndoruM3Image } from '@/lib/andoruM3/andoruM3ColorExtractor';
 import type { AndoruM3ExtractedColor } from '@/lib/andoruM3/andoruM3ColorExtractor';
+import {
+    adjustSolidToneForWcag,
+    measureLogoLuminance,
+} from '@/lib/andoruM3/andoruM3Contrast';
+import type { AndoruM3WcagReport } from '@/lib/andoruM3/andoruM3Contrast';
 import { generateAndoruM3Theme } from '@/lib/andoruM3/andoruM3Scheme';
 import type {
+    AndoruM3ContrastLevel,
     AndoruM3SchemeRoles,
     AndoruM3Theme,
     AndoruM3Variant,
@@ -28,10 +34,13 @@ import {
     renderAndoruM3WallpaperToCanvas,
 } from '@/lib/andoruM3/andoruM3WallpaperEngine';
 import type {
+    AndoruM3AdaptiveBackdropMode,
+    AndoruM3SolidColorMode,
     AndoruM3WallpaperAspectRatio,
     AndoruM3WallpaperComposition,
     AndoruM3WallpaperOptions,
 } from '@/lib/andoruM3/andoruM3WallpaperEngine';
+import { resolveSolidColorHex } from '@/lib/andoruM3/compositions/renderSolidColor';
 import { revokeIfBlob } from '@/lib/blobUrl';
 
 export interface UseAndoruM3StudioOptions {
@@ -70,15 +79,22 @@ export function useAndoruM3Studio(
     const activeAspect = ref<AndoruM3WallpaperAspectRatio>('banner');
     const isDark = ref(true);
     const variant = ref<AndoruM3Variant>('expressive');
-    const composition = ref<AndoruM3WallpaperComposition>('fluid_blobs');
+    const contrastLevel = ref<AndoruM3ContrastLevel>(0.0);
+    const adaptiveBackdrop = ref<AndoruM3AdaptiveBackdropMode>('auto');
+    const composition = ref<AndoruM3WallpaperComposition>('silk_aurora');
     const initialSeed = toValue(options.initialSeedColor);
     const selectedSeedHex = ref<string>(
         initialSeed && HEX_RE.test(initialSeed)
             ? initialSeed
             : DEFAULT_SEED_HEX,
     );
+    const solidColorMode = ref<AndoruM3SolidColorMode>('surface');
+    const customSolidHex = ref<string>(selectedSeedHex.value);
+    const customBgPreviewSrc = ref<string | null>(null);
+    const customBgImageEl = ref<HTMLImageElement | null>(null);
+    const customBgOverlayOpacity = ref<number | null>(null);
     const randomSeed = ref<number>(Math.floor(Math.random() * 100000));
-    const grainIntensity = ref<number>(0);
+    const grainIntensity = ref<number>(0.015);
     const blurAmount = ref<number>(0);
 
     // Logo overlay
@@ -87,18 +103,24 @@ export function useAndoruM3Studio(
     const logoElevation = ref<number>(3);
     const syncBrandColor = ref<boolean>(true);
 
-    // Image analysis
+    // Image analysis & WCAG metrics
     const initialImg = toValue(options.initialImage);
     const logoPreviewSrc = ref<string | null>(initialImg || null);
     const logoImageEl = ref<HTMLImageElement | null>(null);
+    const logoLuminance = ref<number | null>(null);
+    const wcagReport = ref<AndoruM3WcagReport | null>(null);
     const extractedColors = ref<AndoruM3ExtractedColor[]>([]);
+    const secondarySeedHex = ref<string | null>(null);
+    const tertiarySeedHex = ref<string | null>(null);
     const hasTransparency = ref<boolean>(false);
     const isCanvasTainted = ref<boolean>(false);
 
     // Async lifecycle guards
     let renderRaf: number | null = null;
     let pendingReader: FileReader | null = null;
+    let pendingCustomBgReader: FileReader | null = null;
     let pendingImage: HTMLImageElement | null = null;
+    let pendingCustomBgImage: HTMLImageElement | null = null;
     let analysisController: AbortController | null = null;
     let disposed = false;
 
@@ -106,7 +128,15 @@ export function useAndoruM3Studio(
     const createdBlobUrls: string[] = [];
 
     const currentTheme = computed<AndoruM3Theme>(() => {
-        return generateAndoruM3Theme(selectedSeedHex.value, variant.value);
+        return generateAndoruM3Theme(
+            selectedSeedHex.value,
+            variant.value,
+            contrastLevel.value,
+            {
+                secondarySeedHex: secondarySeedHex.value,
+                tertiarySeedHex: tertiarySeedHex.value,
+            },
+        );
     });
 
     const currentRoles = computed<AndoruM3SchemeRoles>(() => {
@@ -130,12 +160,33 @@ export function useAndoruM3Studio(
         }
     }
 
+    function abortPendingCustomBgReader(): void {
+        if (pendingCustomBgReader) {
+            try {
+                pendingCustomBgReader.abort();
+            } catch {
+                // Reader may already be done.
+            }
+
+            pendingCustomBgReader = null;
+        }
+    }
+
     function cancelPendingImage(): void {
         if (pendingImage) {
             pendingImage.onload = null;
             pendingImage.onerror = null;
             pendingImage.src = '';
             pendingImage = null;
+        }
+    }
+
+    function cancelPendingCustomBgImage(): void {
+        if (pendingCustomBgImage) {
+            pendingCustomBgImage.onload = null;
+            pendingCustomBgImage.onerror = null;
+            pendingCustomBgImage.src = '';
+            pendingCustomBgImage = null;
         }
     }
 
@@ -158,9 +209,11 @@ export function useAndoruM3Studio(
     ): Promise<HTMLImageElement | null> {
         cancelPendingImage();
         logoImageEl.value = null;
+        logoLuminance.value = null;
 
         if (!src) {
             isCanvasTainted.value = false;
+            wcagReport.value = null;
 
             return Promise.resolve(null);
         }
@@ -186,6 +239,7 @@ export function useAndoruM3Studio(
                 }
 
                 logoImageEl.value = img;
+                logoLuminance.value = measureLogoLuminance(img);
                 pendingImage = null;
                 resolve(img);
             };
@@ -227,6 +281,8 @@ export function useAndoruM3Studio(
 
             extractedColors.value = result.colors;
             hasTransparency.value = result.hasTransparency;
+            secondarySeedHex.value = result.secondarySeedHex ?? null;
+            tertiarySeedHex.value = result.tertiarySeedHex ?? null;
 
             if (result.primarySeedHex) {
                 selectedSeedHex.value = result.primarySeedHex;
@@ -313,6 +369,109 @@ export function useAndoruM3Studio(
         input.value = '';
     }
 
+    function handleCustomBgUpload(event: Event): void {
+        const input = event.target as HTMLInputElement;
+
+        if (!input.files || !input.files[0]) {
+            return;
+        }
+
+        const file = input.files[0];
+        abortPendingCustomBgReader();
+
+        const reader = new FileReader();
+        pendingCustomBgReader = reader;
+
+        reader.onload = (e) => {
+            pendingCustomBgReader = null;
+
+            if (disposed || typeof e.target?.result !== 'string') {
+                return;
+            }
+
+            const dataUrl = e.target.result;
+            customBgPreviewSrc.value = dataUrl;
+            cancelPendingCustomBgImage();
+
+            const img = new Image();
+            pendingCustomBgImage = img;
+
+            img.onload = () => {
+                if (disposed) {
+                    return;
+                }
+
+                customBgImageEl.value = img;
+                pendingCustomBgImage = null;
+                composition.value = 'custom_image';
+                triggerCanvasRender();
+            };
+
+            img.onerror = () => {
+                pendingCustomBgImage = null;
+
+                if (!disposed) {
+                    toast.error(t('radio.stations.m3_image_load_failed'));
+                }
+            };
+
+            img.src = dataUrl;
+        };
+
+        reader.onerror = () => {
+            pendingCustomBgReader = null;
+
+            if (!disposed) {
+                toast.error(t('radio.stations.m3_upload_failed'));
+            }
+        };
+
+        reader.readAsDataURL(file);
+        input.value = '';
+    }
+
+    function clearCustomBg(): void {
+        abortPendingCustomBgReader();
+        cancelPendingCustomBgImage();
+        customBgPreviewSrc.value = null;
+        customBgImageEl.value = null;
+        customBgOverlayOpacity.value = null;
+
+        if (composition.value === 'custom_image') {
+            composition.value = 'silk_aurora';
+        }
+    }
+
+    function buildWallpaperOptions(
+        aspectRatio: AndoruM3WallpaperAspectRatio,
+        withMetrics = false,
+    ): AndoruM3WallpaperOptions {
+        return {
+            theme: currentTheme.value,
+            isDark: isDark.value,
+            composition: composition.value,
+            aspectRatio,
+            seed: randomSeed.value,
+            grainIntensity: grainIntensity.value,
+            blurAmount: blurAmount.value,
+            solidColorMode: solidColorMode.value,
+            customSolidHex: customSolidHex.value,
+            customBackgroundImage: customBgImageEl.value,
+            customBgOverlayOpacity: customBgOverlayOpacity.value,
+            adaptiveBackdrop: adaptiveBackdrop.value,
+            logoLuminance: logoLuminance.value,
+            logoImage: logoImageEl.value,
+            includeLogo: includeLogo.value && !!logoImageEl.value,
+            logoScale: logoScale.value,
+            logoElevation: logoElevation.value,
+            onMetrics: withMetrics
+                ? (report) => {
+                      wcagReport.value = report;
+                  }
+                : undefined,
+        };
+    }
+
     function triggerCanvasRender(): void {
         if (disposed) {
             return;
@@ -327,21 +486,10 @@ export function useAndoruM3Studio(
                 return;
             }
 
-            const options: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: activeAspect.value,
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
-
-            renderAndoruM3WallpaperToCanvas(previewCanvasRef.value, options);
+            renderAndoruM3WallpaperToCanvas(
+                previewCanvasRef.value,
+                buildWallpaperOptions(activeAspect.value, true),
+            );
         });
     }
 
@@ -353,11 +501,35 @@ export function useAndoruM3Studio(
         randomSeed.value = Math.floor(Math.random() * 100000);
     }
 
+    function applyRecommendedMode(): void {
+        if (wcagReport.value) {
+            isDark.value = wcagReport.value.recommendedIsDark;
+        }
+    }
+
+    function autoAdjustSolidTone(): void {
+        const currentOpts = buildWallpaperOptions(activeAspect.value);
+        const currentHex = resolveSolidColorHex(currentOpts);
+        const targetRatio = contrastLevel.value >= 1.0 ? 7.0 : 4.5;
+        const logoLum = logoLuminance.value ?? (isDark.value ? 0.9 : 0.05);
+        const adjusted = adjustSolidToneForWcag(
+            currentHex,
+            logoLum,
+            targetRatio,
+        );
+        customSolidHex.value = adjusted;
+        solidColorMode.value = 'custom';
+    }
+
     function handleReset(): void {
-        grainIntensity.value = 0;
+        grainIntensity.value = 0.015;
         blurAmount.value = 0;
-        composition.value = 'fluid_blobs';
+        composition.value = 'silk_aurora';
         variant.value = 'expressive';
+        contrastLevel.value = 0.0;
+        adaptiveBackdrop.value = 'auto';
+        solidColorMode.value = 'surface';
+        customBgOverlayOpacity.value = null;
         activeAspect.value = 'banner';
         isDark.value = true;
         includeLogo.value = true;
@@ -374,6 +546,8 @@ export function useAndoruM3Studio(
         } else {
             selectedSeedHex.value = DEFAULT_SEED_HEX;
         }
+
+        customSolidHex.value = selectedSeedHex.value;
     }
 
     async function handleApplyBanner(): Promise<void> {
@@ -386,19 +560,7 @@ export function useAndoruM3Studio(
         isExporting.value = true;
 
         try {
-            const wallpaperOptions: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: 'banner',
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
+            const wallpaperOptions = buildWallpaperOptions('banner');
 
             const file = await generateAndoruM3WallpaperFile(
                 wallpaperOptions,
@@ -412,7 +574,7 @@ export function useAndoruM3Studio(
             emit.applyBanner({ file, dataUrl });
 
             if (syncBrandColor.value) {
-                emit.syncColor(currentRoles.value.primary.hex);
+                emit.syncColor(currentTheme.value.brandSyncHex);
             }
         } catch (err) {
             if (!disposed) {
@@ -442,19 +604,7 @@ export function useAndoruM3Studio(
         isExporting.value = true;
 
         try {
-            const wallpaperOptions: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: 'logo',
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
+            const wallpaperOptions = buildWallpaperOptions('logo');
 
             const file = await generateAndoruM3WallpaperFile(
                 wallpaperOptions,
@@ -468,7 +618,7 @@ export function useAndoruM3Studio(
             emit.applyLogo({ file, dataUrl });
 
             if (syncBrandColor.value) {
-                emit.syncColor(currentRoles.value.primary.hex);
+                emit.syncColor(currentTheme.value.brandSyncHex);
             }
         } catch (err) {
             if (!disposed) {
@@ -498,19 +648,7 @@ export function useAndoruM3Studio(
         isExporting.value = true;
 
         try {
-            const bannerOptions: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: 'banner',
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
+            const bannerOptions = buildWallpaperOptions('banner');
             const bannerFile = await generateAndoruM3WallpaperFile(
                 bannerOptions,
                 'station-banner.webp',
@@ -520,19 +658,7 @@ export function useAndoruM3Studio(
             const bannerDataUrl = URL.createObjectURL(bannerFile);
             trackBlobUrl(bannerDataUrl);
 
-            const logoOptions: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: 'logo',
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
+            const logoOptions = buildWallpaperOptions('logo');
             const logoFile = await generateAndoruM3WallpaperFile(
                 logoOptions,
                 'station-logo.webp',
@@ -550,7 +676,7 @@ export function useAndoruM3Studio(
             });
 
             if (syncBrandColor.value) {
-                emit.syncColor(currentRoles.value.primary.hex);
+                emit.syncColor(currentTheme.value.brandSyncHex);
             }
         } catch (err) {
             if (!disposed) {
@@ -580,19 +706,7 @@ export function useAndoruM3Studio(
         isExporting.value = true;
 
         try {
-            const wallpaperOptions: AndoruM3WallpaperOptions = {
-                theme: currentTheme.value,
-                isDark: isDark.value,
-                composition: composition.value,
-                aspectRatio: activeAspect.value,
-                seed: randomSeed.value,
-                grainIntensity: grainIntensity.value,
-                blurAmount: blurAmount.value,
-                logoImage: logoImageEl.value,
-                includeLogo: includeLogo.value && !!logoImageEl.value,
-                logoScale: logoScale.value,
-                logoElevation: logoElevation.value,
-            };
+            const wallpaperOptions = buildWallpaperOptions(activeAspect.value);
 
             const blob = await generateAndoruM3WallpaperBlob(
                 wallpaperOptions,
@@ -656,7 +770,12 @@ export function useAndoruM3Studio(
         [
             selectedSeedHex,
             variant,
+            contrastLevel,
+            adaptiveBackdrop,
             composition,
+            solidColorMode,
+            customSolidHex,
+            customBgOverlayOpacity,
             activeAspect,
             isDark,
             randomSeed,
@@ -720,7 +839,9 @@ export function useAndoruM3Studio(
         cancelPendingRender();
         cancelScheduledRender();
         abortPendingReader();
+        abortPendingCustomBgReader();
         cancelPendingImage();
+        cancelPendingCustomBgImage();
         abortPendingAnalysis();
 
         for (const url of createdBlobUrls) {
@@ -729,6 +850,7 @@ export function useAndoruM3Studio(
 
         createdBlobUrls.length = 0;
         logoImageEl.value = null;
+        customBgImageEl.value = null;
     });
 
     return {
@@ -739,8 +861,15 @@ export function useAndoruM3Studio(
         activeAspect,
         isDark,
         variant,
+        contrastLevel,
+        adaptiveBackdrop,
         composition,
         selectedSeedHex,
+        solidColorMode,
+        customSolidHex,
+        customBgPreviewSrc,
+        customBgImageEl,
+        customBgOverlayOpacity,
         randomSeed,
         grainIntensity,
         blurAmount,
@@ -750,6 +879,8 @@ export function useAndoruM3Studio(
         syncBrandColor,
         logoPreviewSrc,
         logoImageEl,
+        logoLuminance,
+        wcagReport,
         extractedColors,
         hasTransparency,
         currentTheme,
@@ -758,8 +889,12 @@ export function useAndoruM3Studio(
         loadLogoElement,
         runImageAnalysis,
         handleImageUpload,
+        handleCustomBgUpload,
+        clearCustomBg,
         triggerCanvasRender,
         shuffleSeed,
+        applyRecommendedMode,
+        autoAdjustSolidTone,
         handleReset,
         handleApplyBanner,
         handleApplyLogo,

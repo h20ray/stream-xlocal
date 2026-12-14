@@ -215,7 +215,7 @@ function submitAdjustment(): void {
                 <div class="space-y-2">
                     <Label>{{ $t('rewards.admin.adjust_user') }}</Label>
                     <Select v-model="adjustForm.user_id">
-                        <SelectTrigger>
+                        <SelectTrigger class="w-full">
                             <SelectValue
                                 :placeholder="$t('rewards.admin.adjust_user')"
                             />
@@ -235,7 +235,7 @@ function submitAdjustment(): void {
                 <div class="space-y-2">
                     <Label>{{ $t('rewards.admin.adjust_currency') }}</Label>
                     <Select v-model="adjustForm.currency">
-                        <SelectTrigger>
+                        <SelectTrigger class="w-full">
                             <SelectValue
                                 :placeholder="
                                     $t('rewards.admin.select_currency')

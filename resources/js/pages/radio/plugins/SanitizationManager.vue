@@ -22,6 +22,22 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { plugins as radioPlugins } from '@/routes/admin/radio';
 import {
     destroy as sanitizationDestroy,
@@ -562,67 +578,75 @@ function getRuleTypeBadgeClass(type: string): string {
     </div>
 
     <!-- Create / Edit Modal -->
-    <div
-        v-if="isModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-    >
-        <Card class="w-full max-w-md border-border bg-card shadow-lg">
-            <CardHeader class="pb-3">
-                <CardTitle class="text-base font-semibold">
+    <Dialog v-model:open="isModalOpen">
+        <DialogContent class="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>
                     {{
                         editingRule
                             ? $t('radio.plugins.sanitization.edit_title')
                             : $t('radio.plugins.sanitization.add_title')
                     }}
-                </CardTitle>
-            </CardHeader>
-            <CardContent class="space-y-4">
-                <div>
-                    <label
-                        class="mb-1 block text-xs font-medium text-muted-foreground"
-                    >
+                </DialogTitle>
+            </DialogHeader>
+            <div class="space-y-4">
+                <div class="space-y-2">
+                    <Label for="sanitization-rule-type">
                         {{ $t('radio.plugins.sanitization.rule_type') }}
-                    </label>
-                    <select
-                        v-model="form.rule_type"
-                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                    >
-                        <option value="artist_variant">
-                            {{
-                                $t('radio.plugins.sanitization.artist_variant')
-                            }}
-                            (e.g. tulu -> Tulus)
-                        </option>
-                        <option value="track_variant">
-                            {{ $t('radio.plugins.sanitization.track_variant') }}
-                            (e.g. kuta baly -> Kuta Bali)
-                        </option>
-                        <option value="noise_pattern">
-                            {{ $t('radio.plugins.sanitization.noise_pattern') }}
-                            (e.g. [Official Video])
-                        </option>
-                        <option value="preserve_acronym">
-                            {{
-                                $t(
-                                    'radio.plugins.sanitization.preserve_acronym',
-                                )
-                            }}
-                            (e.g. XCX, SZA, BTS)
-                        </option>
-                    </select>
+                    </Label>
+                    <Select v-model="form.rule_type">
+                        <SelectTrigger
+                            id="sanitization-rule-type"
+                            class="w-full"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="artist_variant">
+                                {{
+                                    $t(
+                                        'radio.plugins.sanitization.artist_variant',
+                                    )
+                                }}
+                                (e.g. tulu -> Tulus)
+                            </SelectItem>
+                            <SelectItem value="track_variant">
+                                {{
+                                    $t(
+                                        'radio.plugins.sanitization.track_variant',
+                                    )
+                                }}
+                                (e.g. kuta baly -> Kuta Bali)
+                            </SelectItem>
+                            <SelectItem value="noise_pattern">
+                                {{
+                                    $t(
+                                        'radio.plugins.sanitization.noise_pattern',
+                                    )
+                                }}
+                                (e.g. [Official Video])
+                            </SelectItem>
+                            <SelectItem value="preserve_acronym">
+                                {{
+                                    $t(
+                                        'radio.plugins.sanitization.preserve_acronym',
+                                    )
+                                }}
+                                (e.g. XCX, SZA, BTS)
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
 
-                <div>
-                    <label
-                        class="mb-1 block text-xs font-medium text-muted-foreground"
-                    >
+                <div class="space-y-2">
+                    <Label for="sanitization-pattern-from">
                         {{ $t('radio.plugins.sanitization.pattern_from') }}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                        id="sanitization-pattern-from"
                         v-model="form.pattern_from"
                         type="text"
                         required
-                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                         :placeholder="
                             $t(
                                 'radio.plugins.sanitization.pattern_from_placeholder',
@@ -636,16 +660,15 @@ function getRuleTypeBadgeClass(type: string): string {
                         form.rule_type === 'artist_variant' ||
                         form.rule_type === 'track_variant'
                     "
+                    class="space-y-2"
                 >
-                    <label
-                        class="mb-1 block text-xs font-medium text-muted-foreground"
-                    >
+                    <Label for="sanitization-replacement-to">
                         {{ $t('radio.plugins.sanitization.replacement_to') }}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                        id="sanitization-replacement-to"
                         v-model="form.replacement_to"
                         type="text"
-                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                         :placeholder="
                             $t(
                                 'radio.plugins.sanitization.replacement_to_placeholder',
@@ -654,43 +677,38 @@ function getRuleTypeBadgeClass(type: string): string {
                     />
                 </div>
 
-                <div>
-                    <label
-                        class="mb-1 block text-xs font-medium text-muted-foreground"
-                    >
+                <div class="space-y-2">
+                    <Label for="sanitization-notes">
                         {{ $t('radio.plugins.sanitization.notes') }}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                        id="sanitization-notes"
                         v-model="form.notes"
                         type="text"
-                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                         :placeholder="
                             $t('radio.plugins.sanitization.notes_placeholder')
                         "
                     />
                 </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        class="h-8 text-xs"
-                        @click="isModalOpen = false"
-                    >
-                        {{ $t('radio.stations.cancel') }}
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        class="h-8 text-xs"
-                        :disabled="form.processing"
-                        @click="submitForm"
-                    >
-                        {{ $t('radio.plugins.sanitization.save_rule') }}
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
-    </div>
+            </div>
+            <DialogFooter>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    @click="isModalOpen = false"
+                >
+                    {{ $t('radio.stations.cancel') }}
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    :disabled="form.processing"
+                    @click="submitForm"
+                >
+                    {{ $t('radio.plugins.sanitization.save_rule') }}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

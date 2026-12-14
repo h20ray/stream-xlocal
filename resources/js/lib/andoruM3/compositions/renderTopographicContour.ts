@@ -1,8 +1,13 @@
 import type { AndoruM3WallpaperOptions } from '../andoruM3WallpaperEngine';
-import { getAndoruM3ThemeRoles } from './utils';
+import {
+    createValueNoise2D,
+    fillBaseGradient,
+    getArtisticPalette,
+    scalePx,
+} from './utils';
 
 /**
- * 9. Topographic Contours (Isoline curves, altitude elevation lines)
+ * Topographic Contour: Smooth 2D value-noise elevation curves with quadratic smoothing.
  */
 export function renderTopographicContour(
     ctx: CanvasRenderingContext2D,
@@ -11,45 +16,67 @@ export function renderTopographicContour(
     options: AndoruM3WallpaperOptions,
     prng: () => number,
 ): void {
-    const roles = getAndoruM3ThemeRoles(options);
-    ctx.fillStyle = roles.surface.hex;
+    const artistic = getArtisticPalette(options);
+    fillBaseGradient(ctx, width, height, artistic.baseStart, artistic.baseEnd);
+
+    const noise = createValueNoise2D(prng);
+    const peakX = width * (0.25 + prng() * 0.5);
+    const peakY = height * (0.25 + prng() * 0.5);
+    const maxR = Math.hypot(width, height) * 0.65;
+
+    // Subtle ambient peak glow
+    const glow = ctx.createRadialGradient(peakX, peakY, 0, peakX, peakY, maxR);
+    glow.addColorStop(0, `${artistic.vivid}33`);
+    glow.addColorStop(0.6, `${artistic.accent1}18`);
+    glow.addColorStop(1, `${artistic.baseStart}00`);
+    ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    const lineColors = [
-        roles.primary.hex,
-        roles.secondary.hex,
-        roles.tertiary.hex,
-        roles.primaryContainer.hex,
+    const rings = 18;
+    const steps = 96;
+    const majorW = scalePx(width, height, 2.4);
+    const minorW = scalePx(width, height, 1.2);
+    const strokeColors = [
+        artistic.line,
+        artistic.vivid,
+        artistic.accent2,
+        artistic.highlight,
     ];
 
-    const rings = 14;
-    const centerX = width * (0.4 + 0.2 * (prng() - 0.5));
-    const centerY = height * (0.5 + 0.2 * (prng() - 0.5));
-    const maxRadius = Math.max(width, height) * 0.85;
-
     ctx.save();
-    ctx.lineWidth = 3;
 
     for (let r = 1; r <= rings; r++) {
-        const radius = (r / rings) * maxRadius;
-        const col = lineColors[r % lineColors.length];
-        ctx.strokeStyle = col;
-        ctx.globalAlpha = 0.4 + 0.4 * (1 - r / rings);
+        const baseRadius = (r / rings) * maxR;
+        const pts: { x: number; y: number }[] = [];
+
+        for (let s = 0; s < steps; s++) {
+            const theta = (s / steps) * Math.PI * 2;
+            const nx = Math.cos(theta) * 1.4 + r * 0.14;
+            const ny = Math.sin(theta) * 1.4 + r * 0.14;
+            const nVal = noise(nx + 4, ny + 4);
+            const distortion = 0.78 + nVal * 0.48;
+            pts.push({
+                x: peakX + Math.cos(theta) * baseRadius * distortion,
+                y: peakY + Math.sin(theta) * baseRadius * distortion,
+            });
+        }
+
+        const isMajor = r % 4 === 0;
+        ctx.strokeStyle = strokeColors[r % strokeColors.length];
+        ctx.lineWidth = isMajor ? majorW : minorW;
+        ctx.globalAlpha = isMajor ? 0.52 : 0.22 + 0.18 * (1 - r / rings);
 
         ctx.beginPath();
-        const steps = 36;
+        const firstMidX = (pts[pts.length - 1].x + pts[0].x) * 0.5;
+        const firstMidY = (pts[pts.length - 1].y + pts[0].y) * 0.5;
+        ctx.moveTo(firstMidX, firstMidY);
 
-        for (let a = 0; a <= steps; a++) {
-            const theta = (a / steps) * Math.PI * 2;
-            const distortion = 1 + 0.15 * Math.sin(theta * 3 + r * 0.8);
-            const px = centerX + Math.cos(theta) * radius * distortion;
-            const py = centerY + Math.sin(theta) * radius * distortion;
-
-            if (a === 0) {
-                ctx.moveTo(px, py);
-            } else {
-                ctx.lineTo(px, py);
-            }
+        for (let i = 0; i < pts.length; i++) {
+            const curr = pts[i];
+            const next = pts[(i + 1) % pts.length];
+            const midX = (curr.x + next.x) * 0.5;
+            const midY = (curr.y + next.y) * 0.5;
+            ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
         }
 
         ctx.closePath();

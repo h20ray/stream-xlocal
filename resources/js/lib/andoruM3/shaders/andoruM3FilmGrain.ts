@@ -9,11 +9,11 @@ export function applyAndoruM3FilmGrain(
     intensity: number,
     prng: () => number,
 ): void {
-    if (intensity <= 0.005) {
+    if (intensity <= 0.001) {
         return;
     }
 
-    const tileSize = 256;
+    const tileSize = 512;
     const tileCanvas = document.createElement('canvas');
     tileCanvas.width = tileSize;
     tileCanvas.height = tileSize;
@@ -26,7 +26,6 @@ export function applyAndoruM3FilmGrain(
     const imgData = tileCtx.createImageData(tileSize, tileSize);
     const data = imgData.data;
 
-    // High frequency micro-grain with varied luminance
     for (let i = 0; i < data.length; i += 4) {
         const val = Math.floor(prng() * 255);
         data[i] = val;
@@ -41,17 +40,18 @@ export function applyAndoruM3FilmGrain(
     const pattern = ctx.createPattern(tileCanvas, 'repeat');
 
     if (pattern) {
+        const offsetX = Math.floor(prng() * tileSize);
+        const offsetY = Math.floor(prng() * tileSize);
+        ctx.translate(-offsetX, -offsetY);
         ctx.fillStyle = pattern;
 
-        // Primary overlay pass
         ctx.globalCompositeOperation = 'overlay';
         ctx.globalAlpha = Math.min(0.85, intensity * 2.2);
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(offsetX, offsetY, width, height);
 
-        // Secondary soft-light pass for deep shadows and highlight texture
         ctx.globalCompositeOperation = 'soft-light';
         ctx.globalAlpha = Math.min(0.7, intensity * 1.8);
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(offsetX, offsetY, width, height);
     }
 
     ctx.restore();

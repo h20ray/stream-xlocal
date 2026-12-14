@@ -10,9 +10,14 @@ use Illuminate\Support\Str;
 use Modules\Radio\Http\Resources\StationResource;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Services\MetadataService;
+use Modules\Radio\Services\StationSearchService;
 
 class PublicApiController extends Controller
 {
+    public function __construct(
+        protected StationSearchService $stationSearchService,
+    ) {}
+
     /**
      * Display a list of published, public radio stations with search and filters.
      */
@@ -22,13 +27,13 @@ class PublicApiController extends Controller
             ->where('status', 'published')
             ->where('visibility', 'public');
 
-        // Full-text search filter on name and description
+        // Tolerant and fuzzy search filter
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
+            $this->stationSearchService->applyToQuery(
+                $query,
+                (string) $request->input('search'),
+                includeDescription: true,
+            );
         }
 
         // Filter by category slug

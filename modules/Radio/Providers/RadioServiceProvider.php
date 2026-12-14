@@ -13,6 +13,7 @@ use Modules\Radio\Console\Commands\ClassifyHistoryCommand;
 use Modules\Radio\Console\Commands\ClearLyricsCacheCommand;
 use Modules\Radio\Console\Commands\EnrichGenresCommand;
 use Modules\Radio\Console\Commands\HarvestMetadataCommand;
+use Modules\Radio\Console\Commands\ReindexStationSearchCommand;
 use Modules\Radio\Console\Commands\UpdateGeoIpDatabaseCommand;
 use Modules\Radio\Console\Commands\WarmTopChartCommand;
 use Modules\Radio\Contracts\ProviderContract;
@@ -23,6 +24,7 @@ use Modules\Radio\Services\GeoIp\GeoIpService;
 use Modules\Radio\Services\Lyrics\LyricsProviderManager;
 use Modules\Radio\Services\ProviderManager;
 use Modules\Radio\Services\StationRevisionService;
+use Modules\Radio\Services\StationSearchService;
 
 class RadioServiceProvider extends ServiceProvider
 {
@@ -47,6 +49,9 @@ class RadioServiceProvider extends ServiceProvider
 
         // Bind StationRevisionService singleton
         $this->app->singleton(StationRevisionService::class);
+
+        // Bind StationSearchService singleton
+        $this->app->singleton(StationSearchService::class);
 
         // Bind GeoIpService singleton
         $this->app->singleton(GeoIpService::class);
@@ -130,6 +135,7 @@ class RadioServiceProvider extends ServiceProvider
             ClearLyricsCacheCommand::class,
             EnrichGenresCommand::class,
             HarvestMetadataCommand::class,
+            ReindexStationSearchCommand::class,
             UpdateGeoIpDatabaseCommand::class,
             WarmTopChartCommand::class,
         ]);

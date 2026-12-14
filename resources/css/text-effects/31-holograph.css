@@ -34,6 +34,7 @@
         color-mix(in srgb, var(--andoru-ink-3) 70%, transparent) 0 1px,
         transparent 1px 4px
     );
+    background-size: 100% 12px;
     -webkit-background-clip: text;
     background-clip: text;
     opacity: 0.4;

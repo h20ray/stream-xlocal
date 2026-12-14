@@ -20,6 +20,13 @@ import {
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 const props = withDefaults(
   defineProps<CalendarRootProps & { class?: HTMLAttributes['class'] }>(),
@@ -107,32 +114,48 @@ const selectedYear = computed({
 
       <div class="flex items-center gap-1.5">
         <!-- Month Select -->
-        <select
-          v-model="selectedMonth"
-          class="h-7 rounded-md border border-input bg-background px-2 py-0 text-xs font-semibold text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+        <Select
+          :model-value="String(selectedMonth)"
+          @update:model-value="(v) => (selectedMonth = Number(v))"
         >
-          <option
-            v-for="(mName, idx) in monthNames"
-            :key="idx"
-            :value="idx + 1"
+          <SelectTrigger
+            size="sm"
+            class="h-7 gap-1 px-2 text-xs font-semibold"
           >
-            {{ mName }}
-          </option>
-        </select>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent class="max-h-60">
+            <SelectItem
+              v-for="(mName, idx) in monthNames"
+              :key="idx"
+              :value="String(idx + 1)"
+            >
+              {{ mName }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
         <!-- Year Select -->
-        <select
-          v-model="selectedYear"
-          class="h-7 rounded-md border border-input bg-background px-2 py-0 text-xs font-semibold text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+        <Select
+          :model-value="String(selectedYear)"
+          @update:model-value="(v) => (selectedYear = Number(v))"
         >
-          <option
-            v-for="y in yearOptions"
-            :key="y"
-            :value="y"
+          <SelectTrigger
+            size="sm"
+            class="h-7 gap-1 px-2 text-xs font-semibold"
           >
-            {{ y }}
-          </option>
-        </select>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent class="max-h-60">
+            <SelectItem
+              v-for="y in yearOptions"
+              :key="y"
+              :value="String(y)"
+            >
+              {{ y }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <CalendarNext

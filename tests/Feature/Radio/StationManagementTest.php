@@ -373,4 +373,54 @@ class StationManagementTest extends TestCase
             'name' => 'Revision Station New Name',
         ]);
     }
+
+    public function test_title_effect_validation_rejects_invalid_and_accepts_curated_effects(): void
+    {
+        $station = RadioStation::create([
+            'provider' => 'azuracast',
+            'name' => 'Effect Test FM',
+            'slug' => 'effect-test-fm',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+        ]);
+
+        $station->promotions()->create([
+            'type' => 'premium',
+            'starts_at' => now()->startOfDay(),
+            'ends_at' => now()->addDays(7)->endOfDay(),
+        ]);
+
+        $invalidResponse = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $station->id), [
+            'provider' => 'azuracast',
+            'name' => 'Effect Test FM',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'is_premium' => true,
+            'settings_json' => [
+                'title_effect' => 'retired_unknown_fx',
+                'title_effect_trigger' => 'always',
+            ],
+        ]);
+
+        $invalidResponse->assertSessionHasErrors('settings_json.title_effect');
+
+        $validResponse = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $station->id), [
+            'provider' => 'azuracast',
+            'name' => 'Effect Test FM',
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://demo.azuracast.com/radio/8010/radio.mp3',
+            'is_premium' => true,
+            'settings_json' => [
+                'title_effect' => 'hologram',
+                'title_effect_trigger' => 'always',
+            ],
+        ]);
+
+        $validResponse->assertRedirect();
+        $station->refresh();
+        $this->assertSame('hologram', $station->settings_json['title_effect'] ?? null);
+    }
 }

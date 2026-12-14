@@ -23,18 +23,30 @@ vi.mock('@/lib/andoruM3/andoruM3ColorExtractor', () => ({
         colors: [{ hex: '#00c853' }],
         hasTransparency: false,
         primarySeedHex: '#00c853',
+        secondarySeedHex: '#ff6d00',
+        tertiarySeedHex: '#2979ff',
     }),
 }));
 
 vi.mock('@/lib/andoruM3/andoruM3Scheme', () => ({
     generateAndoruM3Theme: vi.fn().mockReturnValue({
         seedHex: '#7c3aed',
+        brandSyncHex: '#5b21b6',
         variant: 'expressive',
+        contrastLevel: 0.0,
         light: {
-            primary: { hex: '#7c3aed' },
+            primary: { hex: '#5b21b6' },
+            surface: { hex: '#fef7ff' },
+            primaryContainer: { hex: '#eaddff' },
         },
         dark: {
-            primary: { hex: '#7c3aed' },
+            primary: { hex: '#d0bcff' },
+            surface: { hex: '#141218' },
+            primaryContainer: { hex: '#4f378b' },
+        },
+        artistic: {
+            light: { deep: '#3b0764' },
+            dark: { deep: '#2e1065' },
         },
         palettes: {},
     }),
@@ -89,6 +101,10 @@ describe('useAndoruM3Studio', () => {
 
         expect(studio.selectedSeedHex.value).toBe('#ff0000');
         expect(studio.variant.value).toBe('expressive');
+        expect(studio.composition.value).toBe('silk_aurora');
+        expect(studio.grainIntensity.value).toBe(0.015);
+        expect(studio.contrastLevel.value).toBe(0.0);
+        expect(studio.adaptiveBackdrop.value).toBe('auto');
         expect(studio.isDark.value).toBe(true);
 
         studio.shuffleSeed();
@@ -96,8 +112,8 @@ describe('useAndoruM3Studio', () => {
         wrapper.unmount();
     });
 
-    it('emits a file and blob dataUrl when applying banner', async () => {
-        const emitted: { file?: File; dataUrl?: string } = {};
+    it('emits file, blob dataUrl, and WCAG-safe brandSyncHex when applying banner', async () => {
+        const emitted: { file?: File; dataUrl?: string; synced?: string } = {};
 
         const { studio, wrapper } = createStudio(
             {},
@@ -108,7 +124,9 @@ describe('useAndoruM3Studio', () => {
                 },
                 applyLogo: () => {},
                 applyBoth: () => {},
-                syncColor: () => {},
+                syncColor: (hex) => {
+                    emitted.synced = hex;
+                },
             },
         );
 
@@ -116,6 +134,7 @@ describe('useAndoruM3Studio', () => {
 
         expect(emitted.file).toBeInstanceOf(File);
         expect(emitted.dataUrl).toMatch(/^blob:/);
+        expect(emitted.synced).toBe('#5b21b6');
 
         revokeIfBlob(emitted.dataUrl);
         wrapper.unmount();
@@ -185,7 +204,6 @@ describe('useAndoruM3Studio', () => {
 
         expect(mockGenerate).toHaveBeenCalledTimes(2);
 
-        // 1st call is for banner
         const [bannerOpts, bannerFilename] = mockGenerate.mock.calls[0];
         expect(bannerOpts.aspectRatio).toBe('banner');
         expect(bannerOpts.includeLogo).toBe(true);
@@ -193,7 +211,6 @@ describe('useAndoruM3Studio', () => {
         expect(bannerOpts.logoScale).toBe(0.7);
         expect(bannerFilename).toBe('station-banner.webp');
 
-        // 2nd call is for logo
         const [logoOpts, logoFilename] = mockGenerate.mock.calls[1];
         expect(logoOpts.aspectRatio).toBe('logo');
         expect(logoOpts.includeLogo).toBe(true);
@@ -244,16 +261,39 @@ describe('useAndoruM3Studio', () => {
             initialSeedColor: '#123456',
         });
 
-        studio.grainIntensity.value = 0.3;
+        studio.grainIntensity.value = 0.04;
         studio.blurAmount.value = 20;
         studio.variant.value = 'rainbow';
+        studio.contrastLevel.value = 1.0;
+        studio.adaptiveBackdrop.value = 'off';
 
         studio.handleReset();
 
-        expect(studio.grainIntensity.value).toBe(0);
+        expect(studio.grainIntensity.value).toBe(0.015);
         expect(studio.blurAmount.value).toBe(0);
         expect(studio.variant.value).toBe('expressive');
+        expect(studio.composition.value).toBe('silk_aurora');
+        expect(studio.contrastLevel.value).toBe(0.0);
+        expect(studio.adaptiveBackdrop.value).toBe('auto');
         expect(studio.selectedSeedHex.value).toBe('#123456');
+        wrapper.unmount();
+    });
+
+    it('applies recommended dark/light mode from wcagReport', () => {
+        const { studio, wrapper } = createStudio();
+
+        studio.isDark.value = true;
+        studio.wcagReport.value = {
+            ratio: 1.8,
+            level: 'FAIL',
+            passesAA: false,
+            recommendedIsDark: false,
+            backdropApplied: false,
+            regionStdDev: 0.05,
+        };
+
+        studio.applyRecommendedMode();
+        expect(studio.isDark.value).toBe(false);
         wrapper.unmount();
     });
 
@@ -273,7 +313,7 @@ describe('useAndoruM3Studio', () => {
             canvas,
             expect.objectContaining({
                 isDark: true,
-                composition: 'fluid_blobs',
+                composition: 'silk_aurora',
             }),
         );
         wrapper.unmount();

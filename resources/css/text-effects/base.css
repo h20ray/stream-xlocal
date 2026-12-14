@@ -1,4 +1,4 @@
-/* Andoru 75 CSS Text Effects Library */
+/* Andoru Curated CSS Text Effects Library */
 :root {
     --andoru-ink-dark: #a78bfa;
     --andoru-ink-light: #7c3aed;
@@ -63,10 +63,9 @@ html.dark .andoru-fx-stage * {
 }
 
 .andoru-fx-stage,
-.andoru-fx-stage *,
 .andoru-fx-active-layer,
 .andoru-fx-rest-layer {
-    overflow: visible !important;
+    overflow: visible;
 }
 
 .andoru-fx-rest-layer {
@@ -78,29 +77,28 @@ html.dark .andoru-fx-stage * {
     align-items: center;
     position: relative;
     color: inherit;
-    font: inherit !important;
-    font-family: inherit !important;
-    font-weight: inherit !important;
-    font-size: inherit !important;
-    line-height: inherit !important;
-    letter-spacing: inherit !important;
-    -webkit-font-smoothing: antialiased !important;
-    -moz-osx-font-smoothing: grayscale !important;
+    font: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     transition:
-        filter 0.35s cubic-bezier(0.4, 0, 0.2, 1),
         opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .andoru-fx-stage * {
-    font: inherit !important;
-    font-family: inherit !important;
-    font-weight: inherit !important;
-    font-size: inherit !important;
-    line-height: inherit !important;
-    letter-spacing: inherit !important;
-    -webkit-font-smoothing: antialiased !important;
-    -moz-osx-font-smoothing: grayscale !important;
+    font: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .andoru-fx-trigger-hover {
@@ -126,12 +124,6 @@ html.dark .andoru-fx-stage * {
         text-shadow 400ms ease-out,
         opacity 400ms ease-out,
         -webkit-text-stroke 400ms ease-out;
-}
-
-/* Individual letter pause override for completed sequence loop */
-.andoru-fx-stage .is-paused-letter,
-.andoru-fx-stage span.is-paused-letter {
-    animation-play-state: paused !important;
 }
 
 /* Inactive / Disabled state — disabled trigger safety reset */
@@ -165,5 +157,25 @@ html.dark .andoru-fx-stage * {
 .andoru-fx-trigger-click.is-active *::before,
 .andoru-fx-trigger-click.is-active *::after {
     animation-play-state: running !important;
-    filter: brightness(1.15) saturate(1.1);
+}
+
+/* Offscreen / hidden-tab / inactive pause override — placed after .is-active so it always wins */
+.andoru-fx-stage.andoru-fx-paused,
+.andoru-fx-stage.andoru-fx-paused *,
+.andoru-fx-stage.andoru-fx-paused::before,
+.andoru-fx-stage.andoru-fx-paused::after,
+.andoru-fx-stage.andoru-fx-paused *::before,
+.andoru-fx-stage.andoru-fx-paused *::after {
+    animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .andoru-fx-stage,
+    .andoru-fx-stage *,
+    .andoru-fx-stage::before,
+    .andoru-fx-stage::after,
+    .andoru-fx-stage *::before,
+    .andoru-fx-stage *::after {
+        animation-play-state: paused !important;
+    }
 }

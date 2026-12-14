@@ -267,7 +267,7 @@ function handleApply() {
                             $t('radio.stations.select_station_shortcode')
                         }}</Label>
                         <Select v-model="selectedShortcode">
-                            <SelectTrigger class="h-8 text-xs">
+                            <SelectTrigger class="h-8 w-full text-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

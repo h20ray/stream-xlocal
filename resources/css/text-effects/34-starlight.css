@@ -15,14 +15,17 @@
         0 0 14px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent);
     transform-origin: center center;
     animation: fx-starlight-twinkle 4.2s ease-in-out infinite;
-    animation-delay: calc(var(--i) * 0.16s);
+    animation-delay: calc(var(--i-mod, var(--i)) * 0.16s);
 }
 
 @keyframes fx-starlight-twinkle {
     0% {
         transform: scale(1);
         filter: brightness(1);
-        opacity: 0.88;
+        opacity: 0.9;
+        text-shadow:
+            0 0 4px color-mix(in srgb, var(--andoru-ink-3) 65%, transparent),
+            0 0 14px color-mix(in srgb, var(--andoru-ink-3) 40%, transparent);
     }
     24% {
         transform: scale(1.1);
