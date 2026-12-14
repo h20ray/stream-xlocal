@@ -11,9 +11,13 @@ Route::middleware(['web', 'auth', 'verified', 'radio-manager'])
         Route::post('switch-station', [PartnerDashboardController::class, 'switchStation'])->name('switch-station');
         Route::get('branding', [PartnerDashboardController::class, 'branding'])->name('branding');
         Route::post('branding', [PartnerDashboardController::class, 'updateBranding'])->name('branding.update');
+        Route::get('profile', [PartnerDashboardController::class, 'profile'])->name('profile');
+        Route::post('profile', [PartnerDashboardController::class, 'updateProfile'])->name('profile.update');
         Route::get('seo', [PartnerDashboardController::class, 'seo'])->name('seo');
         Route::post('seo', [PartnerDashboardController::class, 'updateSeo'])->name('seo.update');
         Route::get('analytics', [PartnerDashboardController::class, 'analytics'])->name('analytics');
+        Route::get('history', [PartnerDashboardController::class, 'history'])->name('history');
+        Route::post('refresh', [PartnerDashboardController::class, 'refreshMetadata'])->name('refresh');
         Route::get('media', [PartnerDashboardController::class, 'media'])->name('media');
         Route::post('media', [PartnerDashboardController::class, 'uploadGalleryImage'])->name('media.upload');
         Route::delete('media/{galleryImage}', [PartnerDashboardController::class, 'deleteGalleryImage'])->name('media.delete');

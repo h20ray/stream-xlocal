@@ -23,14 +23,22 @@ class NewsroomNavigation
      *
      * Runs on every Inertia request (shared prop), so it stays at two queries.
      *
-     * @return list<array{id: int, name: string}>
+     * @return list<array{id: int, name: string, can_manage_categories: bool, can_manage_team: bool}>
      */
     public function stationsFor(User $user): array
     {
+        $isGlobalAdmin = self::isGlobalAdmin($user);
         $list = [];
-        foreach ($this->premiumStations($user, ['id', 'name', 'settings_json']) as $station) {
+
+        foreach ($this->premiumStations($user, ['id', 'name', 'user_id', 'settings_json']) as $station) {
             if (NewsroomSettings::isAvailable($station)) {
-                $list[] = ['id' => $station->id, 'name' => $station->name];
+                $role = $isGlobalAdmin ? null : $station->newsroomRoleFor($user);
+                $list[] = [
+                    'id' => $station->id,
+                    'name' => $station->name,
+                    'can_manage_categories' => $isGlobalAdmin || ($role?->canManageCategories() ?? false),
+                    'can_manage_team' => $isGlobalAdmin || ($role?->canManageTeam() ?? false),
+                ];
             }
         }
 

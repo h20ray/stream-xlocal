@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
     :data-size="size"
     :as="as"
     :as-child="asChild"
-    :disabled="props.disabled"
+    :disabled="props.disabled || undefined"
     :class="cn(buttonVariants({ variant, size }), props.class)"
   >
     <slot />

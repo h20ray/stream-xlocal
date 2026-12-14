@@ -7,10 +7,13 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Actions\RefreshMetadataAction;
 use Modules\Radio\Http\Resources\StationResource;
+use Modules\Radio\Models\RadioCategory;
 use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
@@ -39,12 +42,55 @@ class PartnerDashboardController extends Controller
 
         $station = $this->resolveStation($request);
 
-        $station->load(['metadataCache', 'activePromotions', 'galleryImages']);
+        $station->load(['metadataCache', 'activePromotions', 'galleryImages', 'routeAlias', 'category']);
         $station->loadCount('followers');
 
         return Inertia::render('partner/Overview', [
-            'station' => new StationResource($station),
+            'station' => $this->stationPayload($station, $request),
         ]);
+    }
+
+    /**
+     * Display the station profile settings page.
+     */
+    public function profile(Request $request): Response
+    {
+        $station = $this->resolveStation($request);
+        $station->load(['category', 'routeAlias', 'activePromotions']);
+
+        return Inertia::render('partner/Profile', [
+            'station' => $this->stationPayload($station, $request),
+            'categories' => RadioCategory::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /**
+     * Update the station profile settings.
+     */
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $station = $this->resolveStation($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'frequency' => ['nullable', 'string', 'max:50'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'country' => ['nullable', 'string', 'max:100'],
+            'language' => ['nullable', 'string', 'max:100'],
+            'genre' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', Rule::exists('radio_taxonomies', 'id')->where('type', 'category')],
+            'website' => ['nullable', 'url', 'max:255'],
+            'broadcast_since' => ['nullable', 'date'],
+            'social_links' => ['nullable', 'array'],
+            'social_links.*' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $station->update($validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Station profile updated successfully.')]);
+
+        return back();
     }
 
     /**
@@ -55,7 +101,7 @@ class PartnerDashboardController extends Controller
         $station = $this->resolveStation($request);
 
         return Inertia::render('partner/Branding', [
-            'station' => new StationResource($station),
+            'station' => $this->stationPayload($station, $request),
         ]);
     }
 
@@ -105,7 +151,7 @@ class PartnerDashboardController extends Controller
         $station->load('routeAlias');
 
         return Inertia::render('partner/Seo', [
-            'station' => new StationResource($station),
+            'station' => $this->stationPayload($station, $request),
         ]);
     }
 
@@ -155,7 +201,7 @@ class PartnerDashboardController extends Controller
     public function analytics(Request $request): Response
     {
         $station = $this->resolveStation($request);
-        $station->load(['activePromotions']);
+        $station->load(['activePromotions', 'metadataCache']);
 
         $timeframe = $request->query('timeframe', '24h');
         $startDate = match ($timeframe) {
@@ -243,7 +289,7 @@ class PartnerDashboardController extends Controller
         ]);
 
         return Inertia::render('partner/Analytics', [
-            'station' => new StationResource($station),
+            'station' => $this->stationPayload($station, $request),
             'filters' => [
                 'timeframe' => $timeframe,
             ],
@@ -261,6 +307,53 @@ class PartnerDashboardController extends Controller
     }
 
     /**
+     * Display the song history log for the station.
+     */
+    public function history(Request $request): Response
+    {
+        $station = $this->resolveStation($request);
+        $search = trim((string) $request->query('search', ''));
+
+        $query = RadioSongHistory::where('station_id', $station->id);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('artist', 'like', "%{$search}%");
+            });
+        }
+
+        $history = $query->orderBy('played_at', 'desc')
+            ->paginate(25)
+            ->withQueryString();
+
+        return Inertia::render('partner/History', [
+            'station' => $this->stationPayload($station, $request),
+            'history' => $history,
+            'filters' => [
+                'search' => $search,
+            ],
+        ]);
+    }
+
+    /**
+     * Trigger an immediate metadata refresh for the station.
+     */
+    public function refreshMetadata(Request $request, RefreshMetadataAction $action): RedirectResponse
+    {
+        $station = $this->resolveStation($request);
+        $result = $action->handle($station);
+
+        if ($result !== null) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Metadata refreshed successfully.')]);
+        } else {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __('Failed to fetch metadata for this station.')]);
+        }
+
+        return back();
+    }
+
+    /**
      * Display the media gallery.
      */
     public function media(Request $request): Response
@@ -268,7 +361,7 @@ class PartnerDashboardController extends Controller
         $station = $this->resolveStation($request);
 
         return Inertia::render('partner/Media', [
-            'station' => new StationResource($station->load('galleryImages')),
+            'station' => $this->stationPayload($station->load('galleryImages'), $request),
         ]);
     }
 
@@ -280,7 +373,7 @@ class PartnerDashboardController extends Controller
         $station = $this->resolveStation($request);
 
         return Inertia::render('partner/Team', [
-            'station' => new StationResource($station->load('managers')),
+            'station' => $this->stationPayload($station->load('managers'), $request),
         ]);
     }
 
@@ -399,6 +492,16 @@ class PartnerDashboardController extends Controller
         $request->session()->put(self::ACTIVE_STATION_SESSION_KEY, $station->id);
 
         return back();
+    }
+
+    /**
+     * Resolve a StationResource to a flat array without the `data` wrapper.
+     *
+     * @return array<string, mixed>
+     */
+    protected function stationPayload(RadioStation $station, Request $request): array
+    {
+        return (new StationResource($station))->resolve($request);
     }
 
     /**

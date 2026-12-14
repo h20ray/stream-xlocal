@@ -139,6 +139,12 @@ class StationResource extends JsonResource
 
             'promotions' => PromotionResource::collection($this->whenLoaded('activePromotions')),
             'gallery_images' => ImageResource::collection($this->whenLoaded('galleryImages')),
+            'managers' => $this->whenLoaded('managers', fn () => $this->resource->managers->map(fn ($manager) => [
+                'id' => $manager->id,
+                'name' => $manager->name,
+                'email' => $manager->email,
+                'pivot' => $manager->getRelationValue('pivot') ? ['role' => $manager->getRelationValue('pivot')->role] : null,
+            ])->values()),
             'followers_count' => $this->whenCounted('followers'),
             'route_alias' => $this->whenLoaded('routeAlias', fn () => $this->routeAlias?->alias),
 

@@ -7,7 +7,14 @@ use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\News\Services\Editor\NewsroomNavigation;
+use Modules\News\Services\NewsroomSettings;
+use Modules\Radio\Actions\RefreshMetadataAction;
+use Modules\Radio\Models\RadioCategory;
+use Modules\Radio\Models\RadioMetadataCache;
+use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Models\RadioStationPromotion;
 use Modules\Radio\Services\StationTeam;
 use Tests\TestCase;
 
@@ -100,7 +107,7 @@ class RadioManagerIsolationTest extends TestCase
             ->get(route('partner.overview'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('station.data.id', $stationB->id)
+                ->where('station.id', $stationB->id)
             );
 
         // Switching via ?station= query param on overview
@@ -108,7 +115,7 @@ class RadioManagerIsolationTest extends TestCase
             ->get(route('partner.overview', ['station' => $stationA->id]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('station.data.id', $stationA->id)
+                ->where('station.id', $stationA->id)
             );
 
         // Attempting to switch to unassigned station C is forbidden
@@ -121,7 +128,7 @@ class RadioManagerIsolationTest extends TestCase
             ->get(route('partner.overview', ['station' => $stationC->id]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('station.data.id', $stationA->id)
+                ->where('station.id', $stationA->id)
             );
     }
 
@@ -164,5 +171,186 @@ class RadioManagerIsolationTest extends TestCase
             'user_id' => $user->id,
             'role' => StationTeam::MANAGER,
         ]);
+    }
+
+    public function test_partner_overview_returns_flat_station_payload_with_metadata_and_premium(): void
+    {
+        $station = $this->makeStation('Flat Payload FM');
+        RadioStationPromotion::create([
+            'station_id' => $station->id,
+            'type' => 'premium',
+        ]);
+        RadioMetadataCache::create([
+            'station_id' => $station->id,
+            'title' => 'Current Song',
+            'artist' => 'Current Artist',
+            'listeners' => 42,
+        ]);
+
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        $this->actingAs($manager)
+            ->get(route('partner.overview'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('station.id', $station->id)
+                ->where('station.name', 'Flat Payload FM')
+                ->where('station.is_premium', true)
+                ->where('station.metadata.listeners', 42)
+            );
+    }
+
+    public function test_partner_can_view_and_update_station_profile(): void
+    {
+        $this->withoutVite();
+        config(['inertia.testing.ensure_pages_exist' => false]);
+
+        $category = RadioCategory::create([
+            'name' => 'Top 40',
+            'slug' => 'top-40',
+        ]);
+        $station = $this->makeStation('Profile FM');
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        $this->actingAs($manager)
+            ->get(route('partner.profile'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('station.id', $station->id)
+                ->has('categories', RadioCategory::count())
+            );
+
+        $this->actingAs($manager)
+            ->post(route('partner.profile.update'), [
+                'name' => 'Updated Profile FM',
+                'description' => 'Best hits all day.',
+                'frequency' => '102.2 FM',
+                'city' => 'Jakarta',
+                'country' => 'Indonesia',
+                'language' => 'Indonesian',
+                'genre' => 'Pop',
+                'category_id' => $category->id,
+                'website' => 'https://updated.example.com',
+                'broadcast_since' => '2001-05-15',
+                'social_links' => [
+                    'instagram' => 'https://instagram.com/updatedfm',
+                    'youtube' => 'https://youtube.com/@updatedfm',
+                ],
+            ])
+            ->assertRedirect();
+
+        $station->refresh();
+        $this->assertSame('Updated Profile FM', $station->name);
+        $this->assertSame('102.2 FM', $station->frequency);
+        $this->assertSame($category->id, $station->category_id);
+        $this->assertSame('https://instagram.com/updatedfm', $station->social_links['instagram']);
+    }
+
+    public function test_partner_can_view_paginated_song_history_with_search(): void
+    {
+        $this->withoutVite();
+        config(['inertia.testing.ensure_pages_exist' => false]);
+
+        $station = $this->makeStation('History FM');
+        $otherStation = $this->makeStation('Other History FM');
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'content_type' => 'song',
+            'title' => 'Midnight City',
+            'artist' => 'M83',
+            'played_at' => now()->subMinutes(10),
+        ]);
+        RadioSongHistory::create([
+            'station_id' => $station->id,
+            'content_type' => 'song',
+            'title' => 'Starlight',
+            'artist' => 'Muse',
+            'played_at' => now()->subMinutes(5),
+        ]);
+        RadioSongHistory::create([
+            'station_id' => $otherStation->id,
+            'content_type' => 'song',
+            'title' => 'Midnight Train',
+            'artist' => 'Other',
+            'played_at' => now()->subMinutes(1),
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('partner.history'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('station.id', $station->id)
+                ->has('history.data', 2)
+            );
+
+        $this->actingAs($manager)
+            ->get(route('partner.history', ['search' => 'Midnight']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('history.data', 1)
+                ->where('history.data.0.title', 'Midnight City')
+                ->where('filters.search', 'Midnight')
+            );
+    }
+
+    public function test_partner_can_trigger_manual_metadata_refresh(): void
+    {
+        $station = $this->makeStation('Refresh FM');
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        $this->mock(RefreshMetadataAction::class, function ($mock) use ($station): void {
+            $mock->shouldReceive('handle')
+                ->once()
+                ->withArgs(fn (RadioStation $arg) => $arg->id === $station->id)
+                ->andReturn(new RadioMetadataCache(['title' => 'Live', 'artist' => 'DJ', 'listeners' => 5]));
+        });
+
+        $this->actingAs($manager)
+            ->post(route('partner.refresh'))
+            ->assertRedirect();
+    }
+
+    public function test_newsroom_stations_prop_includes_permission_flags(): void
+    {
+        $station = $this->makeStation('Newsroom Flag FM');
+        NewsroomSettings::save($station, true);
+        RadioStationPromotion::create([
+            'station_id' => $station->id,
+            'type' => 'premium',
+        ]);
+
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        $this->actingAs($manager)
+            ->get(route('partner.overview'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('newsroomStations', 1)
+                ->where('newsroomStations.0.id', $station->id)
+                ->where('newsroomStations.0.can_manage_categories', true)
+                ->where('newsroomStations.0.can_manage_team', true)
+            );
+
+        $reporter = User::factory()->create(['role' => UserRole::User]);
+        DB::table('radio_station_user')->insert([
+            'station_id' => $station->id,
+            'user_id' => $reporter->id,
+            'role' => 'viewer',
+            'newsroom_role' => 'reporter',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $reporterStations = app(NewsroomNavigation::class)->stationsFor($reporter);
+        $this->assertCount(1, $reporterStations);
+        $this->assertFalse($reporterStations[0]['can_manage_categories']);
+        $this->assertFalse($reporterStations[0]['can_manage_team']);
     }
 }

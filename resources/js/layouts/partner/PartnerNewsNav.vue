@@ -42,7 +42,12 @@ import team from '@/routes/partner/news/team';
  * Categories and Team depend on the newsroom role, which is only known on
  * newsroom pages (`viewer` prop).
  */
-type NewsroomLink = { id: number; name: string };
+type NewsroomLink = {
+    id: number;
+    name: string;
+    can_manage_categories?: boolean;
+    can_manage_team?: boolean;
+};
 
 const { t } = useI18n();
 const page = usePage();
@@ -68,11 +73,11 @@ const currentStationId = computed<number | null>(() => {
     return stations.value[0]?.id ?? null;
 });
 
-const currentStationName = computed(
-    () =>
-        stations.value.find((s) => s.id === currentStationId.value)?.name ??
-        null,
+const currentStation = computed(
+    () => stations.value.find((s) => s.id === currentStationId.value) ?? null,
 );
+
+const currentStationName = computed(() => currentStation.value?.name ?? null);
 
 function path(url: string): string {
     return url.split('?')[0];
@@ -112,7 +117,12 @@ const items = computed(() => {
         },
     ];
 
-    if (viewer.value?.can_manage_categories) {
+    if (
+        Boolean(
+            viewer.value?.can_manage_categories ??
+            currentStation.value?.can_manage_categories,
+        )
+    ) {
         list.push({
             key: 'categories',
             title: t('news_admin.nav.categories'),
@@ -122,7 +132,12 @@ const items = computed(() => {
         });
     }
 
-    if (viewer.value?.can_manage_team) {
+    if (
+        Boolean(
+            viewer.value?.can_manage_team ??
+            currentStation.value?.can_manage_team,
+        )
+    ) {
         list.push({
             key: 'team',
             title: t('news_admin.nav.team'),

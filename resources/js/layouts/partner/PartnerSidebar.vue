@@ -4,12 +4,14 @@ import {
     BarChart3,
     Check,
     ChevronsUpDown,
+    History,
     Home,
     Image,
     LayoutDashboard,
     LayoutGrid,
     Palette,
     Search,
+    SlidersHorizontal,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -103,6 +105,11 @@ const stationNavItems = computed<NavItem[]>(() =>
                   icon: LayoutDashboard,
               },
               {
+                  title: t('partner.nav.profile'),
+                  href: '/partner/profile',
+                  icon: SlidersHorizontal,
+              },
+              {
                   title: t('partner.nav.branding'),
                   href: '/partner/branding',
                   icon: Palette,
@@ -116,6 +123,11 @@ const stationNavItems = computed<NavItem[]>(() =>
                   title: t('partner.nav.analytics'),
                   href: '/partner/analytics',
                   icon: BarChart3,
+              },
+              {
+                  title: t('partner.nav.history'),
+                  href: '/partner/history',
+                  icon: History,
               },
               {
                   title: t('partner.nav.media'),
@@ -234,7 +246,9 @@ const stationNavItems = computed<NavItem[]>(() =>
             <PartnerNewsNav />
         </SidebarContent>
 
-        <SidebarFooter>
+        <SidebarFooter
+            :class="{ 'pb-12': Boolean(page.props.auth?.impersonator) }"
+        >
             <NavUser />
         </SidebarFooter>
     </Sidebar>

@@ -24,9 +24,9 @@ interface StationProps {
     id: number;
     name: string;
     is_premium?: boolean;
-    metadata: {
-        listeners: number;
-    };
+    metadata?: {
+        listeners?: number | null;
+    } | null;
 }
 
 interface Props {
@@ -142,7 +142,7 @@ function handleTimeframeChange(val: any) {
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
-                        {{ props.station.metadata.listeners }}
+                        {{ props.station.metadata?.listeners ?? 0 }}
                     </div>
                 </CardContent>
             </Card>
@@ -167,7 +167,7 @@ function handleTimeframeChange(val: any) {
                     <div class="text-2xl font-bold">
                         {{
                             props.metrics?.peak_listeners ??
-                            props.station.metadata.listeners + 5
+                            (props.station.metadata?.listeners ?? 0) + 5
                         }}
                     </div>
                 </CardContent>

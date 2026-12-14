@@ -1,7 +1,20 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { Activity, Radio, Signal, Users } from '@lucide/vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    Activity,
+    Check,
+    Copy,
+    ExternalLink,
+    Link2,
+    Radio,
+    RefreshCw,
+    Signal,
+    SlidersHorizontal,
+    Users,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -21,18 +34,57 @@ interface StationProps {
     logo_url: string | null;
     stream_url: string;
     custom_slug: string | null;
-    metadata: {
-        title: string;
-        artist: string;
-        listeners: number;
-    };
+    metadata?: {
+        title?: string | null;
+        artist?: string | null;
+        listeners?: number | null;
+    } | null;
 }
 
-defineProps<{
+const props = defineProps<{
     station: StationProps;
 }>();
 
 const { t } = useI18n();
+
+const copied = ref(false);
+const refreshing = ref(false);
+
+const publicPath = computed(() =>
+    props.station.custom_slug
+        ? `/${props.station.custom_slug}`
+        : `/radio/${props.station.slug}`,
+);
+
+const publicUrl = computed(() =>
+    typeof window !== 'undefined'
+        ? `${window.location.origin}${publicPath.value}`
+        : publicPath.value,
+);
+
+async function copyLink(): Promise<void> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(publicUrl.value);
+        copied.value = true;
+        setTimeout(() => {
+            copied.value = false;
+        }, 2000);
+    }
+}
+
+function refreshMetadata(): void {
+    refreshing.value = true;
+    router.post(
+        '/partner/refresh',
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                refreshing.value = false;
+            },
+        },
+    );
+}
 </script>
 
 <template>
@@ -66,7 +118,7 @@ const { t } = useI18n();
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold">
-                        {{ station.metadata.listeners }}
+                        {{ station.metadata?.listeners ?? 0 }}
                     </div>
                     <p class="text-xs text-muted-foreground">
                         {{
@@ -158,12 +210,15 @@ const { t } = useI18n();
                     </div>
                     <div class="min-w-0">
                         <div class="truncate text-lg font-semibold">
-                            {{ station.metadata.title || 'Offline' }}
+                            {{
+                                station.metadata?.title ||
+                                t('partner.overview.offline')
+                            }}
                         </div>
                         <div class="truncate text-sm text-muted-foreground">
                             {{
-                                station.metadata.artist ||
-                                'No metadata available'
+                                station.metadata?.artist ||
+                                t('partner.overview.no_metadata')
                             }}
                         </div>
                     </div>
@@ -205,5 +260,86 @@ const { t } = useI18n();
                 </CardContent>
             </Card>
         </div>
+
+        <!-- Short Link & Quick Actions -->
+        <Card>
+            <CardHeader>
+                <CardTitle class="flex items-center gap-2">
+                    <Link2 class="size-5 text-primary" />
+                    {{ t('partner.overview.short_link') }}
+                </CardTitle>
+                <CardDescription>
+                    {{ t('partner.overview.short_link_desc') }}
+                </CardDescription>
+            </CardHeader>
+            <CardContent
+                class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+                <div
+                    class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2"
+                >
+                    <span class="truncate font-mono text-sm text-foreground">
+                        {{ publicUrl }}
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="gap-1.5"
+                        @click="copyLink"
+                    >
+                        <Check v-if="copied" class="size-4 text-emerald-500" />
+                        <Copy v-else class="size-4" />
+                        {{
+                            copied
+                                ? t('partner.overview.copied')
+                                : t('partner.overview.copy_link')
+                        }}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        as-child
+                        class="gap-1.5"
+                    >
+                        <a
+                            :href="publicPath"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <ExternalLink class="size-4" />
+                            {{ t('partner.overview.open_public') }}
+                        </a>
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="gap-1.5"
+                        :disabled="refreshing"
+                        @click="refreshMetadata"
+                    >
+                        <RefreshCw
+                            class="size-4"
+                            :class="{ 'animate-spin': refreshing }"
+                        />
+                        {{ t('partner.overview.refresh_metadata') }}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        as-child
+                        class="gap-1.5"
+                    >
+                        <Link href="/partner/profile">
+                            <SlidersHorizontal class="size-4" />
+                            {{ t('partner.nav.profile') }}
+                        </Link>
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
     </div>
 </template>
