@@ -19,7 +19,7 @@ use Modules\Radio\Http\Controllers\Front\SongRequestController;
 
 Route::middleware(['web'])->group(function () {
     // Admin routes
-    Route::middleware(['auth', 'verified', 'radio-manager'])->prefix('admin/radio')->name('admin.radio.')->group(function () {
+    Route::middleware(['auth', 'verified', 'staff'])->prefix('admin/radio')->name('admin.radio.')->group(function () {
         // Station management (CRUD)
         Route::get('stations', [XLocalStationController::class, 'index'])->name('stations.index');
         Route::get('stations/create', [XLocalStationController::class, 'create'])->name('stations.create');

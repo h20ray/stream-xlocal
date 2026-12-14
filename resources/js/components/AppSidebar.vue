@@ -87,8 +87,12 @@ const canAccessGroup = (groupKey: string | number) => {
 
     const key = String(groupKey);
 
-    if (key === 'radio' || key === 'banner' || key === 'reward') {
+    if (key === 'radio' || key === 'banner') {
         return canAccessRadio.value;
+    }
+
+    if (key === 'reward') {
+        return Boolean(page.props.auth?.can?.reward?.manage);
     }
 
     return isAdmin.value;

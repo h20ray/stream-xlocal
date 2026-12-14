@@ -239,7 +239,7 @@ class RadioServiceProvider extends ServiceProvider
         });
 
         Gate::define('radio.manage', function (User $user) {
-            return in_array($user->role, [UserRole::RadioManager, UserRole::Admin, UserRole::SuperAdmin], true);
+            return in_array($user->role, [UserRole::Editor, UserRole::Admin, UserRole::SuperAdmin], true);
         });
 
         Gate::define('radio.manage-station', function (User $user, RadioStation $station) {

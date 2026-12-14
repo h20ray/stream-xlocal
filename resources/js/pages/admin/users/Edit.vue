@@ -10,6 +10,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index, update } from '@/routes/admin/users';
+import StationAssignmentCard from './components/StationAssignmentCard.vue';
+import type { StationOption } from './components/StationAssignmentCard.vue';
 
 interface RoleOption {
     value: string;
@@ -24,11 +26,14 @@ interface UserEditItem {
     email_verified: boolean;
     created_at: string | null;
     is_current_user: boolean;
+    managed_station_ids: number[];
+    owned_station_ids: number[];
 }
 
 interface Props {
     user: UserEditItem;
     roles: RoleOption[];
+    stations: StationOption[];
 }
 
 const props = defineProps<Props>();
@@ -41,6 +46,7 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     email_verified: props.user.email_verified,
+    managed_station_ids: [...(props.user.managed_station_ids ?? [])],
 });
 
 const submit = () => {
@@ -184,6 +190,14 @@ const submit = () => {
                         </span>
                     </CardContent>
                 </Card>
+
+                <StationAssignmentCard
+                    v-if="form.role === 'radio_manager'"
+                    v-model="form.managed_station_ids"
+                    :stations="props.stations"
+                    :owned-station-ids="props.user.owned_station_ids"
+                    :error="form.errors.managed_station_ids"
+                />
 
                 <!-- Password & Verification Security -->
                 <Card class="border-border bg-card shadow-sm">

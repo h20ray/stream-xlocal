@@ -8,6 +8,7 @@ Route::middleware(['web', 'auth', 'verified', 'radio-manager'])
     ->name('partner.')
     ->group(function () {
         Route::get('/', [PartnerDashboardController::class, 'overview'])->name('overview');
+        Route::post('switch-station', [PartnerDashboardController::class, 'switchStation'])->name('switch-station');
         Route::get('branding', [PartnerDashboardController::class, 'branding'])->name('branding');
         Route::post('branding', [PartnerDashboardController::class, 'updateBranding'])->name('branding.update');
         Route::get('seo', [PartnerDashboardController::class, 'seo'])->name('seo');

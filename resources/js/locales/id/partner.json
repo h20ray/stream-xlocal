@@ -55,9 +55,11 @@
     "nav": {
         "analytics": "Analisis",
         "branding": "Branding",
+        "dashboard": "Dasbor Mitra",
         "media": "Media",
         "overview": "Ikhtisar",
         "seo": "SEO",
+        "switch_station": "Ganti Stasiun",
         "station": "Stasiun",
         "team": "Tim"
     },

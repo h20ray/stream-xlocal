@@ -197,6 +197,58 @@ class StationTeam
     }
 
     /**
+     * Sync the stations this user manages via the radio_station_user pivot.
+     *
+     * Leaves any unrelated newsroom-only rows untouched and does not demote
+     * the user's global role when an admin explicitly clears assignments.
+     *
+     * @param  array<int, int|string>  $stationIds
+     */
+    public function syncManagedStations(User $user, array $stationIds): void
+    {
+        $normalizedIds = array_values(array_unique(array_filter(
+            array_map('intval', $stationIds),
+            fn (int $id): bool => $id > 0,
+        )));
+
+        DB::transaction(function () use ($user, $normalizedIds): void {
+            $deleteQuery = DB::table(self::TABLE)
+                ->where('user_id', $user->id)
+                ->where('role', self::MANAGER);
+
+            if ($normalizedIds !== []) {
+                $deleteQuery->whereNotIn('station_id', $normalizedIds);
+            }
+
+            $deleteQuery->delete();
+
+            $now = now();
+
+            foreach ($normalizedIds as $stationId) {
+                $row = DB::table(self::TABLE)
+                    ->where('station_id', $stationId)
+                    ->where('user_id', $user->id);
+
+                $values = [
+                    'role' => self::MANAGER,
+                    'newsroom_role' => null,
+                    'updated_at' => $now,
+                ];
+
+                if ($row->exists()) {
+                    $row->update($values);
+                } else {
+                    DB::table(self::TABLE)->insert($values + [
+                        'station_id' => $stationId,
+                        'user_id' => $user->id,
+                        'created_at' => $now,
+                    ]);
+                }
+            }
+        });
+    }
+
+    /**
      * Remove every access the user has on the station.
      */
     public function revoke(RadioStation $station, User $user): void

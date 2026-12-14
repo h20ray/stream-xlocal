@@ -12,11 +12,13 @@ export const ROLE_RADIO_MANAGER = 'radio_manager';
 export const ROLE_EDITOR = 'editor';
 export const ROLE_USER = 'user';
 
-/** Roles allowed through the dashboard portal link in the header/sidebar. */
+/**
+ * Roles allowed through the staff dashboard portal link in the header/sidebar.
+ * Mirrors `User::canAccessDashboard()` / `EnsureUserIsStaff`.
+ */
 export const DASHBOARD_ROLES = [
     ROLE_SUPER_ADMIN,
     ROLE_ADMIN,
-    ROLE_RADIO_MANAGER,
     ROLE_EDITOR,
 ] as const;
 
@@ -26,15 +28,9 @@ export const ADMIN_ROLES = [ROLE_SUPER_ADMIN, ROLE_ADMIN] as const;
 /**
  * Roles that can access the dashboard's "Radio" menu group.
  *
- * Mirrors the backend `EnsureUserIsRadioManager` middleware, which admits
- * RadioManager plus the editor/admin/super-admin staff roles.
+ * Mirrors the backend `EnsureUserIsStaff` middleware (`staff`).
  */
-export const RADIO_ROLES = [
-    ROLE_EDITOR,
-    ROLE_RADIO_MANAGER,
-    ROLE_ADMIN,
-    ROLE_SUPER_ADMIN,
-] as const;
+export const RADIO_ROLES = [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER_ADMIN] as const;
 
 type RoleSet = readonly string[];
 

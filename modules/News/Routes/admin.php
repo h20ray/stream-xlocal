@@ -14,7 +14,7 @@ use Modules\News\Http\Controllers\Admin\StationNewsroomController;
 |
 */
 
-Route::middleware(['web', 'auth', 'verified', 'radio-manager'])
+Route::middleware(['web', 'auth', 'verified', 'staff'])
     ->prefix('admin/radio/stations/{station}')
     ->whereNumber('station')
     ->name('admin.news.')

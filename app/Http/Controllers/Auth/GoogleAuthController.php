@@ -90,9 +90,11 @@ class GoogleAuthController extends Controller
 
             $request->session()->regenerate();
 
-            $targetRoute = $user->canAccessDashboard()
-                ? route('dashboard', absolute: false)
-                : route('home', absolute: false);
+            $targetRoute = match (true) {
+                $user->canAccessDashboard() => route('dashboard', absolute: false),
+                $user->canAccessPartnerPortal() => route('partner.overview', absolute: false),
+                default => route('home', absolute: false),
+            };
 
             return redirect()->intended($targetRoute);
         } catch (Throwable $e) {

@@ -102,8 +102,8 @@ class BuildStationProfileAction
         if ($user) {
             if (in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin, UserRole::Editor], true)) {
                 $editUrl = route('admin.radio.stations.edit', $station->id, false);
-            } elseif ($user->role === UserRole::RadioManager && $station->user_id === $user->id) {
-                $editUrl = route('partner.overview', [], false);
+            } elseif ($user->role === UserRole::RadioManager && $user->can('radio.manage-station', $station)) {
+                $editUrl = route('partner.overview', ['station' => $station->id], false);
             }
         }
 

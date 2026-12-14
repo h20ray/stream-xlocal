@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
+    Check,
+    ChevronsUpDown,
+    Home,
     Image,
     LayoutDashboard,
+    LayoutGrid,
     Palette,
     Search,
     Users,
@@ -13,6 +17,14 @@ import { useI18n } from 'vue-i18n';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Sidebar,
     SidebarContent,
@@ -24,7 +36,16 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import PartnerNewsNav from '@/layouts/partner/PartnerNewsNav.vue';
+import { canAccessDashboard as canAccessDashboardRole } from '@/lib/roles';
+import { dashboard } from '@/routes';
+import { switchStation } from '@/routes/partner';
 import type { NavItem } from '@/types';
+
+type PartnerStationOption = {
+    id: number;
+    name: string;
+    logo_url: string | null;
+};
 
 /**
  * Partner sidebar on the shared shadcn sidebar (same shell as the admin).
@@ -37,10 +58,37 @@ const page = usePage();
 const station = computed(
     () =>
         (page.props as Record<string, unknown>).station as {
+            id?: number;
             name: string;
             logo_url: string | null;
         } | null,
 );
+
+const partnerStations = computed(
+    () =>
+        ((page.props as Record<string, unknown>).partnerStations as
+            PartnerStationOption[] | undefined) ?? [],
+);
+
+const userRole = computed(
+    () => (page.props.auth?.user as { role?: string } | undefined)?.role,
+);
+
+const canAccessDashboard = computed(() =>
+    canAccessDashboardRole(userRole.value),
+);
+
+function selectStation(stationId: number): void {
+    if (station.value?.id === stationId) {
+        return;
+    }
+
+    router.post(
+        switchStation.url(),
+        { station_id: stationId },
+        { preserveScroll: true },
+    );
+}
 
 // Server-computed: radio-manager role AND an owned/managed station. Global
 // admins without a station only get the newsroom section.
@@ -89,18 +137,89 @@ const stationNavItems = computed<NavItem[]>(() =>
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" class="pointer-events-none">
-                        <img
-                            v-if="station?.logo_url"
-                            :src="station.logo_url"
-                            alt=""
-                            class="size-8 shrink-0 rounded-md object-cover"
-                        />
-                        <AppLogoIcon v-else class="size-8 shrink-0" />
-                        <span class="truncate font-semibold">
-                            {{ station?.name ?? $t('menu.platform') }}
-                        </span>
-                    </SidebarMenuButton>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <SidebarMenuButton
+                                size="lg"
+                                class="cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                            >
+                                <img
+                                    v-if="station?.logo_url"
+                                    :src="station.logo_url"
+                                    alt=""
+                                    class="size-8 shrink-0 rounded-md object-cover"
+                                />
+                                <AppLogoIcon v-else class="size-8 shrink-0" />
+                                <span class="truncate font-semibold">
+                                    {{ station?.name ?? $t('menu.platform') }}
+                                </span>
+                                <ChevronsUpDown
+                                    class="ml-auto size-4 shrink-0 opacity-50"
+                                />
+                            </SidebarMenuButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                            align="start"
+                            :side-offset="4"
+                        >
+                            <template v-if="partnerStations.length > 1">
+                                <DropdownMenuLabel
+                                    class="text-xs text-muted-foreground"
+                                >
+                                    {{ $t('partner.nav.switch_station') }}
+                                </DropdownMenuLabel>
+                                <DropdownMenuItem
+                                    v-for="item in partnerStations"
+                                    :key="item.id"
+                                    class="cursor-pointer gap-2"
+                                    @click="selectStation(item.id)"
+                                >
+                                    <img
+                                        v-if="item.logo_url"
+                                        :src="item.logo_url"
+                                        alt=""
+                                        class="size-5 shrink-0 rounded object-cover"
+                                    />
+                                    <AppLogoIcon
+                                        v-else
+                                        class="size-5 shrink-0"
+                                    />
+                                    <span class="truncate">{{
+                                        item.name
+                                    }}</span>
+                                    <Check
+                                        v-if="item.id === station?.id"
+                                        class="ml-auto size-4 shrink-0"
+                                    />
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                            </template>
+
+                            <DropdownMenuItem as-child>
+                                <Link
+                                    href="/"
+                                    class="flex w-full cursor-pointer items-center gap-2"
+                                >
+                                    <Home class="size-4 opacity-75" />
+                                    <span>{{ $t('menu.visit_home') }}</span>
+                                </Link>
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                                v-if="canAccessDashboard"
+                                as-child
+                            >
+                                <Link
+                                    :href="dashboard()"
+                                    class="flex w-full cursor-pointer items-center gap-2"
+                                >
+                                    <LayoutGrid class="size-4 opacity-75" />
+                                    <span>{{ $t('menu.dashboard') }}</span>
+                                </Link>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>

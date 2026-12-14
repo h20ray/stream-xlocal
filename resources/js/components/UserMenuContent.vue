@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Check,
     Globe,
+    LayoutDashboard,
     LogOut,
     Monitor,
     Moon,
@@ -29,6 +30,7 @@ import { useProfile } from '@/composables/useProfile';
 import { i18n, setLocale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import type { Locale } from '@/lib/i18n';
 import { logout } from '@/routes';
+import { overview as partnerOverview } from '@/routes/partner';
 import { home as newsroomHome } from '@/routes/partner/news';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -48,6 +50,8 @@ const isRewardPluginEnabled = computed(
 );
 
 const { profile, profileUrl } = useProfile();
+
+const canOpenPartner = computed(() => Boolean(page.props.auth?.can?.partner));
 
 // Shared by NewsServiceProvider: newsrooms this user can write for.
 const hasNewsroom = computed(
@@ -125,6 +129,15 @@ defineProps<Props>();
             >
                 <Star class="mr-2 h-4 w-4" />
                 {{ $t('rewards.nav.my_rewards') }}
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="canOpenPartner" :as-child="true">
+            <Link
+                class="flex w-full cursor-pointer items-center"
+                :href="partnerOverview()"
+            >
+                <LayoutDashboard class="mr-2 h-4 w-4" />
+                {{ $t('partner.nav.dashboard') }}
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="hasNewsroom" :as-child="true">

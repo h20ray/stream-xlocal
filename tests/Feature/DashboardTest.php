@@ -7,6 +7,7 @@ use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Banner\Models\Banner;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\StationTeam;
 use Modules\Reward\Models\XLocalRewardEvent;
 use Tests\TestCase;
 
@@ -134,34 +135,22 @@ class DashboardTest extends TestCase
         );
     }
 
-    public function test_radio_manager_receives_masked_reward_data(): void
+    public function test_radio_manager_is_redirected_away_from_staff_dashboard(): void
     {
-        $radioManager = User::factory()->create(['role' => UserRole::RadioManager->value]);
-
-        $listener = User::factory()->create(['role' => UserRole::User->value]);
-        XLocalRewardEvent::create([
-            'user_id' => $listener->id,
-            'type' => XLocalRewardEvent::TYPE_LISTENING_REWARD,
-            'amount' => 999,
-            'currency' => XLocalRewardEvent::CURRENCY_XP,
-            'source' => 'test',
-            'reference_id' => 'test-reward-masked-'.$listener->id,
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Partner Dashboard Test FM',
+            'slug' => 'partner-dashboard-test-'.uniqid(),
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/stream.mp3',
         ]);
+        $radioManager = User::factory()->create(['role' => UserRole::RadioManager->value]);
+        app(StationTeam::class)->grant($station, $radioManager, StationTeam::MANAGER);
 
-        $response = $this->actingAs($radioManager)->get(route('dashboard'));
-        $response->assertOk();
-        $response->assertInertia(fn ($page) => $page
-            ->component('Dashboard')
-            ->where('rewardVisible', false)
-            // Reward metrics are sanitized to zero for non-reward.view staff.
-            ->where('summary.gamification.total_xp', 0)
-            ->where('summary.gamification.total_coins', 0)
-            // No reward activity leaks into the ledger.
-            ->where('summary.activity_streams.row_one', [])
-            ->where('summary.activity_streams.row_two', [])
-            // Platform reach excludes hidden reward audience.
-            ->where('summary.platform.total_audience', fn ($val) => is_int($val) && $val >= 0)
-        );
+        $this->actingAs($radioManager)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('partner.overview'));
     }
 
     public function test_refresh_query_parameter_invalidates_cached_summary(): void

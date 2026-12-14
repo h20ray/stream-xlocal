@@ -55,9 +55,11 @@
     "nav": {
         "analytics": "Analytics",
         "branding": "Branding",
+        "dashboard": "Partner Dashboard",
         "media": "Media",
         "overview": "Overview",
         "seo": "SEO",
+        "switch_station": "Switch Station",
         "station": "Station",
         "team": "Team"
     },

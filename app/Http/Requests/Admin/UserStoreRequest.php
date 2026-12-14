@@ -40,6 +40,8 @@ class UserStoreRequest extends FormRequest
             'role' => ['required', Rule::enum(UserRole::class)],
             'password' => ['required', 'string', Password::defaults()],
             'email_verified' => ['nullable', 'boolean'],
+            'managed_station_ids' => ['nullable', 'array'],
+            'managed_station_ids.*' => ['integer', 'exists:radio_stations,id'],
         ];
     }
 }

@@ -150,6 +150,19 @@ describe('AppSidebar', () => {
     });
 
     it('hides the admin-only settings group from non-admin staff roles', () => {
+        page.props.auth.user = { role: 'editor' };
+
+        const wrapper = mount(AppSidebar, {
+            global: { plugins: [i18n] },
+        });
+
+        const collapsibles = wrapper.findAllComponents({ name: 'Collapsible' });
+
+        // radio + banner render for editors; settings does not.
+        expect(collapsibles).toHaveLength(2);
+    });
+
+    it('hides admin groups from radio_manager accounts', () => {
         page.props.auth.user = { role: 'radio_manager' };
 
         const wrapper = mount(AppSidebar, {
@@ -158,7 +171,6 @@ describe('AppSidebar', () => {
 
         const collapsibles = wrapper.findAllComponents({ name: 'Collapsible' });
 
-        // radio + banner render for radio managers; settings does not.
-        expect(collapsibles).toHaveLength(2);
+        expect(collapsibles).toHaveLength(0);
     });
 });

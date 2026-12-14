@@ -7,6 +7,7 @@ use App\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -104,12 +105,42 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * The station this user runs from the partner dashboard: the one they
-     * own, else the first one they manage. Null for accounts without a
-     * station (e.g. global admins), which the partner dashboard rejects.
+     * All stations this user owns or manages via the station team pivot.
+     *
+     * @return Collection<int, RadioStation>
      */
-    public function partnerStation(): ?RadioStation
+    public function partnerStations(): Collection
     {
+        return RadioStation::query()
+            ->where(function ($query): void {
+                $query->where('user_id', $this->id)
+                    ->orWhereHas('managers', fn ($q) => $q->whereKey($this->id));
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * The station this user runs from the partner dashboard: the preferred
+     * station if accessible, else the one they own, else the first one they
+     * manage. Null for accounts without a station.
+     */
+    public function partnerStation(?int $preferredId = null): ?RadioStation
+    {
+        if ($preferredId !== null) {
+            $preferred = RadioStation::query()
+                ->whereKey($preferredId)
+                ->where(function ($query): void {
+                    $query->where('user_id', $this->id)
+                        ->orWhereHas('managers', fn ($q) => $q->whereKey($this->id));
+                })
+                ->first();
+
+            if ($preferred !== null) {
+                return $preferred;
+            }
+        }
+
         return RadioStation::query()->where('user_id', $this->id)->first()
             ?? RadioStation::query()
                 ->whereHas('managers', fn ($query) => $query->whereKey($this->id))
@@ -117,10 +148,29 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Whether this user may manage radio analytics (re-categorization, merging).
-     *
-     * Single source of truth shared by the radio-manager middleware and the
-     * Inertia shared props so the client gate can never drift from the server.
+     * Whether this user belongs to internal platform staff (excluding external
+     * station-scoped RadioManager accounts).
+     */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, [
+            UserRole::SuperAdmin,
+            UserRole::Admin,
+            UserRole::Editor,
+        ], true);
+    }
+
+    /**
+     * Whether this user may open the station-scoped Partner Portal.
+     */
+    public function canAccessPartnerPortal(): bool
+    {
+        return $this->isRadioManager() && $this->partnerStation() !== null;
+    }
+
+    /**
+     * Whether this user may access the Partner Portal (station managers plus
+     * staff roles).
      */
     public function isRadioManager(): bool
     {
@@ -133,16 +183,11 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Whether this user may access the staff dashboard.
+     * Whether this user may access the internal staff dashboard.
      */
     public function canAccessDashboard(): bool
     {
-        return in_array($this->role, [
-            UserRole::SuperAdmin,
-            UserRole::Admin,
-            UserRole::RadioManager,
-            UserRole::Editor,
-        ], true);
+        return $this->isStaff();
     }
 
     /**

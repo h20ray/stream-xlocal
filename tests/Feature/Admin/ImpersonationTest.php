@@ -100,7 +100,7 @@ class ImpersonationTest extends TestCase
 
     public function test_users_who_must_change_their_password_are_not_forced_while_impersonated(): void
     {
-        $user = User::factory()->create(['role' => UserRole::RadioManager, 'password_changed_at' => null]);
+        $user = User::factory()->create(['role' => UserRole::Editor, 'password_changed_at' => null]);
         $this->impersonate($this->superAdmin(), $user);
 
         $this->get(route('dashboard'))->assertOk();
@@ -109,7 +109,7 @@ class ImpersonationTest extends TestCase
     public function test_pages_share_the_impersonator_and_users_list_flags_targets(): void
     {
         $admin = $this->superAdmin();
-        $user = User::factory()->create(['role' => UserRole::RadioManager]);
+        $user = User::factory()->create(['name' => 'Alice Editor', 'role' => UserRole::Editor]);
 
         $this->actingAs($admin)
             ->get(route('admin.users.index', ['sort_by' => 'name', 'sort_order' => 'asc']))

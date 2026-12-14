@@ -40,6 +40,10 @@ export type Auth = {
         radio: RadioPermissions;
         /** Can open the partner station dashboard (/partner). */
         partner: boolean;
+        reward?: {
+            view: boolean;
+            manage: boolean;
+        };
     } | null;
 };
 

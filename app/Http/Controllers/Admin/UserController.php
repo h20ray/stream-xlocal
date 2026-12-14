@@ -11,8 +11,11 @@ use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\StationTeam;
 
 class UserController extends Controller
 {
@@ -88,6 +91,7 @@ class UserController extends Controller
     {
         return Inertia::render('admin/users/Create', [
             'roles' => $this->getRoleOptions($request->user()),
+            'stations' => $this->stationOptions(),
         ]);
     }
 
@@ -117,6 +121,10 @@ class UserController extends Controller
 
         $user->save();
 
+        if ($targetRole === UserRole::RadioManager && ! empty($data['managed_station_ids'])) {
+            app(StationTeam::class)->syncManagedStations($user, $data['managed_station_ids']);
+        }
+
         return redirect()->route('admin.users.index')
             ->with('success', __('User created successfully.'));
     }
@@ -132,6 +140,21 @@ class UserController extends Controller
             abort(403, __('Only SuperAdmins can modify SuperAdmin accounts.'));
         }
 
+        $managedStationIds = DB::table('radio_station_user')
+            ->where('user_id', $user->id)
+            ->where('role', StationTeam::MANAGER)
+            ->pluck('station_id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $ownedStationIds = RadioStation::query()
+            ->where('user_id', $user->id)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
         return Inertia::render('admin/users/Edit', [
             'user' => [
                 'id' => $user->id,
@@ -141,8 +164,11 @@ class UserController extends Controller
                 'email_verified' => $user->email_verified_at !== null,
                 'created_at' => $user->created_at?->toIso8601String(),
                 'is_current_user' => $authUser?->id === $user->id,
+                'managed_station_ids' => $managedStationIds,
+                'owned_station_ids' => $ownedStationIds,
             ],
             'roles' => $this->getRoleOptions($authUser),
+            'stations' => $this->stationOptions(),
         ]);
     }
 
@@ -189,6 +215,10 @@ class UserController extends Controller
 
         $user->save();
 
+        if ($newRole === UserRole::RadioManager && $request->has('managed_station_ids')) {
+            app(StationTeam::class)->syncManagedStations($user, $data['managed_station_ids'] ?? []);
+        }
+
         return redirect()->route('admin.users.index')
             ->with('success', __('User updated successfully.'));
     }
@@ -214,6 +244,25 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('success', __('User deleted successfully.'));
+    }
+
+    /**
+     * Get all radio stations formatted for manager assignment pickers.
+     *
+     * @return array<int, array{id: int, name: string, logo_url: string|null}>
+     */
+    private function stationOptions(): array
+    {
+        return RadioStation::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'logo_url'])
+            ->map(fn (RadioStation $station): array => [
+                'id' => $station->id,
+                'name' => $station->name,
+                'logo_url' => $station->logo_url,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

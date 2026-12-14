@@ -9,6 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index, store } from '@/routes/admin/users';
+import StationAssignmentCard from './components/StationAssignmentCard.vue';
+import type { StationOption } from './components/StationAssignmentCard.vue';
 
 interface RoleOption {
     value: string;
@@ -17,6 +19,7 @@ interface RoleOption {
 
 interface Props {
     roles: RoleOption[];
+    stations: StationOption[];
 }
 
 const props = defineProps<Props>();
@@ -29,6 +32,7 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     email_verified: true,
+    managed_station_ids: [] as number[],
 });
 
 const submit = () => {
@@ -155,6 +159,13 @@ const submit = () => {
                         </span>
                     </CardContent>
                 </Card>
+
+                <StationAssignmentCard
+                    v-if="form.role === 'radio_manager'"
+                    v-model="form.managed_station_ids"
+                    :stations="props.stations"
+                    :error="form.errors.managed_station_ids"
+                />
 
                 <!-- Password & Verification Security -->
                 <Card class="border-border bg-card shadow-sm">

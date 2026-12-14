@@ -25,6 +25,10 @@ class EnsureCanAccessDashboard
             return $next($request);
         }
 
+        if ($user->canAccessPartnerPortal()) {
+            return redirect()->route('partner.overview');
+        }
+
         // Regular listeners trying to access the staff dashboard are smoothly
         // redirected to their listener experience instead of a 403 error.
         return redirect()->route('profile.me');

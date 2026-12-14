@@ -99,10 +99,23 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
+        $partnerStations = [];
+        if ($user && $user->isRadioManager()) {
+            $partnerStations = $user->partnerStations()
+                ->map(fn ($station): array => [
+                    'id' => $station->id,
+                    'name' => $station->name,
+                    'logo_url' => $station->logo_url,
+                ])
+                ->values()
+                ->all();
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'menu' => app(MenuRegistry::class)->getGroups(),
+            'partnerStations' => $partnerStations,
             'auth' => [
                 'user' => $user,
                 'impersonator' => $this->impersonatorName($request),
@@ -116,11 +129,11 @@ class HandleInertiaRequests extends Middleware
                         'monitor' => $user->can('radio.monitor'),
                         // Authoritative server gate for analytics re-categorization,
                         // shared so the client UI can mirror it without duplicating roles.
-                        'manage' => $user->isRadioManager(),
+                        'manage' => $user->can('radio.manage'),
                     ],
                     // Mirrors the partner routes: radio-manager middleware plus
                     // an owned or managed station (PartnerDashboardController).
-                    'partner' => $user->isRadioManager() && $user->partnerStation() !== null,
+                    'partner' => $user->isRadioManager() && $partnerStations !== [],
                     'reward' => [
                         // Authoritative server gates for the Reward module, shared so
                         // the client can mirror them without duplicating role lists.

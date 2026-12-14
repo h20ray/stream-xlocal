@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Services\StationTeam;
 use Tests\TestCase;
 
 class UserManagementTest extends TestCase
@@ -190,5 +192,70 @@ class UserManagementTest extends TestCase
         $this->actingAs($admin)
             ->get("/admin/users/{$target->id}")
             ->assertNotFound();
+    }
+
+    public function test_admin_can_assign_and_sync_managed_stations_for_radio_manager(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $stationA = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Station A',
+            'slug' => 'station-a-'.uniqid(),
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/a.mp3',
+        ]);
+        $stationB = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Station B',
+            'slug' => 'station-b-'.uniqid(),
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/b.mp3',
+        ]);
+
+        // Create with Station A assigned
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Manager One',
+                'email' => 'manager1@example.com',
+                'role' => UserRole::RadioManager->value,
+                'password' => 'secret12345',
+                'password_confirmation' => 'secret12345',
+                'email_verified' => true,
+                'managed_station_ids' => [$stationA->id],
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $manager = User::where('email', 'manager1@example.com')->firstOrFail();
+
+        $this->assertDatabaseHas('radio_station_user', [
+            'station_id' => $stationA->id,
+            'user_id' => $manager->id,
+            'role' => StationTeam::MANAGER,
+        ]);
+
+        // Update to replace Station A with Station B
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $manager->id), [
+                'name' => 'Manager One',
+                'email' => 'manager1@example.com',
+                'role' => UserRole::RadioManager->value,
+                'email_verified' => true,
+                'managed_station_ids' => [$stationB->id],
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseMissing('radio_station_user', [
+            'station_id' => $stationA->id,
+            'user_id' => $manager->id,
+            'role' => StationTeam::MANAGER,
+        ]);
+
+        $this->assertDatabaseHas('radio_station_user', [
+            'station_id' => $stationB->id,
+            'user_id' => $manager->id,
+            'role' => StationTeam::MANAGER,
+        ]);
     }
 }

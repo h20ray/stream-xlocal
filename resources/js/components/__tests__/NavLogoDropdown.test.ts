@@ -5,7 +5,10 @@ const { page } = vi.hoisted(() => ({
     page: {
         url: '/',
         props: {
-            auth: { user: null as Record<string, unknown> | null },
+            auth: {
+                user: null as Record<string, unknown> | null,
+                can: undefined as Record<string, unknown> | undefined,
+            },
             siteSettings: { top_chart_enabled: false } as Record<
                 string,
                 unknown
@@ -25,6 +28,10 @@ vi.mock('@inertiajs/vue3', () => ({
 
 vi.mock('@/routes', () => ({
     dashboard: () => '/dashboard',
+}));
+
+vi.mock('@/routes/partner', () => ({
+    overview: () => '/partner',
 }));
 
 vi.mock('@/components/AppLogo.vue', () => ({
@@ -76,17 +83,12 @@ function linkLabels(wrapper: ReturnType<typeof mount>): string[] {
 describe('NavLogoDropdown', () => {
     beforeEach(() => {
         page.url = '/';
-        page.props.auth.user = null;
+        page.props.auth = { user: null, can: undefined };
         page.props.siteSettings = { top_chart_enabled: false };
     });
 
-    it('shows only the Dashboard link for an admin, manager, or editor on a front page', () => {
-        for (const role of [
-            'admin',
-            'super_admin',
-            'radio_manager',
-            'editor',
-        ]) {
+    it('shows only the Dashboard link for staff roles on a front page', () => {
+        for (const role of ['admin', 'super_admin', 'editor']) {
             page.url = '/discover';
             page.props.auth.user = { id: 1, name: 'Test User', role };
 
@@ -99,6 +101,23 @@ describe('NavLogoDropdown', () => {
             expect(links).toEqual(['Dashboard']);
             expect(wrapper.find('a').attributes('href')).toBe('/dashboard');
         }
+    });
+
+    it('shows the Partner Dashboard link for radio_manager with an assigned station', () => {
+        page.url = '/discover';
+        page.props.auth = {
+            user: { id: 1, name: 'Partner User', role: 'radio_manager' },
+            can: { partner: true },
+        };
+
+        const wrapper = mount(NavLogoDropdown, {
+            global: { plugins: [i18n] },
+        });
+
+        const links = linkLabels(wrapper);
+
+        expect(links).toEqual(['Partner Dashboard']);
+        expect(wrapper.find('a').attributes('href')).toBe('/partner');
     });
 
     it('renders a direct home link without a dropdown menu for standard users on front pages', () => {

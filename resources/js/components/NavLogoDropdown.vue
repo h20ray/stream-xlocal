@@ -12,6 +12,7 @@ import {
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { canAccessDashboard } from '@/lib/roles';
 import { dashboard } from '@/routes';
+import { overview as partnerOverview } from '@/routes/partner';
 
 const page = usePage();
 const dashboardUrl = dashboard();
@@ -30,10 +31,16 @@ const userRole = computed(() => {
     return (page.props.auth?.user as { role?: string } | null)?.role;
 });
 
+const canOpenPartner = computed(() => Boolean(page.props.auth?.can?.partner));
+
 // In dashboard: provides shortcut to frontend ("Visit Home").
-// In frontend: provides shortcut to dashboard ("Dashboard") only for privileged roles.
+// In frontend: provides shortcut to dashboard ("Dashboard") or Partner Dashboard.
 const hasPortalSwitch = computed(() => {
-    return isOnDashboard.value || canAccessDashboard(userRole.value);
+    return (
+        isOnDashboard.value ||
+        canAccessDashboard(userRole.value) ||
+        canOpenPartner.value
+    );
 });
 </script>
 
@@ -64,6 +71,20 @@ const hasPortalSwitch = computed(() => {
                 >
                     <LayoutGrid class="size-4 opacity-75" />
                     <span>{{ $t('menu.dashboard') }}</span>
+                </Link>
+            </DropdownMenuItem>
+
+            <!-- From Frontend to Partner Dashboard (for station managers) -->
+            <DropdownMenuItem
+                v-else-if="!isOnDashboard && canOpenPartner"
+                as-child
+            >
+                <Link
+                    :href="partnerOverview()"
+                    class="flex w-full cursor-pointer items-center gap-2"
+                >
+                    <LayoutGrid class="size-4 opacity-75" />
+                    <span>{{ $t('partner.nav.dashboard') }}</span>
                 </Link>
             </DropdownMenuItem>
 

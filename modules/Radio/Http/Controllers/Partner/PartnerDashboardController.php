@@ -21,11 +21,22 @@ use Modules\Radio\Services\StationTeam;
 
 class PartnerDashboardController extends Controller
 {
+    public const ACTIVE_STATION_SESSION_KEY = 'partner.active_station_id';
+
     /**
      * Display the partner dashboard overview.
      */
     public function overview(Request $request): Response
     {
+        if ($request->filled('station')) {
+            $requestedId = $request->integer('station');
+            $requested = $request->user()->partnerStation($requestedId);
+
+            if ($requested !== null && $requested->id === $requestedId) {
+                $request->session()->put(self::ACTIVE_STATION_SESSION_KEY, $requested->id);
+            }
+        }
+
         $station = $this->resolveStation($request);
 
         $station->load(['metadataCache', 'activePromotions', 'galleryImages']);
@@ -370,11 +381,42 @@ class PartnerDashboardController extends Controller
     }
 
     /**
+     * Switch the active station stored in session for multi-station partners.
+     */
+    public function switchStation(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'station_id' => ['required', 'integer'],
+        ]);
+
+        $stationId = (int) $validated['station_id'];
+        $station = $request->user()->partnerStation($stationId);
+
+        if ($station === null || $station->id !== $stationId) {
+            abort(403, 'You do not have access to this station.');
+        }
+
+        $request->session()->put(self::ACTIVE_STATION_SESSION_KEY, $station->id);
+
+        return back();
+    }
+
+    /**
      * Resolve the station managed by the authenticated user.
      */
     protected function resolveStation(Request $request): RadioStation
     {
-        return $request->user()->partnerStation()
-            ?? abort(403, 'No station assigned to this account.');
+        $preferredId = $request->session()->get(self::ACTIVE_STATION_SESSION_KEY);
+        $station = $request->user()->partnerStation(is_numeric($preferredId) ? (int) $preferredId : null);
+
+        if ($station === null) {
+            abort(403, 'No station assigned to this account.');
+        }
+
+        if ($preferredId !== null && (int) $preferredId !== $station->id) {
+            $request->session()->put(self::ACTIVE_STATION_SESSION_KEY, $station->id);
+        }
+
+        return $station;
     }
 }
