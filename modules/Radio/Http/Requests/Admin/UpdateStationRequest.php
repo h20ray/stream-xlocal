@@ -6,6 +6,7 @@ use App\Models\RouteAlias;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Rules\ValidSocialLinkUrl;
 
 class UpdateStationRequest extends FormRequest
 {
@@ -75,6 +76,13 @@ class UpdateStationRequest extends FormRequest
         foreach (['supports_metadata', 'supports_history', 'supports_listeners', 'supports_artwork', 'supports_requests', 'is_premium', 'is_verified', 'is_network_parent', 'remove_logo', 'remove_banner', 'remove_cover', 'remove_pwa_icon'] as $boolField) {
             if ($this->has($boolField)) {
                 $merged[$boolField] = $this->boolean($boolField);
+            }
+        }
+
+        if ($this->has('social_links')) {
+            $socialLinks = $this->input('social_links');
+            if (is_string($socialLinks)) {
+                $merged['social_links'] = $socialLinks === '' ? [] : (json_decode($socialLinks, true) ?? []);
             }
         }
 
@@ -177,7 +185,12 @@ class UpdateStationRequest extends FormRequest
             'settings_json.title_effect' => ['nullable', 'string', Rule::in(['none', ...RadioStation::TITLE_EFFECTS])],
             'settings_json.title_effect_trigger' => ['nullable', 'string', 'in:hover,click,always'],
 
-            'social_links' => ['nullable'],
+            'social_links' => ['nullable', 'array'],
+            'social_links.*.id' => ['required', 'string', 'max:50'],
+            'social_links.*.icon' => ['required', 'string', 'max:50'],
+            'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+            'social_links.*.label' => ['required', 'string', 'max:100'],
+            'social_links.*.url' => ['required', 'string', 'max:2048', new ValidSocialLinkUrl],
         ];
     }
 }

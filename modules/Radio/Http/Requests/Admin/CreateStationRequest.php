@@ -5,6 +5,7 @@ namespace Modules\Radio\Http\Requests\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Radio\Models\RadioStation;
+use Modules\Radio\Rules\ValidSocialLinkUrl;
 
 class CreateStationRequest extends FormRequest
 {
@@ -138,7 +139,7 @@ class CreateStationRequest extends FormRequest
             'social_links.*.icon' => ['required', 'string', 'max:50'],
             'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
             'social_links.*.label' => ['required', 'string', 'max:100'],
-            'social_links.*.url' => ['required', 'url', 'max:2048'],
+            'social_links.*.url' => ['required', 'string', 'max:2048', new ValidSocialLinkUrl],
         ];
     }
 }

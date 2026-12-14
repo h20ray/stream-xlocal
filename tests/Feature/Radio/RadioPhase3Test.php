@@ -379,4 +379,100 @@ class RadioPhase3Test extends TestCase
             ->where('station.data.social_links', $socialLinks)
         );
     }
+
+    public function test_admin_can_update_social_links_with_extended_platforms_and_schemes(): void
+    {
+        $socialLinks = [
+            [
+                'id' => 'wa-1',
+                'icon' => 'whatsapp',
+                'color' => '#25D366',
+                'label' => 'WhatsApp',
+                'url' => 'https://wa.me/628112921016',
+            ],
+            [
+                'id' => 'tt-1',
+                'icon' => 'tiktok',
+                'color' => '#010101',
+                'label' => 'TikTok',
+                'url' => 'https://www.tiktok.com/@usmjayafmsemarang',
+            ],
+            [
+                'id' => 'gp-1',
+                'icon' => 'google-play',
+                'color' => '#01875F',
+                'label' => 'Aplikasi Streaming',
+                'url' => 'https://play.google.com/store/apps/details?id=com.usm.jaya',
+            ],
+            [
+                'id' => 'ph-1',
+                'icon' => 'phone',
+                'color' => '#16A34A',
+                'label' => 'Studio Phone',
+                'url' => 'tel:+628112921016',
+            ],
+            [
+                'id' => 'em-1',
+                'icon' => 'mail',
+                'color' => '#EA4335',
+                'label' => 'Email',
+                'url' => 'mailto:studio@usmjayafm.com',
+            ],
+        ];
+
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'USM Jaya FM',
+            'stream_url' => 'https://stream.tujuhcahaya.com/listen/radio_usm_jaya_semarang/radio.mp3',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_verified' => true,
+            'social_links' => $socialLinks,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $this->station->refresh();
+
+        $this->assertEquals($socialLinks, $this->station->social_links);
+    }
+
+    public function test_admin_cannot_save_unsafe_or_invalid_social_link_urls(): void
+    {
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'Prambors Updated',
+            'stream_url' => 'https://live.pramborsfm.com/stream',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_verified' => true,
+            'social_links' => [
+                [
+                    'id' => 'bad-1',
+                    'icon' => 'link',
+                    'color' => '#6B7280',
+                    'label' => 'XSS',
+                    'url' => 'javascript:alert(1)',
+                ],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors('social_links.0.url');
+    }
+
+    public function test_admin_can_clear_social_links_with_empty_array(): void
+    {
+        $response = $this->actingAs($this->admin)->put(route('admin.radio.stations.update', $this->station->id), [
+            'provider' => 'manual',
+            'name' => 'Prambors Updated',
+            'stream_url' => 'https://live.pramborsfm.com/stream',
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_verified' => true,
+            'social_links' => [],
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+    }
 }

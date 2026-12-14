@@ -11,6 +11,7 @@ import {
     health as radioHealth,
     refresh as radioRefresh,
 } from '@/routes/admin/radio';
+import type { SocialLink } from '@/types';
 
 export interface StationData {
     id: number;
@@ -43,7 +44,7 @@ export interface StationData {
     premium_ends_at?: string | null;
     verified_starts_at?: string | null;
     verified_ends_at?: string | null;
-    social_links?: Record<string, string> | null;
+    social_links?: SocialLink[] | Record<string, SocialLink> | null;
     custom_slug?: string | null;
     route_alias?: string | null;
     logo_url?: string;
@@ -105,7 +106,7 @@ export interface EditFormState {
     premium_ends_at: string;
     verified_starts_at: string;
     verified_ends_at: string;
-    social_links: Record<string, string>;
+    social_links: SocialLink[];
     seo_title: string;
     seo_description: string;
     primary_color: string;
@@ -208,7 +209,9 @@ export function useStationForm(station: { data: StationData }) {
             station.data.verified_starts_at,
         ),
         verified_ends_at: formatIsoToLocalDate(station.data.verified_ends_at),
-        social_links: station.data.social_links || {},
+        social_links: Array.isArray(station.data.social_links)
+            ? station.data.social_links
+            : Object.values(station.data.social_links ?? {}),
 
         seo_title: (station.data as any).seo_title || '',
         seo_description: (station.data as any).seo_description || '',

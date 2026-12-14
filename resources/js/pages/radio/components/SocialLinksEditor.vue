@@ -8,6 +8,7 @@ import {
     ChevronUp,
 } from '@lucide/vue';
 import { ref } from 'vue';
+import SocialLinkIcon from '@/components/SocialLinkIcon.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +19,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { getSocialIcon } from '@/lib/social';
+import {
+    SOCIAL_ICON_OPTIONS,
+    SOCIAL_PLATFORM_PRESETS,
+    detectSocialPlatform,
+} from '@/lib/social';
 import type { SocialLink } from '@/types';
 
 const props = defineProps<{
@@ -40,73 +45,10 @@ function isExpanded(id: string): boolean {
     return !!expandedIds.value[id];
 }
 
-// Standard platforms presets
-const platforms = [
-    {
-        value: 'facebook',
-        label: 'Facebook',
-        defaultColor: '#1877F2',
-        icon: 'facebook',
-    },
-    {
-        value: 'twitter',
-        label: 'X / Twitter',
-        defaultColor: '#000000',
-        icon: 'twitter',
-    },
-    {
-        value: 'instagram',
-        label: 'Instagram',
-        defaultColor: '#E1306C',
-        icon: 'instagram',
-    },
-    {
-        value: 'youtube',
-        label: 'YouTube',
-        defaultColor: '#FF0000',
-        icon: 'youtube',
-    },
-    {
-        value: 'tiktok',
-        label: 'TikTok',
-        defaultColor: '#010101',
-        icon: 'music',
-    },
-    {
-        value: 'discord',
-        label: 'Discord',
-        defaultColor: '#5865F2',
-        icon: 'message-square',
-    },
-    {
-        value: 'telegram',
-        label: 'Telegram',
-        defaultColor: '#26A5E4',
-        icon: 'send',
-    },
-    {
-        value: 'custom',
-        label: 'Custom Link',
-        defaultColor: '#6B7280',
-        icon: 'globe',
-    },
-];
-
-// Icons select list
-const iconOptions = [
-    { value: 'facebook', label: 'Facebook' },
-    { value: 'twitter', label: 'X / Twitter' },
-    { value: 'instagram', label: 'Instagram' },
-    { value: 'youtube', label: 'YouTube' },
-    { value: 'music', label: 'Music / TikTok' },
-    { value: 'message-square', label: 'Chat / Discord' },
-    { value: 'send', label: 'Send / Telegram' },
-    { value: 'globe', label: 'Globe / Website' },
-    { value: 'link', label: 'Link' },
-];
-
 function addLink() {
-    const defaultPlatform = platforms[7]; // Custom link
+    const defaultPlatform =
+        SOCIAL_PLATFORM_PRESETS.find((p) => p.value === 'custom') ??
+        SOCIAL_PLATFORM_PRESETS[SOCIAL_PLATFORM_PRESETS.length - 1];
     const newId = Math.random().toString(36).substring(2, 9);
     const newLink: SocialLink = {
         id: newId,
@@ -126,7 +68,7 @@ function removeLink(index: number) {
 }
 
 function onPlatformPresetSelect(index: number, val: string) {
-    const preset = platforms.find((p) => p.value === val);
+    const preset = SOCIAL_PLATFORM_PRESETS.find((p) => p.value === val);
 
     if (!preset) {
         return;
@@ -138,6 +80,29 @@ function onPlatformPresetSelect(index: number, val: string) {
         icon: preset.icon,
         color: preset.defaultColor,
         label: preset.value === 'custom' ? '' : preset.label,
+    };
+    emit('update:modelValue', list);
+}
+
+function onUrlChange(index: number, rawUrl: string) {
+    const list = [...props.modelValue];
+    const current = list[index];
+    const detected = detectSocialPlatform(rawUrl);
+    const isDefaultIcon = current.icon === 'link' || current.icon === 'globe';
+
+    list[index] = {
+        ...current,
+        url: rawUrl,
+        ...(detected && isDefaultIcon
+            ? {
+                  icon: detected.icon,
+                  color: detected.defaultColor,
+                  label:
+                      current.label.trim() === ''
+                          ? detected.label
+                          : current.label,
+              }
+            : {}),
     };
     emit('update:modelValue', list);
 }
@@ -279,74 +244,7 @@ function onDragEnd() {
                                 backgroundColor: link.color || '#6B7280',
                             }"
                         >
-                            <template v-if="link.icon === 'facebook'">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                    class="size-4"
-                                >
-                                    <path
-                                        d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
-                                    />
-                                </svg>
-                            </template>
-                            <template v-else-if="link.icon === 'twitter'">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                    class="size-4"
-                                >
-                                    <path
-                                        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-                                    />
-                                </svg>
-                            </template>
-                            <template v-else-if="link.icon === 'instagram'">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    class="size-4"
-                                >
-                                    <rect
-                                        width="20"
-                                        height="20"
-                                        x="2"
-                                        y="2"
-                                        rx="5"
-                                        ry="5"
-                                    />
-                                    <path
-                                        d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"
-                                    />
-                                    <line
-                                        x1="17.5"
-                                        x2="17.51"
-                                        y1="6.5"
-                                        y2="6.5"
-                                    />
-                                </svg>
-                            </template>
-                            <template v-else-if="link.icon === 'youtube'">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                    class="size-4"
-                                >
-                                    <path
-                                        d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.53 3.545 12 3.545 12 3.545s-7.53 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.017 0 12 0 12s0 3.983.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.858.507 9.388.507 9.388.507s7.53 0 9.388-.507a3.003 3.003 0 0 0 2.11-2.11C24 15.983 24 12 24 12s0-3.983-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-                                    />
-                                </svg>
-                            </template>
-                            <template v-else>
-                                <component
-                                    :is="getSocialIcon(link.icon)"
-                                    class="size-4"
-                                />
-                            </template>
+                            <SocialLinkIcon :icon="link.icon" class="size-4" />
                         </div>
 
                         <!-- Labels & Subtitle -->
@@ -445,7 +343,7 @@ function onDragEnd() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem
-                                        v-for="plat in platforms"
+                                        v-for="plat in SOCIAL_PLATFORM_PRESETS"
                                         :key="plat.value"
                                         :value="plat.value"
                                     >
@@ -485,7 +383,7 @@ function onDragEnd() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem
-                                        v-for="ico in iconOptions"
+                                        v-for="ico in SOCIAL_ICON_OPTIONS"
                                         :key="ico.value"
                                         :value="ico.value"
                                     >
@@ -575,7 +473,8 @@ function onDragEnd() {
                             >
                             <Input
                                 :model-value="link.url"
-                                type="url"
+                                type="text"
+                                inputmode="url"
                                 :placeholder="
                                     $t(
                                         'radio.stations.social_links_url_placeholder',
@@ -583,12 +482,7 @@ function onDragEnd() {
                                 "
                                 class="w-full bg-card"
                                 @update:model-value="
-                                    (val) =>
-                                        updateLinkField(
-                                            index,
-                                            'url',
-                                            String(val),
-                                        )
+                                    (val) => onUrlChange(index, String(val))
                                 "
                             />
                         </div>
