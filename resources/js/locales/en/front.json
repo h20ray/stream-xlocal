@@ -96,6 +96,7 @@
         "explore_title": "Explore",
         "genres_title": "Top Genres",
         "privacy": "Privacy Policy",
+        "station_copyright": "© {year} {station}. All rights reserved.",
         "tagline": "Live streaming radio directory for Indonesia.",
         "terms": "Terms of Service"
     },
