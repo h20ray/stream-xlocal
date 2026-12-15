@@ -35,20 +35,20 @@ const emit = defineEmits<{
 
 <template>
     <div
-        class="flex flex-col items-center gap-3 rounded-3xl border border-border/80 bg-gradient-to-r from-card/90 via-card/70 to-primary/5 p-3.5 shadow-xs sm:flex-row sm:justify-between"
+        class="sticky top-0 z-20 flex flex-col items-center gap-2.5 rounded-2xl border border-white/12 bg-gradient-to-r from-slate-950/95 via-card/95 to-teal-950/50 px-3.5 py-2.5 shadow-lg backdrop-blur-md sm:flex-row sm:justify-between"
     >
-        <div class="flex items-center gap-3.5">
+        <div class="flex items-center gap-3">
             <XPetStagePedestal
                 :skin="skin"
                 :hat="hat"
                 :emote="emote"
-                :size="80"
+                :size="64"
                 :rarity="previewItem?.rarity || 'common'"
                 :animated="true"
             />
             <div class="min-w-0 text-left">
                 <div
-                    class="flex items-center gap-1.5 text-[10px] font-black tracking-wider text-primary uppercase"
+                    class="flex items-center gap-1.5 text-[10px] font-black tracking-wider text-teal-400 uppercase"
                 >
                     <Eye class="size-3" />
                     <span>{{ $t('xpet.shop.try_on_title') }}</span>
@@ -77,9 +77,9 @@ const emit = defineEmits<{
                     </span>
                     <span
                         v-if="!previewItem.isOwned"
-                        class="inline-flex items-center gap-1 text-[11px] font-black text-foreground"
+                        class="inline-flex items-center gap-1 text-[11px] font-black text-amber-300"
                     >
-                        <Coins class="size-3 text-amber-500" />
+                        <Coins class="size-3 text-amber-400" />
                         {{ previewItem.price }}
                     </span>
                 </div>
@@ -91,7 +91,7 @@ const emit = defineEmits<{
                 type="button"
                 size="sm"
                 variant="ghost"
-                class="h-8 rounded-xl px-2.5 text-xs font-bold"
+                class="h-8 rounded-xl px-2.5 text-xs font-bold hover:bg-white/10"
                 @click="emit('reset')"
             >
                 <RotateCcw class="mr-1 size-3.5" />
@@ -101,7 +101,7 @@ const emit = defineEmits<{
                 v-if="!previewItem.isOwned"
                 type="button"
                 size="sm"
-                class="h-8 gap-1.5 rounded-xl px-3.5 text-xs font-extrabold"
+                class="h-8 gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 text-xs font-extrabold text-white shadow-[0_0_14px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-orange-400"
                 :disabled="
                     previewItem.isLocked ||
                     previewItem.isSoldOut ||

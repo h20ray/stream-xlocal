@@ -90,7 +90,7 @@ defineEmits<{
             >
                 <Button
                     type="button"
-                    class="h-9 gap-1.5 rounded-xl px-5 text-xs font-black shadow-sm"
+                    class="h-9 gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 px-5 text-xs font-black text-white shadow-[0_0_16px_rgba(20,184,166,0.3)] hover:from-teal-400 hover:to-emerald-400"
                     :disabled="isSaving"
                     @click="$emit('save')"
                 >

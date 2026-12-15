@@ -28,7 +28,7 @@ import { useXPetPhysics } from '@/composables/xpet/useXPetPhysics';
 import { useXPetRhythm } from '@/composables/xpet/useXPetRhythm';
 
 const PET_DOCK_SIZE = 100;
-const PAW_OVERLAP_PX = 6;
+const PAW_OVERLAP_PX = 4;
 
 const { t } = useI18n();
 const page = usePage();
@@ -79,7 +79,7 @@ const dockBottomPosition = computed(() => {
     const bottomPadding =
         (PET_DOCK_SIZE * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE;
 
-    return `${Math.round(activeHeight + elevation - bottomPadding + PAW_OVERLAP_PX)}px`;
+    return `${Math.round(activeHeight + elevation - bottomPadding - PAW_OVERLAP_PX)}px`;
 });
 
 const dailyProgressPercent = computed(() => {

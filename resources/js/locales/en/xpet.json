@@ -140,6 +140,7 @@
         "error_equip_failed": "Failed to equip this skin. Please try again.",
         "error_sell_failed": "Failed to sell the duplicate. Please try again.",
         "filter_all": "All",
+        "filter_owned": "Owned",
         "how_to_obtain": "How to Obtain",
         "locked": "Locked",
         "locked_hint": "Adopt this companion through Gacha or unlock via organic evolution milestones.",
@@ -156,7 +157,7 @@
         "rarity_rare": "Rare",
         "rarity_special": "Special",
         "rarity_uncommon": "Uncommon",
-        "search_placeholder": "Search skins by name...",
+        "search_placeholder": "Search Pet Dex...",
         "sell_duplicate_btn": "Sell for +{amount} Coins",
         "subtitle": "Discover and collect all 213 unique musical companion variations.",
         "title": "xPet Dex Gallery",
@@ -245,7 +246,7 @@
         "summon_again": "Summon Again ({cost})",
         "summon_cost": "Summon {count}x ({cost})",
         "tap_to_reveal": "Tap to open",
-        "unlock_at_stage": "Unlock at {stage} Stage",
+        "unlock_at_stage": "Evolve to {stage}",
         "upgrade_fakeout": "RARITY UPGRADE!"
     },
     "garden": {

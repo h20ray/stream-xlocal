@@ -22,6 +22,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: 'updated'): void;
+    (e: 'goToAdopt'): void;
 }>();
 
 const { updateOutfit, updateCustomBubble, rename } = useXPetShared();
@@ -299,6 +300,7 @@ onBeforeUnmount(() => {
                 :emote="draftEmote"
                 :name="draftName"
                 :honor-title="pet.honor_title"
+                :custom-bubble="draftBubble"
                 :rarity="draftSkinQuality"
                 :rarity-color="rarityColor"
                 :save-state="saveState"
@@ -319,6 +321,7 @@ onBeforeUnmount(() => {
                     :skins="unlockedSkinList"
                     :equipped-skin="draftSkin"
                     @update:model-value="selectOutfitField('skin', $event)"
+                    @go-to-adopt="emit('goToAdopt')"
                 />
 
                 <WardrobeHatsTab

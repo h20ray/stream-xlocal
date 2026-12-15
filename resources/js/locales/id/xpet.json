@@ -140,6 +140,7 @@
         "error_equip_failed": "Gagal memasang skin ini. Silakan coba lagi.",
         "error_sell_failed": "Gagal menjual duplikat. Silakan coba lagi.",
         "filter_all": "Semua",
+        "filter_owned": "Dimiliki",
         "how_to_obtain": "Cara Mendapatkan",
         "locked": "Terkunci",
         "locked_hint": "Adopsi pendamping ini melalui Gacha atau buka lewat tonggak evolusi organik.",
@@ -156,7 +157,7 @@
         "rarity_rare": "Langka",
         "rarity_special": "Spesial",
         "rarity_uncommon": "Tidak Biasa",
-        "search_placeholder": "Cari skin berdasarkan nama...",
+        "search_placeholder": "Cari di Pet Dex...",
         "sell_duplicate_btn": "Jual seharga +{amount} Koin",
         "subtitle": "Temukan dan kumpulkan semua 213 variasi pendamping musikal yang unik.",
         "title": "Galeri xPet Dex",
@@ -245,7 +246,7 @@
         "summon_again": "Panggil Lagi ({cost})",
         "summon_cost": "Panggil {count}x ({cost})",
         "tap_to_reveal": "Ketuk untuk membuka",
-        "unlock_at_stage": "Buka di Tahap {stage}",
+        "unlock_at_stage": "Evolusi ke {stage}",
         "upgrade_fakeout": "UPGRADE KELANGKAAN!"
     },
     "garden": {

@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: 'update:modelValue', skin: string): void;
+    (e: 'goToAdopt'): void;
 }>();
 
 const searchQuery = ref('');
@@ -168,6 +169,30 @@ const filteredSkins = computed(() => {
                     }"
                 >
                     {{ $t(`xpet.dex.rarity_${s.rarity || 'common'}`) }}
+                </span>
+            </button>
+
+            <!-- Adopt More CTA when collection is small -->
+            <button
+                v-if="
+                    skins.length <= 2 && filterRarity === 'all' && !searchQuery
+                "
+                type="button"
+                class="group flex flex-col items-center justify-center rounded-2xl border border-dashed border-amber-400/35 bg-amber-500/[0.06] p-2.5 text-center transition-all hover:border-amber-400/60 hover:bg-amber-500/10"
+                @click="emit('goToAdopt')"
+            >
+                <div
+                    class="my-1 flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 transition-transform group-hover:scale-110"
+                >
+                    <Sparkles class="size-6" />
+                </div>
+                <span class="mt-1 text-xs font-extrabold text-amber-300">
+                    {{ $t('xpet.modal.tab_gacha') }}
+                </span>
+                <span
+                    class="mt-0.5 text-[10px] font-semibold text-muted-foreground"
+                >
+                    +
                 </span>
             </button>
         </div>

@@ -32,6 +32,7 @@ const { playEquip, playCoin } = useXPetSfx();
 
 const searchQuery = ref('');
 const selectedRarity = ref<string>('all');
+const ownedOnly = ref(false);
 const selectedSkin = ref<XPetSkin | null>(null);
 const showDetail = ref(false);
 const isEquipping = ref(false);
@@ -94,25 +95,50 @@ const rarityProgressList = computed(() =>
     }).filter((item) => item.total > 0),
 );
 
+const dexNumberMap = computed(() => {
+    const map: Record<string, string> = {};
+    skins.value.forEach((s, index) => {
+        map[s.name] = `#${String(index + 1).padStart(3, '0')}`;
+    });
+
+    return map;
+});
+
+const visibleRarityFilters = computed(() => [
+    'all',
+    ...rarityProgressList.value.map((item) => item.tier),
+]);
+
 const filteredSkins = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     const r = selectedRarity.value.toLowerCase();
 
-    return skins.value.filter((s) => {
-        if (r !== 'all' && (s.rarity || 'common').toLowerCase() !== r) {
-            return false;
-        }
+    return skins.value
+        .filter((s) => {
+            if (ownedOnly.value && !unlockedSet.value.has(s.name)) {
+                return false;
+            }
 
-        if (!q) {
-            return true;
-        }
+            if (r !== 'all' && (s.rarity || 'common').toLowerCase() !== r) {
+                return false;
+            }
 
-        return (
-            unlockedSet.value.has(s.name) &&
-            (s.displayName?.toLowerCase().includes(q) ||
-                s.name.toLowerCase().includes(q))
-        );
-    });
+            if (!q) {
+                return true;
+            }
+
+            return (
+                unlockedSet.value.has(s.name) &&
+                (s.displayName?.toLowerCase().includes(q) ||
+                    s.name.toLowerCase().includes(q))
+            );
+        })
+        .sort((a, b) => {
+            const aOwned = unlockedSet.value.has(a.name) ? 1 : 0;
+            const bOwned = unlockedSet.value.has(b.name) ? 1 : 0;
+
+            return bOwned - aOwned;
+        });
 });
 
 function toggleRarityFilter(tier: string) {
@@ -216,14 +242,27 @@ async function handleSellDuplicate(payload: {
 
             <div class="flex flex-wrap items-center gap-1">
                 <button
-                    v-for="tier in ['all', ...QUALITY_ORDER]"
+                    type="button"
+                    :aria-pressed="ownedOnly"
+                    class="rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all"
+                    :class="
+                        ownedOnly
+                            ? 'border-teal-400/50 bg-teal-500/20 text-teal-300 shadow-xs'
+                            : 'border-white/10 bg-muted/40 text-muted-foreground hover:text-foreground'
+                    "
+                    @click="ownedOnly = !ownedOnly"
+                >
+                    {{ $t('xpet.dex.filter_owned') }}
+                </button>
+                <button
+                    v-for="tier in visibleRarityFilters"
                     :key="tier"
                     type="button"
                     :aria-pressed="selectedRarity === tier"
                     class="rounded-xl px-2.5 py-1 text-[11px] font-bold capitalize transition-all"
                     :class="
                         selectedRarity === tier
-                            ? 'bg-primary text-primary-foreground shadow-xs'
+                            ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-xs'
                             : 'bg-muted/40 text-muted-foreground hover:text-foreground'
                     "
                     @click="selectedRarity = tier"
@@ -257,19 +296,27 @@ async function handleSellDuplicate(payload: {
                     v-for="s in filteredSkins"
                     :key="s.name"
                     type="button"
-                    class="group relative flex flex-col items-center justify-between overflow-hidden rounded-2xl border bg-card/45 p-2.5 text-center transition-all hover:-translate-y-0.5 hover:bg-card/85"
-                    :class="{
-                        'border-primary ring-2 ring-primary/35':
-                            equippedSkin === s.name,
-                    }"
+                    class="group relative flex flex-col items-center justify-between overflow-hidden rounded-2xl border p-2.5 text-center transition-all hover:-translate-y-0.5"
+                    :class="[
+                        equippedSkin === s.name
+                            ? 'border-teal-400 bg-teal-500/15 ring-2 ring-teal-400/40'
+                            : unlockedSet.has(s.name)
+                              ? 'bg-card/75 hover:bg-card'
+                              : 'bg-slate-900/75 hover:bg-slate-900/95',
+                    ]"
                     :style="{
                         borderColor:
                             equippedSkin === s.name
                                 ? undefined
-                                : `${QUALITY_COLORS[(s.rarity || 'common').toLowerCase()] || '#0D9488'}${unlockedSet.has(s.name) ? '55' : '35'}`,
+                                : `color-mix(in srgb, ${QUALITY_COLORS[(s.rarity || 'common').toLowerCase()] || '#0D9488'} ${unlockedSet.has(s.name) ? '45%' : '26%'}, transparent)`,
                     }"
                     @click="openDetail(s)"
                 >
+                    <span
+                        class="absolute top-1.5 left-1.5 font-mono text-[8px] font-bold text-muted-foreground/75"
+                    >
+                        {{ dexNumberMap[s.name] }}
+                    </span>
                     <div
                         v-if="duplicatesMap[s.name]"
                         class="absolute top-1 right-1 z-10 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] leading-none font-extrabold text-white shadow-xs"
@@ -278,14 +325,14 @@ async function handleSellDuplicate(payload: {
                     </div>
                     <div
                         v-else-if="equippedSkin === s.name"
-                        class="absolute top-1 right-1 z-10 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs"
+                        class="absolute top-1 right-1 z-10 flex size-4 items-center justify-center rounded-full bg-teal-500 text-white shadow-xs"
                     >
                         <Check class="size-2.5" />
                     </div>
 
                     <!-- Silhouette vs Live Avatar -->
                     <div
-                        class="relative my-1 flex size-12 items-center justify-center"
+                        class="relative mt-2 mb-1 flex size-12 items-center justify-center"
                     >
                         <img
                             :src="`/images/xpet/skins/${s.name}/left.png`"
@@ -293,7 +340,9 @@ async function handleSellDuplicate(payload: {
                             :style="
                                 unlockedSet.has(s.name)
                                     ? undefined
-                                    : { filter: 'brightness(0) opacity(0.35)' }
+                                    : {
+                                          filter: 'brightness(0) invert(1) opacity(0.16)',
+                                      }
                             "
                             alt=""
                             loading="lazy"
@@ -303,7 +352,7 @@ async function handleSellDuplicate(payload: {
                             class="pointer-events-none absolute inset-0 flex items-center justify-center"
                         >
                             <span
-                                class="flex size-5 items-center justify-center rounded-full bg-background/70 text-[10px] font-black text-muted-foreground shadow-2xs backdrop-blur-xs motion-safe:animate-pulse"
+                                class="flex size-5 items-center justify-center rounded-full bg-slate-950/75 text-[10px] font-black text-zinc-300 shadow-2xs ring-1 ring-white/10 backdrop-blur-xs"
                             >
                                 <HelpCircle class="size-3.5" />
                             </span>

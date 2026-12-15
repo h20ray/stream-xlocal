@@ -90,7 +90,7 @@ const TABS: { id: HubTab; icon: typeof Shirt; labelKey: string }[] = [
 <template>
     <Dialog :open="open" @update:open="(val) => $emit('update:open', val)">
         <DialogContent
-            class="flex h-[90dvh] max-h-[800px] w-[96vw] flex-col gap-0 overflow-hidden rounded-3xl border-border bg-card p-0 shadow-2xl sm:w-[92vw] sm:max-w-4xl md:max-w-5xl lg:max-w-5xl"
+            class="flex h-[88dvh] max-h-[760px] w-[96vw] flex-col gap-0 overflow-hidden rounded-3xl border border-white/15 bg-card/95 p-0 shadow-[0_24px_80px_rgba(0,0,0,0.65),0_0_40px_rgba(20,184,166,0.08)] backdrop-blur-xl sm:w-[92vw] sm:max-w-4xl md:max-w-5xl lg:max-w-5xl"
         >
             <XPetModalHeader :pet="pet" />
 
@@ -99,11 +99,11 @@ const TABS: { id: HubTab; icon: typeof Shirt; labelKey: string }[] = [
 
             <!-- Responsive Game Navigation Tabs -->
             <div
-                class="shrink-0 border-b border-border bg-muted/30 px-3 py-1.5 sm:px-6"
+                class="shrink-0 border-b border-white/10 bg-muted/25 px-3 py-2 sm:px-6"
             >
                 <div
                     role="tablist"
-                    class="thin-scrolling no-scrollbar flex items-center justify-start gap-1.5 overflow-x-auto"
+                    class="thin-scrolling no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-background/50 p-1"
                 >
                     <button
                         v-for="tab in TABS"
@@ -113,11 +113,11 @@ const TABS: { id: HubTab; icon: typeof Shirt; labelKey: string }[] = [
                         role="tab"
                         :aria-selected="activeMainTab === tab.id"
                         :aria-controls="`xpet-tabpanel-${tab.id}`"
-                        class="relative flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="relative flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap transition-all duration-200"
                         :class="
                             activeMainTab === tab.id
-                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'
+                                ? 'bg-gradient-to-r from-teal-500/90 to-emerald-500/90 text-white shadow-[0_0_14px_rgba(20,184,166,0.35)] ring-1 ring-teal-300/40'
+                                : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
                         "
                         @click="activeMainTab = tab.id"
                     >
@@ -154,6 +154,7 @@ const TABS: { id: HubTab; icon: typeof Shirt; labelKey: string }[] = [
                     :pet="pet"
                     class="flex-1"
                     @updated="handleRefresh"
+                    @go-to-adopt="activeMainTab = 'gacha'"
                 />
                 <XPetGacha
                     v-else-if="activeMainTab === 'gacha'"

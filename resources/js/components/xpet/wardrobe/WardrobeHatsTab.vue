@@ -60,13 +60,6 @@ const filteredAccessories = computed(() => {
                 "
                 @click="emit('update:modelValue', null)"
             >
-                <span
-                    v-if="equippedHat === null"
-                    class="py-0.2 absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-md bg-emerald-500/20 px-1 text-[8px] font-black text-emerald-500 shadow-2xs"
-                >
-                    <Check class="size-2.5" />
-                    {{ $t('xpet.wardrobe.equipped_badge') }}
-                </span>
                 <div
                     class="flex size-12 items-center justify-center rounded-xl bg-muted/40 text-muted-foreground transition-transform group-hover:scale-110"
                 >

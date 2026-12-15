@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useSlots } from 'vue';
 import {
     QUALITY_COLORS,
     SPRITE_BASELINE_OFFSET,
@@ -7,6 +7,8 @@ import {
 } from '@/components/xpet/data/constants';
 import XPet from '@/components/xpet/XPet.vue';
 import type { XPetPopupVariant } from '@/composables/xpet/useXPetParticles';
+
+const slots = useSlots();
 
 const props = withDefaults(
     defineProps<{
@@ -53,9 +55,13 @@ const activeColor = computed(() => {
 
 const pedestalOverlapPx = computed(() => {
     return Math.round(
-        (props.size * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE + 4,
+        (props.size * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE,
     );
 });
+
+const hasNameplate = computed(() =>
+    Boolean(props.label || props.sublabel || slots.pedestal),
+);
 
 const pedestalWidthPx = computed(() => {
     return Math.max(150, Math.round(props.size * 1.32));
@@ -111,39 +117,42 @@ defineExpose({
             />
         </div>
 
-        <!-- Attached Pedestal Base (z-10) -->
+        <!-- Glowing Neon Floor Pad Directly Under Paws (z-10) -->
         <div
-            class="relative z-10 flex flex-col items-center justify-center rounded-2xl border px-4 py-2 text-center shadow-md backdrop-blur-xs transition-colors duration-300"
+            class="pointer-events-none relative z-10 h-5 rounded-[100%] border transition-colors duration-300"
+            :style="{
+                width: `${Math.round(size * 0.92)}px`,
+                borderColor: `color-mix(in srgb, ${activeColor} 45%, transparent)`,
+                background: `radial-gradient(ellipse at center, color-mix(in srgb, ${activeColor} 28%, transparent) 0%, color-mix(in srgb, ${activeColor} 8%, transparent) 62%, transparent 100%)`,
+                boxShadow: `0 0 18px color-mix(in srgb, ${activeColor} 28%, transparent)`,
+            }"
+        />
+
+        <!-- Optional Nameplate Pill Cleanly Below Floor Pad -->
+        <div
+            v-if="hasNameplate"
+            class="relative z-10 mt-2.5 flex flex-col items-center justify-center rounded-2xl border px-4 py-1.5 text-center shadow-md backdrop-blur-md transition-colors duration-300"
             :style="{
                 width: `${pedestalWidthPx}px`,
                 maxWidth: '94%',
-                borderColor: `color-mix(in srgb, ${activeColor} 27%, transparent)`,
-                backgroundColor: `color-mix(in srgb, ${activeColor} 9%, transparent)`,
+                borderColor: `color-mix(in srgb, ${activeColor} 32%, transparent)`,
+                backgroundColor: `color-mix(in srgb, ${activeColor} 10%, rgba(9, 9, 11, 0.72))`,
             }"
         >
             <slot name="pedestal">
-                <template v-if="label || sublabel">
-                    <h4
-                        v-if="label"
-                        class="max-w-full truncate text-sm font-black tracking-tight"
-                        :style="{ color: activeColor }"
-                    >
-                        {{ label }}
-                    </h4>
-                    <p
-                        v-if="sublabel"
-                        class="mt-0.5 max-w-full truncate text-[11px] font-bold text-muted-foreground"
-                    >
-                        {{ sublabel }}
-                    </p>
-                </template>
-                <div
-                    v-else
-                    class="h-2.5 w-3/4 rounded-full opacity-50"
-                    :style="{
-                        background: `radial-gradient(ellipse at center, color-mix(in srgb, ${activeColor} 40%, transparent) 0%, transparent 72%)`,
-                    }"
-                />
+                <h4
+                    v-if="label"
+                    class="max-w-full truncate text-sm font-black tracking-tight"
+                    :style="{ color: activeColor }"
+                >
+                    {{ label }}
+                </h4>
+                <p
+                    v-if="sublabel"
+                    class="mt-0.5 max-w-full truncate text-[11px] font-bold text-muted-foreground"
+                >
+                    {{ sublabel }}
+                </p>
             </slot>
         </div>
     </div>

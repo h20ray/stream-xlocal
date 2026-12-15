@@ -29,7 +29,7 @@ const ringDashOffset = computed(
     <button
         v-if="isAuthenticated && needsHatch && !isContextMenuOpen"
         type="button"
-        class="absolute -top-4 z-[35] flex items-center gap-1 rounded-full border border-amber-400/70 bg-amber-500/95 px-2.5 py-0.5 text-[10px] font-black text-white shadow-md motion-safe:animate-bounce"
+        class="absolute top-1 z-[35] flex items-center gap-1 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[10px] font-black text-white shadow-[0_0_14px_rgba(245,158,11,0.45)] motion-safe:animate-bounce"
         @pointerdown.stop
         @click.stop="emit('openHatch')"
     >
@@ -41,21 +41,12 @@ const ringDashOffset = computed(
         v-else-if="isAuthenticated && petData && !isContextMenuOpen"
         type="button"
         :aria-label="$t('xpet.dock.open_hub_aria')"
-        class="absolute -top-4 z-[35] flex items-center gap-1.5 rounded-full border border-primary/35 bg-card/90 py-0.5 pr-2 pl-1 text-[10px] font-bold text-foreground shadow-sm backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95"
+        class="group absolute top-1 z-[35] flex items-center gap-1.5 rounded-full border border-teal-400/35 bg-zinc-950/85 py-0.5 pr-2 pl-1 text-[10px] font-bold text-zinc-100 shadow-[0_4px_14px_rgba(0,0,0,0.45),0_0_12px_rgba(20,184,166,0.18)] backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-teal-400/60 hover:shadow-[0_4px_18px_rgba(20,184,166,0.3)] active:scale-95"
         @pointerdown.stop
         @click.stop="emit('openHub')"
     >
-        <span class="relative flex size-5 items-center justify-center">
-            <svg class="size-5 -rotate-90" viewBox="0 0 20 20">
-                <circle
-                    cx="10"
-                    cy="10"
-                    :r="RING_RADIUS"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    class="text-muted-foreground/25"
-                />
+        <span class="relative flex size-4 items-center justify-center">
+            <svg class="size-4 -rotate-90" viewBox="0 0 20 20">
                 <circle
                     cx="10"
                     cy="10"
@@ -63,16 +54,29 @@ const ringDashOffset = computed(
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2.2"
+                    class="text-white/15"
+                />
+                <circle
+                    cx="10"
+                    cy="10"
+                    :r="RING_RADIUS"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
                     stroke-linecap="round"
-                    class="text-primary transition-all duration-500"
+                    class="text-teal-400 transition-all duration-500"
                     :stroke-dasharray="RING_CIRCUMFERENCE"
                     :stroke-dashoffset="ringDashOffset"
                 />
             </svg>
-            <Sparkles class="absolute size-2.5 text-primary" />
+            <Sparkles class="absolute size-2 text-teal-300" />
         </span>
-        <span class="max-w-[68px] truncate">{{ petData.pet_name }}</span>
-        <span class="text-[9px] font-extrabold text-primary">
+        <span class="max-w-[68px] truncate font-extrabold tracking-tight">{{
+            petData.pet_name
+        }}</span>
+        <span
+            class="rounded-full bg-teal-400/15 px-1.5 py-px text-[9px] font-black text-teal-300 ring-1 ring-teal-400/30"
+        >
             {{
                 $t('xpet.dock.level_short', {
                     level: petData.level,
@@ -87,7 +91,7 @@ const ringDashOffset = computed(
                 class="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-80 motion-safe:animate-ping"
             />
             <span
-                class="relative inline-flex size-2 rounded-full bg-amber-500"
+                class="relative inline-flex size-2 rounded-full bg-amber-400"
             />
         </span>
     </button>

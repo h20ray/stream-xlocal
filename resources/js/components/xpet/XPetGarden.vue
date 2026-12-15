@@ -177,9 +177,9 @@ onBeforeUnmount(() => {
             {{ errorMessage }}
         </div>
 
-        <!-- Ambient Garden Arena -->
+        <!-- Ambient Garden Arena (Cozy Neon Lo-Fi Night Lounge) -->
         <div
-            class="relative overflow-hidden rounded-3xl border border-emerald-500/25 p-4 shadow-xs sm:p-6"
+            class="relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-slate-950 p-4 shadow-[inset_0_0_60px_rgba(16,185,129,0.08)] sm:p-6"
         >
             <div
                 class="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35 dark:hidden"
@@ -188,13 +188,33 @@ onBeforeUnmount(() => {
                 "
             />
             <div
-                class="pointer-events-none absolute inset-0 hidden bg-cover bg-center opacity-30 dark:block"
+                class="pointer-events-none absolute inset-0 hidden bg-cover bg-center opacity-25 dark:block"
                 style="
                     background-image: url('/images/xpet/sprites/BG_Dark_Green.d2dd8e3c.jpg');
                 "
             />
+            <!-- Moonlit Sky + Meadow Horizon Glow -->
             <div
-                class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-200/35 via-emerald-100/20 to-emerald-500/20 dark:from-slate-900/60 dark:via-emerald-950/35 dark:to-emerald-900/45"
+                class="pointer-events-none absolute inset-0 bg-gradient-to-b from-indigo-950/75 via-slate-950/45 to-emerald-950/65"
+            />
+            <div
+                class="pointer-events-none absolute -top-12 right-10 size-36 rounded-full bg-teal-400/12 blur-3xl"
+            />
+            <div
+                class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-emerald-950/70 to-transparent"
+            />
+            <!-- Twinkling Stars & Fireflies -->
+            <span
+                class="pointer-events-none absolute top-6 left-12 size-1 rounded-full bg-amber-200/80 motion-safe:animate-pulse"
+            />
+            <span
+                class="pointer-events-none absolute top-14 left-1/3 size-1.5 rounded-full bg-teal-200/70 motion-safe:animate-pulse"
+            />
+            <span
+                class="pointer-events-none absolute top-8 right-1/4 size-1 rounded-full bg-white/75 motion-safe:animate-pulse"
+            />
+            <span
+                class="pointer-events-none absolute bottom-16 left-1/4 size-1.5 rounded-full bg-emerald-300/60 blur-[1px] motion-safe:animate-ping"
             />
 
             <div
@@ -240,16 +260,17 @@ onBeforeUnmount(() => {
                 </Button>
             </div>
 
-            <!-- Active Garden Grid -->
+            <!-- Active Garden Grid (Organic Staggered Lounge Spots) -->
             <div v-else-if="!errorMessage" class="relative z-10 space-y-4">
                 <div
-                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    class="grid grid-cols-1 gap-5 pb-3 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <button
-                        v-for="gp in gardenPets"
+                        v-for="(gp, index) in gardenPets"
                         :key="gp.id"
                         type="button"
-                        class="group relative flex flex-col items-center justify-center rounded-3xl p-3 text-center transition-transform duration-200 hover:-translate-y-1 active:scale-95"
+                        class="group relative flex flex-col items-center justify-center rounded-3xl p-3 text-center transition-transform duration-200 hover:-translate-y-1.5 active:scale-95"
+                        :class="index % 2 === 1 ? 'sm:translate-y-3' : ''"
                         @click="handleCheerPet(gp.id)"
                     >
                         <!-- Speech Bubble Reaction -->

@@ -10,6 +10,7 @@ withDefaults(
         emote?: string | null;
         name?: string;
         honorTitle?: string | null;
+        customBubble?: string | null;
         rarity?: string;
         rarityColor?: string;
         saveState?: 'idle' | 'saving' | 'saved';
@@ -22,6 +23,7 @@ withDefaults(
         emote: null,
         name: 'xPet',
         honorTitle: null,
+        customBubble: null,
         rarity: 'common',
         rarityColor: '#0D9488',
         saveState: 'idle',
@@ -37,8 +39,15 @@ const emit = defineEmits<{
 
 <template>
     <div
-        class="sticky top-0 z-20 flex flex-col gap-3 rounded-3xl border border-border/80 bg-card/95 p-3 shadow-xs backdrop-blur-md md:col-span-5 md:self-start md:bg-card/60 md:p-5 md:backdrop-blur-none"
+        class="sticky top-0 z-20 flex flex-col gap-3 overflow-hidden rounded-3xl border border-white/12 bg-gradient-to-b from-slate-950/90 via-card/90 to-slate-950/85 p-3 shadow-[0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-md md:col-span-5 md:self-start md:p-5"
     >
+        <!-- Ambient Night Stage Stars -->
+        <div
+            class="pointer-events-none absolute inset-0 opacity-35"
+            :style="{
+                background: `radial-gradient(circle at 50% 42%, color-mix(in srgb, ${rarityColor} 22%, transparent) 0%, transparent 65%)`,
+            }"
+        />
         <div class="flex w-full items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span
@@ -125,8 +134,19 @@ const emit = defineEmits<{
 
         <!-- Desktop Full Fitting Stage (>=md) -->
         <div
-            class="relative my-3 hidden w-full flex-col items-center justify-center md:flex"
+            class="relative my-2 hidden w-full flex-col items-center justify-center md:flex"
         >
+            <!-- Live Speech Bubble Preview -->
+            <div
+                v-if="customBubble && customBubble.trim().length > 0"
+                class="relative z-30 mb-1 max-w-[220px] rounded-2xl border border-white/15 bg-zinc-900/90 px-3 py-1.5 text-center text-[11px] font-bold text-zinc-100 shadow-lg backdrop-blur-md"
+            >
+                <span class="line-clamp-2">{{ customBubble }}</span>
+                <span
+                    class="absolute -bottom-1.5 left-1/2 size-2.5 -translate-x-1/2 rotate-45 border-r border-b border-white/15 bg-zinc-900/90"
+                />
+            </div>
+
             <div
                 class="relative z-10 flex flex-col items-center transition-transform duration-300"
                 :class="bouncing ? 'scale-105' : 'scale-100'"
@@ -149,10 +169,10 @@ const emit = defineEmits<{
                 type="button"
                 size="sm"
                 variant="secondary"
-                class="mt-4 h-8.5 w-full max-w-[210px] gap-1.5 rounded-2xl text-xs font-extrabold transition-transform active:scale-95"
+                class="mt-4 h-9 w-full max-w-[220px] gap-1.5 rounded-2xl border border-teal-400/30 bg-teal-500/15 text-xs font-extrabold text-teal-200 shadow-sm transition-all hover:border-teal-400/50 hover:bg-teal-500/25 active:scale-95"
                 @click="emit('randomize')"
             >
-                <Shuffle class="size-3.5 text-primary" />
+                <Shuffle class="size-3.5 text-teal-300" />
                 <span>{{ $t('xpet.wardrobe.surprise_me') }}</span>
             </Button>
         </div>

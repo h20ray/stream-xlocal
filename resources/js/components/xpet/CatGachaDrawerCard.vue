@@ -117,30 +117,38 @@ function toggleOdds(event: MouseEvent) {
 
 <template>
     <div
-        class="group relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xs transition-all duration-200 select-none"
+        class="group relative flex w-full flex-col overflow-hidden rounded-3xl border shadow-sm transition-all duration-200 select-none"
         :class="[
             isUnlocked
-                ? 'bg-card/75 hover:-translate-y-1 hover:border-foreground/20 hover:bg-card hover:shadow-lg active:scale-[0.98]'
-                : 'border-dashed border-border/60 bg-muted/20 opacity-70',
+                ? 'bg-gradient-to-b from-card/95 to-slate-950/90 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98]'
+                : 'border-white/10 bg-slate-950/60 opacity-85',
         ]"
         :style="{
-            borderColor: isUnlocked ? `${tier.color}55` : undefined,
-            backgroundColor: isUnlocked ? `${tier.color}0d` : undefined,
+            borderColor: isUnlocked
+                ? `color-mix(in srgb, ${tier.color} 42%, transparent)`
+                : `color-mix(in srgb, ${tier.color} 20%, transparent)`,
+            boxShadow: isUnlocked
+                ? `0 8px 24px color-mix(in srgb, ${tier.color} 12%, transparent)`
+                : undefined,
         }"
         @keydown.escape="showOdds = false"
     >
         <!-- Ambient Color Radial Aura -->
         <div
-            v-if="isUnlocked"
-            class="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full opacity-20 blur-xl transition-all group-hover:scale-150"
+            class="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full blur-2xl transition-all"
+            :class="
+                isUnlocked
+                    ? 'opacity-25 group-hover:scale-150 group-hover:opacity-35'
+                    : 'opacity-10'
+            "
             :style="{ backgroundColor: tier.color }"
         />
 
-        <!-- Info Button (Sibling outside main card button to avoid nested interactive elements) -->
+        <!-- Info Button (Available for both unlocked & locked tiers) -->
         <button
-            v-if="isUnlocked && formattedOdds.length > 0"
+            v-if="formattedOdds.length > 0"
             type="button"
-            class="absolute top-3.5 right-3.5 z-20 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-background/80 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+            class="absolute top-3 right-3 z-20 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-background/85 text-muted-foreground transition-colors hover:border-white/35 hover:text-foreground"
             :aria-label="$t('xpet.gacha.odds_title')"
             :aria-expanded="showOdds"
             :title="$t('xpet.gacha.odds_title')"
@@ -309,25 +317,34 @@ function toggleOdds(event: MouseEvent) {
                 </div>
             </div>
 
-            <!-- Bottom: Price Bar (Unlocked) OR Locked Rarity Label -->
+            <!-- Bottom: Price Bar (Always visible, dimmed when locked) -->
             <div
-                v-if="isUnlocked"
-                class="relative z-10 flex w-full items-center justify-between border-t border-border/40 pt-2 text-xs"
+                class="relative z-10 flex w-full items-center justify-between border-t border-white/10 pt-2.5 text-xs"
             >
-                <span class="text-[11px] font-semibold text-muted-foreground">
+                <span class="text-[10px] font-bold text-muted-foreground">
                     <span
                         v-if="isOnSale"
-                        class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-px text-[9px] font-black tracking-wider text-emerald-600 uppercase dark:text-emerald-400"
+                        class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-px text-[9px] font-black tracking-wider text-emerald-400 uppercase"
                     >
                         {{ $t('xpet.gacha.sale_tag') }}
                     </span>
-                    <span v-else>{{ $t('xpet.gacha.cost_label') }}</span>
+                    <span v-else-if="isUnlocked">{{
+                        $t('xpet.gacha.cost_label')
+                    }}</span>
+                    <span
+                        v-else
+                        class="uppercase"
+                        :style="{ color: tier.color }"
+                        >{{ $t(tier.labelKey) }}</span
+                    >
                 </span>
 
                 <div
-                    class="flex items-center gap-1 font-black"
+                    class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-black"
                     :class="
-                        canAfford ? 'text-foreground' : 'text-muted-foreground'
+                        isUnlocked && canAfford
+                            ? 'border-amber-400/40 bg-amber-500/15 text-amber-300'
+                            : 'border-white/10 bg-white/5 text-muted-foreground'
                     "
                 >
                     <span
@@ -336,16 +353,9 @@ function toggleOdds(event: MouseEvent) {
                     >
                         {{ basePrice }}
                     </span>
-                    <Coins class="size-3.5 text-amber-500" />
+                    <Coins class="size-3 text-amber-400" />
                     <span class="tabular-nums">{{ price }}</span>
                 </div>
-            </div>
-
-            <div
-                v-else
-                class="relative z-10 flex w-full items-center justify-center border-t border-border/30 pt-2 text-[10px] font-bold text-muted-foreground"
-            >
-                {{ $t(tier.labelKey) }}
             </div>
         </button>
     </div>

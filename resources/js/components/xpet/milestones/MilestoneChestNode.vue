@@ -18,13 +18,13 @@ const emit = defineEmits<{
 <template>
     <button
         type="button"
-        class="group flex items-center justify-between gap-2 rounded-2xl border px-2.5 py-1.5 text-left transition-all duration-200"
+        class="group flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1 text-left backdrop-blur-sm transition-all duration-200"
         :class="[
             milestone.can_claim
-                ? 'cursor-pointer border-amber-400/80 bg-gradient-to-r from-amber-500/20 via-amber-400/15 to-emerald-500/15 shadow-md ring-2 ring-amber-400/35 hover:-translate-y-0.5 hover:shadow-lg active:scale-95'
+                ? 'cursor-pointer border-amber-400/80 bg-gradient-to-r from-amber-500/25 via-amber-400/15 to-emerald-500/15 shadow-[0_0_16px_rgba(245,158,11,0.28)] ring-1 ring-amber-400/40 hover:-translate-y-0.5 active:scale-95'
                 : milestone.is_claimed
-                  ? 'cursor-default border-emerald-500/30 bg-emerald-500/10'
-                  : 'cursor-default border-border/70 bg-card/85 opacity-85',
+                  ? 'cursor-default border-emerald-500/35 bg-emerald-500/10'
+                  : 'cursor-default border-white/10 bg-card/85 hover:border-white/20',
         ]"
         :disabled="!milestone.can_claim || isAnyClaiming"
         @click="emit('claim', milestone)"
@@ -32,13 +32,13 @@ const emit = defineEmits<{
         <div class="flex min-w-0 items-center gap-2">
             <!-- Chest Status Icon -->
             <div
-                class="flex size-7 shrink-0 items-center justify-center rounded-xl transition-transform"
+                class="flex size-6 shrink-0 items-center justify-center rounded-lg transition-transform"
                 :class="[
                     milestone.can_claim
-                        ? 'bg-amber-500 text-white shadow-sm motion-safe:animate-bounce'
+                        ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm motion-safe:animate-bounce'
                         : milestone.is_claimed
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-muted text-muted-foreground',
+                          ? 'bg-emerald-500/20 text-emerald-400'
+                          : 'bg-white/5 text-muted-foreground ring-1 ring-white/10',
                 ]"
             >
                 <CheckCircle2 v-if="milestone.is_claimed" class="size-4" />

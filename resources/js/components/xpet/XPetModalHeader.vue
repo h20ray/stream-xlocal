@@ -17,6 +17,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { QUALITY_COLORS } from '@/components/xpet/data/constants';
+import XPet from '@/components/xpet/XPet.vue';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetSfx } from '@/composables/xpet/useXPetSfx';
 
@@ -113,20 +115,24 @@ onBeforeUnmount(() => {
 });
 
 const xpPercent = computed(() => {
-    if (typeof props.pet.level_progress_percentage === 'number') {
+    const next = Math.max(1, props.pet.exp_next_level || 100);
+    const current = Math.max(0, props.pet.exp_current_level || 0);
+
+    if (
+        typeof props.pet.level_progress_percentage === 'number' &&
+        current > 0
+    ) {
         return Math.max(0, Math.min(100, props.pet.level_progress_percentage));
     }
 
-    const next = Math.max(1, props.pet.exp_next_level || 100);
-
-    return Math.max(
-        0,
-        Math.min(
-            100,
-            Math.round(((props.pet.exp_current_level || 0) / next) * 100),
-        ),
-    );
+    return Math.max(0, Math.min(100, Math.round((current / next) * 100)));
 });
+
+const stageColor = computed(
+    () =>
+        QUALITY_COLORS[(props.pet.stage || 'common').toLowerCase()] ||
+        '#0D9488',
+);
 
 const flameTier = computed(() =>
     Math.max(0, Math.min(5, props.pet.flame_tier ?? 0)),
@@ -180,17 +186,28 @@ const evolutionProgress = computed(() => props.pet.evolution_progress ?? null);
 
 <template>
     <DialogHeader
-        class="shrink-0 border-b border-border bg-gradient-to-r from-primary/[0.06] via-card to-amber-500/[0.06] px-4 py-3 pr-12 sm:px-6 sm:py-3.5 sm:pr-14"
+        class="relative shrink-0 overflow-hidden border-b border-white/10 bg-gradient-to-r from-teal-500/[0.10] via-card to-amber-500/[0.08] px-4 py-3 pr-12 sm:px-6 sm:py-3.5 sm:pr-14"
     >
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <!-- Left: Companion Identity + XP Bar + Streak/Mood/Evo Pills -->
+            <!-- Left: Live Pet Portrait + Identity + XP Bar + Streak/Mood/Evo Pills -->
             <div class="flex min-w-0 flex-1 items-center gap-3">
                 <div
-                    class="relative flex size-10 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/15 text-primary shadow-sm"
+                    class="relative flex size-12 shrink-0 items-center justify-center rounded-2xl border bg-background/70 shadow-inner backdrop-blur-sm"
+                    :style="{
+                        borderColor: `color-mix(in srgb, ${stageColor} 45%, transparent)`,
+                        boxShadow: `0 0 18px color-mix(in srgb, ${stageColor} 22%, transparent)`,
+                    }"
                 >
-                    <Sparkles class="size-5" />
+                    <XPet
+                        :skin="pet.outfits?.skin || 'Cat'"
+                        :hat="pet.outfits?.hat || null"
+                        :emote="null"
+                        :size="42"
+                        :bob="false"
+                        :interactive="false"
+                    />
                     <span
-                        class="absolute -right-1 -bottom-1 rounded-full bg-primary px-1.5 py-px text-[9px] font-black text-primary-foreground shadow-xs"
+                        class="absolute -right-1.5 -bottom-1 rounded-full border border-white/20 bg-gradient-to-r from-teal-500 to-emerald-500 px-1.5 py-px text-[9px] font-black text-white shadow-sm"
                     >
                         {{ pet.level }}
                     </span>

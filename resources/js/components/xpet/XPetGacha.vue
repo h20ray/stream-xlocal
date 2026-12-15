@@ -323,8 +323,10 @@ onBeforeUnmount(() => {
             </div>
         </Transition>
 
-        <!-- Section Header -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Section Header + Stage & Coin Status Pill -->
+        <div
+            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-gradient-to-r from-teal-500/[0.08] via-card/80 to-amber-500/[0.08] px-4 py-3"
+        >
             <div>
                 <h3 class="text-sm font-black text-foreground sm:text-base">
                     {{ $t('xpet.gacha.hero_title') }}
@@ -332,6 +334,17 @@ onBeforeUnmount(() => {
                 <p class="text-xs font-medium text-muted-foreground">
                     {{ $t('xpet.gacha.hero_subtitle') }}
                 </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span
+                    class="rounded-full border border-teal-400/30 bg-teal-500/15 px-2.5 py-1 text-[10px] font-black tracking-wider text-teal-300 uppercase"
+                >
+                    {{
+                        $t(
+                            `xpet.dex.rarity_${(pet.stage || 'cat').toLowerCase() === 'cat' ? 'common' : (pet.stage || 'common').toLowerCase()}`,
+                        )
+                    }}
+                </span>
             </div>
         </div>
 
@@ -345,7 +358,7 @@ onBeforeUnmount(() => {
 
         <!-- 5-Tier Gacha Mystery Drawer Altars -->
         <div
-            class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5"
+            class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-5"
         >
             <CatGachaDrawerCard
                 v-for="tier in GACHA_TIERS"

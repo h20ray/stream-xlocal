@@ -22,32 +22,55 @@ const emit = defineEmits<{
         tabindex="0"
         :aria-pressed="isPreviewed"
         :aria-label="item.displayName"
-        class="group relative flex cursor-pointer flex-col items-center justify-between rounded-3xl border bg-card/60 p-3 text-center transition-all hover:-translate-y-0.5 hover:bg-card/90"
-        :class="isPreviewed ? 'border-primary ring-2 ring-primary/35' : ''"
+        class="group relative flex cursor-pointer flex-col items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-b from-card/90 to-slate-950/75 p-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+        :class="
+            isPreviewed
+                ? 'border-teal-400 ring-2 ring-teal-400/40'
+                : 'hover:border-white/25'
+        "
         :style="{
-            borderColor: isPreviewed ? undefined : `${item.qualityColor}35`,
+            borderColor: isPreviewed
+                ? undefined
+                : `color-mix(in srgb, ${item.qualityColor} 32%, transparent)`,
         }"
         @click="emit('preview', item)"
         @keydown.enter.self.prevent="emit('preview', item)"
         @keydown.space.self.prevent="emit('preview', item)"
     >
+        <!-- Top Rarity Accent Sheen -->
+        <div
+            class="pointer-events-none absolute inset-x-0 top-0 h-1 opacity-80"
+            :style="{ backgroundColor: item.qualityColor }"
+        />
+
+        <!-- Rarity Dot -->
+        <span
+            class="absolute top-2.5 left-2.5 size-2 rounded-full"
+            :style="{
+                backgroundColor: item.qualityColor,
+                boxShadow: `0 0 8px ${item.qualityColor}`,
+            }"
+        />
+
         <span
             v-if="item.isSoldOut"
-            class="absolute top-2 right-2 rounded-full bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black text-destructive"
+            class="absolute top-2 right-2 rounded-full bg-destructive/20 px-1.5 py-0.5 text-[9px] font-black text-destructive"
         >
             {{ $t('xpet.shop.sold_out') }}
         </span>
         <span
             v-else-if="item.stock > 0"
-            class="absolute top-2 right-2 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400"
+            class="absolute top-2 right-2 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black text-amber-300"
         >
             {{ $t('xpet.shop.stock_left', { count: item.stock }) }}
         </span>
 
-        <div class="relative flex size-14 items-center justify-center py-1">
+        <div
+            class="relative mt-1 flex size-14 items-center justify-center py-1"
+        >
             <img
                 :src="item.imageUrl"
-                class="size-12 object-contain transition-transform group-hover:scale-110"
+                class="size-12 object-contain drop-shadow-sm transition-transform duration-200 group-hover:scale-110"
                 :class="{ 'opacity-45 grayscale': item.isSoldOut }"
                 alt=""
                 loading="lazy"
@@ -60,7 +83,7 @@ const emit = defineEmits<{
             </div>
             <div
                 v-if="item.isLocked"
-                class="mt-1 inline-flex items-center justify-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400"
+                class="mt-1 inline-flex items-center justify-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"
             >
                 <Flame class="size-2.5" />
                 <span>
@@ -69,10 +92,10 @@ const emit = defineEmits<{
             </div>
             <div
                 v-else-if="!item.isOwned"
-                class="mt-1 flex items-center justify-center gap-1 text-[11px] font-black text-foreground"
+                class="mt-1 flex items-center justify-center gap-1 text-[11px] font-black text-amber-300"
             >
-                <Coins class="size-3 text-amber-500" />
-                <span>{{ item.price }}</span>
+                <Coins class="size-3 text-amber-400" />
+                <span class="tabular-nums">{{ item.price }}</span>
             </div>
         </div>
 
@@ -83,7 +106,7 @@ const emit = defineEmits<{
                 size="sm"
                 disabled
                 variant="secondary"
-                class="h-7 w-full gap-1 rounded-xl text-[11px] font-bold opacity-75"
+                class="h-7.5 w-full gap-1 rounded-xl border border-emerald-500/25 bg-emerald-500/12 text-[11px] font-extrabold text-emerald-300 opacity-90"
             >
                 <Check class="size-3" />
                 <span>{{ $t('xpet.shop.owned') }}</span>
@@ -92,7 +115,7 @@ const emit = defineEmits<{
                 v-else
                 type="button"
                 size="sm"
-                class="h-7 w-full gap-1 rounded-xl text-[11px] font-extrabold shadow-xs"
+                class="h-7.5 w-full gap-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-[11px] font-extrabold text-white shadow-[0_2px_10px_rgba(245,158,11,0.25)] hover:from-amber-400 hover:to-orange-400"
                 :disabled="
                     item.isLocked ||
                     item.isSoldOut ||

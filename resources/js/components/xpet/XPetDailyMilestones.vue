@@ -278,10 +278,10 @@ onBeforeUnmount(() => {
                 aria-valuemin="0"
                 aria-valuemax="100"
                 :aria-label="$t('xpet.milestones.title')"
-                class="pointer-events-none absolute top-1/2 right-6 left-6 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-muted ring-1 ring-border/60"
+                class="pointer-events-none absolute top-1/2 right-8 left-8 h-2.5 -translate-y-1/2 overflow-hidden rounded-full bg-background/80 ring-1 ring-white/10"
             >
                 <div
-                    class="h-full rounded-full bg-gradient-to-r from-primary via-emerald-500 to-amber-500 transition-all duration-700 ease-out"
+                    class="h-full rounded-full bg-gradient-to-r from-teal-400 via-emerald-400 to-amber-400 shadow-[0_0_10px_rgba(45,212,191,0.5)] transition-all duration-700 ease-out"
                     :style="{ width: `${trackFillPercent}%` }"
                 />
             </div>

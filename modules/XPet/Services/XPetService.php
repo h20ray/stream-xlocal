@@ -108,9 +108,13 @@ class XPetService
         $nextLevelExp = XPet::getExpForNextLevel($pet->level);
         if ($nextLevelExp <= $curLevelExp) {
             $progress = 100.0;
+            $expIntoLevel = 0;
+            $expForLevel = 0;
         } else {
             $range = $nextLevelExp - $curLevelExp;
-            $progress = min(100.0, max(0.0, round((($pet->total_exp - $curLevelExp) / $range) * 100, 1)));
+            $expIntoLevel = max(0, $pet->total_exp - $curLevelExp);
+            $expForLevel = $range;
+            $progress = min(100.0, max(0.0, round(($expIntoLevel / $range) * 100, 1)));
         }
 
         $isInteractedToday = $pet->last_interaction_at !== null && Carbon::parse($pet->last_interaction_at)->isToday();
@@ -157,8 +161,8 @@ class XPetService
             'level' => $pet->level,
             'stage' => $pet->stage,
             'flame_tier' => $pet->flame_tier,
-            'exp_current_level' => $curLevelExp,
-            'exp_next_level' => $nextLevelExp,
+            'exp_current_level' => $expIntoLevel,
+            'exp_next_level' => $expForLevel,
             'level_progress_percentage' => $progress,
             'can_interact_today' => $canInteractToday,
             'outfits' => $pet->outfits,
