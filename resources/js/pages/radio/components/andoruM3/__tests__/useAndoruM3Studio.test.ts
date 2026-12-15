@@ -318,6 +318,33 @@ describe('useAndoruM3Studio', () => {
         );
         wrapper.unmount();
     });
+
+    it('auto-generates a monogram emblem when initialImage is absent and stationName is provided', async () => {
+        const { studio, wrapper } = createStudio({
+            stationName: 'Gen KU',
+        });
+
+        await nextTick();
+        await nextTick();
+
+        expect(studio.logoSourceMode.value).toBe('monogram');
+        expect(studio.monogramText.value).toBe('GKU');
+        expect(studio.logoPreviewSrc.value).toContain('data:image/svg+xml');
+        expect(studio.hasTransparency.value).toBe(true);
+
+        studio.setMonogramText('abcd');
+        expect(studio.monogramText.value).toBe('ABCD');
+
+        await studio.setLogoSourceMode('icon');
+        expect(studio.logoSourceMode.value).toBe('icon');
+        expect(studio.logoPreviewSrc.value).toContain('data:image/svg+xml');
+
+        await studio.setLogoSourceMode('upload');
+        expect(studio.logoSourceMode.value).toBe('upload');
+        expect(studio.logoPreviewSrc.value).toBeNull();
+
+        wrapper.unmount();
+    });
 });
 
 describe('revokeIfBlob', () => {

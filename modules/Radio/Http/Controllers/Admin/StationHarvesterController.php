@@ -93,14 +93,15 @@ class StationHarvesterController extends Controller
     public function togglePlugin(Request $request): RedirectResponse
     {
         $request->validate([
-            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe,reward',
+            'plugin' => 'required|string|in:lyrics,top_chart,auto_probe,reward,ptcg,xpet',
             'enabled' => 'required|boolean',
         ]);
 
         $plugin = $request->input('plugin');
         $enabled = $request->boolean('enabled');
 
-        Setting::set($plugin.'_plugin_enabled', $enabled ? 'true' : 'false');
+        $settingKey = $plugin === 'xpet' ? 'xpet_enabled' : $plugin.'_plugin_enabled';
+        Setting::set($settingKey, $enabled ? 'true' : 'false');
 
         Inertia::flash('toast', [
             'type' => 'success',

@@ -115,6 +115,11 @@
     },
     "page_subtitle": "Kelola plugin ekstensi untuk modul Radio CMS.",
     "page_title": "Plugin",
+    "ptcg": {
+        "desc": "Aktifkan permainan Kartu Koleksi (Pack Shop, Binder Kartu, dan klaim koin harian) di sidebar pendengar dan halaman depan.",
+        "title": "Trading Card (PTCG)",
+        "view": "Buka Pack Shop"
+    },
     "sanitization": {
         "acronyms": "Akronim",
         "actions": "Aksi",
@@ -161,5 +166,10 @@
         "desc": "Tampilkan Top 40 seluruh situs berisi lagu yang paling banyak diputar di semua stasiun selama 7 hari terakhir, lengkap dengan menu di halaman depan dan pratinjau streaming.",
         "title": "Top Chart",
         "view": "Lihat Chart"
+    },
+    "xpet": {
+        "desc": "Aktifkan kucing peliharaan virtual interaktif, gacha, lemari aksesori, dan misi dengar harian untuk pendengar.",
+        "manage": "Kelola xPet",
+        "title": "xPet Companion"
     }
 }

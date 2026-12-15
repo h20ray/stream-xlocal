@@ -16,6 +16,7 @@ const props = defineProps<{
     open: boolean;
     initialImage?: string | null;
     initialSeedColor?: string | null;
+    stationName?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -39,6 +40,7 @@ const studio = useAndoruM3Studio(
         open: toRef(props, 'open'),
         initialImage: toRef(props, 'initialImage'),
         initialSeedColor: toRef(props, 'initialSeedColor'),
+        stationName: toRef(props, 'stationName'),
     },
     {
         applyBanner: (data) => {
@@ -98,7 +100,19 @@ const studio = useAndoruM3Studio(
                     <StudioImageUploadCard
                         :logo-preview-src="studio.logoPreviewSrc.value"
                         :has-transparency="studio.hasTransparency.value"
+                        :logo-source-mode="studio.logoSourceMode.value"
+                        :monogram-text="studio.monogramText.value"
+                        :selected-icon-id="studio.selectedIconId.value"
+                        :emblem-shape="studio.emblemShape.value"
+                        :station-name="stationName"
                         @upload="studio.handleImageUpload"
+                        @update:logo-source-mode="studio.setLogoSourceMode"
+                        @update:monogram-text="studio.setMonogramText"
+                        @update:selected-icon-id="
+                            studio.selectedIconId.value = $event
+                        "
+                        @update:emblem-shape="studio.emblemShape.value = $event"
+                        @auto-generate-monogram="studio.autoGenerateMonogram"
                     />
 
                     <StudioPaletteCard

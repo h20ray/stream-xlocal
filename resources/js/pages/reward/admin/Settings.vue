@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { Save } from '@lucide/vue';
+import { computed } from 'vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { Button } from '@/components/ui/button';
 import CardCardEconomy from '@/pages/reward/admin/settings/CardCardEconomy.vue';
@@ -31,6 +32,13 @@ type SettingsProps = {
 };
 
 const props = defineProps<SettingsProps>();
+
+const page = usePage();
+const isPtcgPluginEnabled = computed(
+    () =>
+        (page.props.siteSettings as { ptcg_plugin_enabled?: boolean })
+            ?.ptcg_plugin_enabled ?? true,
+);
 
 const form = useForm({
     points_per_minute: props.settings.points_per_minute,
@@ -79,6 +87,6 @@ function submit(): void {
         <CardCoinRewards :form="form" />
         <CardHappyHour :form="form" />
         <CardTimers :form="form" />
-        <CardCardEconomy :form="form" />
+        <CardCardEconomy v-if="isPtcgPluginEnabled" :form="form" />
     </form>
 </template>

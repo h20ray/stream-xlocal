@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\XPet;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\XPet\Models\XPet;
+use Modules\XPet\Services\XPetService;
 use Tests\TestCase;
 
 class XPetAdminTest extends TestCase
@@ -93,5 +95,27 @@ class XPetAdminTest extends TestCase
         $pet->refresh();
         $this->assertEquals(100, $pet->total_exp);
         $this->assertEquals(2, $pet->level);
+    }
+
+    public function test_admin_can_toggle_xpet_from_plugins_endpoint(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin);
+
+        $this->post(route('admin.radio.plugins.toggle'), [
+            'plugin' => 'xpet',
+            'enabled' => false,
+        ])->assertRedirect();
+
+        $this->assertSame('false', Setting::get('xpet_enabled'));
+        $this->assertFalse(app(XPetService::class)->isEnabled());
+
+        $this->post(route('admin.radio.plugins.toggle'), [
+            'plugin' => 'xpet',
+            'enabled' => true,
+        ])->assertRedirect();
+
+        $this->assertSame('true', Setting::get('xpet_enabled'));
+        $this->assertTrue(app(XPetService::class)->isEnabled());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ptcg;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,5 +88,38 @@ class PtcgRoutesTest extends TestCase
                 ->where('expansions.0.id', 'a1')
                 ->has('expansions.0.packs', 2)
                 ->where('expansions.0.packs.0.id', 'a1-charizard'));
+    }
+
+    public function test_ptcg_routes_return_not_found_when_plugin_is_disabled(): void
+    {
+        Setting::set('ptcg_plugin_enabled', 'false');
+
+        $user = User::factory()->create(['role' => UserRole::User]);
+        $this->actingAs($user);
+
+        $this->get('/ptcg/binder')->assertNotFound();
+        $this->get('/ptcg/packs')->assertNotFound();
+        $this->postJson('/ptcg/packs/open', ['pack_id' => 'a1-charizard'])->assertNotFound();
+        $this->postJson('/ptcg/currency/claim-daily')->assertNotFound();
+    }
+
+    public function test_admin_can_toggle_ptcg_plugin_status(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin);
+
+        $this->post(route('admin.radio.plugins.toggle'), [
+            'plugin' => 'ptcg',
+            'enabled' => false,
+        ])->assertRedirect();
+
+        $this->assertSame('false', Setting::get('ptcg_plugin_enabled'));
+
+        $this->post(route('admin.radio.plugins.toggle'), [
+            'plugin' => 'ptcg',
+            'enabled' => true,
+        ])->assertRedirect();
+
+        $this->assertSame('true', Setting::get('ptcg_plugin_enabled'));
     }
 }

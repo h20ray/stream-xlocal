@@ -32,9 +32,9 @@ class XLocalStationController extends Controller
         return $this->managementController->create();
     }
 
-    public function edit(int $id): Response
+    public function edit(Request $request, int $id): Response
     {
-        return $this->managementController->edit($id);
+        return $this->managementController->edit($request, $id);
     }
 
     public function store(CreateStationRequest $request, CreateStationAction $action): RedirectResponse
@@ -57,9 +57,9 @@ class XLocalStationController extends Controller
         return $this->managementController->duplicate($id);
     }
 
-    public function destroy(int $id, DeleteStationAction $action): RedirectResponse
+    public function destroy(Request $request, int $id, DeleteStationAction $action): RedirectResponse
     {
-        return $this->managementController->destroy($id, $action);
+        return $this->managementController->destroy($request, $id, $action);
     }
 
     public function songHistory(int $id): \Symfony\Component\HttpFoundation\Response

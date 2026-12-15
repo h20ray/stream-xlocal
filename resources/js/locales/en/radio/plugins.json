@@ -115,6 +115,11 @@
     },
     "page_subtitle": "Manage extension plugins for the Radio CMS module.",
     "page_title": "Plugins",
+    "ptcg": {
+        "desc": "Enable the Pokémon TCG Pocket-style Trading Card game (Pack Shop, Card Binder, and daily coin claims) in the listener sidebar and storefront.",
+        "title": "Trading Card (PTCG)",
+        "view": "Open Pack Shop"
+    },
     "sanitization": {
         "acronyms": "Acronyms",
         "actions": "Actions",
@@ -161,5 +166,10 @@
         "desc": "Publish a site-wide Top 40 chart of the most-played songs across all stations over the last 7 days, with a public front-page menu and streaming previews.",
         "title": "Top Chart",
         "view": "View Chart"
+    },
+    "xpet": {
+        "desc": "Enable the interactive virtual cat companion dock, gacha, wardrobe, and daily listening quests for listeners.",
+        "manage": "Manage xPet",
+        "title": "xPet Companion"
     }
 }

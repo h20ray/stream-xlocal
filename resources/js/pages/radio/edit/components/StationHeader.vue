@@ -27,6 +27,7 @@ defineProps<{
     siteSettings: Record<string, any>;
     isCheckingHealth: boolean;
     isRefreshingMetadata: boolean;
+    backUrl?: string;
 }>();
 
 const emit = defineEmits<{
@@ -42,7 +43,7 @@ const { formatDateTime } = useDateFormatter();
         <!-- Breadcrumb / Back Link -->
         <div class="flex items-center justify-between">
             <Link
-                :href="radioStationsIndex.url()"
+                :href="backUrl || radioStationsIndex.url()"
                 class="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
                 <ArrowLeft class="size-3.5" />

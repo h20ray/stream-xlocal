@@ -4,6 +4,7 @@ namespace Modules\News\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ListReturnUrl;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -182,6 +183,11 @@ class NewsPostEditorController extends Controller
             'categories' => $this->presenter->categoryTree($station),
             'publicBaseUrl' => $this->presenter->publicBaseUrl($station),
             'timezone' => $timezone,
+            'backUrl' => ListReturnUrl::resolve(
+                $request,
+                'partner.news.posts.'.$station->id,
+                route('partner.news.posts.index', ['newsStation' => $station->id]),
+            ),
         ]);
     }
 }

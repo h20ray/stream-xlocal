@@ -607,6 +607,7 @@ onUnmounted(() => {
             v-model:open="showM3Studio"
             :initial-image="m3SourceLogo"
             :initial-seed-color="form.primary_color"
+            :station-name="form.name"
             @apply-banner="handleM3ApplyBanner"
             @apply-logo="handleM3ApplyLogo"
             @apply-both="handleM3ApplyBoth"

@@ -34,6 +34,7 @@ interface Props {
     user: UserEditItem;
     roles: RoleOption[];
     stations: StationOption[];
+    backUrl?: string;
 }
 
 const props = defineProps<Props>();
@@ -73,7 +74,7 @@ const submit = () => {
                 </template>
                 <template #actions>
                     <Button as-child variant="outline" class="shadow-sm">
-                        <Link :href="index.url()">
+                        <Link :href="props.backUrl || index.url()">
                             <ArrowLeft class="mr-2 size-4" />
                             {{ t('users.back') }}
                         </Link>

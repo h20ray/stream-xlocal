@@ -4,6 +4,7 @@ namespace Modules\News\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ListReturnUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,7 @@ class NewsPostIndexController extends Controller
     public function __invoke(Request $request, RadioStation $newsStation, NewsroomPresenter $presenter): Response
     {
         Gate::authorize('viewAny', [NewsPost::class, $newsStation]);
+        ListReturnUrl::remember($request, 'partner.news.posts.'.$newsStation->id);
 
         /** @var User $user */
         $user = $request->user();

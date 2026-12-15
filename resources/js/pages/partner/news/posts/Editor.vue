@@ -47,6 +47,7 @@ const props = defineProps<{
     categories: NewsCategoryNode[];
     publicBaseUrl: string;
     timezone: string;
+    backUrl?: string;
 }>();
 
 const MAX_UPLOAD_MB = 12;
@@ -224,7 +225,7 @@ const pageTitle = computed(() =>
                 as-child
                 :aria-label="$t('news_admin.editor.back_to_list')"
             >
-                <Link :href="postsIndex.url(station.id)">
+                <Link :href="backUrl || postsIndex.url(station.id)">
                     <ArrowLeft />
                 </Link>
             </Button>

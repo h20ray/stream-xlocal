@@ -13,6 +13,17 @@ import { toast } from 'vue-sonner';
 import { analyzeAndoruM3Image } from '@/lib/andoruM3/andoruM3ColorExtractor';
 import type { AndoruM3ExtractedColor } from '@/lib/andoruM3/andoruM3ColorExtractor';
 import {
+    buildIconEmblemSvg,
+    buildMonogramEmblemSvg,
+    generateStationMonogram,
+    resolveEmblemColors,
+} from '@/lib/andoruM3/andoruM3EmblemGenerator';
+import type {
+    AndoruM3EmblemIconId,
+    AndoruM3EmblemShape,
+    AndoruM3LogoSourceMode,
+} from '@/lib/andoruM3/andoruM3EmblemGenerator';
+import {
     adjustSolidToneForWcag,
     measureLogoLuminance,
 } from '@/lib/andoruM3/andoruM3Contrast';
@@ -46,6 +57,7 @@ import { revokeIfBlob } from '@/lib/blobUrl';
 export interface UseAndoruM3StudioOptions {
     initialImage?: MaybeRefOrGetter<string | null | undefined>;
     initialSeedColor?: MaybeRefOrGetter<string | null | undefined>;
+    stationName?: MaybeRefOrGetter<string | null | undefined>;
     open?: MaybeRefOrGetter<boolean | undefined>;
 }
 
@@ -103,8 +115,18 @@ export function useAndoruM3Studio(
     const logoElevation = ref<number>(3);
     const syncBrandColor = ref<boolean>(true);
 
-    // Image analysis & WCAG metrics
+    // Logo source mode (upload vs auto-monogram vs icon)
     const initialImg = toValue(options.initialImage);
+    const logoSourceMode = ref<AndoruM3LogoSourceMode>('upload');
+    const uploadedLogoSrc = ref<string | null>(initialImg || null);
+    const monogramText = ref<string>(
+        generateStationMonogram(toValue(options.stationName)),
+    );
+    const monogramEditedManually = ref<boolean>(false);
+    const selectedIconId = ref<AndoruM3EmblemIconId>('radio');
+    const emblemShape = ref<AndoruM3EmblemShape>('squircle');
+
+    // Image analysis & WCAG metrics
     const logoPreviewSrc = ref<string | null>(initialImg || null);
     const logoImageEl = ref<HTMLImageElement | null>(null);
     const logoLuminance = ref<number | null>(null);
@@ -341,6 +363,8 @@ export function useAndoruM3Studio(
                 }
 
                 isCanvasTainted.value = false;
+                uploadedLogoSrc.value = dataUrl;
+                logoSourceMode.value = 'upload';
                 logoPreviewSrc.value = dataUrl;
                 await loadLogoElement(dataUrl);
                 await runImageAnalysis(dataUrl);
@@ -427,6 +451,83 @@ export function useAndoruM3Studio(
 
         reader.readAsDataURL(file);
         input.value = '';
+    }
+
+    async function applyGeneratedEmblem(): Promise<void> {
+        if (disposed || logoSourceMode.value === 'upload') {
+            return;
+        }
+
+        const colors = resolveEmblemColors(
+            currentRoles.value,
+            isDark.value,
+            emblemShape.value,
+        );
+        const svg =
+            logoSourceMode.value === 'monogram'
+                ? buildMonogramEmblemSvg(
+                      monogramText.value,
+                      emblemShape.value,
+                      colors,
+                  )
+                : buildIconEmblemSvg(
+                      selectedIconId.value,
+                      emblemShape.value,
+                      colors,
+                  );
+
+        const dataUrl = svgStringToDataUrl(svg);
+        isCanvasTainted.value = false;
+        hasTransparency.value = true;
+        logoPreviewSrc.value = dataUrl;
+        await loadLogoElement(dataUrl);
+        triggerCanvasRender();
+    }
+
+    async function setLogoSourceMode(
+        mode: AndoruM3LogoSourceMode,
+    ): Promise<void> {
+        logoSourceMode.value = mode;
+
+        if (mode === 'upload') {
+            logoPreviewSrc.value = uploadedLogoSrc.value;
+
+            if (uploadedLogoSrc.value) {
+                await loadLogoElement(uploadedLogoSrc.value);
+                await runImageAnalysis(uploadedLogoSrc.value);
+            } else {
+                await loadLogoElement(null);
+                triggerCanvasRender();
+            }
+
+            return;
+        }
+
+        if (mode === 'monogram' && !monogramText.value.trim()) {
+            monogramText.value = generateStationMonogram(
+                toValue(options.stationName),
+            );
+        }
+
+        await applyGeneratedEmblem();
+    }
+
+    async function autoGenerateMonogram(): Promise<void> {
+        monogramEditedManually.value = false;
+        monogramText.value = generateStationMonogram(
+            toValue(options.stationName),
+        );
+
+        if (logoSourceMode.value !== 'monogram') {
+            await setLogoSourceMode('monogram');
+        } else {
+            await applyGeneratedEmblem();
+        }
+    }
+
+    function setMonogramText(value: string): void {
+        monogramEditedManually.value = true;
+        monogramText.value = value.toUpperCase().slice(0, 4);
     }
 
     function clearCustomBg(): void {
@@ -534,6 +635,8 @@ export function useAndoruM3Studio(
         includeLogo.value = true;
         logoScale.value = 0.55;
         logoElevation.value = 3;
+        emblemShape.value = 'squircle';
+        selectedIconId.value = 'radio';
         randomSeed.value = Math.floor(Math.random() * 100000);
 
         const initialSeed = toValue(options.initialSeedColor);
@@ -807,6 +910,26 @@ export function useAndoruM3Studio(
         }
     });
 
+    // Regenerate SVG emblem when monogram/icon/shape/palette/theme changes
+    watch(
+        [monogramText, selectedIconId, emblemShape, currentRoles, isDark],
+        () => {
+            if (logoSourceMode.value !== 'upload') {
+                void applyGeneratedEmblem();
+            }
+        },
+    );
+
+    // Keep auto-generated monogram in sync with stationName until user edits it
+    watch(
+        () => toValue(options.stationName),
+        (nextName) => {
+            if (!monogramEditedManually.value) {
+                monogramText.value = generateStationMonogram(nextName);
+            }
+        },
+    );
+
     // React to dialog opening and initial image changes
     watch(
         () => toValue(options.initialImage),
@@ -816,12 +939,23 @@ export function useAndoruM3Studio(
             }
 
             await nextTick();
-            logoPreviewSrc.value = initialSrc || null;
+            uploadedLogoSrc.value = initialSrc || null;
 
             if (initialSrc) {
+                logoSourceMode.value = 'upload';
+                logoPreviewSrc.value = initialSrc;
                 await loadLogoElement(initialSrc);
                 await runImageAnalysis(initialSrc);
+            } else if (toValue(options.stationName)?.trim()) {
+                logoSourceMode.value = 'monogram';
+                monogramEditedManually.value = false;
+                monogramText.value = generateStationMonogram(
+                    toValue(options.stationName),
+                );
+                await applyGeneratedEmblem();
             } else {
+                logoSourceMode.value = 'upload';
+                logoPreviewSrc.value = null;
                 logoImageEl.value = null;
                 triggerCanvasRender();
             }
@@ -876,6 +1010,10 @@ export function useAndoruM3Studio(
         logoScale,
         logoElevation,
         syncBrandColor,
+        logoSourceMode,
+        monogramText,
+        selectedIconId,
+        emblemShape,
         logoPreviewSrc,
         logoImageEl,
         logoLuminance,
@@ -885,6 +1023,9 @@ export function useAndoruM3Studio(
         currentTheme,
         currentRoles,
         hasLogo,
+        setLogoSourceMode,
+        autoGenerateMonogram,
+        setMonogramText,
         loadLogoElement,
         runImageAnalysis,
         handleImageUpload,

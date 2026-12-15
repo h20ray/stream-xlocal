@@ -28,6 +28,8 @@ import {
 } from '@/components/ui/select';
 import StationTagInput from '@/pages/radio/plugins/components/StationTagInput.vue';
 import HarvesterReportModal from '@/pages/radio/plugins/HarvesterReportModal.vue';
+import PtcgPluginCard from '@/pages/radio/plugins/PtcgPluginCard.vue';
+import XPetPluginCard from '@/pages/radio/plugins/XPetPluginCard.vue';
 import {
     lyrics as radioPluginsLyrics,
     sanitization as radioPluginsSanitization,
@@ -116,6 +118,30 @@ const isRewardEnabled = computed({
     },
 });
 
+const isPtcgEnabled = computed({
+    get() {
+        return (
+            (page.props.siteSettings as { ptcg_plugin_enabled?: boolean })
+                ?.ptcg_plugin_enabled ?? true
+        );
+    },
+    set(value: boolean) {
+        togglePlugin('ptcg', value);
+    },
+});
+
+const isXPetEnabled = computed({
+    get() {
+        return (
+            (page.props.xpet as { enabled?: boolean } | undefined)?.enabled ??
+            true
+        );
+    },
+    set(value: boolean) {
+        togglePlugin('xpet', value);
+    },
+});
+
 const selectedInterval = ref(autoProbeData.value.interval);
 const scopeIds = ref<number[]>(autoProbeData.value.scope_ids);
 const scopeStations = ref<ScopeStation[]>(autoProbeData.value.scope_stations);
@@ -130,7 +156,7 @@ watch(
 );
 
 function togglePlugin(
-    plugin: 'lyrics' | 'top_chart' | 'auto_probe' | 'reward',
+    plugin: 'lyrics' | 'top_chart' | 'auto_probe' | 'reward' | 'ptcg' | 'xpet',
     checked: boolean,
 ): void {
     toggling.value = true;
@@ -714,6 +740,18 @@ function triggerManualProbe(): void {
                     </Button>
                 </CardContent>
             </Card>
+
+            <PtcgPluginCard
+                :enabled="isPtcgEnabled"
+                :toggling="toggling"
+                @toggle="(val) => (isPtcgEnabled = val)"
+            />
+
+            <XPetPluginCard
+                :enabled="isXPetEnabled"
+                :toggling="toggling"
+                @toggle="(val) => (isXPetEnabled = val)"
+            />
         </div>
     </div>
 

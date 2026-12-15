@@ -4,6 +4,7 @@ namespace Modules\Radio\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\ListReturnUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,6 +40,8 @@ class StationManagementController extends Controller
 
     public function index(Request $request): Response
     {
+        ListReturnUrl::remember($request, 'admin.radio.stations');
+
         $query = RadioStation::with(['category', 'metadataCache', 'collections']);
 
         if ($request->filled('search')) {
@@ -84,10 +87,11 @@ class StationManagementController extends Controller
             'collections' => CollectionResource::collection($collections),
             'networks' => $networks,
             'availableProviders' => $availableProviders,
+            'backUrl' => ListReturnUrl::resolve($request, 'admin.radio.stations', route('admin.radio.stations.index')),
         ]);
     }
 
-    public function edit(int $id): Response
+    public function edit(Request $request, int $id): Response
     {
         $station = RadioStation::with(['category', 'network', 'metadataCache', 'collections', 'promotions', 'activePromotions', 'routeAlias', 'managers'])->findOrFail($id);
         $categories = RadioCategory::orderBy('name')->get();
@@ -112,6 +116,7 @@ class StationManagementController extends Controller
             'collections' => CollectionResource::collection($collections),
             'networks' => $networks,
             'availableProviders' => $availableProviders,
+            'backUrl' => ListReturnUrl::resolve($request, 'admin.radio.stations', route('admin.radio.stations.index')),
         ]);
     }
 
@@ -150,7 +155,7 @@ class StationManagementController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio station created successfully.')]);
 
-        return redirect()->route('admin.radio.stations.index');
+        return redirect(ListReturnUrl::resolve($request, 'admin.radio.stations', route('admin.radio.stations.index')));
     }
 
     public function update(UpdateStationRequest $request, int $id, UpdateStationAction $action): RedirectResponse
@@ -213,7 +218,7 @@ class StationManagementController extends Controller
         return redirect()->route('admin.radio.stations.edit', $newStation->id);
     }
 
-    public function destroy(int $id, DeleteStationAction $action): RedirectResponse
+    public function destroy(Request $request, int $id, DeleteStationAction $action): RedirectResponse
     {
         Gate::authorize('radio.delete');
 
@@ -228,7 +233,7 @@ class StationManagementController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Radio station deleted successfully.')]);
 
-        return redirect()->route('admin.radio.stations.index');
+        return redirect(ListReturnUrl::resolve($request, 'admin.radio.stations', route('admin.radio.stations.index')));
     }
 
     /**

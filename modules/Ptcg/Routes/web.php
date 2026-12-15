@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Route;
 use Modules\Ptcg\Http\Controllers\BinderController;
 use Modules\Ptcg\Http\Controllers\CurrencyController;
 use Modules\Ptcg\Http\Controllers\PackController;
+use Modules\Ptcg\Http\Middleware\EnsurePtcgPluginEnabled;
 
-Route::middleware(config('xlocal-ptcg.middleware', ['web', 'auth']))
+Route::middleware([...(array) config('xlocal-ptcg.middleware', ['web', 'auth']), EnsurePtcgPluginEnabled::class])
     ->prefix(config('xlocal-ptcg.prefix', 'ptcg'))
     ->group(function () {
         Route::get('/binder', [BinderController::class, 'index'])->name('binder');

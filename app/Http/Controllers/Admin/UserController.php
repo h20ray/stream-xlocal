@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UserStoreRequest;
 use App\Http\Requests\Admin\UserUpdateRequest;
 use App\Models\User;
 use App\Services\Impersonation;
+use App\Support\ListReturnUrl;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
+        ListReturnUrl::remember($request, 'admin.users');
+
         $search = (string) $request->input('search', '');
         $role = (string) $request->input('role', '');
         $status = (string) $request->input('status', '');
@@ -169,6 +172,7 @@ class UserController extends Controller
             ],
             'roles' => $this->getRoleOptions($authUser),
             'stations' => $this->stationOptions(),
+            'backUrl' => ListReturnUrl::resolve($request, 'admin.users', route('admin.users.index')),
         ]);
     }
 
@@ -224,7 +228,7 @@ class UserController extends Controller
             app(StationTeam::class)->syncManagedStations($user, []);
         }
 
-        return redirect()->route('admin.users.index')
+        return redirect(ListReturnUrl::resolve($request, 'admin.users', route('admin.users.index')))
             ->with('success', __('User updated successfully.'));
     }
 
@@ -247,7 +251,7 @@ class UserController extends Controller
 
         $user->delete();
 
-        return redirect()->route('admin.users.index')
+        return redirect(ListReturnUrl::resolve($request, 'admin.users', route('admin.users.index')))
             ->with('success', __('User deleted successfully.'));
     }
 

@@ -57,6 +57,7 @@ const props = defineProps<{
         pending: boolean;
     }>;
     teamAccessLevels?: string[];
+    backUrl?: string;
 }>();
 
 const { t } = useI18n();
@@ -164,6 +165,7 @@ const {
             :site-settings="siteSettings"
             :is-checking-health="isCheckingHealth"
             :is-refreshing-metadata="isRefreshingMetadata"
+            :back-url="backUrl"
             @check-health="checkHealth"
             @refresh-metadata="refreshMetadata"
         />
@@ -308,6 +310,7 @@ const {
             v-model:open="m3StudioOpen"
             :initial-image="m3SourceLogo"
             :initial-seed-color="form.primary_color"
+            :station-name="form.name"
             @apply-banner="handleM3ApplyBanner"
             @apply-logo="handleM3ApplyLogo"
             @apply-both="handleM3ApplyBoth"
