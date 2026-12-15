@@ -107,6 +107,9 @@ watchEffect(() => {
                 <Transition name="player-slide">
                     <RadioPlayer v-if="playerState.station" />
                 </Transition>
+
+                <!-- xPet Gamified Companion Dock anchored directly onto the player bar -->
+                <XPetDock />
             </div>
         </AppContent>
 
@@ -114,9 +117,6 @@ watchEffect(() => {
              present, independent of whether the docked player (which only
              renders while a station is active) is mounted. -->
         <PlayerErrorFallbackModal />
-
-        <!-- xPet Gamified Companion Dock mounted at layout level to avoid CSS clipping -->
-        <XPetDock />
 
         <!-- Cookie consent banner (gates third-party analytics scripts) -->
         <CookieConsent />

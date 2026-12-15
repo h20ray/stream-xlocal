@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { useMediaQuery } from '@vueuse/core';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-    DESKTOP_PLAYER_BOTTOM_OFFSET,
-    DOCKED_PLAYER_BAR_HEIGHT,
-    EXPANDED_PLAYER_HEIGHT,
     SPRITE_BASELINE_OFFSET,
     SPRITE_SOURCE_SIZE,
 } from '@/components/xpet/data/constants';
@@ -28,7 +24,7 @@ import { useXPetPhysics } from '@/composables/xpet/useXPetPhysics';
 import { useXPetRhythm } from '@/composables/xpet/useXPetRhythm';
 
 const PET_DOCK_SIZE = 100;
-const PAW_OVERLAP_PX = 4;
+const TORSO_FLUSH_OVERLAP_PX = 10;
 
 const { t } = useI18n();
 const page = usePage();
@@ -45,7 +41,6 @@ const {
     resetPosition,
 } = useXPetPhysics();
 
-const isDesktop = useMediaQuery('(min-width: 768px)');
 const petRef = ref<InstanceType<typeof XPet> | null>(null);
 const contextMenuRef = ref<InstanceType<typeof XPetContextMenu> | null>(null);
 const isContextMenuOpen = ref(false);
@@ -72,14 +67,11 @@ const shouldLoadPet = computed(
 );
 
 const dockBottomPosition = computed(() => {
-    const activeHeight = playerState.isExpanded
-        ? EXPANDED_PLAYER_HEIGHT
-        : DOCKED_PLAYER_BAR_HEIGHT;
-    const elevation = isDesktop.value ? DESKTOP_PLAYER_BOTTOM_OFFSET : 0;
     const bottomPadding =
         (PET_DOCK_SIZE * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE;
+    const sinkPx = Math.round(bottomPadding + TORSO_FLUSH_OVERLAP_PX);
 
-    return `${Math.round(activeHeight + elevation - bottomPadding - PAW_OVERLAP_PX)}px`;
+    return `calc(100% - ${sinkPx}px)`;
 });
 
 const dailyProgressPercent = computed(() => {
@@ -236,7 +228,7 @@ watch(shouldLoadPet, (active) => {
         <Transition name="xpet-dock-slide">
             <div
                 v-if="isDockVisible && isXPetEnabled"
-                class="xpet-dock-root pointer-events-none fixed z-40 select-none"
+                class="xpet-dock-root pointer-events-none absolute z-40 select-none"
                 :class="{ 'is-dragging': isDragging }"
                 :style="{
                     right: `calc(1.75rem - ${offsetX}px)`,

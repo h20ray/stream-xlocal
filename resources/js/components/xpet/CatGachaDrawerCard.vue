@@ -232,8 +232,8 @@ function toggleOdds(event: MouseEvent) {
         >
             <!-- Top Header: Rarity Badge (Unlocked) OR Clear Unlock Requirement Badge (Locked) -->
             <div
-                class="mb-1 flex w-full items-center gap-1"
-                :class="isUnlocked ? 'justify-between pr-6' : 'justify-center'"
+                class="mb-1 flex w-full items-center gap-1 pr-7"
+                :class="isUnlocked ? 'justify-between' : 'justify-center'"
             >
                 <template v-if="isUnlocked">
                     <span
