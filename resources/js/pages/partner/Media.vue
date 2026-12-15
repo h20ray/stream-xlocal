@@ -47,9 +47,11 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const uploadForm = useForm<{
+    station_id: number;
     image: File | null;
     caption: string;
 }>({
+    station_id: props.station.id,
     image: null,
     caption: '',
 });
@@ -59,7 +61,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const selectedFileName = ref('');
 
 const openUploadDialog = () => {
-    uploadForm.reset();
+    uploadForm.reset('image', 'caption');
     selectedFileName.value = '';
     isUploadDialogOpen.value = true;
 };

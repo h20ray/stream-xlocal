@@ -210,9 +210,10 @@ export function useAndoruM3Studio(
         cancelPendingImage();
         logoImageEl.value = null;
         logoLuminance.value = null;
+        // Only the CORS-less retry below marks the canvas tainted, per image.
+        isCanvasTainted.value = false;
 
         if (!src) {
-            isCanvasTainted.value = false;
             wcagReport.value = null;
 
             return Promise.resolve(null);
@@ -227,8 +228,6 @@ export function useAndoruM3Studio(
 
             if (!isDataOrBlob) {
                 img.crossOrigin = 'anonymous';
-            } else {
-                isCanvasTainted.value = false;
             }
 
             img.onload = () => {

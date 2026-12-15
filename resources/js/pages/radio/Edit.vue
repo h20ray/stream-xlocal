@@ -132,6 +132,7 @@ const {
 
 const {
     logoPreview,
+    m3SourceLogo,
     bannerPreview,
     coverPreview,
     pwaIconPreview,
@@ -305,7 +306,7 @@ const {
         <!-- andoruM3 Expressive Studio Dialog -->
         <AndoruM3ExpressiveStudio
             v-model:open="m3StudioOpen"
-            :initial-image="logoPreview"
+            :initial-image="m3SourceLogo"
             :initial-seed-color="form.primary_color"
             @apply-banner="handleM3ApplyBanner"
             @apply-logo="handleM3ApplyLogo"

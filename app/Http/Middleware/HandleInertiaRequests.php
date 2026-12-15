@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Profile\Services\XLocalProfileAggregatorService;
+use Modules\Radio\Http\Controllers\Partner\PartnerDashboardController;
 use Modules\Radio\Services\Analytics\TopChartService;
 
 class HandleInertiaRequests extends Middleware
@@ -100,6 +101,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         $partnerStations = [];
+        $activePartnerStationId = null;
         if ($user && $user->isRadioManager()) {
             $partnerStations = $user->partnerStations()
                 ->map(fn ($station): array => [
@@ -109,6 +111,13 @@ class HandleInertiaRequests extends Middleware
                 ])
                 ->values()
                 ->all();
+
+            if ($partnerStations !== []) {
+                // The station partner pages act on, independent of any `station`
+                // page prop (newsroom pages pass their own newsroom station).
+                $preferredId = $request->session()->get(PartnerDashboardController::ACTIVE_STATION_SESSION_KEY);
+                $activePartnerStationId = $user->partnerStation(is_numeric($preferredId) ? (int) $preferredId : null)?->id;
+            }
         }
 
         return [
@@ -116,6 +125,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'menu' => app(MenuRegistry::class)->getGroups(),
             'partnerStations' => $partnerStations,
+            'activePartnerStationId' => $activePartnerStationId,
             'auth' => [
                 'user' => $user,
                 'impersonator' => $this->impersonatorName($request),

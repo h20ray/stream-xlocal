@@ -134,12 +134,7 @@ class CreateStationRequest extends FormRequest
             'settings_json.title_effect' => ['nullable', 'string', Rule::in(['none', ...RadioStation::TITLE_EFFECTS])],
             'settings_json.title_effect_trigger' => ['nullable', 'string', 'in:hover,click,always'],
 
-            'social_links' => ['nullable', 'array'],
-            'social_links.*.id' => ['required', 'string', 'max:50'],
-            'social_links.*.icon' => ['required', 'string', 'max:50'],
-            'social_links.*.color' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
-            'social_links.*.label' => ['required', 'string', 'max:100'],
-            'social_links.*.url' => ['required', 'string', 'max:2048', new ValidSocialLinkUrl],
+            ...ValidSocialLinkUrl::listRules(),
         ];
     }
 }

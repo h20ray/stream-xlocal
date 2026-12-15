@@ -57,20 +57,20 @@ type PartnerStationOption = {
 const { t } = useI18n();
 const page = usePage();
 
-const station = computed(
-    () =>
-        (page.props as Record<string, unknown>).station as {
-            id?: number;
-            name: string;
-            logo_url: string | null;
-        } | null,
-);
-
 const partnerStations = computed(
     () =>
         ((page.props as Record<string, unknown>).partnerStations as
             PartnerStationOption[] | undefined) ?? [],
 );
+
+// Resolved from the session-backed shared prop, not the page's `station`
+// prop: newsroom pages pass their own newsroom station under that name.
+const station = computed<PartnerStationOption | null>(() => {
+    const activeId = (page.props as Record<string, unknown>)
+        .activePartnerStationId as number | null | undefined;
+
+    return partnerStations.value.find((item) => item.id === activeId) ?? null;
+});
 
 const userRole = computed(
     () => (page.props.auth?.user as { role?: string } | undefined)?.role,

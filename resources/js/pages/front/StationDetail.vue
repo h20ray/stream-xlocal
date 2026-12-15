@@ -10,6 +10,7 @@ import {
     applyAndoruInkTokens,
     resolveStationSeedColor,
 } from '@/lib/andoruColorSystem';
+import { isSafeSocialHref, normalizeSocialLinks } from '@/lib/social';
 import { getPublicStationUrl } from '@/lib/stationUrl';
 import type { SocialLink } from '@/types';
 import type { StationLatestNewsData } from './news/types';
@@ -182,17 +183,9 @@ const activeListeners = computed(() => {
 });
 
 const socialLinks = computed<SocialLink[]>(() => {
-    const links = props.station.social_links;
-
-    if (!links) {
-        return [];
-    }
-
-    const list = (
-        Array.isArray(links) ? links : Object.values(links)
-    ) as SocialLink[];
-
-    return list.filter((link) => link && link.label && link.url);
+    return normalizeSocialLinks(props.station.social_links).filter(
+        (link) => link.label && link.url && isSafeSocialHref(link.url),
+    );
 });
 
 onMounted(() => {

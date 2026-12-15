@@ -44,7 +44,7 @@ interface StationProps {
     managers?: Manager[];
 }
 
-defineProps<{
+const props = defineProps<{
     station: StationProps;
 }>();
 
@@ -57,15 +57,17 @@ const authUserEmail = computed(
 );
 
 const inviteForm = useForm<{
+    station_id: number;
     email: string;
 }>({
+    station_id: props.station.id,
     email: '',
 });
 
 const submitInvite = () => {
     inviteForm.post(inviteManager.url(), {
         preserveScroll: true,
-        onSuccess: () => inviteForm.reset(),
+        onSuccess: () => inviteForm.reset('email'),
     });
 };
 

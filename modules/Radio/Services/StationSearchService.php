@@ -14,6 +14,20 @@ class StationSearchService
     private const CACHE_TTL_SECONDS = 300;
 
     /**
+     * Columns held in the cached fuzzy index; a change to any of them invalidates it.
+     *
+     * @var list<string>
+     */
+    public const INDEX_ATTRIBUTES = ['name', 'frequency', 'city', 'genre', 'slug', 'search_text', 'deleted_at'];
+
+    /**
+     * Upper bounds on user search input, so one request cannot build an oversized query.
+     */
+    private const MAX_TERM_LENGTH = 100;
+
+    private const MAX_TOKENS = 6;
+
+    /**
      * Indonesian city and region aliases appended to search_text when city matches.
      *
      * @var array<string, string>
@@ -126,7 +140,7 @@ class StationSearchService
         ?int $limit = null,
         int $fuzzyThreshold = 5,
     ): Builder {
-        $normalizedTerm = trim(strtolower($term));
+        $normalizedTerm = trim(mb_substr(trim(strtolower($term)), 0, self::MAX_TERM_LENGTH));
 
         if ($normalizedTerm === '') {
             return $query;
@@ -151,7 +165,7 @@ class StationSearchService
         }
 
         $escapedCompact = $this->escapeLike($compact);
-        $tokens = preg_split('/\s+/', $normalizedTerm, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tokens = array_slice(preg_split('/\s+/', $normalizedTerm, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TOKENS);
 
         $stage1Filter = function (Builder $q) use ($escapedCompact, $tokens, $includeDescription): void {
             $q->where('search_text', 'like', "%{$escapedCompact}%");

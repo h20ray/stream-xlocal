@@ -176,6 +176,8 @@ const showCropper = ref(false);
 const cropSrc = ref<string | null>(null);
 const activeCropField = ref<'logo' | 'banner'>('logo');
 const logoPreview = ref<string | null>(null);
+// The logo the M3 studio designs around; never replaced by a studio export.
+const m3SourceLogo = ref<string | null>(null);
 const bannerPreview = ref<string | null>(null);
 
 const cropAspect = computed(() =>
@@ -206,6 +208,7 @@ function handleCropComplete(croppedData: { file: File; dataUrl: string }) {
         revokeIfBlob(logoPreview.value);
         form.logo = croppedData.file;
         logoPreview.value = croppedData.dataUrl;
+        m3SourceLogo.value = croppedData.dataUrl;
     } else {
         revokeIfBlob(bannerPreview.value);
         form.banner = croppedData.file;
@@ -220,6 +223,7 @@ function handleRemoveImage(field: string) {
         revokeIfBlob(logoPreview.value);
         form.logo = null;
         logoPreview.value = null;
+        m3SourceLogo.value = null;
     } else if (field === 'banner') {
         revokeIfBlob(bannerPreview.value);
         form.banner = null;
@@ -403,6 +407,7 @@ onUnmounted(() => {
 
     cropSrc.value = null;
     logoPreview.value = null;
+    m3SourceLogo.value = null;
     bannerPreview.value = null;
 });
 </script>
@@ -600,7 +605,7 @@ onUnmounted(() => {
         <!-- andoruM3 Expressive Studio Dialog -->
         <AndoruM3ExpressiveStudio
             v-model:open="showM3Studio"
-            :initial-image="logoPreview"
+            :initial-image="m3SourceLogo"
             :initial-seed-color="form.primary_color"
             @apply-banner="handleM3ApplyBanner"
             @apply-logo="handleM3ApplyLogo"

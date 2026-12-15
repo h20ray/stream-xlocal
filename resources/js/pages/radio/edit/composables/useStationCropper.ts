@@ -11,6 +11,9 @@ export function useStationCropper(
     const { t } = useI18n();
 
     const logoPreview = ref<string | null>(station.data.logo_url || null);
+    // The logo the M3 studio designs around. Unlike logoPreview it never takes a
+    // studio export, so re-opening the studio keeps the original artwork.
+    const m3SourceLogo = ref<string | null>(logoPreview.value);
     const bannerPreview = ref<string | null>(station.data.banner_url || null);
     const coverPreview = ref<string | null>(station.data.cover_url || null);
     const pwaIconPreview = ref<string | null>(
@@ -90,6 +93,7 @@ export function useStationCropper(
             revokeIfBlob(logoPreview.value);
             form.logo = data.file;
             logoPreview.value = data.dataUrl;
+            m3SourceLogo.value = data.dataUrl;
         } else if (cropperTargetField.value === 'banner') {
             revokeIfBlob(bannerPreview.value);
             form.banner = data.file;
@@ -112,6 +116,7 @@ export function useStationCropper(
             revokeIfBlob(logoPreview.value);
             form.logo = null;
             logoPreview.value = null;
+            m3SourceLogo.value = null;
         } else if (field === 'banner') {
             revokeIfBlob(bannerPreview.value);
             form.banner = null;
@@ -179,6 +184,7 @@ export function useStationCropper(
 
     return {
         logoPreview,
+        m3SourceLogo,
         bannerPreview,
         coverPreview,
         pwaIconPreview,

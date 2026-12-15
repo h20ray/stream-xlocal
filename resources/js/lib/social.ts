@@ -10,6 +10,7 @@ import {
     Smartphone,
 } from '@lucide/vue';
 import type { Component } from 'vue';
+import type { SocialLink } from '@/types';
 
 export interface SocialPlatformPreset {
     value: string;
@@ -228,6 +229,21 @@ export function isExternalHttpUrl(url: string): boolean {
     return lower.startsWith('http://') || lower.startsWith('https://');
 }
 
+/**
+ * Whether a stored link is safe to bind to `href`. Mirrors the server's
+ * ValidSocialLinkUrl rule, so rows saved before that rule existed (e.g. a
+ * `javascript:` URL) are never rendered as clickable links.
+ */
+export function isSafeSocialHref(url: string): boolean {
+    const lower = url.trim().toLowerCase();
+
+    return (
+        isExternalHttpUrl(lower) ||
+        lower.startsWith('mailto:') ||
+        lower.startsWith('tel:')
+    );
+}
+
 export function getSocialIcon(iconName: string): Component {
     switch (iconName) {
         case 'music':
@@ -249,4 +265,52 @@ export function getSocialIcon(iconName: string): Component {
         default:
             return LinkIcon;
     }
+}
+
+/**
+ * Coerce stored `social_links` into the editor's list shape. Older rows may hold a
+ * `{ platform: url }` map; those entries are upgraded using the matching preset.
+ */
+export function normalizeSocialLinks(
+    value:
+        | SocialLink[]
+        | Record<string, SocialLink | string | null>
+        | null
+        | undefined,
+): SocialLink[] {
+    if (!value) {
+        return [];
+    }
+
+    const entries: [string, SocialLink | string | null][] = Array.isArray(value)
+        ? value.map((link, index) => [String(index), link])
+        : Object.entries(value);
+    const links: SocialLink[] = [];
+
+    for (const [key, entry] of entries) {
+        if (typeof entry === 'string') {
+            const url = entry.trim();
+
+            if (url === '') {
+                continue;
+            }
+
+            const preset =
+                SOCIAL_PLATFORM_PRESETS.find((p) => p.value === key) ??
+                detectSocialPlatform(url) ??
+                SOCIAL_PLATFORM_PRESETS[SOCIAL_PLATFORM_PRESETS.length - 1];
+
+            links.push({
+                id: key,
+                icon: preset.icon,
+                color: preset.defaultColor,
+                label: preset.label,
+                url,
+            });
+        } else if (entry && typeof entry === 'object') {
+            links.push(entry);
+        }
+    }
+
+    return links;
 }
