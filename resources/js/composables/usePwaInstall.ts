@@ -7,6 +7,36 @@ const showIosPrompt = ref(false);
 const isIos = ref(false);
 const isStandalone = ref(false);
 
+// `beforeinstallprompt` is bound to the manifest linked when it fired, but
+// Inertia swaps the manifest link (global <-> premium station) without a page
+// load. Track both so a stale event never installs the wrong app.
+const promptManifestUrl = ref<string | null>(null);
+const currentManifestUrl = ref<string | null>(null);
+
+function resolveManifestUrl(href: string | null | undefined): string | null {
+    if (!href || typeof window === 'undefined') {
+        return null;
+    }
+
+    try {
+        return new URL(href, window.location.href).href;
+    } catch {
+        return null;
+    }
+}
+
+function readLinkedManifestUrl(): string | null {
+    if (typeof document === 'undefined') {
+        return null;
+    }
+
+    const link = document.querySelector<HTMLLinkElement>(
+        'link[rel="manifest"]',
+    );
+
+    return resolveManifestUrl(link?.getAttribute('href'));
+}
+
 // Guard against duplicate listener registration when this module is
 // re-evaluated (Vite HMR reloads the file without a full page reload). The
 // handlers update module-level refs, so binding twice would double-fire.
@@ -16,11 +46,21 @@ if (typeof window !== 'undefined' && !listenersBound) {
     listenersBound = true;
 
     const userAgent = window.navigator.userAgent.toLowerCase();
+    // iPadOS reports a desktop Mac user agent; touch support tells them apart.
+    const isIpadOs =
+        window.navigator.platform === 'MacIntel' &&
+        window.navigator.maxTouchPoints > 1;
+    // Only iOS Safari offers "Add to Home Screen": exclude other iOS browsers
+    // and in-app webviews (Facebook, Instagram, LINE, WeChat, TikTok).
     isIos.value =
-        /iphone|ipad|ipod/.test(userAgent) && !/crios|fxios/.test(userAgent);
+        (/iphone|ipad|ipod/.test(userAgent) || isIpadOs) &&
+        !/crios|fxios|fban|fbav|instagram|line\/|micromessenger|musical_ly|bytedance/.test(
+            userAgent,
+        );
     isStandalone.value =
         window.matchMedia('(display-mode: standalone)').matches ||
         (window.navigator as any).standalone === true;
+    currentManifestUrl.value = readLinkedManifestUrl();
 
     window.addEventListener('beforeinstallprompt', (e) => {
         // Prevent Chrome from showing the automatic bottom mini-infobar so our custom
@@ -28,6 +68,7 @@ if (typeof window !== 'undefined' && !listenersBound) {
         e.preventDefault();
         // Stash the event so it can be triggered later.
         installPromptEvent.value = e;
+        promptManifestUrl.value = readLinkedManifestUrl();
         // Update UI to notify the user they can install the PWA
         isInstallable.value = true;
     });
@@ -65,6 +106,8 @@ export function syncPwaHead(pwaData?: {
         if (manifestEl.getAttribute('href') !== pwaData.manifestUrl) {
             manifestEl.setAttribute('href', pwaData.manifestUrl);
         }
+
+        currentManifestUrl.value = resolveManifestUrl(pwaData.manifestUrl);
     }
 
     if (pwaData.themeColor) {
@@ -118,7 +161,14 @@ const canInstall = computed(() => {
         return false;
     }
 
-    return isInstallable.value || (isIos.value && !isStandalone.value);
+    if (isIos.value) {
+        return true;
+    }
+
+    return (
+        isInstallable.value &&
+        promptManifestUrl.value === currentManifestUrl.value
+    );
 });
 
 export function usePwaInstall() {
@@ -129,7 +179,7 @@ export function usePwaInstall() {
             return 'ios';
         }
 
-        if (!installPromptEvent.value) {
+        if (!installPromptEvent.value || !canInstall.value) {
             return false;
         }
 

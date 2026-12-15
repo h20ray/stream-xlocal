@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 import { i18n } from '@/lib/i18n';
 import type { StationProfile } from '../../types';
 
@@ -29,6 +30,20 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/skeleton', () => ({
     Skeleton: { name: 'Skeleton', template: '<div />' },
 }));
+
+const pwaInstall = vi.hoisted(() => ({
+    installable: null as unknown as { value: boolean },
+    install: vi.fn(),
+}));
+
+vi.mock('@/composables/usePwaInstall', () => ({
+    usePwaInstall: () => ({
+        isInstallable: pwaInstall.installable,
+        install: pwaInstall.install,
+    }),
+}));
+
+pwaInstall.installable = ref(false);
 
 import StationHeroHeader from '../StationHeroHeader.vue';
 
@@ -122,5 +137,39 @@ describe('StationHeroHeader premium title effect', () => {
         const wrapper = mountHero(station({ is_premium: true }));
 
         expect(wrapper.find('[data-test="text-effect"]').exists()).toBe(false);
+    });
+});
+
+describe('StationHeroHeader install app button', () => {
+    const installButtons = '[data-test^="install-app"]';
+
+    beforeEach(() => {
+        pwaInstall.installable.value = false;
+        pwaInstall.install.mockClear();
+    });
+
+    it('shows the install button for a premium station when installable', async () => {
+        pwaInstall.installable.value = true;
+        const wrapper = mountHero(station({ is_premium: true }));
+
+        const buttons = wrapper.findAll(installButtons);
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0].text()).toContain('Install App');
+
+        await buttons[0].trigger('click');
+        expect(pwaInstall.install).toHaveBeenCalledOnce();
+    });
+
+    it('hides the install button for a non-premium station', () => {
+        pwaInstall.installable.value = true;
+        const wrapper = mountHero(station({ is_premium: false }));
+
+        expect(wrapper.findAll(installButtons)).toHaveLength(0);
+    });
+
+    it('hides the install button when the app cannot be installed', () => {
+        const wrapper = mountHero(station({ is_premium: true }));
+
+        expect(wrapper.findAll(installButtons)).toHaveLength(0);
     });
 });

@@ -38,15 +38,24 @@ watch(
     },
 );
 
+const pageStation = computed(
+    () =>
+        (page.props as Record<string, unknown>).station as {
+            is_premium?: boolean;
+            name?: string;
+        } | null,
+);
+
+// Premium station pages get a station-branded footer instead of the directory one.
+const premiumStationName = computed(() =>
+    pageStation.value?.is_premium ? (pageStation.value.name ?? null) : null,
+);
+
 // Premium stations get their own standalone PWA. Inside that installed app the
 // web sidebar (and its toggle) would only add chrome, so hide them.
-const isPremiumPwa = computed(() => {
-    const station = (page.props as Record<string, unknown>).station as {
-        is_premium?: boolean;
-    } | null;
-
-    return Boolean(station?.is_premium) && isStandalone.value;
-});
+const isPremiumPwa = computed(
+    () => Boolean(pageStation.value?.is_premium) && isStandalone.value,
+);
 
 const isPtcgPage = computed(() => {
     return page.url.startsWith('/ptcg');
@@ -71,6 +80,7 @@ watchEffect(() => {
             <ImpersonationBanner />
             <FrontHeader :hide-sidebar-toggle="isPremiumPwa" />
 
+            <!-- Keep p-6 in sync with FrontFooter's -mx-6/-mb-6 edge-to-edge bleed. -->
             <div
                 ref="scrollContainerRef"
                 data-scroll-container
@@ -84,6 +94,7 @@ watchEffect(() => {
                         !isPremiumPwa &&
                         !page.url.startsWith('/settings')
                     "
+                    :station-name="premiumStationName"
                 />
             </div>
 

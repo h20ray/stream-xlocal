@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import {
     BadgeCheck,
+    Download,
     Edit,
     Headphones,
     Heart,
@@ -18,6 +19,7 @@ import StationFrequencyBadge from '@/components/StationFrequencyBadge.vue';
 import StationPlaceholderIcon from '@/components/StationPlaceholderIcon.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePwaInstall } from '@/composables/usePwaInstall';
 import { resolveStationSeedColor } from '@/lib/andoruColorSystem';
 import type { StationProfile } from '../types';
 
@@ -47,6 +49,14 @@ const effectiveTitleEffect = computed(() => {
 
     return fx === 'none' ? '' : fx;
 });
+
+// Premium stations ship their own PWA manifest (same gate as the server's
+// stationPwa / station manifest). usePwaInstall only reports installable when
+// the pending prompt belongs to the manifest currently linked — this station's.
+const { isInstallable, install } = usePwaInstall();
+const canInstallStationApp = computed(
+    () => props.station.is_premium && isInstallable.value,
+);
 
 const effectiveTitleEffectTrigger = computed(
     () => props.station.settings_json?.title_effect_trigger || 'always',
@@ -268,6 +278,17 @@ function handleLogoError(): void {
                                     : $t('front.station.follow')
                             }}
                         </Button>
+                        <Button
+                            v-if="canInstallStationApp"
+                            variant="outline"
+                            size="lg"
+                            class="gap-2 border-input bg-background/80 text-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-accent-foreground dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                            data-test="install-app"
+                            @click="install"
+                        >
+                            <Download class="size-4" />
+                            {{ $t('settings.pwa.install_app') }}
+                        </Button>
                         <div
                             v-if="activeListeners > 0"
                             class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-input bg-background/80 px-4 text-sm font-medium text-foreground shadow-xs backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-white"
@@ -436,6 +457,17 @@ function handleLogoError(): void {
                             ? $t('front.station.following')
                             : $t('front.station.follow')
                     }}
+                </Button>
+                <Button
+                    v-if="canInstallStationApp"
+                    variant="outline"
+                    size="lg"
+                    class="min-w-[120px] flex-1 gap-2"
+                    data-test="install-app-mobile"
+                    @click="install"
+                >
+                    <Download class="size-4" />
+                    {{ $t('settings.pwa.install_app') }}
                 </Button>
                 <div
                     v-if="activeListeners > 0"

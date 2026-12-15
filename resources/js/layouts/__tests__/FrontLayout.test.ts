@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
+import FrontFooter from '@/components/front/FrontFooter.vue';
 import FrontHeader from '@/components/FrontHeader.vue';
 import FrontSidebar from '@/components/FrontSidebar.vue';
 
@@ -43,7 +44,7 @@ const { page } = vi.hoisted(() => ({
     page: {
         url: '/',
         props: {
-            station: null as { is_premium?: boolean } | null,
+            station: null as { is_premium?: boolean; name?: string } | null,
             stationPwa: null,
             pwa: null,
         },
@@ -140,5 +141,48 @@ describe('FrontLayout premium PWA chrome', () => {
         expect(
             wrapper.findComponent(FrontHeader).props('hideSidebarToggle'),
         ).toBe(false);
+    });
+});
+
+describe('FrontLayout footer', () => {
+    function mountFrontLayout() {
+        return mount(FrontLayout, {
+            shallow: true,
+            global: {
+                stubs: {
+                    AppShell: { template: '<div><slot /></div>' },
+                    AppContent: { template: '<div><slot /></div>' },
+                },
+            },
+        });
+    }
+
+    beforeEach(() => {
+        pwaInstall.standalone.value = false;
+    });
+
+    it('renders the station footer on a premium station page', () => {
+        page.props.station = { is_premium: true, name: 'Test FM' };
+
+        const footer = mountFrontLayout().findComponent(FrontFooter);
+
+        expect(footer.exists()).toBe(true);
+        expect(footer.props('stationName')).toBe('Test FM');
+    });
+
+    it('renders the full footer on a regular station page', () => {
+        page.props.station = { is_premium: false, name: 'Test FM' };
+
+        const footer = mountFrontLayout().findComponent(FrontFooter);
+
+        expect(footer.props('stationName')).toBeNull();
+    });
+
+    it('renders the full footer on non-station pages', () => {
+        page.props.station = null;
+
+        const footer = mountFrontLayout().findComponent(FrontFooter);
+
+        expect(footer.props('stationName')).toBeNull();
     });
 });
