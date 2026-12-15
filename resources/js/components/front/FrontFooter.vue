@@ -212,13 +212,9 @@ const popularGenres = [
                     </ul>
                 </div>
             </div>
-        </div>
 
-        <FooterScene />
-
-        <div class="bg-[#2d3036]">
             <div
-                class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-[11px] sm:flex-row sm:px-6 lg:px-8"
+                class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-[11px] sm:flex-row"
                 data-test="footer-bottom-bar"
             >
                 <p>
@@ -229,5 +225,7 @@ const popularGenres = [
                 </p>
             </div>
         </div>
+
+        <FooterScene />
     </footer>
 </template>

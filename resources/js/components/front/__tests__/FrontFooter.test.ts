@@ -40,6 +40,12 @@ describe('FrontFooter', () => {
         expect(scene.attributes('aria-hidden')).toBe('true');
         expect(scene.find('img').attributes('loading')).toBe('lazy');
         expect(scene.find('img').attributes('alt')).toBe('');
+
+        const bottomBar = wrapper.find('[data-test="footer-bottom-bar"]');
+        expect(
+            bottomBar.element.compareDocumentPosition(scene.element) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
     it('renders only the station copyright for a premium station', () => {
