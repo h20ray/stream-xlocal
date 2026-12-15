@@ -49,7 +49,7 @@ const popularGenres = [
 <template>
     <footer
         v-if="isStationFooter"
-        class="mt-12 border-t border-border/40 bg-card/40 text-xs text-muted-foreground transition-colors"
+        class="mt-12 shrink-0 border-t border-border/40 bg-card/40 text-xs text-muted-foreground transition-colors"
     >
         <div
             class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-[11px] sm:flex-row sm:px-6 lg:px-8"
@@ -88,7 +88,7 @@ const popularGenres = [
     -->
     <footer
         v-else
-        class="dark -mx-6 mt-12 -mb-6 overflow-hidden bg-[#0f1420] text-xs text-muted-foreground"
+        class="dark -mx-6 mt-12 -mb-6 shrink-0 overflow-hidden bg-[#0f1420] text-xs text-muted-foreground"
     >
         <div class="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
             <div class="grid grid-cols-2 gap-8 md:grid-cols-4 lg:gap-12">

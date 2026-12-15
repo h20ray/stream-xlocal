@@ -35,6 +35,7 @@ describe('FrontFooter', () => {
         const scene = wrapper.find('.footer-scene');
 
         expect(wrapper.find('footer').classes()).toContain('dark');
+        expect(wrapper.find('footer').classes()).toContain('shrink-0');
         expect(scene.exists()).toBe(true);
         expect(scene.attributes('aria-hidden')).toBe('true');
         expect(scene.find('img').attributes('loading')).toBe('lazy');
@@ -56,5 +57,6 @@ describe('FrontFooter', () => {
         expect(wrapper.text()).not.toContain('front.footer.tagline');
         expect(wrapper.text()).not.toContain('front.footer.copyright');
         expect(wrapper.find('.footer-scene').exists()).toBe(false);
+        expect(wrapper.find('footer').classes()).toContain('shrink-0');
     });
 });
