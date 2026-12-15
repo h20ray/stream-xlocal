@@ -112,6 +112,9 @@ function toggleStation(stationId: number, checked: boolean): void {
                         v-else
                         type="button"
                         class="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                        :aria-label="
+                            t('users.remove_station', { station: station.name })
+                        "
                         @click="toggleStation(station.id, false)"
                     >
                         <X class="size-3" />

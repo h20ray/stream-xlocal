@@ -258,4 +258,34 @@ class UserManagementTest extends TestCase
             'role' => StationTeam::MANAGER,
         ]);
     }
+
+    public function test_changing_role_away_from_radio_manager_revokes_station_management(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        $station = RadioStation::create([
+            'provider' => 'manual',
+            'name' => 'Station A',
+            'slug' => 'station-a-'.uniqid(),
+            'status' => 'published',
+            'visibility' => 'public',
+            'stream_url' => 'https://example.com/a.mp3',
+        ]);
+        app(StationTeam::class)->grant($station, $manager, StationTeam::MANAGER);
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $manager->id), [
+                'name' => $manager->name,
+                'email' => $manager->email,
+                'role' => UserRole::User->value,
+                'email_verified' => true,
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseMissing('radio_station_user', [
+            'station_id' => $station->id,
+            'user_id' => $manager->id,
+        ]);
+        $this->assertSame(UserRole::User, $manager->fresh()->role);
+    }
 }

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\News\Enums\NewsroomRole;
 use Modules\Radio\Services\StationSearchService;
@@ -107,12 +108,18 @@ class RadioStation extends Model
             }
         });
 
-        static::saved(function (): void {
-            StationSearchService::flushIndexCache();
+        static::created(function (): void {
+            DB::afterCommit(static fn () => StationSearchService::flushIndexCache());
+        });
+
+        static::updated(function (RadioStation $station): void {
+            if ($station->wasChanged(StationSearchService::INDEX_ATTRIBUTES)) {
+                DB::afterCommit(static fn () => StationSearchService::flushIndexCache());
+            }
         });
 
         static::deleted(function (): void {
-            StationSearchService::flushIndexCache();
+            DB::afterCommit(static fn () => StationSearchService::flushIndexCache());
         });
     }
 

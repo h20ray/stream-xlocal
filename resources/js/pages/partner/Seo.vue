@@ -32,6 +32,7 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const form = useForm({
+    station_id: props.station.id,
     seo_title: props.station.seo_title || '',
     seo_description: props.station.seo_description || '',
     custom_slug: props.station.custom_slug || '',

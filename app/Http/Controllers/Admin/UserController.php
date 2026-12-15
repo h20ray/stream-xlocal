@@ -196,6 +196,8 @@ class UserController extends Controller
             return back()->withErrors(['role' => __('Only SuperAdmins can assign the SuperAdmin role.')]);
         }
 
+        $wasRadioManager = $user->role === UserRole::RadioManager;
+
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->role = $newRole;
@@ -217,6 +219,9 @@ class UserController extends Controller
 
         if ($newRole === UserRole::RadioManager && $request->has('managed_station_ids')) {
             app(StationTeam::class)->syncManagedStations($user, $data['managed_station_ids'] ?? []);
+        } elseif ($wasRadioManager && $newRole !== UserRole::RadioManager) {
+            // Manager rows carry newsroom Owner access, so they must not outlive the role.
+            app(StationTeam::class)->syncManagedStations($user, []);
         }
 
         return redirect()->route('admin.users.index')

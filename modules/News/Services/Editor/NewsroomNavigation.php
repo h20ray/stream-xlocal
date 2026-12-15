@@ -21,7 +21,7 @@ class NewsroomNavigation
      * admins), limited to newsrooms that are available (premium + enabled).
      * Same rule as the `news.access` gate.
      *
-     * Runs on every Inertia request (shared prop), so it stays at two queries.
+     * Runs on every Inertia request (shared prop), so it stays at a fixed number of queries.
      *
      * @return list<array{id: int, name: string, can_manage_categories: bool, can_manage_team: bool}>
      */
@@ -30,7 +30,9 @@ class NewsroomNavigation
         $isGlobalAdmin = self::isGlobalAdmin($user);
         $list = [];
 
-        foreach ($this->premiumStations($user, ['id', 'name', 'user_id', 'settings_json']) as $station) {
+        $with = $isGlobalAdmin ? [] : ['teamMembers' => fn ($query) => $query->whereKey($user->id)];
+
+        foreach ($this->premiumStations($user, ['id', 'name', 'user_id', 'settings_json'], $with) as $station) {
             if (NewsroomSettings::isAvailable($station)) {
                 $role = $isGlobalAdmin ? null : $station->newsroomRoleFor($user);
                 $list[] = [

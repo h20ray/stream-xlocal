@@ -3,6 +3,8 @@ import {
     detectSocialPlatform,
     formatSocialLinkSubtitle,
     isExternalHttpUrl,
+    isSafeSocialHref,
+    normalizeSocialLinks,
 } from '@/lib/social';
 
 describe('detectSocialPlatform', () => {
@@ -75,5 +77,51 @@ describe('isExternalHttpUrl', () => {
         expect(isExternalHttpUrl('http://wa.me/628112921016')).toBe(true);
         expect(isExternalHttpUrl('tel:+628112921016')).toBe(false);
         expect(isExternalHttpUrl('mailto:info@usmjayafm.com')).toBe(false);
+    });
+});
+
+describe('normalizeSocialLinks', () => {
+    it('passes list-shaped links through', () => {
+        const link = {
+            id: 'ig',
+            icon: 'instagram',
+            color: '#E1306C',
+            label: 'Instagram',
+            url: 'https://instagram.com/x',
+        };
+
+        expect(normalizeSocialLinks([link])).toEqual([link]);
+    });
+
+    it('upgrades a legacy platform map and drops empty entries', () => {
+        const links = normalizeSocialLinks({
+            instagram: 'https://instagram.com/x',
+            facebook: '',
+        });
+
+        expect(links).toHaveLength(1);
+        expect(links[0]).toMatchObject({
+            id: 'instagram',
+            icon: 'instagram',
+            url: 'https://instagram.com/x',
+        });
+    });
+
+    it('returns an empty list for null', () => {
+        expect(normalizeSocialLinks(null)).toEqual([]);
+    });
+});
+
+describe('isSafeSocialHref', () => {
+    it('allows http(s), mailto and tel', () => {
+        expect(isSafeSocialHref('https://x.com/a')).toBe(true);
+        expect(isSafeSocialHref('mailto:a@b.c')).toBe(true);
+        expect(isSafeSocialHref('tel:+62123')).toBe(true);
+    });
+
+    it('rejects script and data URLs', () => {
+        expect(isSafeSocialHref('javascript:alert(1)')).toBe(false);
+        expect(isSafeSocialHref(' JavaScript:alert(1)')).toBe(false);
+        expect(isSafeSocialHref('data:text/html,x')).toBe(false);
     });
 });

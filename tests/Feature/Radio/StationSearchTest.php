@@ -309,4 +309,33 @@ class StationSearchTest extends TestCase
         $this->artisan('radio:reindex-search')->assertExitCode(0);
         $this->assertFalse(Cache::has(StationSearchService::CACHE_KEY));
     }
+
+    public function test_non_indexed_updates_keep_the_fuzzy_cache_warm(): void
+    {
+        $station = $this->createStation(['name' => 'Hard Rock FM', 'slug' => 'hard-rock-fm']);
+
+        Cache::put(StationSearchService::CACHE_KEY, ['warm'], 300);
+
+        // Health checks touch every station each minute and must not evict the index.
+        $station->update(['health_status' => 'online', 'last_health_check' => now()]);
+        $this->assertTrue(Cache::has(StationSearchService::CACHE_KEY));
+
+        $station->update(['slug' => 'hard-rock-fm-jakarta']);
+        $this->assertFalse(Cache::has(StationSearchService::CACHE_KEY));
+
+        Cache::put(StationSearchService::CACHE_KEY, ['warm'], 300);
+        $station->delete();
+        $this->assertFalse(Cache::has(StationSearchService::CACHE_KEY));
+    }
+
+    public function test_oversized_search_terms_are_capped(): void
+    {
+        $this->createStation(['name' => 'Hard Rock FM', 'slug' => 'hard-rock-fm']);
+
+        $query = RadioStation::query();
+        app(StationSearchService::class)->applyToQuery($query, str_repeat('rock ', 500), enableFuzzyFallback: false);
+
+        $this->assertLessThanOrEqual(60, count($query->getBindings()));
+        $this->assertContains('Hard Rock FM', $query->pluck('name')->all());
+    }
 }

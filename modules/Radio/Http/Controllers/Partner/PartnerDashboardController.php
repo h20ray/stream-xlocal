@@ -18,6 +18,7 @@ use Modules\Radio\Models\RadioSongHistory;
 use Modules\Radio\Models\RadioStation;
 use Modules\Radio\Models\RadioStationAnalytics;
 use Modules\Radio\Models\RadioStationImage;
+use Modules\Radio\Rules\ValidSocialLinkUrl;
 use Modules\Radio\Services\Analytics\TrackSanitizer;
 use Modules\Radio\Services\Image\RadioImageUploadService;
 use Modules\Radio\Services\StationTeam;
@@ -82,8 +83,7 @@ class PartnerDashboardController extends Controller
             'category_id' => ['nullable', 'integer', Rule::exists('radio_taxonomies', 'id')->where('type', 'category')],
             'website' => ['nullable', 'url', 'max:255'],
             'broadcast_since' => ['nullable', 'date'],
-            'social_links' => ['nullable', 'array'],
-            'social_links.*' => ['nullable', 'string', 'max:255'],
+            ...ValidSocialLinkUrl::listRules(),
         ]);
 
         $station->update($validated);
@@ -509,6 +509,20 @@ class PartnerDashboardController extends Controller
      */
     protected function resolveStation(Request $request): RadioStation
     {
+        // Writes name the station their form was loaded for, so a stale tab cannot
+        // land on whichever station the session switched to since.
+        $targetId = $request->input('station_id');
+
+        if (! $request->isMethodSafe() && is_numeric($targetId)) {
+            $station = $request->user()->partnerStation((int) $targetId);
+
+            if ($station === null || $station->id !== (int) $targetId) {
+                abort(403, 'You do not have access to this station.');
+            }
+
+            return $station;
+        }
+
         $preferredId = $request->session()->get(self::ACTIVE_STATION_SESSION_KEY);
         $station = $request->user()->partnerStation(is_numeric($preferredId) ? (int) $preferredId : null);
 

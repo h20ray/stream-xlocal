@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { Radio, Share2 } from '@lucide/vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { normalizeSocialLinks } from '@/lib/social';
+import SocialLinksEditor from '@/pages/radio/components/SocialLinksEditor.vue';
+import type { SocialLink } from '@/types';
 
 interface CategoryOption {
     id: number;
@@ -39,7 +43,7 @@ interface StationProps {
     country: string | null;
     website: string | null;
     broadcast_since: string | null;
-    social_links: Record<string, string | null> | null;
+    social_links: SocialLink[] | Record<string, SocialLink | string> | null;
 }
 
 const props = defineProps<{
@@ -49,9 +53,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const social = props.station.social_links ?? {};
-
 const form = useForm({
+    station_id: props.station.id,
     name: props.station.name ?? '',
     description: props.station.description ?? '',
     frequency: props.station.frequency ?? '',
@@ -64,15 +67,15 @@ const form = useForm({
     country: props.station.country ?? '',
     website: props.station.website ?? '',
     broadcast_since: props.station.broadcast_since ?? '',
-    social_links: {
-        instagram: social.instagram ?? '',
-        facebook: social.facebook ?? '',
-        twitter: social.twitter ?? '',
-        youtube: social.youtube ?? '',
-        tiktok: social.tiktok ?? '',
-        whatsapp: social.whatsapp ?? '',
-    },
+    social_links: normalizeSocialLinks(props.station.social_links),
 });
+
+const socialLinksError = computed(
+    () =>
+        Object.entries(form.errors).find(([key]) =>
+            key.startsWith('social_links'),
+        )?.[1],
+);
 
 function submit(): void {
     form.transform((data) => ({
@@ -277,132 +280,9 @@ function submit(): void {
                         {{ t('partner.profile.social_links_desc') }}
                     </CardDescription>
                 </CardHeader>
-                <CardContent class="space-y-4">
-                    <div class="space-y-2">
-                        <Label for="social_instagram">
-                            {{ t('partner.profile.instagram') }}
-                        </Label>
-                        <Input
-                            id="social_instagram"
-                            v-model="form.social_links.instagram"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.instagram'
-                                ]
-                            "
-                        />
-                    </div>
-
-                    <div class="space-y-2">
-                        <Label for="social_facebook">
-                            {{ t('partner.profile.facebook') }}
-                        </Label>
-                        <Input
-                            id="social_facebook"
-                            v-model="form.social_links.facebook"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.facebook'
-                                ]
-                            "
-                        />
-                    </div>
-
-                    <div class="space-y-2">
-                        <Label for="social_twitter">
-                            {{ t('partner.profile.twitter') }}
-                        </Label>
-                        <Input
-                            id="social_twitter"
-                            v-model="form.social_links.twitter"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.twitter'
-                                ]
-                            "
-                        />
-                    </div>
-
-                    <div class="space-y-2">
-                        <Label for="social_youtube">
-                            {{ t('partner.profile.youtube') }}
-                        </Label>
-                        <Input
-                            id="social_youtube"
-                            v-model="form.social_links.youtube"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.youtube'
-                                ]
-                            "
-                        />
-                    </div>
-
-                    <div class="space-y-2">
-                        <Label for="social_tiktok">
-                            {{ t('partner.profile.tiktok') }}
-                        </Label>
-                        <Input
-                            id="social_tiktok"
-                            v-model="form.social_links.tiktok"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.tiktok'
-                                ]
-                            "
-                        />
-                    </div>
-
-                    <div class="space-y-2">
-                        <Label for="social_whatsapp">
-                            {{ t('partner.profile.whatsapp') }}
-                        </Label>
-                        <Input
-                            id="social_whatsapp"
-                            v-model="form.social_links.whatsapp"
-                            type="text"
-                            :placeholder="
-                                t('partner.profile.social_placeholder')
-                            "
-                        />
-                        <InputError
-                            :message="
-                                (form.errors as Record<string, string>)[
-                                    'social_links.whatsapp'
-                                ]
-                            "
-                        />
-                    </div>
+                <CardContent class="space-y-2">
+                    <SocialLinksEditor v-model="form.social_links" />
+                    <InputError :message="socialLinksError" />
                 </CardContent>
             </Card>
         </div>

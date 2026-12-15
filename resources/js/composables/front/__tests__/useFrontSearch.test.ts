@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fuzzyMatch, rankStations, useFrontSearch } from '../useFrontSearch';
 import type { SearchStation } from '../useFrontSearch';
 
@@ -194,5 +194,59 @@ describe('useFrontSearch Fuzzy Matching & Ranking', () => {
         onQueryInput('dangdut');
         expect(matchingGenres.value.length).toBeGreaterThan(0);
         expect(matchingGenres.value[0].name).toBe('Dangdut');
+    });
+});
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('useFrontSearch request ordering', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('drops a stale response when a newer query is served from cache', async () => {
+        const station = (id: number, name: string) => ({
+            id,
+            name,
+            slug: `s-${id}`,
+        });
+        const pending: Array<(body: unknown) => void> = [];
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                (_url: string, init: { signal: AbortSignal }) =>
+                    new Promise((resolve, reject) => {
+                        init.signal.addEventListener('abort', () =>
+                            reject(new DOMException('aborted', 'AbortError')),
+                        );
+                        pending.push((body) =>
+                            resolve({ ok: true, json: async () => body }),
+                        );
+                    }),
+            ),
+        );
+
+        const { query, results, isLoading, setGenre } = useFrontSearch();
+        query.value = 'race-cached';
+
+        // Prime the cache for "race-cached".
+        setGenre('race-test');
+        pending.shift()!({ stations: [station(1, 'Cached FM')] });
+        await flush();
+
+        // Start a slower request for a new query, then go back to the cached one.
+        query.value = 'race-slow';
+        setGenre('race-test');
+        query.value = 'race-cached';
+        setGenre('race-test');
+
+        expect(results.value.map((s) => s.name)).toEqual(['Cached FM']);
+        expect(isLoading.value).toBe(false);
+
+        pending.shift()?.({ stations: [station(2, 'Stale FM')] });
+        await flush();
+
+        expect(results.value.map((s) => s.name)).toEqual(['Cached FM']);
     });
 });

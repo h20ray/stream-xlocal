@@ -22,6 +22,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { getPublicStationUrl } from '@/lib/stationUrl';
 
 interface StationProps {
     id: number;
@@ -34,6 +35,9 @@ interface StationProps {
     logo_url: string | null;
     stream_url: string;
     custom_slug: string | null;
+    country?: string | null;
+    is_premium?: boolean;
+    route_alias?: string | null;
     metadata?: {
         title?: string | null;
         artist?: string | null;
@@ -50,11 +54,7 @@ const { t } = useI18n();
 const copied = ref(false);
 const refreshing = ref(false);
 
-const publicPath = computed(() =>
-    props.station.custom_slug
-        ? `/${props.station.custom_slug}`
-        : `/radio/${props.station.slug}`,
-);
+const publicPath = computed(() => getPublicStationUrl(props.station));
 
 const publicUrl = computed(() =>
     typeof window !== 'undefined'
@@ -76,7 +76,7 @@ function refreshMetadata(): void {
     refreshing.value = true;
     router.post(
         '/partner/refresh',
-        {},
+        { station_id: props.station.id },
         {
             preserveScroll: true,
             onFinish: () => {

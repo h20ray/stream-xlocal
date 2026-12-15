@@ -7,6 +7,7 @@ import {
     discover as discoverAction,
 } from '@/actions/Modules/Radio/Http/Controllers/Admin/StationDiscoveryController';
 import { normalizeAndoruTextEffectId } from '@/lib/andoruTextFxCatalog';
+import { normalizeSocialLinks } from '@/lib/social';
 import {
     health as radioHealth,
     refresh as radioRefresh,
@@ -44,7 +45,7 @@ export interface StationData {
     premium_ends_at?: string | null;
     verified_starts_at?: string | null;
     verified_ends_at?: string | null;
-    social_links?: SocialLink[] | Record<string, SocialLink> | null;
+    social_links?: SocialLink[] | Record<string, SocialLink | string> | null;
     custom_slug?: string | null;
     route_alias?: string | null;
     logo_url?: string;
@@ -209,9 +210,7 @@ export function useStationForm(station: { data: StationData }) {
             station.data.verified_starts_at,
         ),
         verified_ends_at: formatIsoToLocalDate(station.data.verified_ends_at),
-        social_links: Array.isArray(station.data.social_links)
-            ? station.data.social_links
-            : Object.values(station.data.social_links ?? {}),
+        social_links: normalizeSocialLinks(station.data.social_links),
 
         seo_title: (station.data as any).seo_title || '',
         seo_description: (station.data as any).seo_description || '',

@@ -35,6 +35,7 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const form = useForm({
+    station_id: props.station.id,
     primary_color: props.station.primary_color || '#7c3aed',
     secondary_color: props.station.secondary_color || '#3b82f6',
     accent_color: props.station.accent_color || '#ec4899',

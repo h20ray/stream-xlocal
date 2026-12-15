@@ -333,18 +333,21 @@ export function useFrontSearch() {
     async function fetchResults(q: string, genre: string): Promise<void> {
         const cacheKey = `${genre}:${q.trim().toLowerCase()}`;
 
+        // Cancel any in-flight request first, so its late response cannot
+        // overwrite the results for a newer (possibly cached) query.
+        abortController?.abort();
+        abortController = null;
+
         if (searchCache.has(cacheKey)) {
             const cached = searchCache.get(cacheKey)!;
             results.value = rankStations(cached, q);
+            isLoading.value = false;
 
             return;
         }
 
-        if (abortController) {
-            abortController.abort();
-        }
-
-        abortController = new AbortController();
+        const controller = new AbortController();
+        abortController = controller;
 
         isLoading.value = true;
 
@@ -362,7 +365,7 @@ export function useFrontSearch() {
             params.append('limit', '30');
 
             const res = await fetch(`/radio/search?${params.toString()}`, {
-                signal: abortController.signal,
+                signal: controller.signal,
                 headers: {
                     Accept: 'application/json',
                 },
@@ -390,7 +393,10 @@ export function useFrontSearch() {
                 console.error('Search fetch error:', e);
             }
         } finally {
-            isLoading.value = false;
+            if (abortController === controller) {
+                abortController = null;
+                isLoading.value = false;
+            }
         }
     }
 

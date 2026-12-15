@@ -108,6 +108,7 @@ class RadioManagerIsolationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('station.id', $stationB->id)
+                ->where('activePartnerStationId', $stationB->id)
             );
 
         // Switching via ?station= query param on overview
@@ -130,6 +131,45 @@ class RadioManagerIsolationTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('station.id', $stationA->id)
             );
+    }
+
+    public function test_partner_writes_target_the_station_named_in_the_request(): void
+    {
+        $stationA = $this->makeStation('Alpha FM');
+        $stationB = $this->makeStation('Beta FM');
+        $stationC = $this->makeStation('Gamma FM');
+
+        $manager = User::factory()->create(['role' => UserRole::RadioManager]);
+        $team = app(StationTeam::class);
+        $team->grant($stationA, $manager, StationTeam::MANAGER);
+        $team->grant($stationB, $manager, StationTeam::MANAGER);
+
+        // Another tab switched the session to B; a form loaded for A is submitted afterwards.
+        $this->actingAs($manager)->post(route('partner.switch-station'), ['station_id' => $stationB->id]);
+
+        $this->actingAs($manager)
+            ->post(route('partner.seo.update'), [
+                'station_id' => $stationA->id,
+                'seo_title' => 'Alpha SEO',
+                'seo_description' => null,
+                'custom_slug' => null,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Alpha SEO', $stationA->fresh()->seo_title);
+        $this->assertNull($stationB->fresh()->seo_title);
+
+        $this->actingAs($manager)
+            ->post(route('partner.seo.update'), [
+                'station_id' => $stationC->id,
+                'seo_title' => 'Hijack',
+                'seo_description' => null,
+                'custom_slug' => null,
+            ])
+            ->assertForbidden();
+
+        $this->assertNull($stationC->fresh()->seo_title);
     }
 
     public function test_staff_roles_retain_dashboard_and_radio_admin_access(): void
@@ -235,8 +275,7 @@ class RadioManagerIsolationTest extends TestCase
                 'website' => 'https://updated.example.com',
                 'broadcast_since' => '2001-05-15',
                 'social_links' => [
-                    'instagram' => 'https://instagram.com/updatedfm',
-                    'youtube' => 'https://youtube.com/@updatedfm',
+                    ['id' => 'ig', 'icon' => 'instagram', 'color' => '#E1306C', 'label' => 'Instagram', 'url' => 'https://instagram.com/updatedfm'],
                 ],
             ])
             ->assertRedirect();
@@ -245,7 +284,26 @@ class RadioManagerIsolationTest extends TestCase
         $this->assertSame('Updated Profile FM', $station->name);
         $this->assertSame('102.2 FM', $station->frequency);
         $this->assertSame($category->id, $station->category_id);
-        $this->assertSame('https://instagram.com/updatedfm', $station->social_links['instagram']);
+        $this->assertSame('https://instagram.com/updatedfm', $station->social_links[0]['url']);
+
+        // The partner form shares the admin list shape and URL rules.
+        $this->actingAs($manager)
+            ->post(route('partner.profile.update'), [
+                'name' => 'Updated Profile FM',
+                'social_links' => ['instagram' => 'javascript:alert(1)'],
+            ])
+            ->assertSessionHasErrors(['social_links.instagram.url']);
+
+        $this->actingAs($manager)
+            ->post(route('partner.profile.update'), [
+                'name' => 'Updated Profile FM',
+                'social_links' => [
+                    ['id' => 'x', 'icon' => 'link', 'color' => '#6B7280', 'label' => 'Evil', 'url' => 'javascript:alert(1)'],
+                ],
+            ])
+            ->assertSessionHasErrors(['social_links.0.url']);
+
+        $this->assertSame('https://instagram.com/updatedfm', $station->fresh()->social_links[0]['url']);
     }
 
     public function test_partner_can_view_paginated_song_history_with_search(): void

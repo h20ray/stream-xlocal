@@ -34,6 +34,7 @@
     "password_confirmation": "Konfirmasi Kata Sandi",
     "password_hint": "Minimal 8 karakter.",
     "password_placeholder": "••••••••",
+    "remove_station": "Hapus {station}",
     "role": "Peran",
     "role_admin_desc": "Akses administratif penuh ke pengaturan dan konfigurasi platform.",
     "role_editor_desc": "Dapat mengelola stasiun radio, kategori, dan konten.",
