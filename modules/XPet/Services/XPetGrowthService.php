@@ -58,34 +58,108 @@ class XPetGrowthService
     public function __construct(private readonly XPetItemService $itemService) {}
 
     /**
+     * Resolve evolution milestones from config with static fallback.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getMilestones(): array
+    {
+        $configured = config('xpet.evolution_milestones');
+
+        return is_array($configured) && ! empty($configured) ? $configured : self::MILESTONES;
+    }
+
+    /**
+     * Compute evolution progress metadata for the frontend Evolution Aura HUD.
+     *
+     * @return array{
+     *     current_stage: string,
+     *     next_stage: ?string,
+     *     min_day: ?int,
+     *     max_day: ?int,
+     *     current_chance: float,
+     *     days_until_window: int,
+     *     days_until_guaranteed: int,
+     *     is_max_stage: bool
+     * }
+     */
+    public function getEvolutionProgress(XPet $pet): array
+    {
+        $currentStage = (string) ($pet->stage ?? XPet::STAGE_CAT);
+        $milestones = $this->getMilestones();
+
+        if (! isset($milestones[$currentStage])) {
+            return [
+                'current_stage' => $currentStage,
+                'next_stage' => null,
+                'min_day' => null,
+                'max_day' => null,
+                'current_chance' => 0.0,
+                'days_until_window' => 0,
+                'days_until_guaranteed' => 0,
+                'is_max_stage' => true,
+            ];
+        }
+
+        $config = $milestones[$currentStage];
+        $streak = (int) $pet->current_streak;
+        $minDay = (int) $config['min_day'];
+        $maxDay = (int) $config['max_day'];
+
+        if ($streak < $minDay) {
+            $currentChance = 0.0;
+        } elseif ($streak >= $maxDay) {
+            $currentChance = 1.0;
+        } else {
+            $daysInWindow = $streak - $minDay;
+            $currentChance = round(
+                min(1.0, (float) $config['base_chance'] + ($daysInWindow * (float) $config['daily_increment'])),
+                4
+            );
+        }
+
+        return [
+            'current_stage' => $currentStage,
+            'next_stage' => (string) $config['target_stage'],
+            'min_day' => $minDay,
+            'max_day' => $maxDay,
+            'current_chance' => $currentChance,
+            'days_until_window' => max(0, $minDay - $streak),
+            'days_until_guaranteed' => max(0, $maxDay - $streak),
+            'is_max_stage' => false,
+        ];
+    }
+
+    /**
      * Evaluates daily evolution trigger during daily listening session qualification.
      *
      * @return array{evolved: bool, previous_stage: string, new_stage: string, new_skin: string, rarity: string}|null
      */
-    public function checkDailyEvolution(XPet $pet): ?array
+    public function checkDailyEvolution(XPet $pet, int $bonusExp = 0, int $bonusCoins = 0): ?array
     {
         $streak = $pet->current_streak;
         $currentStage = $pet->stage ?? XPet::STAGE_CAT;
+        $milestones = $this->getMilestones();
 
-        if (! isset(self::MILESTONES[$currentStage])) {
+        if (! isset($milestones[$currentStage])) {
             return null;
         }
 
-        $config = self::MILESTONES[$currentStage];
+        $config = $milestones[$currentStage];
         if ($streak < $config['min_day']) {
             return null;
         }
 
         // Dynamic rising probability calculation
         $daysInWindow = $streak - $config['min_day'];
-        $probability = min(1.0, $config['base_chance'] + ($daysInWindow * $config['daily_increment']));
+        $probability = min(1.0, (float) $config['base_chance'] + ($daysInWindow * (float) $config['daily_increment']));
 
         // Guaranteed pity roll on max_day or RNG hit
-        $shouldEvolve = ($streak >= $config['max_day']) || ((mt_rand(1, 100) / 100) <= $probability);
+        $shouldEvolve = ($streak >= $config['max_day']) || ((random_int(1, 100) / 100) <= $probability);
 
         if ($shouldEvolve) {
             $excludeSkin = $config['exclude_skin'] ?? null;
-            $newSkin = $this->pickRandomSkinByRarity($config['pool'], $excludeSkin);
+            $newSkin = $this->pickRandomSkinByRarity((string) $config['pool'], $excludeSkin);
 
             $unlocked = (array) ($pet->unlocked_skins ?? ['Cat']);
             if (! in_array($newSkin, $unlocked, true)) {
@@ -95,17 +169,25 @@ class XPetGrowthService
             $currentOutfit = (array) ($pet->outfits ?? ['skin' => 'Cat', 'hat' => null, 'emote' => null]);
             $currentOutfit['skin'] = $newSkin;
 
-            $pet->stage = $config['target_stage'];
+            $pet->stage = (string) $config['target_stage'];
             $pet->outfits = $currentOutfit;
             $pet->unlocked_skins = array_values(array_unique($unlocked));
+            $pet->pending_evolution = [
+                'from_stage' => $currentStage,
+                'to_stage' => (string) $config['target_stage'],
+                'unlocked_skin' => $newSkin,
+                'bonus_exp' => $bonusExp,
+                'bonus_coins' => $bonusCoins,
+                'evolved_at' => now()->toIso8601String(),
+            ];
             $pet->save();
 
             return [
                 'evolved' => true,
                 'previous_stage' => $currentStage,
-                'new_stage' => $config['target_stage'],
+                'new_stage' => (string) $config['target_stage'],
                 'new_skin' => $newSkin,
-                'rarity' => $config['pool'],
+                'rarity' => (string) $config['pool'],
             ];
         }
 
@@ -113,7 +195,7 @@ class XPetGrowthService
     }
 
     /**
-     * Pick a random skin by rarity tier from database, falling back to skins.json.
+     * Pick a random skin by rarity tier from database (respecting drop_weight), falling back to skins.json.
      */
     public function pickRandomSkinByRarity(string $rarity, ?string $excludeSkin = null): string
     {
@@ -121,9 +203,24 @@ class XPetGrowthService
         if ($excludeSkin) {
             $query->where('name', '!=', $excludeSkin);
         }
-        $dbSkin = $query->inRandomOrder()->value('name');
-        if ($dbSkin) {
-            return (string) $dbSkin;
+
+        $dbSkins = $query->get(['name', 'drop_weight']);
+        if ($dbSkins->isNotEmpty()) {
+            $totalWeight = 0;
+            foreach ($dbSkins as $skin) {
+                $totalWeight += max(1, (int) ($skin->drop_weight ?? 100));
+            }
+
+            $roll = random_int(1, max(1, $totalWeight));
+            $cumulative = 0;
+            foreach ($dbSkins as $skin) {
+                $cumulative += max(1, (int) ($skin->drop_weight ?? 100));
+                if ($roll <= $cumulative) {
+                    return (string) $skin->name;
+                }
+            }
+
+            return (string) $dbSkins->last()->name;
         }
 
         $skinsPath = resource_path('js/components/xpet/data/skins.json');
@@ -148,7 +245,7 @@ class XPetGrowthService
             return 'Cat';
         }
 
-        $randomIndex = mt_rand(0, count($matchingSkins) - 1);
+        $randomIndex = random_int(0, count($matchingSkins) - 1);
 
         return (string) ($matchingSkins[$randomIndex]['name'] ?? 'Cat');
     }

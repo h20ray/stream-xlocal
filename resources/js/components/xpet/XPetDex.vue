@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { Search, Trophy, Lock } from '@lucide/vue';
+import { Check, HelpCircle, Search } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Input } from '@/components/ui/input';
 import CatDexCatDetailDialog from '@/components/xpet/CatDexCatDetailDialog.vue';
-import { QUALITY_ORDER } from '@/components/xpet/data/constants';
+import {
+    QUALITY_COLORS,
+    QUALITY_ORDER,
+} from '@/components/xpet/data/constants';
+import CatDexProgressHud from '@/components/xpet/dex/CatDexProgressHud.vue';
 import { useXPetShared } from '@/composables/xpet/useXPet';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetData } from '@/composables/xpet/useXPetData';
 import type { XPetSkin } from '@/composables/xpet/useXPetData';
 import { useXPetGacha } from '@/composables/xpet/useXPetGacha';
+import { useXPetSfx } from '@/composables/xpet/useXPetSfx';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -22,7 +27,8 @@ const emit = defineEmits<{
 
 const { updateOutfit, fetchPetData } = useXPetShared();
 const { skins } = useXPetData();
-const { sellGacha } = useXPetGacha();
+const { sellGacha, isSelling } = useXPetGacha();
+const { playEquip, playCoin } = useXPetSfx();
 
 const searchQuery = ref('');
 const selectedRarity = ref<string>('all');
@@ -37,26 +43,56 @@ const unlockedSet = computed(
 const equippedSkin = computed(() => props.pet.outfits?.skin || 'Cat');
 const duplicatesMap = computed(() => props.pet.gacha_duplicates || {});
 
-const totalSkinsCount = computed(() => skins.value.length);
-const unlockedCount = computed(() => {
-    let count = 0;
+const skinStats = computed(() => {
+    const serverStats = props.pet.collection_stats?.skins;
+
+    if (serverStats && serverStats.total > 0) {
+        return serverStats;
+    }
+
+    const byRarity: Record<string, { owned: number; total: number }> = {};
+    let owned = 0;
 
     for (const skin of skins.value) {
+        const r = (skin.rarity || 'common').toLowerCase();
+        byRarity[r] ??= { owned: 0, total: 0 };
+        byRarity[r].total++;
+
         if (unlockedSet.value.has(skin.name)) {
-            count++;
+            byRarity[r].owned++;
+            owned++;
         }
     }
 
-    return count;
+    return { owned, total: skins.value.length, by_rarity: byRarity };
 });
 
-const progressPercentage = computed(() => {
-    if (totalSkinsCount.value === 0) {
-        return 0;
+const overallPercentage = computed(() => {
+    if (typeof props.pet.collection_stats?.overall_percentage === 'number') {
+        return Math.round(props.pet.collection_stats.overall_percentage);
     }
 
-    return Math.round((unlockedCount.value / totalSkinsCount.value) * 100);
+    return skinStats.value.total > 0
+        ? Math.round((skinStats.value.owned / skinStats.value.total) * 100)
+        : 0;
 });
+
+const rarityProgressList = computed(() =>
+    QUALITY_ORDER.map((tier) => {
+        const stat = skinStats.value.by_rarity?.[tier] || {
+            owned: 0,
+            total: 0,
+        };
+
+        return {
+            tier,
+            owned: stat.owned,
+            total: stat.total,
+            color: QUALITY_COLORS[tier] || '#0D9488',
+            isComplete: stat.total > 0 && stat.owned >= stat.total,
+        };
+    }).filter((item) => item.total > 0),
+);
 
 const filteredSkins = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
@@ -67,19 +103,21 @@ const filteredSkins = computed(() => {
             return false;
         }
 
-        if (q) {
-            const matchesName =
-                s.displayName?.toLowerCase().includes(q) ||
-                s.name.toLowerCase().includes(q);
-
-            if (!matchesName) {
-                return false;
-            }
+        if (!q) {
+            return true;
         }
 
-        return true;
+        return (
+            unlockedSet.value.has(s.name) &&
+            (s.displayName?.toLowerCase().includes(q) ||
+                s.name.toLowerCase().includes(q))
+        );
     });
 });
+
+function toggleRarityFilter(tier: string) {
+    selectedRarity.value = selectedRarity.value === tier ? 'all' : tier;
+}
 
 function openDetail(skin: XPetSkin) {
     selectedSkin.value = skin;
@@ -91,14 +129,21 @@ async function handleEquipSkin(skinName: string) {
     isEquipping.value = true;
 
     try {
-        await updateOutfit({
+        const ok = await updateOutfit({
             skin: skinName,
             hat: props.pet.outfits?.hat || null,
             emote: props.pet.outfits?.emote || null,
         });
-        emit('updated');
-    } catch (e: any) {
-        errorMessage.value = e.message || t('xpet.dex.error_equip_failed');
+
+        if (ok) {
+            playEquip();
+            emit('updated');
+        } else {
+            errorMessage.value = t('xpet.dex.error_equip_failed');
+        }
+    } catch (e: unknown) {
+        errorMessage.value =
+            e instanceof Error ? e.message : t('xpet.dex.error_equip_failed');
     } finally {
         isEquipping.value = false;
     }
@@ -108,59 +153,47 @@ async function handleSellDuplicate(payload: {
     rarity: string;
     skinName: string;
 }) {
+    if (isSelling.value) {
+        return;
+    }
+
     errorMessage.value = null;
 
     try {
-        await sellGacha(payload.rarity, payload.skinName);
+        const res = await sellGacha(payload.rarity, payload.skinName);
+
+        if (!res.success) {
+            errorMessage.value = res.message || t('xpet.dex.error_sell_failed');
+
+            return;
+        }
+
+        playCoin();
         await fetchPetData();
         emit('updated');
-    } catch (e: any) {
-        errorMessage.value = e.message || t('xpet.dex.error_sell_failed');
+    } catch (e: unknown) {
+        errorMessage.value =
+            e instanceof Error ? e.message : t('xpet.dex.error_sell_failed');
     }
 }
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
-        <!-- Compact Collection Mastery HUD -->
-        <div
-            class="flex flex-col gap-2 rounded-3xl border border-border bg-card/60 p-3.5 sm:p-4"
-        >
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <div
-                        class="flex size-7 items-center justify-center rounded-xl bg-primary/15 text-primary"
-                    >
-                        <Trophy class="size-3.5" />
-                    </div>
-                    <span class="text-xs font-black text-foreground sm:text-sm">
-                        {{ $t('xpet.dex.title') }}
-                    </span>
-                </div>
-
-                <!-- Unlocked Counter Badge -->
-                <div
-                    class="rounded-xl border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[11px] font-black text-foreground"
-                >
-                    {{ unlockedCount }} / {{ totalSkinsCount }}
-                    <span class="font-semibold text-muted-foreground"
-                        >({{ progressPercentage }}%)</span
-                    >
-                </div>
-            </div>
-
-            <!-- Progress Bar -->
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
-                <div
-                    class="h-full rounded-full bg-primary transition-all duration-500"
-                    :style="{ width: `${progressPercentage}%` }"
-                />
-            </div>
-        </div>
+        <!-- Completion Progress HUD -->
+        <CatDexProgressHud
+            :overall-percentage="overallPercentage"
+            :owned="skinStats.owned"
+            :total="skinStats.total"
+            :rarity-progress-list="rarityProgressList"
+            :selected-rarity="selectedRarity"
+            @toggle-rarity="toggleRarityFilter"
+        />
 
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
+            role="alert"
             class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive"
         >
             {{ errorMessage }}
@@ -168,7 +201,6 @@ async function handleSellDuplicate(payload: {
 
         <!-- Search & Filter Controls -->
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Search Bar -->
             <div class="relative min-w-[160px] flex-1">
                 <Search
                     class="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -176,31 +208,18 @@ async function handleSellDuplicate(payload: {
                 <Input
                     v-model="searchQuery"
                     type="text"
+                    :aria-label="$t('xpet.dex.search_placeholder')"
                     :placeholder="$t('xpet.dex.search_placeholder')"
                     class="h-8.5 rounded-2xl pl-8.5 text-xs"
                 />
             </div>
 
-            <!-- Rarity Filter Chips -->
-            <div
-                class="thin-scrolling flex flex-wrap items-center gap-1 overflow-x-auto"
-            >
+            <div class="flex flex-wrap items-center gap-1">
                 <button
-                    type="button"
-                    class="rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all"
-                    :class="
-                        selectedRarity === 'all'
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'bg-muted/40 text-muted-foreground hover:text-foreground'
-                    "
-                    @click="selectedRarity = 'all'"
-                >
-                    {{ $t('xpet.dex.filter_all') }}
-                </button>
-                <button
-                    v-for="tier in QUALITY_ORDER"
+                    v-for="tier in ['all', ...QUALITY_ORDER]"
                     :key="tier"
                     type="button"
+                    :aria-pressed="selectedRarity === tier"
                     class="rounded-xl px-2.5 py-1 text-[11px] font-bold capitalize transition-all"
                     :class="
                         selectedRarity === tier
@@ -209,7 +228,11 @@ async function handleSellDuplicate(payload: {
                     "
                     @click="selectedRarity = tier"
                 >
-                    {{ $t(`xpet.dex.rarity_${tier}`) }}
+                    {{
+                        tier === 'all'
+                            ? $t('xpet.dex.filter_all')
+                            : $t(`xpet.dex.rarity_${tier}`)
+                    }}
                 </button>
             </div>
         </div>
@@ -217,26 +240,47 @@ async function handleSellDuplicate(payload: {
         <!-- Dex Grid -->
         <div class="pr-0.5">
             <div
+                v-if="filteredSkins.length === 0"
+                class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 bg-muted/20 px-4 py-10 text-center"
+            >
+                <Search class="mb-2 size-6 text-muted-foreground/60" />
+                <p class="text-xs font-bold text-muted-foreground">
+                    {{ $t('xpet.wardrobe.empty_skins') }}
+                </p>
+            </div>
+
+            <div
+                v-else
                 class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
             >
                 <button
                     v-for="s in filteredSkins"
                     :key="s.name"
                     type="button"
-                    class="group relative flex flex-col items-center justify-between rounded-2xl border bg-card/40 p-2.5 text-center transition-all hover:bg-card/80"
+                    class="group relative flex flex-col items-center justify-between overflow-hidden rounded-2xl border bg-card/45 p-2.5 text-center transition-all hover:-translate-y-0.5 hover:bg-card/85"
                     :class="{
-                        'border-primary ring-2 ring-primary/30':
+                        'border-primary ring-2 ring-primary/35':
                             equippedSkin === s.name,
-                        'border-border/60': equippedSkin !== s.name,
+                    }"
+                    :style="{
+                        borderColor:
+                            equippedSkin === s.name
+                                ? undefined
+                                : `${QUALITY_COLORS[(s.rarity || 'common').toLowerCase()] || '#0D9488'}${unlockedSet.has(s.name) ? '55' : '35'}`,
                     }"
                     @click="openDetail(s)"
                 >
-                    <!-- Duplicate Badge -->
                     <div
                         v-if="duplicatesMap[s.name]"
-                        class="py-0.2 absolute -top-1 -right-1 rounded-full bg-amber-500 px-1.5 text-[9px] font-extrabold text-white shadow-xs"
+                        class="absolute top-1 right-1 z-10 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] leading-none font-extrabold text-white shadow-xs"
                     >
                         +{{ duplicatesMap[s.name] }}
+                    </div>
+                    <div
+                        v-else-if="equippedSkin === s.name"
+                        class="absolute top-1 right-1 z-10 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs"
+                    >
+                        <Check class="size-2.5" />
                     </div>
 
                     <!-- Silhouette vs Live Avatar -->
@@ -245,17 +289,25 @@ async function handleSellDuplicate(payload: {
                     >
                         <img
                             :src="`/images/xpet/skins/${s.name}/left.png`"
-                            class="size-11 object-contain transition-transform group-hover:scale-105"
-                            :class="{
-                                'opacity-25 brightness-0 invert-50':
-                                    !unlockedSet.has(s.name),
-                            }"
+                            class="size-11 object-contain transition-transform group-hover:scale-110"
+                            :style="
+                                unlockedSet.has(s.name)
+                                    ? undefined
+                                    : { filter: 'brightness(0) opacity(0.35)' }
+                            "
                             alt=""
+                            loading="lazy"
                         />
-                        <Lock
+                        <div
                             v-if="!unlockedSet.has(s.name)"
-                            class="absolute size-3.5 text-muted-foreground opacity-60"
-                        />
+                            class="pointer-events-none absolute inset-0 flex items-center justify-center"
+                        >
+                            <span
+                                class="flex size-5 items-center justify-center rounded-full bg-background/70 text-[10px] font-black text-muted-foreground shadow-2xs backdrop-blur-xs motion-safe:animate-pulse"
+                            >
+                                <HelpCircle class="size-3.5" />
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Label -->
@@ -267,7 +319,11 @@ async function handleSellDuplicate(payload: {
                                 : 'text-muted-foreground'
                         "
                     >
-                        {{ unlockedSet.has(s.name) ? s.displayName : '???' }}
+                        {{
+                            unlockedSet.has(s.name)
+                                ? s.displayName
+                                : $t('xpet.dex.mystery_name')
+                        }}
                     </span>
                 </button>
             </div>
@@ -293,6 +349,8 @@ async function handleSellDuplicate(payload: {
                       ] || 10
                     : 10
             "
+            :is-equipping="isEquipping"
+            :is-selling="isSelling"
             @equip="handleEquipSkin"
             @sell="handleSellDuplicate"
         />

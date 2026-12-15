@@ -2,7 +2,8 @@
 
 namespace Modules\XPet\Services;
 
-use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Reward\Services\XLocalRewardCurrencyService;
@@ -13,132 +14,183 @@ class XPetGachaService
     public function __construct(
         private readonly XLocalRewardCurrencyService $currencyService,
         private readonly XPetItemService $itemService,
-        private readonly XPetGrowthService $growthService
+        private readonly XPetGrowthService $growthService,
+        private readonly XPetGachaConfigResolver $configResolver,
+        private readonly XPetGachaDuplicateService $duplicateService
     ) {}
 
     public function getGachaBoxPrice(string $rarity): int
     {
-        $rarity = strtolower($rarity);
-        $custom = Setting::get("xpet_gacha_price_{$rarity}");
-        if ($custom !== null && is_numeric($custom) && (int) $custom > 0) {
-            return (int) $custom;
-        }
-
-        $defaultPrices = (array) config('xpet.gacha_prices', [
-            'common' => 15,
-            'uncommon' => 45,
-            'rare' => 100,
-            'epic' => 200,
-            'legendary' => 400,
-        ]);
-
-        return (int) ($defaultPrices[$rarity] ?? 15);
+        return $this->configResolver->getGachaBoxPrice($rarity);
     }
 
     public function getGachaRefundAmount(string $rarity): int
     {
-        $rarity = strtolower($rarity);
-        $custom = Setting::get("xpet_gacha_refund_{$rarity}");
-        if ($custom !== null && is_numeric($custom) && (int) $custom > 0) {
-            return (int) $custom;
-        }
+        return $this->configResolver->getGachaRefundAmount($rarity);
+    }
 
-        $defaultRefunds = (array) config('xpet.gacha_refunds', [
-            'common' => 10,
-            'uncommon' => 30,
-            'rare' => 75,
-            'epic' => 150,
-            'legendary' => 300,
-        ]);
+    /**
+     * @return array<string, int>
+     */
+    public function getPityThresholds(): array
+    {
+        return $this->configResolver->getPityThresholds();
+    }
 
-        return (int) ($defaultRefunds[$rarity] ?? 10);
+    /**
+     * @param  array<string, mixed>|null  $rawPity
+     * @return array<string, int>
+     */
+    public function normalizePity(?array $rawPity): array
+    {
+        return $this->configResolver->normalizePity($rawPity);
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function getGachaConfig(): array
+    public function getGachaConfig(?XPet $pet = null): array
     {
-        return [
-            'prices' => [
-                'common' => $this->getGachaBoxPrice('common'),
-                'uncommon' => $this->getGachaBoxPrice('uncommon'),
-                'rare' => $this->getGachaBoxPrice('rare'),
-                'epic' => $this->getGachaBoxPrice('epic'),
-                'legendary' => $this->getGachaBoxPrice('legendary'),
-            ],
-            'refunds' => [
-                'common' => $this->getGachaRefundAmount('common'),
-                'uncommon' => $this->getGachaRefundAmount('uncommon'),
-                'rare' => $this->getGachaRefundAmount('rare'),
-                'epic' => $this->getGachaRefundAmount('epic'),
-                'legendary' => $this->getGachaRefundAmount('legendary'),
-            ],
-        ];
+        return $this->configResolver->getGachaConfig($pet);
     }
 
     /**
-     * Roll an Adoption Gacha box. Debits unified coins atomically and records duplicate copies if owned.
+     * Roll 1 or 5 Adoption Gacha boxes. Debits unified coins atomically, tracks pity,
+     * and records or auto-sells duplicate copies.
      *
-     * @return array{skin: string, rarity: string, is_new: bool, refund_coins: int, coins_spent: int}
+     * @return array<string, mixed>
      */
-    public function rollGachaCat(int $userId, string $rarity): array
+    public function rollGachaCat(int $userId, string $rarity, int $count = 1, bool $autoSellDuplicates = false): array
     {
         $rarity = strtolower($rarity);
-        $price = $this->getGachaBoxPrice($rarity);
+        $count = $count === 5 ? 5 : 1;
+        $unitPrice = $this->configResolver->getGachaBoxPrice($rarity);
+        $totalCost = $unitPrice * $count;
+        $thresholds = $this->configResolver->getPityThresholds();
 
-        return DB::transaction(function () use ($userId, $rarity, $price) {
+        // Ensure the XPet row exists before entering DB::transaction() so all
+        // transactions share the xpets -> xlocal_user_reward_balances lock order.
+        $this->ensurePetExists($userId);
+
+        return DB::transaction(function () use ($userId, $rarity, $count, $totalCost, $autoSellDuplicates, $thresholds): array {
+            /** @var XPet $pet */
+            $pet = XPet::where('user_id', $userId)->lockForUpdate()->firstOrFail();
+
             $refId = 'xpet:gacha:roll:'.Str::uuid();
 
-            // 1. Atomically debit user's shared coin wallet
+            // Atomically debit user's shared coin wallet after locking xpets
             $this->currencyService->debit(
                 userId: $userId,
-                amount: $price,
+                amount: $totalCost,
                 type: 'xpet_gacha_roll',
                 source: 'xpet_adoption',
                 referenceId: $refId,
-                metadata: ['rarity' => $rarity, 'price' => $price]
+                metadata: [
+                    'rarity' => $rarity,
+                    'count' => $count,
+                    'total_cost' => $totalCost,
+                    'auto_sell_duplicates' => $autoSellDuplicates,
+                ]
             );
 
-            // 2. Pick rolled skin using drop weights
-            $rolledSkin = $this->pickWeightedSkinByRarity($rarity);
-            $actualRarity = $this->itemService->getSkinRarity($rolledSkin);
-            $refundAmount = $this->getGachaRefundAmount($actualRarity);
-
-            $pet = XPet::where('user_id', $userId)->lockForUpdate()->first();
-            if (! $pet) {
-                $pet = XPet::create([
-                    'user_id' => $userId,
-                    'pet_name' => 'xPet',
-                    'stage' => XPet::STAGE_CAT,
-                    'level' => 1,
-                    'total_exp' => 0,
-                    'current_streak' => 0,
-                    'longest_streak' => 0,
-                ]);
-            }
-
             $unlocked = (array) ($pet->unlocked_skins ?? ['Cat']);
-            $isNew = ! in_array($rolledSkin, $unlocked, true);
+            $duplicates = (array) ($pet->gacha_duplicates ?? []);
+            $pity = $this->configResolver->normalizePity($pet->gacha_pity);
+            $hasPityTrack = $this->configResolver->isPityTier($rarity);
+            $drawerRank = $this->configResolver->getRarityRank($rarity);
 
-            if ($isNew) {
-                $unlocked[] = $rolledSkin;
-                $pet->unlocked_skins = array_values(array_unique($unlocked));
-                $pet->save();
-            } else {
-                // Record duplicate count
-                $duplicates = (array) ($pet->gacha_duplicates ?? []);
-                $duplicates[$rolledSkin] = ($duplicates[$rolledSkin] ?? 0) + 1;
-                $pet->gacha_duplicates = $duplicates;
-                $pet->save();
+            $results = [];
+            $coinsRefundedTotal = 0;
+            $anyPityTriggered = false;
+
+            for ($i = 0; $i < $count; $i++) {
+                $rollPityTriggered = false;
+
+                if ($hasPityTrack) {
+                    $pity[$rarity] += 1;
+                    if ($pity[$rarity] >= $thresholds[$rarity]) {
+                        $rollPityTriggered = true;
+                        $anyPityTriggered = true;
+                        $rolledSkin = $this->pickGuaranteedRaritySkin($rarity);
+                        $actualRarity = $this->itemService->getSkinRarity($rolledSkin);
+                        $pity[$rarity] = 0;
+                    } else {
+                        $rolledSkin = $this->pickWeightedSkinByRarity($rarity);
+                        $actualRarity = $this->itemService->getSkinRarity($rolledSkin);
+                        $actualRank = $this->configResolver->getRarityRank($actualRarity);
+                        if ($actualRank >= $drawerRank) {
+                            $pity[$rarity] = 0;
+                        }
+                    }
+                } else {
+                    $rolledSkin = $this->pickWeightedSkinByRarity($rarity);
+                    $actualRarity = $this->itemService->getSkinRarity($rolledSkin);
+                }
+
+                $refundAmount = $this->configResolver->getGachaRefundAmount($actualRarity);
+                $isNew = ! in_array($rolledSkin, $unlocked, true);
+                $isDuplicate = ! $isNew;
+                $autoSold = false;
+
+                if ($isNew) {
+                    $unlocked[] = $rolledSkin;
+                } elseif ($autoSellDuplicates) {
+                    $coinsRefundedTotal += $refundAmount;
+                    $autoSold = true;
+                } else {
+                    $duplicates[$rolledSkin] = ($duplicates[$rolledSkin] ?? 0) + 1;
+                }
+
+                $results[] = [
+                    'skin' => $rolledSkin,
+                    'rarity' => $actualRarity,
+                    'is_new' => $isNew,
+                    'is_duplicate' => $isDuplicate,
+                    'refund_coins' => $refundAmount,
+                    'auto_sold' => $autoSold,
+                    'pity_triggered' => $rollPityTriggered,
+                ];
             }
+
+            $pet->unlocked_skins = array_values(array_unique($unlocked));
+            $pet->gacha_duplicates = $duplicates;
+            $pet->gacha_pity = $pity;
+            $pet->save();
+
+            if ($coinsRefundedTotal > 0) {
+                $this->currencyService->credit(
+                    userId: $userId,
+                    amount: $coinsRefundedTotal,
+                    type: 'xpet_gacha_refund',
+                    source: 'xpet_adoption_auto_sell',
+                    referenceId: 'xpet:gacha:autosell:'.Str::uuid(),
+                    metadata: [
+                        'rarity' => $rarity,
+                        'count' => $count,
+                        'coins_refunded_total' => $coinsRefundedTotal,
+                    ]
+                );
+            }
+
+            $first = $results[0];
 
             return [
-                'skin' => $rolledSkin,
-                'rarity' => $actualRarity,
-                'is_new' => $isNew,
-                'refund_coins' => $refundAmount,
-                'coins_spent' => $price,
+                // Backward-compatible single-roll keys
+                'skin' => $first['skin'],
+                'rarity' => $first['rarity'],
+                'is_new' => $first['is_new'],
+                'rolled_skin' => $first['skin'],
+                'rolled_rarity' => $first['rarity'],
+                'is_duplicate' => $first['is_duplicate'],
+                'claimed' => $first['is_new'],
+                'refund_coins' => $first['refund_coins'],
+                'coins_spent' => $totalCost,
+                // Multi-pull & pity keys
+                'results' => $results,
+                'total_cost' => $totalCost,
+                'coins_refunded_total' => $coinsRefundedTotal,
+                'pity' => $pity,
+                'pity_triggered' => $anyPityTriggered,
             ];
         });
     }
@@ -180,49 +232,21 @@ class XPetGachaService
     /**
      * Sell a duplicate cat roll for instant coin refund.
      *
-     * Derives the skin's authoritative rarity server-side (ignoring client-supplied
-     * rarity) and locks the pet row inside a transaction so concurrent sells
-     * cannot mint duplicate refunds from a single copy.
-     *
      * @return array{success: bool, refund_coins: int, message: string}
      */
     public function sellGachaCat(int $userId, string $rarity, string $skin): array
     {
-        $actualRarity = $this->itemService->getSkinRarity($skin);
-        $refundAmount = $this->getGachaRefundAmount($actualRarity);
+        return $this->duplicateService->sellGachaCat($userId, $rarity, $skin);
+    }
 
-        return DB::transaction(function () use ($userId, $actualRarity, $skin, $refundAmount): array {
-            $pet = XPet::where('user_id', $userId)->lockForUpdate()->firstOrFail();
-            $duplicates = (array) ($pet->gacha_duplicates ?? []);
-
-            if (empty($duplicates[$skin])) {
-                throw new \RuntimeException('No duplicate copies of this companion to sell.');
-            }
-
-            $duplicates[$skin] -= 1;
-            if ($duplicates[$skin] <= 0) {
-                unset($duplicates[$skin]);
-            }
-            $pet->gacha_duplicates = $duplicates;
-            $pet->save();
-
-            // Credit coins back to user wallet atomically inside the same transaction
-            $refId = 'xpet:gacha:refund:'.Str::uuid();
-            $this->currencyService->credit(
-                userId: $userId,
-                amount: $refundAmount,
-                type: 'xpet_gacha_refund',
-                source: 'xpet_adoption_refund',
-                referenceId: $refId,
-                metadata: ['skin' => $skin, 'rarity' => $actualRarity, 'refund' => $refundAmount]
-            );
-
-            return [
-                'success' => true,
-                'refund_coins' => $refundAmount,
-                'message' => "Duplicate companion sold for {$refundAmount} Coins.",
-            ];
-        });
+    /**
+     * Sell all accumulated duplicate companions atomically in one transaction.
+     *
+     * @return array{sold_count: int, coins_refunded: int}
+     */
+    public function sellAllDuplicates(int $userId): array
+    {
+        return $this->duplicateService->sellAllDuplicates($userId);
     }
 
     public function pickWeightedSkinByRarity(string $boxTier): string
@@ -236,18 +260,98 @@ class XPetGachaService
             'legendary' => 0,
         ]);
 
-        $roll = mt_rand(1, 100);
+        $roll = random_int(1, 100);
         $cumulative = 0;
         $selectedRarity = 'common';
 
         foreach ($defaultWeights as $rarity => $weight) {
             $cumulative += (int) $weight;
             if ($roll <= $cumulative) {
-                $selectedRarity = $rarity;
+                $selectedRarity = (string) $rarity;
                 break;
             }
         }
 
         return $this->growthService->pickRandomSkinByRarity($selectedRarity);
+    }
+
+    /**
+     * Pick a skin guaranteed to be at least the requested box tier rarity (used when pity triggers).
+     */
+    private function pickGuaranteedRaritySkin(string $minRarity): string
+    {
+        $minRank = $this->configResolver->getRarityRank($minRarity);
+        $boxWeights = (array) config("xpet.gacha_weights.{$minRarity}", []);
+
+        $eligibleWeights = [];
+        $totalWeight = 0;
+        foreach ($boxWeights as $rarity => $weight) {
+            $rank = $this->configResolver->getRarityRank((string) $rarity);
+            $w = (int) $weight;
+            if ($rank >= $minRank && $w > 0) {
+                $eligibleWeights[$rarity] = $w;
+                $totalWeight += $w;
+            }
+        }
+
+        if ($totalWeight <= 0) {
+            return $this->growthService->pickRandomSkinByRarity($minRarity);
+        }
+
+        $roll = random_int(1, $totalWeight);
+        $cumulative = 0;
+        $selectedRarity = $minRarity;
+        foreach ($eligibleWeights as $rarity => $weight) {
+            $cumulative += $weight;
+            if ($roll <= $cumulative) {
+                $selectedRarity = (string) $rarity;
+                break;
+            }
+        }
+
+        return $this->growthService->pickRandomSkinByRarity($selectedRarity);
+    }
+
+    private function ensurePetExists(int $userId): XPet
+    {
+        $existing = XPet::where('user_id', $userId)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $user = User::find($userId);
+        $defaultName = 'xPet';
+        if ($user && ! empty($user->name)) {
+            $firstWord = explode(' ', trim($user->name))[0];
+            if ($firstWord !== '') {
+                $defaultName = $firstWord;
+            }
+        }
+
+        try {
+            return XPet::firstOrCreate(
+                ['user_id' => $userId],
+                [
+                    'pet_name' => $defaultName,
+                    'stage' => XPet::STAGE_CAT,
+                    'level' => 1,
+                    'total_exp' => 0,
+                    'current_streak' => 0,
+                    'longest_streak' => 0,
+                    'mood' => 80,
+                    'interaction_count_today' => 0,
+                    'has_hatched' => false,
+                    'outfits' => ['skin' => 'Cat', 'hat' => null, 'emote' => 'SymbolSparkleEmoji'],
+                    'unlocked_skins' => ['Cat'],
+                ]
+            );
+        } catch (QueryException $e) {
+            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            if ($sqlState === '23000') {
+                return XPet::where('user_id', $userId)->firstOrFail();
+            }
+
+            throw $e;
+        }
     }
 }

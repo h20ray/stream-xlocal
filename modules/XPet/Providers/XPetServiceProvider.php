@@ -9,10 +9,15 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Modules\Core\Services\MenuRegistry;
+use Modules\XPet\Services\XPetActivityService;
 use Modules\XPet\Services\XPetAdminService;
+use Modules\XPet\Services\XPetGachaConfigResolver;
+use Modules\XPet\Services\XPetGachaDuplicateService;
 use Modules\XPet\Services\XPetGachaService;
+use Modules\XPet\Services\XPetGardenService;
 use Modules\XPet\Services\XPetGrowthService;
 use Modules\XPet\Services\XPetItemService;
+use Modules\XPet\Services\XPetOutfitService;
 use Modules\XPet\Services\XPetQuestService;
 use Modules\XPet\Services\XPetService;
 
@@ -30,8 +35,13 @@ class XPetServiceProvider extends ServiceProvider
 
         $this->app->singleton(XPetItemService::class);
         $this->app->singleton(XPetGrowthService::class);
+        $this->app->singleton(XPetGachaConfigResolver::class);
+        $this->app->singleton(XPetGachaDuplicateService::class);
         $this->app->singleton(XPetGachaService::class);
         $this->app->singleton(XPetQuestService::class);
+        $this->app->singleton(XPetOutfitService::class);
+        $this->app->singleton(XPetGardenService::class);
+        $this->app->singleton(XPetActivityService::class);
         $this->app->singleton(XPetAdminService::class);
         $this->app->singleton(XPetService::class);
     }

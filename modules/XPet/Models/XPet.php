@@ -18,12 +18,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $total_exp
  * @property int $current_streak
  * @property int $longest_streak
+ * @property int $mood
+ * @property int $interaction_count_today
+ * @property bool $has_hatched
  * @property ?string $special_title
  * @property array<string, mixed> $outfits
  * @property array<array-key, string> $unlocked_skins
  * @property array<array-key, string> $unlocked_accessories
  * @property array<array-key, string> $unlocked_emotes
  * @property ?array<string, int> $gacha_duplicates
+ * @property ?array<string, int> $gacha_pity
+ * @property ?array<string, mixed> $pending_evolution
  * @property bool $is_hidden_from_garden
  * @property CarbonInterface|string|null $last_listening_date
  * @property ?CarbonInterface $last_interaction_at
@@ -81,12 +86,17 @@ class XPet extends Model
         'total_exp',
         'current_streak',
         'longest_streak',
+        'mood',
+        'interaction_count_today',
+        'has_hatched',
         'special_title',
         'outfits',
         'unlocked_skins',
         'unlocked_accessories',
         'unlocked_emotes',
         'gacha_duplicates',
+        'gacha_pity',
+        'pending_evolution',
         'is_hidden_from_garden',
         'last_listening_date',
         'last_interaction_at',
@@ -99,12 +109,17 @@ class XPet extends Model
         'total_exp' => 'integer',
         'current_streak' => 'integer',
         'longest_streak' => 'integer',
+        'mood' => 'integer',
+        'interaction_count_today' => 'integer',
+        'has_hatched' => 'boolean',
         'is_hidden_from_garden' => 'boolean',
         'outfits' => 'array',
         'unlocked_skins' => 'array',
         'unlocked_accessories' => 'array',
         'unlocked_emotes' => 'array',
         'gacha_duplicates' => 'array',
+        'gacha_pity' => 'array',
+        'pending_evolution' => 'array',
         'last_listening_date' => 'date:Y-m-d',
         'last_interaction_at' => 'datetime',
     ];

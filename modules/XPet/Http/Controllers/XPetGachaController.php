@@ -3,13 +3,15 @@
 namespace Modules\XPet\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Reward\Exceptions\InsufficientCoinsException;
 use Modules\XPet\Http\Requests\XPetGachaClaimRequest;
 use Modules\XPet\Http\Requests\XPetGachaRollRequest;
 use Modules\XPet\Http\Requests\XPetGachaSellRequest;
 use Modules\XPet\Services\XPetGachaService;
 use Modules\XPet\Services\XPetService;
+use RuntimeException;
 
 class XPetGachaController extends Controller
 {
@@ -20,14 +22,12 @@ class XPetGachaController extends Controller
 
     public function roll(XPetGachaRollRequest $request): JsonResponse
     {
-        if (! $this->petService->isEnabled()) {
-            return response()->json(['status' => false, 'message' => 'xPet companion system is currently disabled.'], 403);
-        }
-
         try {
             $result = $this->gachaService->rollGachaCat(
                 (int) $request->user()->id,
-                (string) $request->validated('rarity')
+                (string) $request->validated('rarity'),
+                (int) $request->validated('count', 1),
+                (bool) $request->validated('auto_sell_duplicates', false)
             );
             $petData = $this->petService->getPetData((int) $request->user()->id);
 
@@ -38,17 +38,13 @@ class XPetGachaController extends Controller
                     'pet' => $petData,
                 ],
             ]);
-        } catch (Exception $e) {
+        } catch (InsufficientCoinsException|RuntimeException $e) {
             return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
     public function claim(XPetGachaClaimRequest $request): JsonResponse
     {
-        if (! $this->petService->isEnabled()) {
-            return response()->json(['status' => false, 'message' => 'xPet companion system is currently disabled.'], 403);
-        }
-
         try {
             $result = $this->gachaService->claimGachaCat(
                 (int) $request->user()->id,
@@ -71,17 +67,13 @@ class XPetGachaController extends Controller
                     'pet' => $petData,
                 ],
             ]);
-        } catch (Exception $e) {
+        } catch (InsufficientCoinsException|RuntimeException $e) {
             return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
     public function sell(XPetGachaSellRequest $request): JsonResponse
     {
-        if (! $this->petService->isEnabled()) {
-            return response()->json(['status' => false, 'message' => 'xPet companion system is currently disabled.'], 403);
-        }
-
         try {
             $result = $this->gachaService->sellGachaCat(
                 (int) $request->user()->id,
@@ -98,7 +90,26 @@ class XPetGachaController extends Controller
                     'pet' => $petData,
                 ],
             ]);
-        } catch (Exception $e) {
+        } catch (InsufficientCoinsException|RuntimeException $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function sellAll(Request $request): JsonResponse
+    {
+        try {
+            $result = $this->gachaService->sellAllDuplicates((int) $request->user()->id);
+            $petData = $this->petService->getPetData((int) $request->user()->id);
+
+            return response()->json([
+                'status' => true,
+                'data' => [
+                    'sold_count' => $result['sold_count'],
+                    'coins_refunded' => $result['coins_refunded'],
+                    'pet' => $petData,
+                ],
+            ]);
+        } catch (InsufficientCoinsException|RuntimeException $e) {
             return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
         }
     }

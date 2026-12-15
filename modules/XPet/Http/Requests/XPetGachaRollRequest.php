@@ -18,6 +18,8 @@ class XPetGachaRollRequest extends FormRequest
     {
         return [
             'rarity' => ['required', 'string', 'in:common,uncommon,rare,epic,legendary'],
+            'count' => ['sometimes', 'integer', 'in:1,5'],
+            'auto_sell_duplicates' => ['sometimes', 'boolean'],
         ];
     }
 }

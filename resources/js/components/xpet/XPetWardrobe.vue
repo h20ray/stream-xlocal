@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { Check, Palette, Crown, Sparkles, User } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Button } from '@/components/ui/button';
 import { QUALITY_COLORS } from '@/components/xpet/data/constants';
 import WardrobeEmotesTab from '@/components/xpet/wardrobe/WardrobeEmotesTab.vue';
 import WardrobeFittingStage from '@/components/xpet/wardrobe/WardrobeFittingStage.vue';
 import WardrobeHatsTab from '@/components/xpet/wardrobe/WardrobeHatsTab.vue';
+import { buildRandomOutfit } from '@/components/xpet/wardrobe/wardrobeHelpers';
 import WardrobeProfileTab from '@/components/xpet/wardrobe/WardrobeProfileTab.vue';
 import WardrobeSkinsTab from '@/components/xpet/wardrobe/WardrobeSkinsTab.vue';
+import WardrobeSubtabs from '@/components/xpet/wardrobe/WardrobeSubtabs.vue';
+import type { WardrobeTab } from '@/components/xpet/wardrobe/WardrobeSubtabs.vue';
 import type { XPetData } from '@/composables/xpet/useXPet';
 import { useXPetShared } from '@/composables/xpet/useXPet';
 import { useXPetData } from '@/composables/xpet/useXPetData';
+import { useXPetSfx } from '@/composables/xpet/useXPetSfx';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -24,11 +26,12 @@ const emit = defineEmits<{
 
 const { updateOutfit, updateCustomBubble, rename } = useXPetShared();
 const { skins, accessories, emotes, findSkin } = useXPetData();
+const { playEquip } = useXPetSfx();
 
-const activeTab = ref<'skins' | 'hats' | 'emotes' | 'profile'>('skins');
+const activeTab = ref<WardrobeTab>('skins');
 const errorMessage = ref<string | null>(null);
 
-// Current draft outfit state
+// Current optimistic outfit state
 const draftSkin = ref(props.pet.outfits?.skin || 'Cat');
 const draftHat = ref<string | null>(props.pet.outfits?.hat || null);
 const draftEmote = ref<string | null>(
@@ -37,101 +40,242 @@ const draftEmote = ref<string | null>(
 const draftBubble = ref(props.pet.custom_bubble || '');
 const draftName = ref(props.pet.pet_name || 'xPet');
 
-const isSaving = ref(false);
+const isSavingProfile = ref(false);
+const saveState = ref<'idle' | 'saving' | 'saved'>('idle');
+const stageBouncing = ref(false);
 
-const hasOutfitChanges = computed(() => {
-    const currentSkin = props.pet.outfits?.skin || 'Cat';
-    const currentHat = props.pet.outfits?.hat || null;
-    const currentEmote = props.pet.outfits?.emote || 'SymbolSparkleEmoji';
+let saveRequestId = 0;
+let savedBadgeTimer: ReturnType<typeof setTimeout> | null = null;
+let bounceTimer: ReturnType<typeof setTimeout> | null = null;
+let bounceRafId: number | null = null;
 
-    return (
-        draftSkin.value !== currentSkin ||
-        draftHat.value !== currentHat ||
-        draftEmote.value !== currentEmote
-    );
-});
-
-const draftSkinQuality = computed(() => {
-    const skin = findSkin(draftSkin.value);
-
-    return skin?.rarity || 'common';
-});
-
-const rarityColor = computed(() => {
-    return QUALITY_COLORS[draftSkinQuality.value] || '#0D9488';
-});
-
-watch(
-    () => props.pet,
-    (newPet) => {
-        if (newPet) {
-            draftSkin.value = newPet.outfits?.skin || 'Cat';
-            draftHat.value = newPet.outfits?.hat || null;
-            draftEmote.value = newPet.outfits?.emote || 'SymbolSparkleEmoji';
-            draftBubble.value = newPet.custom_bubble || '';
-            draftName.value = newPet.pet_name || 'xPet';
-        }
-    },
-    { deep: true },
+const draftSkinQuality = computed(
+    () => findSkin(draftSkin.value)?.rarity || 'common',
 );
 
-// Filtered unlocked items
-const unlockedSkinList = computed(() => {
-    const list = props.pet.unlocked_skins || ['Cat'];
+const rarityColor = computed(
+    () => QUALITY_COLORS[draftSkinQuality.value] || '#0D9488',
+);
 
-    return skins.value.filter((s) => list.includes(s.name));
-});
+watch(
+    () => [
+        props.pet.outfits?.skin,
+        props.pet.outfits?.hat,
+        props.pet.outfits?.emote,
+    ],
+    ([skin, hat, emote]) => {
+        if (saveState.value !== 'saving') {
+            draftSkin.value = skin || 'Cat';
+            draftHat.value = hat || null;
+            draftEmote.value = emote || 'SymbolSparkleEmoji';
+        }
+    },
+);
 
-const unlockedHatList = computed(() => {
-    const list = props.pet.unlocked_accessories || [];
+watch(
+    () => [props.pet.pet_name, props.pet.custom_bubble],
+    ([name, bubble]) => {
+        if (!isSavingProfile.value) {
+            draftName.value = name || 'xPet';
+            draftBubble.value = bubble || '';
+        }
+    },
+);
 
-    return accessories.value.filter((a) => list.includes(a.name));
-});
+const unlockedSkinList = computed(() =>
+    skins.value.filter((s) =>
+        (props.pet.unlocked_skins || ['Cat']).includes(s.name),
+    ),
+);
 
-const unlockedEmoteList = computed(() => {
-    const list = props.pet.unlocked_emotes || [];
+const unlockedHatList = computed(() =>
+    accessories.value.filter((a) =>
+        (props.pet.unlocked_accessories || []).includes(a.name),
+    ),
+);
 
-    return emotes.value.filter((e) => list.includes(e.name));
-});
+const unlockedEmoteList = computed(() =>
+    emotes.value.filter((e) =>
+        (props.pet.unlocked_emotes || []).includes(e.name),
+    ),
+);
 
-async function handleSaveOutfit() {
+const canRandomize = computed(
+    () =>
+        unlockedSkinList.value.length > 1 ||
+        unlockedHatList.value.length > 0 ||
+        unlockedEmoteList.value.length > 1,
+);
+
+function triggerStageBounce() {
+    stageBouncing.value = false;
+
+    if (bounceTimer) {
+        clearTimeout(bounceTimer);
+    }
+
+    if (bounceRafId !== null) {
+        cancelAnimationFrame(bounceRafId);
+    }
+
+    bounceRafId = requestAnimationFrame(() => {
+        bounceRafId = null;
+        stageBouncing.value = true;
+        bounceTimer = setTimeout(() => {
+            stageBouncing.value = false;
+        }, 320);
+    });
+}
+
+async function persistOutfitOptimistically(next: {
+    skin: string;
+    hat: string | null;
+    emote: string | null;
+}) {
+    const previous = {
+        skin: props.pet.outfits?.skin || 'Cat',
+        hat: props.pet.outfits?.hat || null,
+        emote: props.pet.outfits?.emote || 'SymbolSparkleEmoji',
+    };
+
+    draftSkin.value = next.skin;
+    draftHat.value = next.hat;
+    draftEmote.value = next.emote;
+
+    playEquip();
+    triggerStageBounce();
+
     errorMessage.value = null;
-    isSaving.value = true;
+    saveState.value = 'saving';
+    const currentReq = ++saveRequestId;
+
+    if (savedBadgeTimer) {
+        clearTimeout(savedBadgeTimer);
+    }
 
     try {
-        await updateOutfit({
-            skin: draftSkin.value,
-            hat: draftHat.value,
-            emote: draftEmote.value,
-        });
-        emit('updated');
-    } catch (e: any) {
-        errorMessage.value = e.message || t('xpet.wardrobe.error_save_failed');
-    } finally {
-        isSaving.value = false;
+        const ok = await updateOutfit(next);
+
+        if (currentReq !== saveRequestId) {
+            return;
+        }
+
+        if (ok) {
+            saveState.value = 'saved';
+            emit('updated');
+            savedBadgeTimer = setTimeout(() => {
+                if (saveState.value === 'saved') {
+                    saveState.value = 'idle';
+                }
+            }, 1800);
+        } else {
+            draftSkin.value = previous.skin;
+            draftHat.value = previous.hat;
+            draftEmote.value = previous.emote;
+            saveState.value = 'idle';
+            errorMessage.value = t('xpet.wardrobe.error_save_failed');
+        }
+    } catch (e: unknown) {
+        if (currentReq !== saveRequestId) {
+            return;
+        }
+
+        draftSkin.value = previous.skin;
+        draftHat.value = previous.hat;
+        draftEmote.value = previous.emote;
+        saveState.value = 'idle';
+        errorMessage.value =
+            e instanceof Error
+                ? e.message
+                : t('xpet.wardrobe.error_save_failed');
     }
+}
+
+function selectOutfitField(
+    field: 'skin' | 'hat' | 'emote',
+    value: string | null,
+) {
+    const current =
+        field === 'skin'
+            ? draftSkin.value
+            : field === 'hat'
+              ? draftHat.value
+              : draftEmote.value;
+
+    if (value === current) {
+        return;
+    }
+
+    persistOutfitOptimistically({
+        skin: field === 'skin' ? (value ?? 'Cat') : draftSkin.value,
+        hat: field === 'hat' ? value : draftHat.value,
+        emote: field === 'emote' ? value : draftEmote.value,
+    });
+}
+
+function handleSurpriseMe() {
+    persistOutfitOptimistically(
+        buildRandomOutfit({
+            skinNames: unlockedSkinList.value.map((s) => s.name),
+            hatNames: unlockedHatList.value.map((h) => h.name),
+            emoteNames: unlockedEmoteList.value.map((e) => e.name),
+            currentSkin: draftSkin.value,
+            currentHat: draftHat.value,
+            currentEmote: draftEmote.value,
+        }),
+    );
 }
 
 async function handleSaveProfile() {
     errorMessage.value = null;
-    isSaving.value = true;
+    isSavingProfile.value = true;
 
     try {
         if (draftName.value !== props.pet.pet_name) {
-            await rename(draftName.value);
+            const ok = await rename(draftName.value);
+
+            if (!ok) {
+                errorMessage.value = t('xpet.wardrobe.error_save_failed');
+
+                return;
+            }
         }
 
         if (draftBubble.value !== (props.pet.custom_bubble || '')) {
-            await updateCustomBubble(draftBubble.value || null);
+            const ok = await updateCustomBubble(draftBubble.value || null);
+
+            if (!ok) {
+                errorMessage.value = t('xpet.wardrobe.error_save_failed');
+
+                return;
+            }
         }
 
+        playEquip();
         emit('updated');
-    } catch (e: any) {
-        errorMessage.value = e.message || t('xpet.wardrobe.error_save_failed');
+    } catch (e: unknown) {
+        errorMessage.value =
+            e instanceof Error
+                ? e.message
+                : t('xpet.wardrobe.error_save_failed');
     } finally {
-        isSaving.value = false;
+        isSavingProfile.value = false;
     }
 }
+
+onBeforeUnmount(() => {
+    if (savedBadgeTimer) {
+        clearTimeout(savedBadgeTimer);
+    }
+
+    if (bounceTimer) {
+        clearTimeout(bounceTimer);
+    }
+
+    if (bounceRafId !== null) {
+        cancelAnimationFrame(bounceRafId);
+    }
+});
 </script>
 
 <template>
@@ -139,15 +283,16 @@ async function handleSaveProfile() {
         <!-- Error Banner -->
         <div
             v-if="errorMessage"
+            role="alert"
             class="mb-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-bold text-destructive"
         >
             {{ errorMessage }}
         </div>
 
         <div
-            class="grid flex-1 grid-cols-1 gap-6 md:min-h-full md:grid-cols-12 md:gap-8"
+            class="grid flex-1 grid-cols-1 gap-5 md:min-h-full md:grid-cols-12 md:gap-7"
         >
-            <!-- Left: Live Fitting Stage (5 Cols on Desktop) -->
+            <!-- Left / Top Sticky: Live Fitting Stage -->
             <WardrobeFittingStage
                 :skin="draftSkin"
                 :hat="draftHat"
@@ -156,130 +301,49 @@ async function handleSaveProfile() {
                 :honor-title="pet.honor_title"
                 :rarity="draftSkinQuality"
                 :rarity-color="rarityColor"
+                :save-state="saveState"
+                :bouncing="stageBouncing"
+                :can-randomize="canRandomize"
+                @randomize="handleSurpriseMe"
             />
 
             <!-- Right: Wardrobe Catalog & Subtabs (7 Cols on Desktop) -->
-            <div
-                class="flex flex-1 flex-col justify-between md:col-span-7 md:min-h-full"
-            >
-                <div class="space-y-4">
-                    <!-- Subtab Switcher -->
-                    <div
-                        class="flex items-center gap-1 rounded-2xl border border-border bg-muted/40 p-1"
-                    >
-                        <button
-                            type="button"
-                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
-                            :class="
-                                activeTab === 'skins'
-                                    ? 'bg-background text-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            "
-                            @click="activeTab = 'skins'"
-                        >
-                            <Palette class="size-3.5" />
-                            <span>{{ $t('xpet.wardrobe.skins_tab') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
-                            :class="
-                                activeTab === 'hats'
-                                    ? 'bg-background text-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            "
-                            @click="activeTab = 'hats'"
-                        >
-                            <Crown class="size-3.5" />
-                            <span>{{ $t('xpet.wardrobe.hats_tab') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
-                            :class="
-                                activeTab === 'emotes'
-                                    ? 'bg-background text-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            "
-                            @click="activeTab = 'emotes'"
-                        >
-                            <Sparkles class="size-3.5" />
-                            <span>{{ $t('xpet.wardrobe.emotes_tab') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            class="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all"
-                            :class="
-                                activeTab === 'profile'
-                                    ? 'bg-background text-foreground shadow-xs'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            "
-                            @click="activeTab = 'profile'"
-                        >
-                            <User class="size-3.5" />
-                            <span>{{ $t('xpet.wardrobe.profile_tab') }}</span>
-                        </button>
-                    </div>
+            <div class="flex flex-1 flex-col space-y-4 md:col-span-7">
+                <!-- Subtab Switcher -->
+                <WardrobeSubtabs v-model="activeTab" />
 
-                    <!-- Tab Content Panels -->
-                    <WardrobeSkinsTab
-                        v-if="activeTab === 'skins'"
-                        v-model="draftSkin"
-                        :skins="unlockedSkinList"
-                        :equipped-skin="pet.outfits?.skin || 'Cat'"
-                    />
+                <!-- Tab Content Panels (Instant Optimistic Equip) -->
+                <WardrobeSkinsTab
+                    v-if="activeTab === 'skins'"
+                    :model-value="draftSkin"
+                    :skins="unlockedSkinList"
+                    :equipped-skin="draftSkin"
+                    @update:model-value="selectOutfitField('skin', $event)"
+                />
 
-                    <WardrobeHatsTab
-                        v-else-if="activeTab === 'hats'"
-                        v-model="draftHat"
-                        :accessories="unlockedHatList"
-                        :equipped-hat="pet.outfits?.hat || null"
-                    />
+                <WardrobeHatsTab
+                    v-else-if="activeTab === 'hats'"
+                    :model-value="draftHat"
+                    :accessories="unlockedHatList"
+                    :equipped-hat="draftHat"
+                    @update:model-value="selectOutfitField('hat', $event)"
+                />
 
-                    <WardrobeEmotesTab
-                        v-else-if="activeTab === 'emotes'"
-                        v-model="draftEmote"
-                        :emotes="unlockedEmoteList"
-                        :equipped-emote="
-                            pet.outfits?.emote || 'SymbolSparkleEmoji'
-                        "
-                    />
+                <WardrobeEmotesTab
+                    v-else-if="activeTab === 'emotes'"
+                    :model-value="draftEmote"
+                    :emotes="unlockedEmoteList"
+                    :equipped-emote="draftEmote"
+                    @update:model-value="selectOutfitField('emote', $event)"
+                />
 
-                    <WardrobeProfileTab
-                        v-else-if="activeTab === 'profile'"
-                        v-model:name="draftName"
-                        v-model:bubble="draftBubble"
-                        :is-saving="isSaving"
-                        @save="handleSaveProfile"
-                    />
-                </div>
-
-                <!-- Footer Action: Sticky Unified Equip Changes Button -->
-                <div
-                    v-if="activeTab !== 'profile'"
-                    class="sticky -bottom-4 z-30 -mx-4 mt-auto flex items-center justify-end border-t border-border/70 bg-card/95 px-4 py-3.5 shadow-md backdrop-blur-md sm:-bottom-5 sm:-mx-5 sm:px-5"
-                >
-                    <Button
-                        type="button"
-                        class="gap-1.5 rounded-xl px-5 text-xs font-black shadow-md transition-all"
-                        :class="
-                            hasOutfitChanges
-                                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                                : 'bg-muted text-muted-foreground'
-                        "
-                        :disabled="isSaving || !hasOutfitChanges"
-                        @click="handleSaveOutfit"
-                    >
-                        <Check class="size-3.5" />
-                        <span>
-                            {{
-                                hasOutfitChanges
-                                    ? $t('xpet.wardrobe.save_changes_btn')
-                                    : $t('xpet.wardrobe.no_changes_btn')
-                            }}
-                        </span>
-                    </Button>
-                </div>
+                <WardrobeProfileTab
+                    v-else-if="activeTab === 'profile'"
+                    v-model:name="draftName"
+                    v-model:bubble="draftBubble"
+                    :is-saving="isSavingProfile"
+                    @save="handleSaveProfile"
+                />
             </div>
         </div>
     </div>

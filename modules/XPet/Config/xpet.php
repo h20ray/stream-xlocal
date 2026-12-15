@@ -30,6 +30,13 @@ return [
         'legendary' => 300,
     ],
 
+    // Gacha pity thresholds (guaranteed rarity >= box tier on Nth consecutive miss)
+    'pity_thresholds' => [
+        'rare' => 8,
+        'epic' => 10,
+        'legendary' => 10,
+    ],
+
     // Adoption Gacha default drop rates (percentages summing to 100)
     'gacha_weights' => [
         'common' => [

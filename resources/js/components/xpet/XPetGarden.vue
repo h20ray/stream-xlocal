@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { Users, Radio } from '@lucide/vue';
-import { onMounted, onBeforeUnmount, ref } from 'vue';
+import { Flame, Heart, Radio, RefreshCw, Sparkles, Users } from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    SPRITE_BASELINE_OFFSET,
-    SPRITE_SOURCE_SIZE,
-} from '@/components/xpet/data/constants';
-import XPet from '@/components/xpet/XPet.vue';
+import { Button } from '@/components/ui/button';
+import XPetStagePedestal from '@/components/xpet/XPetStagePedestal.vue';
 import type { XPetData } from '@/composables/xpet/useXPet';
-
-const GARDEN_PET_SIZE = 110;
-const pedestalOverlapPx = Math.round(
-    (GARDEN_PET_SIZE * SPRITE_BASELINE_OFFSET) / SPRITE_SOURCE_SIZE + 4,
-);
+import { useXPetSfx } from '@/composables/xpet/useXPetSfx';
+import { garden as xpetGardenRoute } from '@/routes/api/xpet';
 
 export interface GardenPet {
     id: number;
@@ -35,95 +29,147 @@ export interface GardenPet {
 }
 
 const { t } = useI18n();
+const { playPat } = useXPetSfx();
 
-defineProps<{
-    currentPet: XPetData;
-}>();
+defineProps<{ currentPet: XPetData }>();
 
 const gardenPets = ref<GardenPet[]>([]);
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
+const cheeredPetIds = ref<Record<number, boolean>>({});
+const heartBursts = ref<Record<number, number>>({});
+const cheerTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
 let abortController: AbortController | null = null;
 
+const hasOnlySelf = computed(
+    () =>
+        gardenPets.value.length === 1 &&
+        gardenPets.value[0]?.is_current_user === true,
+);
+
 async function fetchGarden() {
-    if (abortController) {
-        abortController.abort();
-    }
-
-    abortController = new AbortController();
-
+    abortController?.abort();
+    const controller = new AbortController();
+    abortController = controller;
     isLoading.value = true;
     errorMessage.value = null;
 
     try {
-        const res = await fetch('/api/v1/xpet/garden', {
-            signal: abortController.signal,
-            headers: {
-                Accept: 'application/json',
-            },
+        const res = await fetch(xpetGardenRoute.url(), {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
         });
+        const json = await res.json().catch(() => null);
 
-        if (res.ok) {
-            const json = await res.json();
+        if (res.ok && json?.status && Array.isArray(json.data)) {
+            gardenPets.value = json.data;
 
-            if (json.status && Array.isArray(json.data)) {
-                gardenPets.value = json.data;
-
-                return;
-            }
+            return;
         }
 
         errorMessage.value = t('xpet.garden.fetch_error');
-    } catch (e: any) {
-        if (e?.name === 'AbortError') {
+    } catch (e: unknown) {
+        if (e instanceof DOMException && e.name === 'AbortError') {
             return;
         }
 
         errorMessage.value = t('xpet.garden.fetch_error');
     } finally {
-        isLoading.value = false;
+        if (abortController === controller) {
+            isLoading.value = false;
+        }
     }
 }
 
-onMounted(() => {
-    fetchGarden();
-});
+function handleCheerPet(petId: number) {
+    playPat(1);
+    cheeredPetIds.value = { ...cheeredPetIds.value, [petId]: true };
+    heartBursts.value = {
+        ...heartBursts.value,
+        [petId]: (heartBursts.value[petId] || 0) + 1,
+    };
+
+    const existing = cheerTimers.get(petId);
+
+    if (existing) {
+        clearTimeout(existing);
+    }
+
+    const timer = setTimeout(() => {
+        const nextCheered = { ...cheeredPetIds.value };
+        delete nextCheered[petId];
+        cheeredPetIds.value = nextCheered;
+
+        const nextBursts = { ...heartBursts.value };
+        delete nextBursts[petId];
+        heartBursts.value = nextBursts;
+
+        cheerTimers.delete(petId);
+    }, 2200);
+
+    cheerTimers.set(petId, timer);
+}
+
+onMounted(fetchGarden);
 
 onBeforeUnmount(() => {
-    if (abortController) {
-        abortController.abort();
-        abortController = null;
-    }
+    abortController?.abort();
+    abortController = null;
+    cheerTimers.forEach((timer) => clearTimeout(timer));
+    cheerTimers.clear();
 });
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
-        <!-- Top Status Indicator -->
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <div
                     class="flex size-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500"
                 >
                     <Users class="size-3.5" />
                 </div>
-                <span class="text-xs font-black text-foreground sm:text-sm">
-                    {{ $t('xpet.garden.title') }}
-                </span>
+                <div>
+                    <span class="text-xs font-black text-foreground sm:text-sm">
+                        {{ $t('xpet.garden.title') }}
+                    </span>
+                    <p class="text-[10px] font-semibold text-muted-foreground">
+                        {{ $t('xpet.garden.tap_to_cheer_hint') }}
+                    </p>
+                </div>
             </div>
 
-            <div
-                class="flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-bold text-foreground"
-            >
-                <Radio class="size-3 animate-pulse text-emerald-500" />
-                <span
-                    >{{ gardenPets.length }}
-                    {{ $t('xpet.garden.listeners_tuning_in') }}</span
+            <div class="flex items-center gap-2">
+                <div
+                    class="flex items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-bold text-foreground"
                 >
+                    <Radio
+                        class="size-3 text-emerald-500 motion-safe:animate-pulse"
+                    />
+                    <span>
+                        {{ gardenPets.length }}
+                        {{ $t('xpet.garden.listeners_tuning_in') }}
+                    </span>
+                </div>
+
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="h-7.5 gap-1.5 rounded-xl px-2.5 text-[11px] font-bold"
+                    :disabled="isLoading"
+                    @click="fetchGarden"
+                >
+                    <RefreshCw
+                        class="size-3"
+                        :class="{ 'motion-safe:animate-spin': isLoading }"
+                    />
+                    <span>{{ $t('xpet.garden.refresh_btn') }}</span>
+                </Button>
             </div>
         </div>
 
-        <!-- Error Banner -->
         <div
             v-if="errorMessage"
             class="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive"
@@ -131,74 +177,175 @@ onBeforeUnmount(() => {
             {{ errorMessage }}
         </div>
 
-        <!-- Loading State -->
-        <div v-if="isLoading" class="flex h-48 items-center justify-center">
-            <div
-                class="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent"
-            />
-        </div>
-
-        <!-- Garden Grid (Borderless open garden environment) -->
+        <!-- Ambient Garden Arena -->
         <div
-            v-else-if="!errorMessage"
-            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            class="relative overflow-hidden rounded-3xl border border-emerald-500/25 p-4 shadow-xs sm:p-6"
         >
             <div
-                v-for="gp in gardenPets"
-                :key="gp.id"
-                class="group relative flex flex-col items-center justify-center p-3 transition-all hover:-translate-y-0.5"
-            >
-                <!-- Live Pet Stage & Attached Pedestal -->
-                <div
-                    class="relative flex flex-1 flex-col items-center justify-center"
-                >
-                    <!-- Live Pet Sprite (z-20) -->
-                    <div
-                        class="pointer-events-auto relative z-20 flex items-center justify-center"
-                        :style="{
-                            marginBottom: `-${pedestalOverlapPx}px`,
-                        }"
-                    >
-                        <XPet
-                            :skin="gp.outfits.skin || 'Cat'"
-                            :hat="gp.outfits.hat"
-                            :emote="gp.outfits.emote"
-                            :size="GARDEN_PET_SIZE"
-                            :bob="true"
-                            :interactive="true"
-                        />
-                    </div>
+                class="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35 dark:hidden"
+                style="
+                    background-image: url('/images/xpet/sprites/BG_Light_Green.c26cdf95.jpg');
+                "
+            />
+            <div
+                class="pointer-events-none absolute inset-0 hidden bg-cover bg-center opacity-30 dark:block"
+                style="
+                    background-image: url('/images/xpet/sprites/BG_Dark_Green.d2dd8e3c.jpg');
+                "
+            />
+            <div
+                class="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-200/35 via-emerald-100/20 to-emerald-500/20 dark:from-slate-900/60 dark:via-emerald-950/35 dark:to-emerald-900/45"
+            />
 
-                    <!-- Bottom Identity & Speech Bubble Pedestal (z-10) -->
-                    <div
-                        class="relative z-10 flex w-full max-w-[200px] min-w-[160px] flex-col items-center justify-center rounded-2xl px-3.5 py-2 text-center shadow-xs backdrop-blur-xs transition-all"
-                        :class="[
-                            gp.is_current_user
-                                ? 'border border-primary/40 bg-primary/10'
-                                : 'border border-border/50 bg-muted/40 group-hover:bg-muted/60',
-                        ]"
+            <div
+                v-if="isLoading && gardenPets.length === 0"
+                class="relative z-10 flex h-52 items-center justify-center"
+            >
+                <div
+                    class="size-8 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"
+                />
+            </div>
+
+            <!-- Empty State -->
+            <div
+                v-else-if="!errorMessage && gardenPets.length === 0"
+                class="relative z-10 flex flex-col items-center justify-center py-8 text-center"
+            >
+                <XPetStagePedestal
+                    :skin="currentPet.outfits?.skin || 'Cat'"
+                    :hat="currentPet.outfits?.hat || null"
+                    :emote="currentPet.outfits?.emote || null"
+                    :size="112"
+                    :rarity="currentPet.stage || 'common'"
+                    :label="currentPet.pet_name"
+                    :animated="true"
+                />
+                <h4 class="mt-3 text-sm font-black text-foreground">
+                    {{ $t('xpet.garden.empty_title') }}
+                </h4>
+                <p
+                    class="mt-1 max-w-xs text-xs font-medium text-muted-foreground"
+                >
+                    {{ $t('xpet.garden.empty_desc') }}
+                </p>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    class="mt-4 gap-1.5 rounded-xl px-4 text-xs font-extrabold"
+                    @click="fetchGarden"
+                >
+                    <RefreshCw class="size-3.5" />
+                    <span>{{ $t('xpet.garden.refresh_btn') }}</span>
+                </Button>
+            </div>
+
+            <!-- Active Garden Grid -->
+            <div v-else-if="!errorMessage" class="relative z-10 space-y-4">
+                <div
+                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                    <button
+                        v-for="gp in gardenPets"
+                        :key="gp.id"
+                        type="button"
+                        class="group relative flex flex-col items-center justify-center rounded-3xl p-3 text-center transition-transform duration-200 hover:-translate-y-1 active:scale-95"
+                        @click="handleCheerPet(gp.id)"
                     >
+                        <!-- Speech Bubble Reaction -->
                         <div
-                            class="flex items-center justify-center gap-1.5 text-[11px] font-extrabold text-foreground"
+                            v-if="cheeredPetIds[gp.id]"
+                            class="pointer-events-none absolute -top-1 z-30 flex animate-in items-center gap-1 rounded-2xl border border-rose-400/40 bg-background/95 px-2.5 py-1 text-[10px] font-black text-rose-500 shadow-md backdrop-blur-sm zoom-in-95 fade-in"
                         >
-                            <span>{{ gp.pet_name }}</span>
-                            <span class="font-normal text-muted-foreground"
-                                >(Lv. {{ gp.level }})</span
-                            >
-                            <span
-                                v-if="gp.is_current_user"
-                                class="py-0.2 rounded-full bg-primary/20 px-1.5 text-[8px] font-black text-primary"
-                            >
-                                {{ $t('xpet.garden.you') }}
-                            </span>
+                            <Heart class="size-3 fill-rose-500 text-rose-500" />
+                            <span>{{ $t('xpet.garden.cheer_reaction') }}</span>
                         </div>
-                        <p
-                            v-if="gp.custom_bubble"
-                            class="mt-0.5 line-clamp-1 text-[10px] text-muted-foreground italic"
+
+                        <!-- Heart Burst Particles -->
+                        <div
+                            v-if="heartBursts[gp.id]"
+                            :key="`${gp.id}-${heartBursts[gp.id]}`"
+                            class="pointer-events-none absolute inset-x-0 top-6 z-30 flex justify-center gap-2"
                         >
-                            "{{ gp.custom_bubble }}"
-                        </p>
-                    </div>
+                            <Heart
+                                class="size-4 fill-rose-500 text-rose-500 opacity-90 motion-safe:animate-bounce"
+                            />
+                            <Sparkles
+                                class="size-3.5 text-amber-400 motion-safe:animate-ping"
+                            />
+                            <Heart
+                                class="size-3.5 fill-pink-400 text-pink-400 opacity-90 motion-safe:animate-bounce"
+                            />
+                        </div>
+
+                        <div
+                            class="transition-transform duration-200"
+                            :class="
+                                cheeredPetIds[gp.id] ? 'scale-105' : 'scale-100'
+                            "
+                        >
+                            <XPetStagePedestal
+                                :skin="gp.outfits?.skin || 'Cat'"
+                                :hat="gp.outfits?.hat ?? null"
+                                :emote="gp.outfits?.emote ?? null"
+                                :size="108"
+                                :rarity="gp.stage || 'common'"
+                                :animated="true"
+                                :interactive="false"
+                            >
+                                <template #pedestal>
+                                    <div
+                                        class="flex flex-wrap items-center justify-center gap-1 text-[11px] font-extrabold text-foreground"
+                                    >
+                                        <span class="truncate">{{
+                                            gp.pet_name
+                                        }}</span>
+                                        <span
+                                            class="font-semibold text-muted-foreground"
+                                        >
+                                            {{
+                                                $t('xpet.garden.level_badge', {
+                                                    level: gp.level,
+                                                })
+                                            }}
+                                        </span>
+                                        <span
+                                            v-if="gp.is_current_user"
+                                            class="rounded-full bg-primary/20 px-1.5 py-0.5 text-[8px] font-black text-primary"
+                                        >
+                                            {{ $t('xpet.garden.you') }}
+                                        </span>
+                                    </div>
+                                    <div
+                                        v-if="gp.current_streak > 0"
+                                        class="mt-0.5 inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"
+                                    >
+                                        <Flame class="size-2.5" />
+                                        <span>
+                                            {{
+                                                $t('xpet.garden.streak_days', {
+                                                    days: gp.current_streak,
+                                                })
+                                            }}
+                                        </span>
+                                    </div>
+                                    <p
+                                        v-if="gp.custom_bubble"
+                                        class="mt-0.5 line-clamp-1 max-w-full text-[10px] text-muted-foreground italic"
+                                    >
+                                        "{{ gp.custom_bubble }}"
+                                    </p>
+                                </template>
+                            </XPetStagePedestal>
+                        </div>
+                    </button>
+                </div>
+
+                <div
+                    v-if="hasOnlySelf"
+                    class="rounded-2xl border border-border/60 bg-background/75 px-4 py-2.5 text-center text-xs font-semibold text-muted-foreground backdrop-blur-sm"
+                >
+                    {{ $t('xpet.garden.solo_notice') }}
                 </div>
             </div>
         </div>

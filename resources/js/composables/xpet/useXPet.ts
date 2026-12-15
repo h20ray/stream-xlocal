@@ -1,69 +1,26 @@
 import { ref } from 'vue';
 import type { Ref } from 'vue';
+import type {
+    FetchPetDataResult,
+    XPetData,
+    XPetHatchResult,
+    XPetInteractResult,
+    XPetOutfit,
+    XPetQuestClaimResult,
+} from '@/composables/xpet/types';
 import {
     customBubble as xpetCustomBubbleRoute,
+    hatch as xpetHatchRoute,
     interact as xpetInteractRoute,
     me as xpetMeRoute,
     outfit as xpetOutfitRoute,
     purchase as xpetPurchaseRoute,
     rename as xpetRenameRoute,
 } from '@/routes/api/xpet';
+import { ack as xpetEvolutionAckRoute } from '@/routes/api/xpet/evolution';
 import { claim as xpetQuestClaimRoute } from '@/routes/api/xpet/quest';
 
-export interface XPetOutfit {
-    skin: string;
-    hat: string | null;
-    emote: string | null;
-    emotes?: string[];
-}
-
-export interface XPetDailyQuest {
-    target_seconds: number;
-    listened_today_seconds: number;
-    progress_percentage: number;
-    is_achieved: boolean;
-    is_claimed: boolean;
-    reward_coins: number;
-    reward_exp: number;
-}
-
-export interface XPetData {
-    id: number;
-    is_enabled: boolean;
-    pet_name: string;
-    custom_bubble: string | null;
-    special_title: string | null;
-    honor_title: string;
-    current_streak: number;
-    longest_streak: number;
-    total_exp: number;
-    coins: number;
-    level: number;
-    stage: string;
-    flame_tier: number;
-    exp_current_level: number;
-    exp_next_level: number;
-    level_progress_percentage: number;
-    can_interact_today: boolean;
-    outfits: XPetOutfit;
-    unlocked_skins: string[];
-    unlocked_accessories: string[];
-    unlocked_emotes: string[];
-    gacha_duplicates: Record<string, number>;
-    item_stocks: Record<string, number>;
-    item_prices: Record<string, number>;
-    item_min_streaks?: Record<string, number>;
-    gacha_config: {
-        prices: Record<string, number>;
-        refunds: Record<string, number>;
-    };
-    daily_quest: XPetDailyQuest;
-}
-
-export interface FetchPetDataResult {
-    data: XPetData | null;
-    error: string | null;
-}
+export type * from '@/composables/xpet/types';
 
 interface XPetState {
     petData: Ref<XPetData | null>;
@@ -79,17 +36,51 @@ function createXPetState(): XPetState {
     };
 }
 
-function getCsrfToken(): string {
+export function getCsrfToken(): string {
+    if (typeof document === 'undefined') {
+        return '';
+    }
+
     return (
         (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)
             ?.content ?? ''
     );
 }
 
+function jsonHeaders(): Record<string, string> {
+    return {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+    };
+}
+
+ 
+async function postJson(
+    url: string,
+    body?: Record<string, unknown>,
+): Promise<{ ok: boolean; json: any }> {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => null);
+
+    return { ok: res.ok, json };
+}
+
 function useXPetWithState(state: XPetState) {
     const { petData, isLoading, isInteracting } = state;
+    let fetchController: AbortController | null = null;
+    let fetchRequestId = 0;
+    let outfitRequestId = 0;
 
     async function fetchPetData(): Promise<FetchPetDataResult> {
+        fetchController?.abort();
+        const controller = new AbortController();
+        fetchController = controller;
+        const requestId = ++fetchRequestId;
         isLoading.value = true;
 
         try {
@@ -98,18 +89,24 @@ function useXPetWithState(state: XPetState) {
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': getCsrfToken(),
                 },
+                signal: controller.signal,
             });
+            const json = await res.json().catch(() => null);
+
+            if (requestId !== fetchRequestId || controller.signal.aborted) {
+                return { data: null, error: null };
+            }
 
             if (!res.ok) {
                 return {
                     data: null,
-                    error: `Fetch failed with status ${res.status}`,
+                    error:
+                        json?.message ||
+                        `Fetch failed with status ${res.status}`,
                 };
             }
 
-            const json = await res.json();
-
-            if (json.status && json.data) {
+            if (json?.status && json?.data) {
                 petData.value = json.data;
 
                 return { data: json.data, error: null };
@@ -117,81 +114,162 @@ function useXPetWithState(state: XPetState) {
 
             return {
                 data: null,
-                error: json.message || 'Invalid response format',
+                error: json?.message || 'Invalid response format',
             };
-        } catch (e: any) {
+        } catch (e: unknown) {
+            if (e instanceof DOMException && e.name === 'AbortError') {
+                return { data: null, error: null };
+            }
+
             return {
                 data: null,
-                error: e.message || 'Network error',
+                error: e instanceof Error ? e.message : 'Network error',
             };
         } finally {
-            isLoading.value = false;
+            if (requestId === fetchRequestId) {
+                isLoading.value = false;
+            }
         }
     }
 
-    async function interact(): Promise<{
-        success: boolean;
-        expGained: number;
-        quote: string;
-    }> {
+    async function interact(): Promise<XPetInteractResult> {
+        const emptyResult: XPetInteractResult = {
+            success: false,
+            expGained: 0,
+            exp_gained: 0,
+            coinsGained: 0,
+            coins_gained: 0,
+            leveledUp: false,
+            leveled_up: false,
+            mood: petData.value?.mood ?? 80,
+            interaction_count_today:
+                petData.value?.interaction_count_today ?? 0,
+            max_rewarded_pats: petData.value?.max_rewarded_pats ?? 3,
+            quote: '',
+        };
+
         if (isInteracting.value) {
-            return { success: false, expGained: 0, quote: '' };
+            return emptyResult;
         }
 
         isInteracting.value = true;
 
         try {
-            const res = await fetch(xpetInteractRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
+            const { ok, json } = await postJson(xpetInteractRoute.url());
 
-            if (res.ok) {
-                const json = await res.json();
-
-                if (json.status && json.data) {
+            if (ok && json?.status && json?.data) {
+                if (json.data.pet) {
                     petData.value = json.data.pet;
-
-                    return {
-                        success: true,
-                        expGained: json.data.exp_gained ?? 0,
-                        quote: json.data.quote ?? '',
-                    };
                 }
+
+                const expGained = Number(json.data.exp_gained ?? 0);
+                const coinsGained = Number(json.data.coins_gained ?? 0);
+                const leveledUp = Boolean(json.data.leveled_up ?? false);
+
+                return {
+                    success: true,
+                    expGained,
+                    exp_gained: expGained,
+                    coinsGained,
+                    coins_gained: coinsGained,
+                    leveledUp,
+                    leveled_up: leveledUp,
+                    mood: Number(json.data.mood ?? petData.value?.mood ?? 80),
+                    interaction_count_today: Number(
+                        json.data.interaction_count_today ??
+                            petData.value?.interaction_count_today ??
+                            0,
+                    ),
+                    max_rewarded_pats: Number(
+                        json.data.max_rewarded_pats ??
+                            petData.value?.max_rewarded_pats ??
+                            3,
+                    ),
+                    quote: json.data.quote ?? '',
+                };
             }
         } catch {
-            // ignore
+            // ignore transient interaction errors
         } finally {
             isInteracting.value = false;
         }
 
-        return { success: false, expGained: 0, quote: '' };
+        return emptyResult;
     }
 
-    async function rename(name: string): Promise<boolean> {
+    async function hatchPet(petName?: string): Promise<XPetHatchResult> {
         try {
-            const res = await fetch(xpetRenameRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({ name }),
-            });
+            const trimmed = petName?.trim();
+            const { ok, json } = await postJson(
+                xpetHatchRoute.url(),
+                trimmed ? { pet_name: trimmed } : {},
+            );
 
-            if (res.ok) {
-                const json = await res.json();
-
-                if (json.status && json.data) {
-                    petData.value = json.data;
-
-                    return true;
+            if (ok && json?.status && json?.data) {
+                if (json.data.pet) {
+                    petData.value = json.data.pet;
                 }
+
+                return {
+                    success: true,
+                    welcome_coins: Number(json.data.welcome_coins ?? 0),
+                    already_hatched: Boolean(
+                        json.data.already_hatched ?? false,
+                    ),
+                    message: json.message,
+                };
+            }
+
+            return {
+                success: false,
+                welcome_coins: 0,
+                already_hatched: false,
+                message: json?.message,
+            };
+        } catch (e: unknown) {
+            return {
+                success: false,
+                welcome_coins: 0,
+                already_hatched: false,
+                message: e instanceof Error ? e.message : undefined,
+            };
+        }
+    }
+
+    async function acknowledgeEvolution(): Promise<boolean> {
+        try {
+            const { ok, json } = await postJson(xpetEvolutionAckRoute.url());
+
+            if (ok && json?.status && json?.data?.pet) {
+                petData.value = json.data.pet;
+
+                return true;
+            }
+        } catch {
+            // ignore transient error; clear local state so dialog does not loop
+        }
+
+        if (petData.value) {
+            petData.value = {
+                ...petData.value,
+                pending_evolution: null,
+            };
+        }
+
+        return false;
+    }
+
+    async function postPetMutation(
+        url: string,
+        body: Record<string, unknown>,
+    ): Promise<boolean> {
+        try {
+            const { ok, json } = await postJson(url, body);
+
+            if (ok && json?.status && json?.data) {
+                petData.value = json.data;
+
+                return true;
             }
         } catch {
             // ignore
@@ -200,54 +278,30 @@ function useXPetWithState(state: XPetState) {
         return false;
     }
 
-    async function updateCustomBubble(bubble: string | null): Promise<boolean> {
-        try {
-            const res = await fetch(xpetCustomBubbleRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({ bubble }),
-            });
+    function rename(name: string): Promise<boolean> {
+        return postPetMutation(xpetRenameRoute.url(), { name });
+    }
 
-            if (res.ok) {
-                const json = await res.json();
-
-                if (json.status && json.data) {
-                    petData.value = json.data;
-
-                    return true;
-                }
-            }
-        } catch {
-            // ignore
-        }
-
-        return false;
+    function updateCustomBubble(bubble: string | null): Promise<boolean> {
+        return postPetMutation(xpetCustomBubbleRoute.url(), { bubble });
     }
 
     async function updateOutfit(outfit: XPetOutfit): Promise<boolean> {
+        const requestId = ++outfitRequestId;
+
         try {
-            const res = await fetch(xpetOutfitRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({ outfit }),
+            const { ok, json } = await postJson(xpetOutfitRoute.url(), {
+                outfit,
             });
 
-            if (res.ok) {
-                const json = await res.json();
+            if (requestId !== outfitRequestId) {
+                return false;
+            }
 
-                if (json.status && json.data) {
-                    petData.value = json.data;
+            if (ok && json?.status && json?.data) {
+                petData.value = json.data;
 
-                    return true;
-                }
+                return true;
             }
         } catch {
             // ignore
@@ -261,18 +315,12 @@ function useXPetWithState(state: XPetState) {
         itemKey: string,
     ): Promise<{ success: boolean; message?: string }> {
         try {
-            const res = await fetch(xpetPurchaseRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({ type, item_key: itemKey }),
+            const { ok, json } = await postJson(xpetPurchaseRoute.url(), {
+                type,
+                item_key: itemKey,
             });
-            const json = await res.json();
 
-            if (res.ok && json.status) {
+            if (ok && json?.status) {
                 if (json.data?.pet) {
                     petData.value = json.data.pet;
                 }
@@ -282,37 +330,48 @@ function useXPetWithState(state: XPetState) {
 
             return {
                 success: false,
-                message: json.message || 'Purchase failed',
+                message: json?.message,
             };
-        } catch (e: any) {
-            return { success: false, message: e.message || 'Purchase failed' };
+        } catch (e: unknown) {
+            return {
+                success: false,
+                message: e instanceof Error ? e.message : undefined,
+            };
         }
     }
 
-    async function claimDailyQuest(): Promise<{
-        success: boolean;
-        message?: string;
-    }> {
+    async function claimDailyQuest(
+        tier?: string,
+    ): Promise<XPetQuestClaimResult> {
         try {
-            const res = await fetch(xpetQuestClaimRoute.url(), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            const json = await res.json();
+            const { ok, json } = await postJson(
+                xpetQuestClaimRoute.url(),
+                tier ? { tier } : {},
+            );
 
-            if (res.ok && json.status) {
-                await fetchPetData();
+            if (ok && json?.status) {
+                if (json.data?.pet) {
+                    petData.value = json.data.pet;
+                } else {
+                    await fetchPetData();
+                }
 
-                return { success: true, message: json.data?.message };
+                return {
+                    success: true,
+                    message: json.data?.message ?? json.message,
+                    tier: json.data?.tier ?? tier,
+                    coins_gained: Number(json.data?.coins_gained ?? 0),
+                    exp_gained: Number(json.data?.exp_gained ?? 0),
+                    leveled_up: Boolean(json.data?.leveled_up ?? false),
+                };
             }
 
-            return { success: false, message: json.message || 'Claim failed' };
-        } catch (e: any) {
-            return { success: false, message: e.message || 'Claim failed' };
+            return { success: false, message: json?.message };
+        } catch (e: unknown) {
+            return {
+                success: false,
+                message: e instanceof Error ? e.message : undefined,
+            };
         }
     }
 
@@ -322,6 +381,8 @@ function useXPetWithState(state: XPetState) {
         isInteracting,
         fetchPetData,
         interact,
+        hatchPet,
+        acknowledgeEvolution,
         rename,
         updateCustomBubble,
         updateOutfit,

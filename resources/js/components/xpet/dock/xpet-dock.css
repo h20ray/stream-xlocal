@@ -1,0 +1,108 @@
+.xpet-dock-root {
+    touch-action: none;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+    transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.xpet-dock-root.is-dragging {
+    transition: none !important;
+}
+.xpet-dock-slide-enter-active {
+    animation: xpetElasticLand 0.65s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+}
+.xpet-dock-slide-leave-active {
+    animation: xpetElasticExit 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+}
+.animate-xpet-elevator-up {
+    animation: xpetElevatorUp 0.65s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+}
+.animate-xpet-elevator-down {
+    animation: xpetElevatorDown 0.65s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+}
+.animate-xpet-jelly-wobble {
+    animation: xpetJellyWobble 0.65s cubic-bezier(0.25, 1.4, 0.5, 1) forwards;
+    transform-origin: 50% calc(100% * (1 - 59 / 256));
+}
+@keyframes xpetElasticLand {
+    0% {
+        opacity: 0;
+        transform: translateY(calc(100% + 56px)) scale(0.82, 1.3);
+    }
+    45% {
+        opacity: 1;
+        transform: translateY(-10px) scale(0.9, 1.16);
+    }
+    68% {
+        opacity: 1;
+        transform: translateY(2px) scale(1.2, 0.84);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1, 1);
+    }
+}
+@keyframes xpetElasticExit {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1, 1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(calc(100% + 56px)) scale(0.85, 1.25);
+    }
+}
+@keyframes xpetElevatorUp {
+    0% {
+        transform: scale(1.15, 0.85);
+    }
+    35% {
+        transform: scale(0.86, 1.2) translateY(-8px);
+    }
+    65% {
+        transform: scale(1.2, 0.84) translateY(2px);
+    }
+    100% {
+        transform: scale(1, 1);
+    }
+}
+@keyframes xpetElevatorDown {
+    0% {
+        transform: scale(0.92, 1.14);
+    }
+    55% {
+        transform: scale(1.22, 0.82) translateY(2px);
+    }
+    100% {
+        transform: scale(1, 1);
+    }
+}
+@keyframes xpetJellyWobble {
+    0% {
+        transform: scale(1.22, 0.82);
+    }
+    35% {
+        transform: scale(0.85, 1.18) translateY(-4px);
+    }
+    65% {
+        transform: scale(1.1, 0.92);
+    }
+    100% {
+        transform: scale(1, 1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xpet-dock-root {
+        transition: none;
+    }
+    .xpet-dock-slide-enter-active,
+    .xpet-dock-slide-leave-active,
+    .animate-xpet-elevator-up,
+    .animate-xpet-elevator-down,
+    .animate-xpet-jelly-wobble {
+        animation: none;
+    }
+}

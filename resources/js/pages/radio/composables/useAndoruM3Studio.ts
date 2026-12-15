@@ -13,6 +13,11 @@ import { toast } from 'vue-sonner';
 import { analyzeAndoruM3Image } from '@/lib/andoruM3/andoruM3ColorExtractor';
 import type { AndoruM3ExtractedColor } from '@/lib/andoruM3/andoruM3ColorExtractor';
 import {
+    adjustSolidToneForWcag,
+    measureLogoLuminance,
+} from '@/lib/andoruM3/andoruM3Contrast';
+import type { AndoruM3WcagReport } from '@/lib/andoruM3/andoruM3Contrast';
+import {
     buildIconEmblemSvg,
     buildMonogramEmblemSvg,
     generateStationMonogram,
@@ -23,11 +28,6 @@ import type {
     AndoruM3EmblemShape,
     AndoruM3LogoSourceMode,
 } from '@/lib/andoruM3/andoruM3EmblemGenerator';
-import {
-    adjustSolidToneForWcag,
-    measureLogoLuminance,
-} from '@/lib/andoruM3/andoruM3Contrast';
-import type { AndoruM3WcagReport } from '@/lib/andoruM3/andoruM3Contrast';
 import { generateAndoruM3Theme } from '@/lib/andoruM3/andoruM3Scheme';
 import type {
     AndoruM3ContrastLevel,
