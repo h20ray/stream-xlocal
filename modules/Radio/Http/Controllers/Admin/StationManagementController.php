@@ -66,7 +66,7 @@ class StationManagementController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $categories = RadioCategory::orderBy('name')->get();
         $collections = RadioCollection::orderBy('name')->get();

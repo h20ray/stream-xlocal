@@ -27,9 +27,9 @@ class XLocalStationController extends Controller
         return $this->managementController->index($request);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return $this->managementController->create();
+        return $this->managementController->create($request);
     }
 
     public function edit(Request $request, int $id): Response
